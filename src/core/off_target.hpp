@@ -1,0 +1,88 @@
+#ifndef OPENPRIMER_CORE_OFF_TARGET_HPP
+#define OPENPRIMER_CORE_OFF_TARGET_HPP
+
+// Where a final primer set binds other than intended, on both strands of the
+// provided templates; nothing outside them is looked at.
+//
+// A site is on target if it lies on the strand its primer is meant for and in
+// the allowed region of its template for that strand. Two sites make a likely
+// product if they face each other, one on each strand without overlapping, so
+// that extending both gives at most max_product_length positions. Products of
+// two sites that are both on target are the intended ones and are left out.
+//
+// In a set whose primers are all meant for one strand, the primer of the other
+// direction is not known. A site on that one strand but off target can then
+// give a product of an unintended length with it, and is marked.
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include "core/execution.hpp"
+#include "core/search.hpp"
+
+namespace openprimer {
+
+enum class Strand : std::uint8_t { plus, minus };
+
+struct OffTargetRules {
+    // sites: SearchRules without a region
+    std::size_t max_mismatches = 3;
+    std::uint64_t required_3prime = 0;
+    std::size_t max_template_n = 2;
+    // how a site has to lie in an allowed region to be on target
+    RegionRule on_target = RegionRule::within;
+    std::size_t max_product_length = 3000;
+    // beyond this many sites the check fails with ResultTooLarge
+    std::size_t max_sites = 1000000;
+    // so many products are listed, the best ones; all are counted
+    std::size_t max_products = 10000;
+};
+
+struct StrandSite {
+    std::uint32_t primer = 0;
+    std::uint32_t template_index = 0;
+    Strand strand = Strand::plus;
+    // the positions [begin, end) of the plus strand that the primer covers
+    std::uint32_t begin = 0;
+    std::uint32_t end = 0;
+    // as in Match: positions of the primer, counted from its 5' end
+    std::uint64_t mismatches = 0;
+    bool on_target = false;
+    bool in_product = false; // of any product that is not intended
+    // off target on the only strand that the set has primers for
+    bool wrong_length = false;
+    bool operator==(const StrandSite &) const = default;
+};
+
+struct Product {
+    // indices into OffTargetReport::sites
+    std::uint32_t plus_site = 0;
+    std::uint32_t minus_site = 0;
+    std::uint32_t length = 0;
+    std::uint32_t mismatches = 0; // of both sites together
+    bool operator==(const Product &) const = default;
+};
+
+struct OffTargetReport {
+    // ordered by template, begin, strand and primer
+    std::vector<StrandSite> sites;
+    // the fewest mismatches first, then the shortest, then by sites
+    std::vector<Product> products;
+    std::uint64_t product_count = 0;
+};
+
+// `intended` says for each primer which strand it is meant to bind. The two
+// sets hold the same templates: `plus` as given, `minus` their reverse
+// complements, each with the allowed region of its own strand.
+OffTargetReport check_off_targets(std::span<const Primer> primers,
+                                  std::span<const Strand> intended,
+                                  const TemplateSet &plus,
+                                  const TemplateSet &minus,
+                                  const OffTargetRules &rules, ThreadPool &pool,
+                                  const Control &control = {});
+
+} // namespace openprimer
+
+#endif

@@ -71,6 +71,29 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_off_targets
+Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector& primers, const Rcpp::LogicalVector& reverse, const Rcpp::CharacterVector& plus, const Rcpp::IntegerVector& plus_begin, const Rcpp::IntegerVector& plus_end, const Rcpp::CharacterVector& minus, const Rcpp::IntegerVector& minus_begin, const Rcpp::IntegerVector& minus_end, const std::string& region_definition, int max_mismatches, int max_product_length, double max_sites, double max_products, int threads);
+RcppExport SEXP _openPrimeR_rcpp_off_targets(SEXP primersSEXP, SEXP reverseSEXP, SEXP plusSEXP, SEXP plus_beginSEXP, SEXP plus_endSEXP, SEXP minusSEXP, SEXP minus_beginSEXP, SEXP minus_endSEXP, SEXP region_definitionSEXP, SEXP max_mismatchesSEXP, SEXP max_product_lengthSEXP, SEXP max_sitesSEXP, SEXP max_productsSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type primers(primersSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::LogicalVector& >::type reverse(reverseSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type plus(plusSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type plus_begin(plus_beginSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type plus_end(plus_endSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type minus(minusSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type minus_begin(minus_beginSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type minus_end(minus_endSEXP);
+    Rcpp::traits::input_parameter< const std::string& >::type region_definition(region_definitionSEXP);
+    Rcpp::traits::input_parameter< int >::type max_mismatches(max_mismatchesSEXP);
+    Rcpp::traits::input_parameter< int >::type max_product_length(max_product_lengthSEXP);
+    Rcpp::traits::input_parameter< double >::type max_sites(max_sitesSEXP);
+    Rcpp::traits::input_parameter< double >::type max_products(max_productsSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_off_targets(primers, reverse, plus, plus_begin, plus_end, minus, minus_begin, minus_end, region_definition, max_mismatches, max_product_length, max_sites, max_products, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_string_properties
 Rcpp::List rcpp_string_properties(const Rcpp::CharacterVector& sequences, int threads);
 RcppExport SEXP _openPrimeR_rcpp_string_properties(SEXP sequencesSEXP, SEXP threadsSEXP) {
@@ -89,6 +112,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_choose_threads", (DL_FUNC) &_openPrimeR_rcpp_choose_threads, 3},
     {"_openPrimeR_rcpp_reverse_complement", (DL_FUNC) &_openPrimeR_rcpp_reverse_complement, 1},
     {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
+    {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 14},
     {"_openPrimeR_rcpp_string_properties", (DL_FUNC) &_openPrimeR_rcpp_string_properties, 2},
     {NULL, NULL, 0}
 };

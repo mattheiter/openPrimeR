@@ -3,12 +3,10 @@
 
 #include <Rcpp.h>
 
-#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "bind_common.h"
@@ -30,14 +28,6 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
                               const std::string &region_definition,
                               int max_mismatches, double max_sites,
                               int threads) {
-    const std::vector<std::string> primer_text =
-        openprimer::r::strings(primers, "primer");
-    const std::vector<std::string> template_text =
-        openprimer::r::strings(templates, "template");
-    if (static_cast<std::size_t>(region_begin.size()) != template_text.size() ||
-        static_cast<std::size_t>(region_end.size()) != template_text.size()) {
-        Rcpp::stop("each template needs one allowed region");
-    }
     if (max_mismatches < 0) {
         Rcpp::stop("the number of mismatches must not be negative");
     }
@@ -45,33 +35,10 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
         Rcpp::stop("the region definition must be 'within' or 'any'");
     }
 
-    std::vector<openprimer::Primer> encoded;
-    encoded.reserve(primer_text.size());
-    for (std::size_t p = 0; p < primer_text.size(); ++p) {
-        encoded.emplace_back(
-            primer_text[p],
-            openprimer::r::label(primers, static_cast<R_xlen_t>(p), "primer"));
-    }
-    std::vector<openprimer::Template> targets;
-    targets.reserve(template_text.size());
-    for (std::size_t t = 0; t < template_text.size(); ++t) {
-        const auto index = static_cast<R_xlen_t>(t);
-        const auto length = static_cast<int>(template_text[t].size());
-        // a region may reach past its template; NA leaves it empty
-        int begin = region_begin[index];
-        int end = region_end[index];
-        if (begin == NA_INTEGER || end == NA_INTEGER) {
-            begin = 0;
-            end = 0;
-        }
-        begin = std::clamp(begin, 0, length);
-        end = std::clamp(end, begin, length);
-        targets.emplace_back(template_text[t],
-                             openprimer::r::label(templates, index, "template"),
-                             openprimer::Region{static_cast<std::size_t>(begin),
-                                                static_cast<std::size_t>(end)});
-    }
-    const openprimer::TemplateSet set(std::move(targets));
+    const std::vector<openprimer::Primer> encoded =
+        openprimer::r::primers(primers);
+    const openprimer::TemplateSet set(
+        openprimer::r::templates(templates, region_begin, region_end));
 
     openprimer::SearchRules rules;
     rules.max_mismatches = static_cast<std::size_t>(max_mismatches);

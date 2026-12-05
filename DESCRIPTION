@@ -113,6 +113,7 @@ Collate:
     'helper_functions.R'
     'initialize_primers.R'
     'initialize_primers_tree.R'
+    'off_target.R'
     'openPrimeR.R'
     'optimization_ILP.R'
     'optimization_algo.R'

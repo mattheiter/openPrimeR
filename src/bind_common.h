@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/execution.hpp"
+#include "core/sequence.hpp"
 
 namespace openprimer::r {
 
@@ -23,6 +24,15 @@ std::vector<std::string> strings(const Rcpp::CharacterVector &values,
 
 // R interrupts stop the computation; a finite timeout gives it a deadline
 Control control(double timeout_seconds);
+
+// the primers, checked and named for messages
+std::vector<Primer> primers(const Rcpp::CharacterVector &sequences);
+
+// Templates with allowed regions [begin, end), counted from 0. A region may
+// reach past its template; NA leaves it empty.
+std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
+                                const Rcpp::IntegerVector &region_begin,
+                                const Rcpp::IntegerVector &region_end);
 
 } // namespace openprimer::r
 

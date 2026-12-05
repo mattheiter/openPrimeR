@@ -1,7 +1,9 @@
 #include "bind_common.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 
 namespace openprimer::r {
 
@@ -40,6 +42,45 @@ Control control(double timeout_seconds) {
         result.deadline =
             Clock::now() + std::chrono::duration_cast<Clock::duration>(
                                std::chrono::duration<double>(timeout_seconds));
+    }
+    return result;
+}
+
+std::vector<Primer> primers(const Rcpp::CharacterVector &sequences) {
+    const std::vector<std::string> text = strings(sequences, "primer");
+    std::vector<Primer> result;
+    result.reserve(text.size());
+    for (std::size_t p = 0; p < text.size(); ++p) {
+        result.emplace_back(
+            text[p], label(sequences, static_cast<R_xlen_t>(p), "primer"));
+    }
+    return result;
+}
+
+std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
+                                const Rcpp::IntegerVector &region_begin,
+                                const Rcpp::IntegerVector &region_end) {
+    const std::vector<std::string> text = strings(sequences, "template");
+    if (static_cast<std::size_t>(region_begin.size()) != text.size() ||
+        static_cast<std::size_t>(region_end.size()) != text.size()) {
+        Rcpp::stop("each template needs one allowed region");
+    }
+    std::vector<Template> result;
+    result.reserve(text.size());
+    for (std::size_t t = 0; t < text.size(); ++t) {
+        const auto index = static_cast<R_xlen_t>(t);
+        const auto length = static_cast<int>(text[t].size());
+        int begin = region_begin[index];
+        int end = region_end[index];
+        if (begin == NA_INTEGER || end == NA_INTEGER) {
+            begin = 0;
+            end = 0;
+        }
+        begin = std::clamp(begin, 0, length);
+        end = std::clamp(end, begin, length);
+        result.emplace_back(text[t], label(sequences, index, "template"),
+                            Region{static_cast<std::size_t>(begin),
+                                   static_cast<std::size_t>(end)});
     }
     return result;
 }
