@@ -1,6 +1,8 @@
 ####
 # Actions to perform on loading/attaching the package
 ######
+#' @useDynLib openPrimeR, .registration = TRUE
+#' @importFrom Rcpp evalCpp
 #' @import ggplot2 lpSolveAPI methods
 #' @importFrom reshape2 melt dcast
 #' @importFrom plyr ddply summarize arrange . here catcolwise rbind.fill numcolwise

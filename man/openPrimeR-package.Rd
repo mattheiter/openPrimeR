@@ -52,6 +52,7 @@ This order is maintained when loading a \code{DesignSettings} object.}
 
 Authors:
 \itemize{
+  \item Matthias Döring \email{matthias-doering@gmx.de}
   \item Nico Pfeifer \email{pfeifer@informatik.uni-tuebingen.de}
 }
 

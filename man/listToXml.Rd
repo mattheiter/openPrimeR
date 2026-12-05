@@ -7,8 +7,6 @@
 listToXml(item, tag)
 }
 \arguments{
-\item{item}{}
-
 \item{tag}{xml tag}
 }
 \value{

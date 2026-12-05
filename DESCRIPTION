@@ -21,8 +21,8 @@ Depends:
     R (>= 4.6.0)
 License: GPL-2
 Encoding: UTF-8
-RoxygenNote: 7.3.2
 Imports:
+    Rcpp (>= 1.1.0),
     Biostrings (>= 2.38.4),
     pwalign,
     XML (>= 3.98-1.4),
@@ -53,6 +53,8 @@ Imports:
     stats (>= 3.1.0),
     utils (>= 3.1.0),
     methods (>= 3.1.0)
+LinkingTo:
+    Rcpp
 Suggests:
     testthat (>= 1.0.2),
     knitr (>= 1.13),
@@ -83,6 +85,7 @@ Collate:
     'Plots.R'
     'PrimerDesign.R'
     'PrimerEvaluation.R'
+    'RcppExports.R'
     'RefCoverage.R'
     'Scoring.R'
     'SettingsDoc.R'
@@ -121,3 +124,4 @@ Collate:
     'primer_significance.R'
     'startApp.R'
     'zzz.R'
+Config/roxygen2/version: 8.1.2

@@ -78,65 +78,87 @@ exportMethods(rbind2)
 import(ggplot2)
 import(lpSolveAPI)
 import(methods)
-importFrom(BiocGenerics,end)
-importFrom(BiocGenerics,start)
-importFrom(BiocGenerics,unlist)
-importFrom(Biostrings,DNAStringSet)
-importFrom(Biostrings,DNAStringSetList)
-importFrom(Biostrings,DNA_BASES)
-importFrom(Biostrings,IUPAC_CODE_MAP)
-importFrom(Biostrings,extractAt)
-importFrom(Biostrings,matchPattern)
-importFrom(Biostrings,mergeIUPACLetters)
-importFrom(Biostrings,reverseComplement)
-importFrom(Biostrings,vmatchPattern)
-importFrom(Biostrings,width)
+importFrom(BiocGenerics,
+  end,
+  start,
+  unlist
+)
+importFrom(Biostrings,
+  DNAStringSet,
+  DNAStringSetList,
+  DNA_BASES,
+  IUPAC_CODE_MAP,
+  extractAt,
+  matchPattern,
+  mergeIUPACLetters,
+  reverseComplement,
+  vmatchPattern,
+  width
+)
 importFrom(GenomicRanges,GRanges)
-importFrom(IRanges,CharacterList)
-importFrom(IRanges,IRanges)
-importFrom(IRanges,Views)
-importFrom(IRanges,as.matrix)
-importFrom(IRanges,findOverlaps)
-importFrom(IRanges,overlapsAny)
+importFrom(IRanges,
+  CharacterList,
+  IRanges,
+  Views,
+  as.matrix,
+  findOverlaps,
+  overlapsAny
+)
 importFrom(RColorBrewer,brewer.pal)
-importFrom(S4Vectors,"metadata<-")
-importFrom(S4Vectors,metadata)
-importFrom(foreach,"%dopar%")
-importFrom(foreach,foreach)
-importFrom(foreach,getDoParRegistered)
-importFrom(foreach,getDoParWorkers)
+importFrom(Rcpp,evalCpp)
+importFrom(S4Vectors,
+  "metadata<-",
+  metadata
+)
+importFrom(foreach,
+  "%dopar%",
+  foreach,
+  getDoParRegistered,
+  getDoParWorkers
+)
 importFrom(grDevices,colorRampPalette)
 importFrom(magrittr,"%>%")
-importFrom(plyr,.)
-importFrom(plyr,arrange)
-importFrom(plyr,catcolwise)
-importFrom(plyr,ddply)
-importFrom(plyr,here)
-importFrom(plyr,numcolwise)
-importFrom(plyr,rbind.fill)
-importFrom(plyr,summarize)
-importFrom(pwalign,compareStrings)
-importFrom(pwalign,mismatch)
-importFrom(pwalign,nucleotideSubstitutionMatrix)
-importFrom(pwalign,pairwiseAlignment)
-importFrom(reshape2,dcast)
-importFrom(reshape2,melt)
-importFrom(stats,as.formula)
-importFrom(stats,ave)
-importFrom(stats,fisher.test)
-importFrom(stats,hclust)
-importFrom(stats,na.omit)
-importFrom(stats,p.adjust)
-importFrom(stats,predict)
-importFrom(stats,qnorm)
-importFrom(stats,quantile)
-importFrom(stats,reshape)
-importFrom(stats,sd)
-importFrom(utils,head)
-importFrom(utils,read.csv)
-importFrom(utils,read.delim)
-importFrom(utils,setTxtProgressBar)
-importFrom(utils,tail)
-importFrom(utils,txtProgressBar)
-importFrom(utils,write.csv)
-importFrom(utils,write.table)
+importFrom(plyr,
+  .,
+  arrange,
+  catcolwise,
+  ddply,
+  here,
+  numcolwise,
+  rbind.fill,
+  summarize
+)
+importFrom(pwalign,
+  compareStrings,
+  mismatch,
+  nucleotideSubstitutionMatrix,
+  pairwiseAlignment
+)
+importFrom(reshape2,
+  dcast,
+  melt
+)
+importFrom(stats,
+  as.formula,
+  ave,
+  fisher.test,
+  hclust,
+  na.omit,
+  p.adjust,
+  predict,
+  qnorm,
+  quantile,
+  reshape,
+  sd
+)
+importFrom(utils,
+  head,
+  read.csv,
+  read.delim,
+  setTxtProgressBar,
+  tail,
+  txtProgressBar,
+  write.csv,
+  write.table
+)
+useDynLib(openPrimeR, .registration = TRUE)
