@@ -5,25 +5,21 @@
 // Used where an index does not help (many mismatches, few primers). It tests 64
 // start positions at once, counting their mismatches in bit-sliced counters.
 
+#include <cstdint>
 #include <span>
-#include <vector>
 
 #include "core/execution.hpp"
 #include "core/search.hpp"
 
 namespace openprimer {
 
-// hands all matches of the primers on the templates to the sink
-void scan(std::span<const Primer> primers, const TemplateSet &templates,
-          const SearchRules &rules, ThreadPool &pool, const MatchSink &sink,
-          const Control &control = {});
-
-// all matches, ordered by primer, template and start; for results that are
-// known to fit into memory
-std::vector<Match> scan_matches(std::span<const Primer> primers,
-                                const TemplateSet &templates,
-                                const SearchRules &rules, ThreadPool &pool,
-                                const Control &control = {});
+// hands all matches of the selected primers on the templates to the sink; a
+// match names a primer by its position in `primers`
+void scan_selected(std::span<const Primer> primers,
+                   std::span<const std::uint32_t> selected,
+                   const TemplateSet &templates, const SearchRules &rules,
+                   ThreadPool &pool, const MatchSink &sink,
+                   const Control &control = {});
 
 } // namespace openprimer
 

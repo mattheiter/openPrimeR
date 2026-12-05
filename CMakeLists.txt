@@ -22,6 +22,7 @@ set(CORE_SOURCES
     src/core/matching.cpp
     src/core/scan.cpp
     src/core/search.cpp
+    src/core/seed_index.cpp
     src/core/sequence.cpp
     src/core/string_properties.cpp
 )
@@ -50,7 +51,7 @@ set(TEST_SOURCES
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp
     tests/cpp/test_matching.cpp
-    tests/cpp/test_scan.cpp
+    tests/cpp/test_search.cpp
     tests/cpp/test_sequence.cpp
     tests/cpp/test_string_properties.cpp
 )

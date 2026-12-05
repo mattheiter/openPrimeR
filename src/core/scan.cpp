@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <limits>
-#include <tuple>
 
 namespace openprimer {
 
@@ -42,14 +40,6 @@ Pattern prepare(const Primer &primer, const SearchRules &rules) {
     return result;
 }
 
-// 64 bits of a plane from `position` on
-inline std::uint64_t window(const std::uint64_t *plane, std::size_t position) {
-    const std::size_t word = position / word_bits;
-    const std::size_t shift = position % word_bits;
-    return (plane[word] >> shift) |
-           ((plane[word + 1] << 1U) << (word_bits - 1 - shift));
-}
-
 using Planes = std::array<const std::uint64_t *, max_primer_length>;
 
 // The starts first + b, for the bits b of `candidates`, at which the primer
@@ -60,7 +50,7 @@ std::uint64_t matching_starts(const Pattern &pattern, const Planes &planes,
                               std::size_t first, std::uint64_t candidates) {
     for (std::size_t n = 0; n < pattern.required; ++n) {
         const std::size_t i = pattern.order[n];
-        candidates &= window(planes[i], first + i);
+        candidates &= plane_window(planes[i], first + i);
     }
     if (candidates == 0) {
         return 0;
@@ -73,7 +63,7 @@ std::uint64_t matching_starts(const Pattern &pattern, const Planes &planes,
     std::uint64_t over = 0;
     for (std::size_t n = pattern.required; n < pattern.length; ++n) {
         const std::size_t i = pattern.order[n];
-        std::uint64_t carry = ~window(planes[i], first + i);
+        std::uint64_t carry = ~plane_window(planes[i], first + i);
         for (unsigned bit = 0; bit < Bits; ++bit) {
             const std::uint64_t next = counter[bit] & carry;
             counter[bit] ^= carry;
@@ -149,20 +139,19 @@ PairScan pair_scan(std::size_t limit) {
 
 } // namespace
 
-void scan(std::span<const Primer> primers, const TemplateSet &templates,
-          const SearchRules &rules, ThreadPool &pool, const MatchSink &sink,
-          const Control &control) {
-    if (primers.size() > std::numeric_limits<std::uint32_t>::max()) {
-        throw InvalidSequence("too many primers");
-    }
+void scan_selected(std::span<const Primer> primers,
+                   std::span<const std::uint32_t> selected,
+                   const TemplateSet &templates, const SearchRules &rules,
+                   ThreadPool &pool, const MatchSink &sink,
+                   const Control &control) {
     std::vector<Pattern> patterns;
-    patterns.reserve(primers.size());
-    for (const Primer &primer : primers) {
-        patterns.push_back(prepare(primer, rules));
+    patterns.reserve(selected.size());
+    for (const std::uint32_t p : selected) {
+        patterns.push_back(prepare(primers[p], rules));
     }
     // one item per primer and template, so that few primers fill all threads
     // too
-    const std::size_t pairs = primers.size() * templates.size();
+    const std::size_t pairs = selected.size() * templates.size();
     const std::size_t chunk = std::clamp<std::size_t>(
         pairs / (std::size_t{64} * pool.size()), 1, 1024);
     std::vector<std::vector<Match>> scratch(pool.size());
@@ -174,12 +163,12 @@ void scan(std::span<const Primer> primers, const TemplateSet &templates,
                 if (pair % 64 == 0 && part.stop.requested()) {
                     return;
                 }
-                const std::size_t p = pair / templates.size();
+                const std::size_t n = pair / templates.size();
                 const std::size_t t = pair % templates.size();
+                const std::uint32_t p = selected[n];
                 matches.clear();
-                const Match found{static_cast<std::uint32_t>(p),
-                                  static_cast<std::uint32_t>(t), 0, 0};
-                pair_scan(patterns[p].limit)(primers[p], patterns[p], templates,
+                const Match found{p, static_cast<std::uint32_t>(t), 0, 0};
+                pair_scan(patterns[n].limit)(primers[p], patterns[n], templates,
                                              t, rules, found, matches);
                 if (!matches.empty()) {
                     sink(part.worker, matches);
@@ -187,29 +176,6 @@ void scan(std::span<const Primer> primers, const TemplateSet &templates,
             }
         },
         control);
-}
-
-std::vector<Match> scan_matches(std::span<const Primer> primers,
-                                const TemplateSet &templates,
-                                const SearchRules &rules, ThreadPool &pool,
-                                const Control &control) {
-    std::vector<std::vector<Match>> found(pool.size());
-    scan(
-        primers, templates, rules, pool,
-        [&](unsigned worker, std::span<const Match> matches) {
-            found[worker].insert(found[worker].end(), matches.begin(),
-                                 matches.end());
-        },
-        control);
-    std::vector<Match> result;
-    for (const auto &part : found) {
-        result.insert(result.end(), part.begin(), part.end());
-    }
-    std::sort(result.begin(), result.end(), [](const Match &a, const Match &b) {
-        return std::tie(a.primer, a.template_index, a.start) <
-               std::tie(b.primer, b.template_index, b.start);
-    });
-    return result;
 }
 
 } // namespace openprimer

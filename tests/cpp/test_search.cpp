@@ -12,7 +12,8 @@
 #include <utility>
 #include <vector>
 
-#include "core/scan.hpp"
+#include "core/search.hpp"
+#include "core/seed_index.hpp"
 #include "doctest/doctest.h"
 #include "reference_matcher.hpp"
 
@@ -20,6 +21,7 @@ using openprimer::Match;
 using openprimer::Primer;
 using openprimer::Region;
 using openprimer::RegionRule;
+using openprimer::SearchMethod;
 using openprimer::SearchRules;
 using openprimer::Template;
 using openprimer::TemplateSet;
@@ -67,9 +69,10 @@ std::string primer(Random &random,
     return result;
 }
 
-std::vector<Match> by_scan(const std::vector<std::string> &primers,
-                           const std::vector<ReferenceTemplate> &templates,
-                           const SearchRules &rules, unsigned threads) {
+std::vector<Match> found_by(SearchMethod method,
+                            const std::vector<std::string> &primers,
+                            const std::vector<ReferenceTemplate> &templates,
+                            const SearchRules &rules, unsigned threads) {
     std::vector<Primer> encoded;
     encoded.reserve(primers.size());
     for (const std::string &text : primers) {
@@ -82,12 +85,17 @@ std::vector<Match> by_scan(const std::vector<std::string> &primers,
     }
     const TemplateSet set(std::move(targets));
     ThreadPool pool(threads);
-    return openprimer::scan_matches(encoded, set, rules, pool);
+    return openprimer::search_matches(encoded, set, rules, pool, {}, method);
 }
+
+constexpr SearchMethod methods[] = {SearchMethod::scan, SearchMethod::index,
+                                    SearchMethod::automatic};
 
 SearchRules random_rules(Random &random) {
     SearchRules rules;
-    const std::size_t limits[] = {0, 1, 2, 3, 4, 5, 7, 8, 12, 16, 31, 64, 1000};
+    // few mismatches more often: there the index applies
+    const std::size_t limits[] = {0, 1, 1, 2,  2,  3,  3,  3,   4,
+                                  5, 7, 8, 12, 16, 31, 64, 1000};
     rules.max_mismatches = limits[below(random, std::size(limits))];
     if (below(random, 2) == 0) {
         rules.required_3prime = random() & random() & random();
@@ -118,11 +126,11 @@ std::vector<std::string> fasta(const std::string &path) {
 
 } // namespace
 
-TEST_CASE("the scan agrees with the reference on random sequences") {
+TEST_CASE("both searches agree with the reference on random sequences") {
     // a fixed seed, so that a failure can be repeated
     Random random(23); // NOLINT(bugprone-random-generator-seed)
     std::size_t found = 0;
-    for (int round = 0; round < 150; ++round) {
+    for (int round = 0; round < 400; ++round) {
         std::vector<ReferenceTemplate> templates;
         const std::size_t count = 1 + below(random, 5);
         for (std::size_t t = 0; t < count; ++t) {
@@ -146,9 +154,12 @@ TEST_CASE("the scan agrees with the reference on random sequences") {
         const auto expected = reference_matches(primers, templates, rules);
         found += expected.size();
         CAPTURE(round);
-        CHECK(by_scan(primers, templates, rules, 1) == expected);
+        for (const SearchMethod method : methods) {
+            CAPTURE(static_cast<int>(method));
+            CHECK(found_by(method, primers, templates, rules, 2) == expected);
+        }
     }
-    CHECK(found > 10000);
+    CHECK(found > 20000);
 }
 
 TEST_CASE("every mismatch limit counts exactly") {
@@ -163,18 +174,21 @@ TEST_CASE("every mismatch limit counts exactly") {
     for (std::size_t limit = 0; limit <= 65; ++limit) {
         SearchRules rules;
         rules.max_mismatches = limit;
-        const auto found = by_scan({original}, templates, rules, 1);
+        const auto found =
+            found_by(SearchMethod::scan, {original}, templates, rules, 1);
+        CHECK(found_by(SearchMethod::index, {original}, templates, rules, 1) ==
+              found);
         CAPTURE(limit);
         REQUIRE(found.size() == std::min<std::size_t>(limit + 1, 65));
         CHECK(found.back().template_index == found.size() - 1);
     }
 }
 
-TEST_CASE("the scan gives the same matches for any number of threads") {
+TEST_CASE("the matches do not depend on the number of threads") {
     Random random(5); // NOLINT(bugprone-random-generator-seed)
     std::vector<ReferenceTemplate> templates;
-    templates.reserve(40);
-    for (int t = 0; t < 40; ++t) {
+    templates.reserve(100);
+    for (int t = 0; t < 100; ++t) {
         templates.push_back({sequence(random, 200, 20), {0, 200}});
     }
     std::vector<std::string> primers;
@@ -183,13 +197,59 @@ TEST_CASE("the scan gives the same matches for any number of threads") {
         primers.push_back(primer(random, templates, 22));
     }
     SearchRules rules;
-    rules.max_mismatches = 4;
-    const auto expected = by_scan(primers, templates, rules, 1);
+    rules.max_mismatches = 3;
+    const auto expected =
+        found_by(SearchMethod::scan, primers, templates, rules, 1);
     CHECK(!expected.empty());
-    for (const unsigned threads : {2U, 3U, 8U}) {
-        CAPTURE(threads);
-        CHECK(by_scan(primers, templates, rules, threads) == expected);
+    for (const SearchMethod method : methods) {
+        for (const unsigned threads : {1U, 2U, 3U, 8U}) {
+            CAPTURE(static_cast<int>(method));
+            CAPTURE(threads);
+            CHECK(found_by(method, primers, templates, rules, threads) ==
+                  expected);
+        }
     }
+}
+
+// Everything that makes the index visit a site more than once: repeats, so that
+// all blocks match; codes on both sides, so that several keys of a block fit;
+// and stretches with too many readings to be listed under keys.
+TEST_CASE("the index reports each site once") {
+    const std::vector<ReferenceTemplate> templates{
+        {std::string(80, 'A'), {0, 80}},
+        {"ACGTRRRRRRRRACGTACGTNNNNNNNNNNACGTACGTYYYYACGT", {0, 46}},
+        {"RRRRRRRRRRRRRRRRRRRRRRRR", {0, 24}},
+        {"NNNNNNNNNNNNNNNNNNNNNNNN", {0, 24}}};
+    const std::vector<std::string> primers{
+        "AAAAAAAAAAAA", "ARRARRARRARR", "RRRRRRRRRRRR",
+        "ACGTRRGAACGT", "NNACGTACGTNN", "ACGTACGTACGTACGTACGT"};
+    for (const std::size_t limit : {0U, 1U, 2U, 3U}) {
+        for (const std::size_t max_n : {0U, 2U, 20U}) {
+            SearchRules rules;
+            rules.max_mismatches = limit;
+            rules.max_template_n = max_n;
+            const auto expected = reference_matches(primers, templates, rules);
+            CAPTURE(limit);
+            CAPTURE(max_n);
+            CHECK(!expected.empty());
+            CHECK(found_by(SearchMethod::index, primers, templates, rules, 2) ==
+                  expected);
+        }
+    }
+}
+
+TEST_CASE("a primer is looked up only where its blocks are selective") {
+    SearchRules rules;
+    rules.max_mismatches = 3;
+    const auto plain =
+        openprimer::plan_seeds(Primer("ACGTACGTACGTACGTACGT", "plain"), rules);
+    REQUIRE(plain.usable());
+    CHECK(plain.blocks.size() == 4);
+    CHECK(plain.load == doctest::Approx(4.0 / 1024));
+    // too short for four blocks, and a block with too many variants
+    CHECK(!openprimer::plan_seeds(Primer("ACG", "short"), rules).usable());
+    CHECK(!openprimer::plan_seeds(Primer("NNNNNACGTACGTACG", "open"), rules)
+               .usable());
 }
 
 TEST_CASE("each pair of primer and template reaches the sink once") {
@@ -200,10 +260,12 @@ TEST_CASE("each pair of primer and template reaches the sink once") {
     const TemplateSet set(targets);
     ThreadPool pool(1);
     std::vector<std::vector<Match>> batches;
-    openprimer::scan(primers, set, {}, pool,
-                     [&](unsigned, std::span<const Match> matches) {
-                         batches.emplace_back(matches.begin(), matches.end());
-                     });
+    openprimer::search(
+        primers, set, {}, pool,
+        [&](unsigned, std::span<const Match> matches) {
+            batches.emplace_back(matches.begin(), matches.end());
+        },
+        {}, openprimer::SearchMethod::scan);
     const std::vector<std::vector<Match>> expected{
         {{0, 0, 0, 0}, {0, 0, 2, 0}, {0, 0, 4, 0}},
         {{0, 2, 1, 0}},
@@ -216,29 +278,34 @@ TEST_CASE("nothing to search is no error") {
     const TemplateSet none({});
     const TemplateSet empty({Template("", "empty", {0, 0})});
     const std::vector<Primer> primers{{"ACGT", "primer"}};
-    CHECK(openprimer::scan_matches(primers, none, {}, pool).empty());
-    CHECK(openprimer::scan_matches(primers, empty, {}, pool).empty());
-    CHECK(openprimer::scan_matches({}, empty, {}, pool).empty());
+    CHECK(openprimer::search_matches(primers, none, {}, pool, {}).empty());
+    CHECK(openprimer::search_matches(primers, empty, {}, pool, {}).empty());
+    CHECK(openprimer::search_matches({}, empty, {}, pool, {}).empty());
 }
 
-TEST_CASE("the scan can be cancelled") {
+TEST_CASE("a search can be cancelled") {
     const std::vector<Primer> primers(100, Primer("ACGTACGTACGT", "primer"));
     const TemplateSet set(
         {Template(std::string(100000, 'A'), "long", {0, 100000})});
     ThreadPool pool(2);
-    openprimer::CancelToken token;
-    token.cancel();
-    openprimer::Control control;
-    control.cancel = &token;
-    CHECK_THROWS_AS(openprimer::scan_matches(primers, set, {}, pool, control),
-                    openprimer::Cancelled);
-    control.cancel = nullptr;
-    control.deadline = openprimer::Clock::now() - std::chrono::seconds(1);
-    CHECK_THROWS_AS(openprimer::scan_matches(primers, set, {}, pool, control),
-                    openprimer::TimedOut);
+    for (const SearchMethod method : methods) {
+        openprimer::CancelToken token;
+        token.cancel();
+        openprimer::Control control;
+        control.cancel = &token;
+        CHECK_THROWS_AS(
+            openprimer::search_matches(primers, set, {}, pool, control, method),
+            openprimer::Cancelled);
+        control.cancel = nullptr;
+        control.deadline = openprimer::Clock::now() - std::chrono::seconds(1);
+        CHECK_THROWS_AS(
+            openprimer::search_matches(primers, set, {}, pool, control, method),
+            openprimer::TimedOut);
+    }
 }
 
-TEST_CASE("the scan agrees with the reference on the bundled HIV templates") {
+TEST_CASE(
+    "both searches agree with the reference on the bundled HIV templates") {
     const auto sequences = fasta(
         "inst/extdata/Vir/HIV-1/gag/templates/HIV1_REF_2010_gag_DNA.fasta");
     REQUIRE(sequences.size() == 170);
@@ -262,6 +329,9 @@ TEST_CASE("the scan agrees with the reference on the bundled HIV templates") {
         const auto expected = reference_matches(primers, templates, rules);
         CAPTURE(limit);
         CHECK(expected.size() > 100);
-        CHECK(by_scan(primers, templates, rules, 4) == expected);
+        for (const SearchMethod method : methods) {
+            CAPTURE(static_cast<int>(method));
+            CHECK(found_by(method, primers, templates, rules, 4) == expected);
+        }
     }
 }
