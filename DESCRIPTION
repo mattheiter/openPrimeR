@@ -106,6 +106,7 @@ Collate:
     'con_template_secondary_structures.R'
     'constraints.R'
     'constraints_eval.R'
+    'core.R'
     'errors.R'
     'filters.R'
     'helper_functions.R'

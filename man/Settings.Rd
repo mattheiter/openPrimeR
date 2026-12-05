@@ -194,7 +194,8 @@ for the computation of primer properties.}
 \item{\code{ConstraintOptions}}{The \code{ConstraintOptions} class encapsulates the options
 for constraint computations.}
 \item{\code{parallel_setup}}{Registers the specified number of cores
-with the parallel backend.}
+with the parallel backend and sets the number of threads of the native
+computations.}
 }
 }
 \details{

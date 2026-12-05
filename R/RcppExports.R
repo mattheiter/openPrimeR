@@ -9,3 +9,15 @@ core_build_info <- function() {
     .Call(`_openPrimeR_core_build_info`)
 }
 
+rcpp_choose_threads <- function(requested, shared_bytes, bytes_per_thread) {
+    .Call(`_openPrimeR_rcpp_choose_threads`, requested, shared_bytes, bytes_per_thread)
+}
+
+rcpp_reverse_complement <- function(sequences) {
+    .Call(`_openPrimeR_rcpp_reverse_complement`, sequences)
+}
+
+rcpp_wait <- function(items, milliseconds, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_wait`, items, milliseconds, threads, timeout)
+}
+

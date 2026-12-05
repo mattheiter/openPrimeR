@@ -7,5 +7,5 @@ PKG_LIBS = -pthread
 
 CORE_OBJECTS = core/build_info.o core/execution.o core/machine.o \
     core/sequence.o
-BINDING_OBJECTS = RcppExports.o bind_build_info.o
+BINDING_OBJECTS = RcppExports.o bind_build_info.o bind_common.o bind_core.o
 OBJECTS = $(CORE_OBJECTS) $(BINDING_OBJECTS)

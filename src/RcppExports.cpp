@@ -19,9 +19,47 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_choose_threads
+Rcpp::List rcpp_choose_threads(int requested, double shared_bytes, double bytes_per_thread);
+RcppExport SEXP _openPrimeR_rcpp_choose_threads(SEXP requestedSEXP, SEXP shared_bytesSEXP, SEXP bytes_per_threadSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< int >::type requested(requestedSEXP);
+    Rcpp::traits::input_parameter< double >::type shared_bytes(shared_bytesSEXP);
+    Rcpp::traits::input_parameter< double >::type bytes_per_thread(bytes_per_threadSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_choose_threads(requested, shared_bytes, bytes_per_thread));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_reverse_complement
+Rcpp::CharacterVector rcpp_reverse_complement(const Rcpp::CharacterVector& sequences);
+RcppExport SEXP _openPrimeR_rcpp_reverse_complement(SEXP sequencesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type sequences(sequencesSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_reverse_complement(sequences));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_wait
+int rcpp_wait(int items, int milliseconds, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_wait(SEXP itemsSEXP, SEXP millisecondsSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< int >::type items(itemsSEXP);
+    Rcpp::traits::input_parameter< int >::type milliseconds(millisecondsSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_wait(items, milliseconds, threads, timeout));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_core_build_info", (DL_FUNC) &_openPrimeR_core_build_info, 0},
+    {"_openPrimeR_rcpp_choose_threads", (DL_FUNC) &_openPrimeR_rcpp_choose_threads, 3},
+    {"_openPrimeR_rcpp_reverse_complement", (DL_FUNC) &_openPrimeR_rcpp_reverse_complement, 1},
+    {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
     {NULL, NULL, 0}
 };
 

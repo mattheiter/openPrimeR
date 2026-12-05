@@ -45,7 +45,8 @@
 #' \item{\code{ConstraintOptions}}{The \code{ConstraintOptions} class encapsulates the options
 #' for constraint computations.}
 #' \item{\code{parallel_setup}}{Registers the specified number of cores
-#' with the parallel backend.}
+#' with the parallel backend and sets the number of threads of the native
+#' computations.}
 #' }
 #' @slot Input_Constraints A \code{\link{ConstraintSettings}} object specifying the 
 #' desired target value ranges for primer properties. 

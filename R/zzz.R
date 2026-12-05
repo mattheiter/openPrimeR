@@ -224,7 +224,7 @@ copy.melt.config <- function(melt.bin = NULL) {
             # do not call parallel_setup for windows machines
             # it seems that registering parallel workers leads to
             # firewall issues -> TIMEOUT when loading the package
-		    parallel_setup(default.nbr.cores)
+		    register_workers(default.nbr.cores)
         }
     }
 }

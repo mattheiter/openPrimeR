@@ -1753,16 +1753,31 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
 #' # Use two cores for parallel processing:
 #' parallel_setup(2)
 parallel_setup <- function(cores = NULL) {
+    if (length(cores) != 0 && (!is(cores, "numeric") || cores[1] < 1)) {
+        stop("Please supply a numeric of at least 1 for 'cores'.")
+    }
+    # threads of the native core; without a number it chooses them itself
+    options(openPrimeR.threads = if (length(cores) != 0) {
+        as.integer(min(floor(cores), parallel::detectCores(), na.rm = TRUE))
+    })
+    register_workers(cores)
+}
+
+#' Workers of the computations in R
+#'
+#' Registers the parallel backend of the computations that are not native.
+#'
+#' @param cores Number of workers; half the available cores if \code{NULL}.
+#'
+#' @return \code{NULL}.
+#' @keywords internal
+register_workers <- function(cores = NULL) {
     doParallel.available <- requireNamespace("doParallel", quietly = TRUE)
     if (doParallel.available) { # no parallel support for windows at the moment (unserialize errors if we don't do clusterexport/clustercall)
         if (length(cores) == 0) {
             avail.cores <- parallel::detectCores()
             # use half the available cores at most
             cores <- max(1, floor(avail.cores / 2))
-        } else {
-            if (!is(cores, "numeric")) {
-                stop("Please supply a numeric for 'cores'.")
-            }
         }
         cores <- min(floor(cores), parallel::detectCores()) # use at most all of the available cores
         doParallel::registerDoParallel(cores = cores)

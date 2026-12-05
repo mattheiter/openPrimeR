@@ -1,0 +1,29 @@
+#ifndef OPENPRIMER_BIND_COMMON_HPP
+#define OPENPRIMER_BIND_COMMON_HPP
+
+// Shared by the bindings: character vectors to core types and back, and the
+// supervision of core computations by R.
+
+#include <Rcpp.h>
+
+#include <string>
+#include <vector>
+
+#include "core/execution.hpp"
+
+namespace openprimer::r {
+
+// how an element is called in messages: its name, or what it is and its number
+std::string label(const Rcpp::CharacterVector &strings, R_xlen_t index,
+                  const char *what);
+
+// the elements as C++ strings; NA is an error
+std::vector<std::string> strings(const Rcpp::CharacterVector &values,
+                                 const char *what);
+
+// R interrupts stop the computation; a finite timeout gives it a deadline
+Control control(double timeout_seconds);
+
+} // namespace openprimer::r
+
+#endif
