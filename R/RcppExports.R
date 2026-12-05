@@ -25,8 +25,12 @@ rcpp_wait <- function(items, milliseconds, threads, timeout) {
     .Call(`_openPrimeR_rcpp_wait`, items, milliseconds, threads, timeout)
 }
 
-rcpp_off_targets <- function(primers, reverse, plus, plus_begin, plus_end, minus, minus_begin, minus_end, region_definition, max_mismatches, max_product_length, max_sites, max_products, threads) {
-    .Call(`_openPrimeR_rcpp_off_targets`, primers, reverse, plus, plus_begin, plus_end, minus, minus_begin, minus_end, region_definition, max_mismatches, max_product_length, max_sites, max_products, threads)
+rcpp_prepare_strands <- function(plus, plus_begin, plus_end, minus_begin, minus_end) {
+    .Call(`_openPrimeR_rcpp_prepare_strands`, plus, plus_begin, plus_end, minus_begin, minus_end)
+}
+
+rcpp_off_targets <- function(primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, threads) {
+    .Call(`_openPrimeR_rcpp_off_targets`, primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, threads)
 }
 
 rcpp_string_properties <- function(sequences, threads) {

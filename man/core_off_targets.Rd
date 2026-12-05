@@ -2,7 +2,7 @@
 % Please edit documentation in R/off_target.R
 \name{core_off_targets}
 \alias{core_off_targets}
-\title{Off-Target Binding of a Primer Set}
+\title{Binding of a Primer Set on Both Strands of the Templates}
 \usage{
 core_off_targets(
   primer.df,
@@ -10,14 +10,17 @@ core_off_targets(
   allowed.mismatches = 3,
   allowed.region.definition = c("within", "any"),
   max.product.length = 3000,
+  product.mismatches = 3,
   max.sites = 1e+06,
-  max.products = 10000
+  max.products = 10000,
+  summarize = TRUE
 )
 }
 \arguments{
 \item{primer.df}{Primer data frame.}
 
-\item{template.df}{Template data frame.}
+\item{template.df}{Template data frame, or the same prepared with
+\code{\link{core_prepare_templates}} for several primer sets.}
 
 \item{allowed.mismatches}{Number of mismatches up to which a primer binds.}
 
@@ -26,33 +29,48 @@ allowed region entirely (\code{within}) or in part (\code{any}).}
 
 \item{max.product.length}{The longest product that is reported.}
 
-\item{max.sites}{The check fails if there are more sites than this.}
+\item{product.mismatches}{Only sites with so few mismatches make products.}
+
+\item{max.sites}{The largest number of sites to report.}
 
 \item{max.products}{So many products are listed, those with the fewest
 mismatches and then the shortest; all are counted.}
+
+\item{summarize}{Whether to summarize rather than fail if there are more
+sites than \code{max.sites}.}
 }
 \value{
 A list with a data frame \code{sites} (rows of \code{primer.df} and
-\code{template.df}, the \code{direction} of the sequence, \code{strand},
+of the templates, the \code{direction} of the sequence, \code{strand},
 \code{start} and \code{end} on the forward strand, \code{mismatches},
-\code{on_target}, \code{in_product} and \code{wrong_length}, the last for
-sites of that kind in a set with one direction), a data frame \code{products}
-(rows of \code{sites}, \code{template}, \code{length} and
-\code{mismatches}), the \code{product_count} and the \code{scope} of the
-check in words.
+\code{mismatch_3prime} (the mismatch closest to the 3' end, 1 for the last
+position, \code{NA} without mismatches), \code{on_target},
+\code{in_product} and \code{wrong_length}, the last for sites of that kind
+in a set with one direction), \code{mismatch_position} (the mismatched primer
+positions of all sites in the order of the sites), a data frame
+\code{products} (rows of \code{sites}, \code{template}, \code{length} and
+\code{mismatches}), the \code{product_count}, a data frame \code{counts} of
+all sites by sequence, number of mismatches and whether on target, the flag
+\code{summarized}, the \code{rules} of the search and the \code{scope} of
+the check in words.
 }
 \description{
 Searches every sequence of a primer set on both strands of the templates.
 A site is on target if it lies on the strand the sequence is meant for and in
 the allowed region of its template for that direction. Two sites that face
-each other, one on each strand, within a maximum distance are a likely
-product; products of two sites on target are the intended ones and are not
-listed.
+each other, one on each strand, within a maximum distance and with few enough
+mismatches are a likely product; products of two sites on target are the
+intended ones and are not listed.
 }
 \details{
 If the set has sequences for one direction only, the primer of the other
 direction is not known. A site off target on the strand the sequences are
 meant for can then give a product of the wrong length with it.
+
+If there are more sites than \code{max.sites} and \code{summarize} is set,
+the result keeps all sites with up to \code{product.mismatches} mismatches
+and beyond that the best site of each sequence on each strand of a template,
+inside and outside the allowed region. The counts of sites are exact.
 
 Only the provided templates are examined. Binding anywhere else, for example
 in genomic DNA or a host transcriptome, is not checked.

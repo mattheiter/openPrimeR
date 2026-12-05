@@ -130,6 +130,10 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
                 first.template_index != second.template_index ||
                 second.begin < first.end ||
                 second.end - first.begin > rules.max_product_length ||
+                static_cast<std::size_t>(std::popcount(first.mismatches)) >
+                    rules.max_product_mismatches ||
+                static_cast<std::size_t>(std::popcount(second.mismatches)) >
+                    rules.max_product_mismatches ||
                 (first.on_target && second.on_target)) {
                 continue;
             }
@@ -143,6 +147,15 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
         }
     }
     report.product_count = report.products.size();
+    report.count_width = rules.max_mismatches + 1;
+    report.counts.assign(data.texts.size() * report.count_width * 2, 0);
+    for (const StrandSite &site : report.sites) {
+        const auto mismatches =
+            static_cast<std::size_t>(std::popcount(site.mismatches));
+        ++report
+              .counts[(((site.primer * report.count_width) + mismatches) * 2) +
+                      (site.on_target ? 1U : 0U)];
+    }
     std::sort(
         report.products.begin(), report.products.end(),
         [](const Product &a, const Product &b) {
@@ -200,6 +213,8 @@ TEST_CASE("sites and products are those of the definitions") {
                     CHECK(found.sites == expected.sites);
                     CHECK(found.products == expected.products);
                     CHECK(found.product_count == expected.product_count);
+                    CHECK(found.counts == expected.counts);
+                    CHECK_FALSE(found.summarized);
                 }
             }
         }
@@ -221,6 +236,80 @@ TEST_CASE("sites that need a primer outside the set are marked") {
         CHECK(found.sites == expected.sites);
         CHECK(found.products == expected.products);
     }
+}
+
+TEST_CASE("only sites with few mismatches make products") {
+    const Case data = repetitive();
+    OffTargetRules rules;
+    rules.max_mismatches = 3;
+    rules.max_product_mismatches = 1;
+    rules.max_product_length = 200;
+    const OffTargetReport expected = expected_report(data, rules);
+    const OffTargetReport found = checked(data, rules, 2);
+    CHECK(found.sites == expected.sites);
+    CHECK(found.products == expected.products);
+    CHECK(found.product_count == expected.product_count);
+    CHECK(found.counts == expected.counts);
+}
+
+TEST_CASE("too many sites are summarized if asked to") {
+    const Case data = repetitive();
+    OffTargetRules rules;
+    rules.max_mismatches = 5;
+    rules.max_product_mismatches = 0;
+    rules.max_product_length = 200;
+    const OffTargetReport all = checked(data, rules, 2);
+    // the sites without mismatches and the best ones of each primer, template,
+    // strand and side of the region
+    std::vector<StrandSite> kept;
+    for (const StrandSite &site : all.sites) {
+        const auto &templates =
+            site.strand == Strand::plus ? data.plus : data.minus;
+        const ReferenceTemplate &target = templates[site.template_index];
+        const auto inside = [&](const StrandSite &s) {
+            const std::size_t length = s.end - s.begin;
+            const std::size_t start =
+                s.strand == Strand::plus
+                    ? s.begin
+                    : target.sequence.size() - s.begin - length;
+            return start >= target.allowed.begin &&
+                   start + length <= target.allowed.end;
+        };
+        // earlier in the direction of the primer wins a tie
+        const auto key = [](const StrandSite &s) {
+            const auto position = static_cast<std::int64_t>(s.begin);
+            return std::pair(std::popcount(s.mismatches),
+                             s.strand == Strand::plus ? position : -position);
+        };
+        const bool best = std::none_of(
+            all.sites.begin(), all.sites.end(), [&](const StrandSite &other) {
+                return other.primer == site.primer &&
+                       other.template_index == site.template_index &&
+                       other.strand == site.strand &&
+                       inside(other) == inside(site) && key(other) < key(site);
+            });
+        if (best || site.mismatches == 0) {
+            kept.push_back(site);
+        }
+    }
+    REQUIRE(kept.size() < all.sites.size());
+    rules.max_sites = all.sites.size() - 1;
+    CHECK_THROWS_AS(checked(data, rules, 2), openprimer::ResultTooLarge);
+    rules.summarize = true;
+    for (const unsigned threads : {1U, 3U}) {
+        const OffTargetReport found = checked(data, rules, threads);
+        CHECK(found.summarized);
+        CHECK(found.counts == all.counts);
+        CHECK(found.product_count == all.product_count);
+        REQUIRE(found.sites.size() == kept.size());
+        for (std::size_t i = 0; i < kept.size(); ++i) {
+            CHECK(found.sites[i].begin == kept[i].begin);
+            CHECK(found.sites[i].primer == kept[i].primer);
+            CHECK(found.sites[i].mismatches == kept[i].mismatches);
+        }
+    }
+    rules.max_sites = 5;
+    CHECK_THROWS_AS(checked(data, rules, 2), openprimer::ResultTooLarge);
 }
 
 TEST_CASE("the off-target check has limits and can be cancelled") {

@@ -1,8 +1,8 @@
 #ifndef OPENPRIMER_CORE_OFF_TARGET_HPP
 #define OPENPRIMER_CORE_OFF_TARGET_HPP
 
-// Where a final primer set binds other than intended, on both strands of the
-// provided templates; nothing outside them is looked at.
+// Where the primers of a set bind on both strands of the provided templates,
+// as intended and otherwise; nothing outside them is looked at.
 //
 // A site is on target if it lies on the strand its primer is meant for and in
 // the allowed region of its template for that strand. Two sites make a likely
@@ -13,6 +13,12 @@
 // In a set whose primers are all meant for one strand, the primer of the other
 // direction is not known. A site on that one strand but off target can then
 // give a product of an unintended length with it, and is marked.
+//
+// A search for many mismatches can find more sites than fit into memory. The
+// report then either fails or, if asked to, summarizes: it keeps every site
+// with up to max_product_mismatches, so that the products stay complete, and
+// beyond that the best site of each primer on each strand of a template inside
+// and outside the allowed region. The counts of sites are exact either way.
 
 #include <cstddef>
 #include <cstdint>
@@ -34,8 +40,12 @@ struct OffTargetRules {
     // how a site has to lie in an allowed region to be on target
     RegionRule on_target = RegionRule::within;
     std::size_t max_product_length = 3000;
-    // beyond this many sites the check fails with ResultTooLarge
+    // only sites with so few mismatches make products
+    std::size_t max_product_mismatches = 3;
+    // more sites than this do not fit into the report
     std::size_t max_sites = 1000000;
+    // whether to summarize then, rather than fail with ResultTooLarge
+    bool summarize = false;
     // so many products are listed, the best ones; all are counted
     std::size_t max_products = 10000;
 };
@@ -71,6 +81,17 @@ struct OffTargetReport {
     // the fewest mismatches first, then the shortest, then by sites
     std::vector<Product> products;
     std::uint64_t product_count = 0;
+    // whether sites were left out
+    bool summarized = false;
+    // all sites that were found, by primer, number of mismatches (below
+    // count_width) and whether on target; see count()
+    std::vector<std::uint64_t> counts;
+    std::size_t count_width = 0;
+    [[nodiscard]] std::uint64_t
+    count(std::size_t primer, std::size_t mismatches, bool on_target) const {
+        return counts.at((((primer * count_width) + mismatches) * 2) +
+                         (on_target ? 1U : 0U));
+    }
 };
 
 // `intended` says for each primer which strand it is meant to bind. The two

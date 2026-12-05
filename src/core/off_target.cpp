@@ -14,38 +14,134 @@ namespace openprimer {
 
 namespace {
 
-// the sites of one strand, in positions of the plus strand
-void add_sites(std::span<const Primer> primers,
-               std::span<const Strand> intended, const TemplateSet &templates,
-               Strand strand, bool one_direction, const OffTargetRules &rules,
-               ThreadPool &pool, const Control &control,
-               std::vector<StrandSite> &sites) {
-    SearchRules search_rules;
-    search_rules.max_mismatches = rules.max_mismatches;
-    search_rules.required_3prime = rules.required_3prime;
-    search_rules.max_template_n = rules.max_template_n;
-    search_rules.region = RegionRule::ignore;
-    const std::vector<Match> matches =
-        find_sites(primers, templates, search_rules, pool, Sites::all,
-                   rules.max_sites - sites.size(), {}, control);
-    sites.reserve(sites.size() + matches.size());
-    for (const Match &match : matches) {
-        const Template &target = templates[match.template_index];
-        const std::size_t length = primers[match.primer].length();
-        const Region range = start_range(target.length(), target.allowed(),
-                                         length, rules.on_target);
-        const bool on_target = intended[match.primer] == strand &&
-                               match.start >= range.begin &&
-                               match.start < range.end;
-        const std::size_t begin = strand == Strand::plus
+// what a site of a primer is on one strand of the templates
+class Placement {
+public:
+    Placement(std::span<const Primer> primers, std::span<const Strand> intended,
+              const TemplateSet &templates, Strand strand, RegionRule on_target)
+        : primers_(primers), intended_(intended), templates_(&templates),
+          strand_(strand), rule_(on_target) {}
+
+    [[nodiscard]] bool on_target(const Match &match) const {
+        const Template &target = (*templates_)[match.template_index];
+        const Region range =
+            start_range(target.length(), target.allowed(),
+                        primers_[match.primer].length(), rule_);
+        return intended_[match.primer] == strand_ &&
+               match.start >= range.begin && match.start < range.end;
+    }
+
+    // in positions of the plus strand
+    [[nodiscard]] StrandSite site(const Match &match,
+                                  bool one_direction) const {
+        const Template &target = (*templates_)[match.template_index];
+        const std::size_t length = primers_[match.primer].length();
+        const bool hit = on_target(match);
+        const std::size_t begin = strand_ == Strand::plus
                                       ? match.start
                                       : target.length() - match.start - length;
         const bool wrong_length =
-            one_direction && intended[match.primer] == strand && !on_target;
-        sites.push_back({match.primer, match.template_index, strand,
-                         static_cast<std::uint32_t>(begin),
-                         static_cast<std::uint32_t>(begin + length),
-                         match.mismatches, on_target, false, wrong_length});
+            one_direction && intended_[match.primer] == strand_ && !hit;
+        return {match.primer,
+                match.template_index,
+                strand_,
+                static_cast<std::uint32_t>(begin),
+                static_cast<std::uint32_t>(begin + length),
+                match.mismatches,
+                hit,
+                false,
+                wrong_length};
+    }
+
+private:
+    std::span<const Primer> primers_;
+    std::span<const Strand> intended_;
+    const TemplateSet *templates_;
+    Strand strand_;
+    RegionRule rule_;
+};
+
+SearchRules site_rules(const OffTargetRules &rules, std::size_t mismatches) {
+    SearchRules result;
+    result.max_mismatches = mismatches;
+    result.required_3prime = rules.required_3prime;
+    result.max_template_n = rules.max_template_n;
+    result.region = RegionRule::ignore;
+    return result;
+}
+
+// All sites of one strand, counted as they are found. Returns false if they do
+// not fit; they are all counted even then.
+bool add_all_sites(std::span<const Primer> primers, const Placement &placement,
+                   const TemplateSet &templates, const OffTargetRules &rules,
+                   ThreadPool &pool, const Control &control, bool one_direction,
+                   OffTargetReport &report) {
+    // one array for each worker, so that they count without sharing
+    std::vector<std::vector<std::uint64_t>> counts(
+        pool.size(), std::vector<std::uint64_t>(report.counts.size(), 0));
+    const SiteFilter count = [&](unsigned worker, const Match &match) {
+        const auto mismatches =
+            static_cast<std::size_t>(std::popcount(match.mismatches));
+        ++counts[worker]
+                [(((match.primer * report.count_width) + mismatches) * 2) +
+                 (placement.on_target(match) ? 1U : 0U)];
+        return true;
+    };
+    bool fits = true;
+    std::vector<Match> matches;
+    try {
+        matches = find_sites(
+            primers, templates, site_rules(rules, rules.max_mismatches), pool,
+            Sites::all, rules.max_sites - report.sites.size(), count, control);
+    } catch (const ResultTooLarge &) {
+        if (!rules.summarize) {
+            throw;
+        }
+        fits = false;
+    }
+    for (const auto &part : counts) {
+        for (std::size_t i = 0; i < part.size(); ++i) {
+            report.counts[i] += part[i];
+        }
+    }
+    report.sites.reserve(report.sites.size() + matches.size());
+    for (const Match &match : matches) {
+        report.sites.push_back(placement.site(match, one_direction));
+    }
+    return fits;
+}
+
+// the sites of one strand that a summary keeps
+void add_summary(std::span<const Primer> primers, const Placement &placement,
+                 const TemplateSet &templates, const OffTargetRules &rules,
+                 ThreadPool &pool, const Control &control, bool one_direction,
+                 OffTargetReport &report) {
+    const std::size_t room = rules.max_sites - report.sites.size();
+    std::vector<Match> kept =
+        find_sites(primers, templates,
+                   site_rules(rules, std::min(rules.max_mismatches,
+                                              rules.max_product_mismatches)),
+                   pool, Sites::all, room, {}, control);
+    for (const PlacedSite &best : find_best_by_region(
+             primers, templates, site_rules(rules, rules.max_mismatches),
+             rules.on_target, pool, rules.max_sites, {}, control)) {
+        kept.push_back(best.match);
+    }
+    const auto place = [](const Match &match) {
+        return std::tuple(match.primer, match.template_index, match.start);
+    };
+    std::sort(kept.begin(), kept.end(), [&](const Match &a, const Match &b) {
+        return place(a) < place(b);
+    });
+    kept.erase(std::unique(kept.begin(), kept.end()), kept.end());
+    if (kept.size() > room) {
+        throw ResultTooLarge("even a summary of the binding sites holds more "
+                             "than the " +
+                             std::to_string(rules.max_sites) +
+                             " that were allowed");
+    }
+    for (const Match &match : kept) {
+        report.sites.push_back(placement.site(match, one_direction));
     }
 }
 
@@ -63,8 +159,12 @@ void find_products(const OffTargetRules &rules, const Control &control,
     // a heap with the worst of the kept products on top
     std::vector<Product> &kept = report.products;
     std::size_t looked = 0;
+    const auto binds = [&](const StrandSite &site) {
+        return static_cast<std::size_t>(std::popcount(site.mismatches)) <=
+               rules.max_product_mismatches;
+    };
     for (std::size_t i = 0; i < sites.size(); ++i) {
-        if (sites[i].strand != Strand::plus) {
+        if (sites[i].strand != Strand::plus || !binds(sites[i])) {
             continue;
         }
         const std::size_t limit = sites[i].begin + rules.max_product_length;
@@ -87,8 +187,9 @@ void find_products(const OffTargetRules &rules, const Control &control,
                 }
             }
             StrandSite &minus = sites[j];
-            if (minus.strand != Strand::minus || minus.begin < sites[i].end ||
-                minus.end > limit || (sites[i].on_target && minus.on_target)) {
+            if (minus.strand != Strand::minus || !binds(minus) ||
+                minus.begin < sites[i].end || minus.end > limit ||
+                (sites[i].on_target && minus.on_target)) {
                 continue;
             }
             sites[i].in_product = true;
@@ -137,10 +238,26 @@ OffTargetReport check_off_targets(std::span<const Primer> primers,
         std::adjacent_find(intended.begin(), intended.end(),
                            std::not_equal_to<>()) == intended.end();
     OffTargetReport report;
-    add_sites(primers, intended, plus, Strand::plus, one_direction, rules, pool,
-              control, report.sites);
-    add_sites(primers, intended, minus, Strand::minus, one_direction, rules,
-              pool, control, report.sites);
+    // more mismatches than a primer has positions cannot occur
+    report.count_width = std::min(rules.max_mismatches, max_primer_length) + 1;
+    report.counts.assign(primers.size() * report.count_width * 2, 0);
+    const Placement forward(primers, intended, plus, Strand::plus,
+                            rules.on_target);
+    const Placement backward(primers, intended, minus, Strand::minus,
+                             rules.on_target);
+    // both strands are searched even if the first does not fit, to count them
+    const bool first = add_all_sites(primers, forward, plus, rules, pool,
+                                     control, one_direction, report);
+    const bool second = add_all_sites(primers, backward, minus, rules, pool,
+                                      control, one_direction, report);
+    if (!first || !second) {
+        report.summarized = true;
+        report.sites = {};
+        add_summary(primers, forward, plus, rules, pool, control, one_direction,
+                    report);
+        add_summary(primers, backward, minus, rules, pool, control,
+                    one_direction, report);
+    }
     std::sort(
         report.sites.begin(), report.sites.end(),
         [](const StrandSite &a, const StrandSite &b) {

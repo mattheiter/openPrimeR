@@ -74,3 +74,97 @@ test_that("too many sites are refused", {
             off_target_templates(), max.sites = 2),
         "binding sites")
 })
+
+test_that("coverage from the sites is that of the search for coverage", {
+    data(Ippolito)
+    primers <- primer.df
+    templates <- template.df
+    for (mode in c("within", "any")) {
+        found <- openPrimeR:::core_off_targets(primers, templates,
+            allowed.mismatches = 5, allowed.region.definition = mode)
+        for (k in c(0, 2, 5)) {
+            sites <- openPrimeR:::direction_binding_sites(primers, templates,
+                "fw", k, mode)
+            sites <- sites[sites$in_region, ]
+            expected <- matrix(FALSE, nrow(primers), nrow(templates))
+            expected[cbind(sites$primer, sites$template)] <- TRUE
+            expect_identical(
+                openPrimeR:::core_event_coverage(found, k), expected)
+        }
+    }
+})
+
+test_that("sites carry their mismatches", {
+    found <- openPrimeR:::core_off_targets(off_target_primers(),
+        off_target_templates(), allowed.mismatches = 3)
+    sites <- found$sites
+    expect_length(found$mismatch_position, sum(sites$mismatches))
+    expect_identical(is.na(sites$mismatch_3prime), sites$mismatches == 0L)
+    # the position closest to the 3' end is the largest one
+    site <- rep(seq_len(nrow(sites)), sites$mismatches)
+    last <- vapply(split(found$mismatch_position, site), max, 1L)
+    expect_identical(sites$mismatch_3prime[sites$mismatches > 0],
+        unname(10L - last + 1L))
+    expect_identical(sum(found$counts$count), as.numeric(nrow(sites)))
+})
+
+test_that("a pair covers what both of its sequences cover", {
+    found <- openPrimeR:::core_off_targets(off_target_primers(),
+        off_target_templates(), allowed.mismatches = 0)
+    # template 2 has a forward site only
+    expect_identical(openPrimeR:::core_event_coverage(found),
+        matrix(c(TRUE, FALSE), 1))
+})
+
+test_that("criteria on the 3' end are applied to the sites kept", {
+    template <- off_target_templates()[1, ]
+    primer <- data.frame(ID = "p", Forward = "acgtacgtat", Reverse = "",
+        Direction = "fw")
+    found <- openPrimeR:::core_off_targets(primer, template,
+        allowed.mismatches = 1)
+    expect_true(openPrimeR:::core_event_coverage(found)[1, 1])
+    strict <- openPrimeR:::core_event_coverage(found, min.mismatch.3prime = 2)
+    expect_false(strict[1, 1])
+    expect_false(openPrimeR:::core_event_coverage(found, 0)[1, 1])
+    expect_error(openPrimeR:::core_event_coverage(found, 2), "Search again")
+})
+
+test_that("prepared templates serve several primer sets", {
+    templates <- off_target_templates()
+    prepared <- openPrimeR:::core_prepare_templates(templates)
+    for (i in 1:2) {
+        expect_identical(
+            openPrimeR:::core_off_targets(off_target_primers(), prepared),
+            openPrimeR:::core_off_targets(off_target_primers(), templates))
+    }
+    file <- tempfile()
+    saveRDS(prepared, file)
+    loaded <- readRDS(file)
+    expect_error(openPrimeR:::core_off_targets(off_target_primers(), loaded),
+        "pointer")
+})
+
+test_that("too many sites are summarized rather than fail", {
+    data(Ippolito)
+    primers <- primer.df
+    all <- openPrimeR:::core_off_targets(primers, template.df,
+        allowed.mismatches = 9)
+    limit <- nrow(all$sites) - 1
+    some <- openPrimeR:::core_off_targets(primers, template.df,
+        allowed.mismatches = 9, max.sites = limit)
+    expect_true(some$summarized)
+    expect_lt(nrow(some$sites), limit)
+    expect_identical(some$counts, all$counts)
+    expect_identical(some$product_count, all$product_count)
+    expect_identical(openPrimeR:::core_event_coverage(some),
+        openPrimeR:::core_event_coverage(all))
+    strict <- function() {
+        openPrimeR:::core_event_coverage(some, min.mismatch.3prime = 3)
+    }
+    expect_error(strict(), "summarized")
+    whole <- function() {
+        openPrimeR:::core_off_targets(primers, template.df,
+            allowed.mismatches = 9, max.sites = limit, summarize = FALSE)
+    }
+    expect_error(whole(), "binding sites")
+})
