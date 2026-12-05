@@ -14,8 +14,13 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #elif defined(_WIN32)
+// MinGW's C++ library may have defined these already
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #endif
 
