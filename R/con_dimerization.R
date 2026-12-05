@@ -314,7 +314,7 @@ compute.all.cross.dimers <- function(primer.df, primer_conc, na_salt_conc, mg_sa
     # https://github.com/tidyverse/dplyr/issues/3034
     #########
     result <- as.data.frame(results %>% 
-                            dplyr::group_by(.dots = c("Idx1", "Idx2")) %>% 
+                            dplyr::group_by(!! quote(Idx1), !! quote(Idx2)) %>% 
                             dplyr::slice(which.min(!! quote(DeltaG)))) # !! is inline operator to 'unquote' an expression
     if (for.shiny) {
         result <- view.dimer.df(result, "Cross")

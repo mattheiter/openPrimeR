@@ -680,7 +680,7 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
     if (any(is.na(m))) {
         stop("Could not find specified identifiers.")
     }
-    if (length(m) == 0 || is.na(identifier) || identifier == "") {
+    if (length(m) == 0 || all(is.na(identifier) | identifier == "")) {
         # nothing to plot
         return(NULL)
     }

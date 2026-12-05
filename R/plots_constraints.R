@@ -57,7 +57,8 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
     boundaries <- constraint.settings[constraints]
     constraints <- constraints_to_unit(constraints)
     ######
-    plot.df <- melt(constraint.df, id.vars = c("ID"), 
+    # melt() reads out of bounds when given the S4 class itself
+    plot.df <- melt(asS3(constraint.df), id.vars = c("ID"), 
         measure.vars = unlist(con.cols),
         variable.name = "Constraint", 
         value.name = "Value")
@@ -79,15 +80,19 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
         setting <- constraint.settings[[unique(con.name)]]
         newValue = value
         if ("min" %in% names(setting) && !"max" %in% names(setting)) {
-            newValue[value < setting["min"]] = (value - setting["min"]) / abs(setting["min"])
-            newValue[value >= setting["min"]] = 0
+            idx <- which(value < setting["min"])
+            newValue[idx] = (value[idx] - setting["min"]) / abs(setting["min"])
+            newValue[which(value >= setting["min"])] = 0
         } else if ("max" %in% names(setting) && !"min" %in% names(setting)) {
-            newValue[value > setting["max"]] = (value - setting["max"]) / abs(setting["max"])
-            newValue[value <= setting["max"]] = 0
+            idx <- which(value > setting["max"])
+            newValue[idx] = (value[idx] - setting["max"]) / abs(setting["max"])
+            newValue[which(value <= setting["max"])] = 0
         } else if ("min" %in% names(setting) && "max" %in% names(setting)) {
-            newValue[value < setting["min"]] = (value - setting["min"]) / abs(setting["min"])
-            newValue[value > setting["max"]] = (value - setting["max"]) / abs(setting["max"])
-            newValue[value >= setting["min"] & value <= setting["max"]] = 0
+            idx <- which(value < setting["min"])
+            newValue[idx] = (value[idx] - setting["min"]) / abs(setting["min"])
+            idx <- which(value > setting["max"])
+            newValue[idx] = (value[idx] - setting["max"]) / abs(setting["max"])
+            newValue[which(value >= setting["min"] & value <= setting["max"])] = 0
         } else {
             warning("Could not transform values to deviations because min/max was missing.")
         }
@@ -175,7 +180,7 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
     if (any(unlist(lapply(con.cols, function(x) !x %in% colnames(primer.df))))) {
         return(NULL)
     }
-    plot.df <- melt(primer.df, id.vars = c("ID"), 
+    plot.df <- melt(asS3(primer.df), id.vars = c("ID"), 
         measure.vars = unlist(con.cols),
         variable.name = "Constraint", 
         value.name = "Value")

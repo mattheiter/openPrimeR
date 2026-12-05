@@ -1,3 +1,8 @@
+## Version 1.37.1
+- Fixed: constraint deviation and constraint histogram plots passed a Primers object to reshape2::melt, which then returned wrong rows with undefined values and could stop with "NAs are not allowed in subscripted assignments"
+- Fixed: primer design failed on the cross dimerization constraint with dplyr 1.2.0 or later
+- Fixed: plotting the binding sites of more than one primer stopped with an error
+
 ## Version 0.99.0
 - Settings xml file only has a single constraint category now. Filtering and optimization constraints are differentiated by the tool logic and the accessors now.
 - Added 2nd Tiller set for IGHV
