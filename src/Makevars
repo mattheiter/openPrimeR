@@ -2,7 +2,10 @@
 # on its own; dev/check.sh fails if the two source lists differ.
 CXX_STD = CXX20
 PKG_CPPFLAGS = -I.
+PKG_CXXFLAGS = -pthread
+PKG_LIBS = -pthread
 
-CORE_OBJECTS = core/build_info.o core/sequence.o
+CORE_OBJECTS = core/build_info.o core/execution.o core/machine.o \
+    core/sequence.o
 BINDING_OBJECTS = RcppExports.o bind_build_info.o
 OBJECTS = $(CORE_OBJECTS) $(BINDING_OBJECTS)

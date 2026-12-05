@@ -17,6 +17,8 @@ endif()
 
 set(CORE_SOURCES
     src/core/build_info.cpp
+    src/core/execution.cpp
+    src/core/machine.cpp
     src/core/sequence.cpp
 )
 
@@ -40,6 +42,8 @@ endif()
 set(TEST_SOURCES
     tests/cpp/main.cpp
     tests/cpp/test_build_info.cpp
+    tests/cpp/test_execution.cpp
+    tests/cpp/test_machine.cpp
     tests/cpp/test_sequence.cpp
 )
 
