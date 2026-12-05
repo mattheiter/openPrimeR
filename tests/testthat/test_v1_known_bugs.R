@@ -103,12 +103,18 @@ test_that("B5: pair duplex energy uses the values of the same template", {
 
 test_that("B6: the allowed region is checked against the event's template", {
     # the same position bound on two templates; only template 2 allows it
-    binding <- IRanges::IRanges(start = c(50, 50), width = 18)
-    S4Vectors::metadata(binding) <- list(
-        template_idx = c(1, 2), primer_idx = c(1, 1))
-    allowed <- IRanges::IRanges(start = c(1, 40), end = c(30, 80))
-    result <- annotate.binding.events(binding, allowed, 1, "within")
-    known_bug("B6", expect_length(result$on_target, 1))
+    template.df <- data.frame(ID = c("a", "b"), Identifier = c(11L, 12L),
+        Sequence = rep(paste0(strrep("t", 49), "acgtacgtacgtacgtac"), 2),
+        Allowed_Start_fw = c(1L, 40L), Allowed_End_fw = c(30L, 67L),
+        Allowed_Start_rev = c(1L, 1L), Allowed_End_rev = c(10L, 10L),
+        stringsAsFactors = FALSE)
+    primer.df <- data.frame(ID = "p", Identifier = "p",
+        Forward = "acgtacgtacgtacgtac", Reverse = "", Direction = "fw",
+        stringsAsFactors = FALSE)
+    result <- evaluate.basic.cvg(template.df, primer.df, "fw", 0, 0, "within")
+    # fixed with the native binding search (E3-07)
+    expect_equal(result$Covered_Seqs, "12")
+    expect_equal(result$Off_Covered_Seqs, "11")
 })
 
 test_that("B7: tree initialization passes IDs and groups in order", {

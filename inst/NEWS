@@ -2,6 +2,10 @@
 - Length, GC clamp, GC ratio, runs and repeats are computed natively.
 - Fixed: dinucleotide repeats of reverse primers were reported as 0, so reverse primers were not filtered by `no_repeats`.
 - Sequences with symbols other than IUPAC codes are rejected by these constraints.
+- Primer binding sites are searched natively. A template position with ambiguity codes matches if the primer can
+  read it, as before, but a binding site may now cover at most two `N` of a template. Primers can have up to 64 nt.
+- Fixed: a binding site counted as lying in the allowed region if it fit the region of any template, not only that
+  of its own.
 - `parallel_setup` also sets the number of threads of the native computations.
 
 ## Version 0.99.0

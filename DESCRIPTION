@@ -107,6 +107,7 @@ Collate:
     'constraints.R'
     'constraints_eval.R'
     'core.R'
+    'coverage_core.R'
     'errors.R'
     'filters.R'
     'helper_functions.R'

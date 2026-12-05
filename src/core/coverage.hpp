@@ -93,6 +93,23 @@ std::vector<Match> find_sites(std::span<const Primer> primers,
                               const Control &control = {},
                               SearchMethod method = SearchMethod::automatic);
 
+struct PlacedSite {
+    Match match;
+    bool in_region = false;
+    bool operator==(const PlacedSite &) const = default;
+};
+
+// For every primer and template, the best site that meets the region rule
+// `definition` for the template's allowed region and the best one that does
+// not, as far as there are any. Every site of the templates is searched,
+// whatever rules.region says. Ordered by primer and template, the site in the
+// region first. Throws ResultTooLarge as find_sites does.
+std::vector<PlacedSite> find_best_by_region(
+    std::span<const Primer> primers, const TemplateSet &templates,
+    SearchRules rules, RegionRule definition, ThreadPool &pool,
+    std::size_t max_sites, const SiteFilter &filter = {},
+    const Control &control = {}, SearchMethod method = SearchMethod::automatic);
+
 } // namespace openprimer
 
 #endif

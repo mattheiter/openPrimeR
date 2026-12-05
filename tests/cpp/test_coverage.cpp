@@ -9,6 +9,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -18,7 +19,9 @@
 
 using openprimer::CoverageMatrix;
 using openprimer::Match;
+using openprimer::PlacedSite;
 using openprimer::Primer;
+using openprimer::RegionRule;
 using openprimer::ResultTooLarge;
 using openprimer::SearchMethod;
 using openprimer::SearchRules;
@@ -152,6 +155,60 @@ TEST_CASE(
                 CHECK(right);
                 CHECK(total == pairs.size());
             }
+        }
+    }
+}
+
+TEST_CASE("the best sites in and outside the allowed region are told apart") {
+    Case data = similar_templates();
+    // allowed regions that differ between templates
+    std::vector<Template> templates;
+    templates.reserve(data.references.size());
+    for (std::size_t t = 0; t < data.references.size(); ++t) {
+        ReferenceTemplate &target = data.references[t];
+        target.allowed = {t % 40, 40 + (t % 50)};
+        templates.emplace_back(target.sequence, "template", target.allowed);
+    }
+    const TemplateSet set(std::move(templates));
+    for (const RegionRule definition :
+         {RegionRule::within, RegionRule::overlap}) {
+        SearchRules rules = data.rules;
+        rules.region = definition;
+        const auto inside =
+            reference_matches(data.texts, data.references, rules);
+        rules.region = RegionRule::ignore;
+        std::vector<Match> outside;
+        std::size_t next = 0;
+        for (const Match &match :
+             reference_matches(data.texts, data.references, rules)) {
+            if (next < inside.size() && inside[next] == match) {
+                ++next;
+            } else {
+                outside.push_back(match);
+            }
+        }
+        REQUIRE(next == inside.size());
+        std::map<std::tuple<std::uint32_t, std::uint32_t, bool>, Match> wanted;
+        for (const Match &match : best_of(inside, {})) {
+            wanted.emplace(
+                std::tuple(match.primer, match.template_index, false), match);
+        }
+        for (const Match &match : best_of(outside, {})) {
+            wanted.emplace(std::tuple(match.primer, match.template_index, true),
+                           match);
+        }
+        std::vector<PlacedSite> expected;
+        expected.reserve(wanted.size());
+        for (const auto &[key, match] : wanted) {
+            expected.push_back({match, !std::get<2>(key)});
+        }
+        REQUIRE(inside.size() > 100);
+        REQUIRE(outside.size() > 100);
+        for (const unsigned threads : {1U, 4U}) {
+            ThreadPool pool(threads);
+            CHECK(openprimer::find_best_by_region(data.primers, set, data.rules,
+                                                  definition, pool,
+                                                  unlimited) == expected);
         }
     }
 }
