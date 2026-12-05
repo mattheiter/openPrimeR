@@ -56,6 +56,15 @@ char base_symbol(BaseMask mask) noexcept {
     return mask == 0 || mask > any_base ? '?' : symbols[mask - 1U];
 }
 
+std::vector<BaseMask> base_masks(std::string_view sequence,
+                                 std::string_view name) {
+    std::vector<BaseMask> result(sequence.size());
+    for (std::size_t i = 0; i < sequence.size(); ++i) {
+        result[i] = checked_mask(sequence, i, name);
+    }
+    return result;
+}
+
 std::string reverse_complement(std::string_view sequence,
                                std::string_view name) {
     std::string result(sequence.size(), ' ');

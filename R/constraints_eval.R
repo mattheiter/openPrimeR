@@ -283,49 +283,23 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         constraint.values$primer_length_fw <- primer.df$primer_length_fw
         constraint.values$primer_length_rev <- primer.df$primer_length_rev
     }
-    if ("gc_clamp" %in% active.constraints) {
-        # count of gc at 3' end
-        if (is.function(updateProgress)) {
-            detail <- "gc clamp"
-            updateProgress(1/length(active.constraints), detail, "inc")
+    # constraints that follow from the sequence, by their native property
+    properties <- c(gc_clamp = "gc_clamp", gc_ratio = "gc_ratio",
+                    no_repeats = "repeats", no_runs = "runs")
+    properties <- properties[names(properties) %in% active.constraints]
+    if (length(properties) != 0) {
+        values <- list(fw = core_string_properties(primer.df$Forward),
+                       rev = core_string_properties(primer.df$Reverse))
+        for (constraint in names(properties)) {
+            if (is.function(updateProgress)) {
+                detail <- gsub("_", " ", constraint)
+                updateProgress(1/length(active.constraints), detail, "inc")
+            }
+            for (direction in names(values)) {
+                constraint.values[[paste(constraint, direction, sep = "_")]] <-
+                    values[[direction]][[properties[[constraint]]]]
+            }
         }
-        gc.count.fw <- evaluate.GC.clamp(primer.df$Forward)
-        gc.count.rev <- evaluate.GC.clamp(primer.df$Reverse)
-        constraint.values$gc_clamp_fw <- gc.count.fw
-        constraint.values$gc_clamp_rev <- gc.count.rev
-    }
-    if ("gc_ratio" %in% active.constraints) {
-        # ratio of gc
-        if (is.function(updateProgress)) {
-            detail <- "gc ratio"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        gc.ratio.fw <- compute.gc.ratio(primer.df$Forward)
-        gc.ratio.rev <- compute.gc.ratio(primer.df$Reverse)
-        constraint.values$gc_ratio_fw <- gc.ratio.fw
-        constraint.values$gc_ratio_rev <- gc.ratio.rev
-    }
-    if ("no_repeats" %in% active.constraints) {
-        # number of repeats
-        if (is.function(updateProgress)) {
-            detail <- "no repeats"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        no.repeats.fw <- nbr.of.repeats(primer.df$Forward)
-        no.repeats.rev <- nbr.of.repeats(primer.df$Reverse)
-        constraint.values$no_repeats_fw <- no.repeats.fw
-        constraint.values$no_repeats_rev
-    }
-    if ("no_runs" %in% active.constraints) {
-        # number of runs
-        if (is.function(updateProgress)) {
-            detail <- "no runs"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        nbr.runs.fw <- nbr.of.runs(primer.df$Forward)
-        nbr.runs.rev <- nbr.of.runs(primer.df$Reverse)
-        constraint.values$no_runs_fw <- nbr.runs.fw
-        constraint.values$no_runs_rev <- nbr.runs.rev
     }
     #######
     # COVERAGE CONSTRAINTS: terminal mismatches, stop codons, efficiency, annealingDeltaG

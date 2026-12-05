@@ -34,6 +34,10 @@ struct InvalidSequence : std::invalid_argument {
     using std::invalid_argument::invalid_argument;
 };
 
+// the mask of every position; throws InvalidSequence, naming the sequence
+std::vector<BaseMask> base_masks(std::string_view sequence,
+                                 std::string_view name);
+
 // upper case; throws InvalidSequence, naming the sequence
 std::string reverse_complement(std::string_view sequence,
                                std::string_view name);

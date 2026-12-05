@@ -7,7 +7,7 @@
 compute.gc.ratio(x)
 }
 \arguments{
-\item{x}{Input sequence.}
+\item{x}{Input sequences.}
 }
 \value{
 The fraction of G/Cs in \code{x}.
@@ -16,6 +16,7 @@ The fraction of G/Cs in \code{x}.
 Computes the ratio of G/Cs in a sequence.
 }
 \details{
-In case of ambiguities, the mean GC ratio of all possible sequences is computed.
+In case of ambiguities, the mean GC ratio of all possible sequences is
+computed.
 }
 \keyword{internal}

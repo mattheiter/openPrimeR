@@ -73,3 +73,21 @@ core_reverse_complement <- function(x) {
 core_wait <- function(items, milliseconds, threads = 1, timeout = Inf) {
     rcpp_wait(items, milliseconds, threads, timeout)
 }
+
+#' Properties that follow from primer sequences
+#'
+#' Length, GC clamp, GC ratio, longest run of one base and most dinucleotide
+#' repeats of IUPAC sequences. \code{src/core/string_properties.hpp} says how
+#' the variants of a degenerate primer are summarized.
+#'
+#' @param x Sequences as characters or an \code{XStringSet}.
+#'
+#' @return A list of numeric vectors \code{length}, \code{gc_clamp},
+#' \code{gc_ratio}, \code{runs} and \code{repeats}.
+#' @keywords internal
+core_string_properties <- function(x) {
+    x <- core_sequences(x)
+    # starting threads costs more than a few sequences do
+    threads <- if (length(x) > 4096) core_threads() else 1L
+    rcpp_string_properties(x, threads)
+}

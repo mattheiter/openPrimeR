@@ -21,3 +21,7 @@ rcpp_wait <- function(items, milliseconds, threads, timeout) {
     .Call(`_openPrimeR_rcpp_wait`, items, milliseconds, threads, timeout)
 }
 
+rcpp_string_properties <- function(sequences, threads) {
+    .Call(`_openPrimeR_rcpp_string_properties`, sequences, threads)
+}
+

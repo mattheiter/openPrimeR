@@ -20,6 +20,7 @@ set(CORE_SOURCES
     src/core/execution.cpp
     src/core/machine.cpp
     src/core/sequence.cpp
+    src/core/string_properties.cpp
 )
 
 set(OPENPRIMER_SANITIZE "" CACHE STRING "sanitizers to build with")
@@ -45,6 +46,7 @@ set(TEST_SOURCES
     tests/cpp/test_execution.cpp
     tests/cpp/test_machine.cpp
     tests/cpp/test_sequence.cpp
+    tests/cpp/test_string_properties.cpp
 )
 
 enable_testing()

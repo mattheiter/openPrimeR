@@ -7,12 +7,14 @@
 evaluate.GC.clamp(y)
 }
 \arguments{
-\item{y}{Pirmer sequence from 5' to 3'.}
+\item{y}{Primer sequences from 5' to 3'.}
 }
 \value{
 The length of the GC clamp.
 }
 \description{
-Determines the number of consecutive G/Cs at the 3' end.
+Determines the number of consecutive G/Cs among the last five bases at the
+3' end. For a degenerate primer, this is the longest clamp of its variants
+if one is longer than 3, and else the shortest.
 }
 \keyword{internal}

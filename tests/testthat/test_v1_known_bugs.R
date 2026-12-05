@@ -74,8 +74,8 @@ test_that("B4: dinucleotide repeats are computed for reverse primers", {
             package = "openPrimeR"
         )),
         active.constraints = "no_repeats")
-    known_bug("B4",
-        expect_equal(unname(as.numeric(values$no_repeats_rev)), 5))
+    # fixed with the native string constraints (E2-06)
+    expect_equal(unname(as.numeric(values$no_repeats_rev)), 5)
 })
 
 test_that("B5: pair duplex energy uses the values of the same template", {

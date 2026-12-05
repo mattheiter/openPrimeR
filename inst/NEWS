@@ -1,3 +1,9 @@
+## Version 1.99.0
+- Length, GC clamp, GC ratio, runs and repeats are computed natively.
+- Fixed: dinucleotide repeats of reverse primers were reported as 0, so reverse primers were not filtered by `no_repeats`.
+- Sequences with symbols other than IUPAC codes are rejected by these constraints.
+- `parallel_setup` also sets the number of threads of the native computations.
+
 ## Version 0.99.0
 - Settings xml file only has a single constraint category now. Filtering and optimization constraints are differentiated by the tool logic and the accessors now.
 - Added 2nd Tiller set for IGHV
