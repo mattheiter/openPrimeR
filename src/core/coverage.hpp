@@ -83,15 +83,15 @@ enum class Sites : std::uint8_t {
     best // one per primer and template
 };
 
-// The sites that pass the filter, ordered by primer, template and start. Throws
-// ResultTooLarge, saying how many there are, if they are more than max_sites.
-std::vector<Match> find_sites(std::span<const Primer> primers,
-                              const TemplateSet &templates,
-                              const SearchRules &rules, ThreadPool &pool,
-                              Sites which, std::size_t max_sites,
-                              const SiteFilter &filter = {},
-                              const Control &control = {},
-                              SearchMethod method = SearchMethod::automatic);
+// The sites that pass the filter, ordered by primer, template and start, or in
+// no particular order if the caller sorts them anyway. Throws ResultTooLarge,
+// saying how many there are, if they are more than max_sites.
+std::vector<Match>
+find_sites(std::span<const Primer> primers, const TemplateSet &templates,
+           const SearchRules &rules, ThreadPool &pool, Sites which,
+           std::size_t max_sites, const SiteFilter &filter = {},
+           const Control &control = {},
+           SearchMethod method = SearchMethod::automatic, bool ordered = true);
 
 struct PlacedSite {
     Match match;

@@ -79,8 +79,9 @@ public:
         }
     }
 
-    // all rows in the order of `key`; throws ResultTooLarge if there were more
-    template <class Key> std::vector<Row> sorted(Key key) {
+    // all rows, as the workers found them; throws ResultTooLarge if there were
+    // more than the limit
+    std::vector<Row> all() {
         const std::size_t total = total_.load();
         if (total > limit_) {
             throw ResultTooLarge("there are " + std::to_string(total) +
@@ -93,6 +94,12 @@ public:
             result.insert(result.end(), part.begin(), part.end());
             part = {};
         }
+        return result;
+    }
+
+    // all rows in the order of `key`
+    template <class Key> std::vector<Row> sorted(Key key) {
+        std::vector<Row> result = all();
         std::sort(result.begin(), result.end(),
                   [&](const Row &a, const Row &b) { return key(a) < key(b); });
         return result;
@@ -111,7 +118,7 @@ std::vector<Match> find_sites(std::span<const Primer> primers,
                               const SearchRules &rules, ThreadPool &pool,
                               Sites which, std::size_t max_sites,
                               const SiteFilter &filter, const Control &control,
-                              SearchMethod method) {
+                              SearchMethod method, bool ordered) {
     Collected<Match> found(pool.size(), max_sites);
     search(
         primers, templates, rules, pool,
@@ -129,6 +136,9 @@ std::vector<Match> find_sites(std::span<const Primer> primers,
             }
         },
         control, method);
+    if (!ordered) {
+        return found.all();
+    }
     return found.sorted([](const Match &match) {
         return std::tuple(match.primer, match.template_index, match.start);
     });

@@ -4,6 +4,7 @@
 #include <bit>
 #include <functional>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -90,9 +91,10 @@ bool add_all_sites(std::span<const Primer> primers, const Placement &placement,
     bool fits = true;
     std::vector<Match> matches;
     try {
-        matches = find_sites(
-            primers, templates, site_rules(rules, rules.max_mismatches), pool,
-            Sites::all, rules.max_sites - report.sites.size(), count, control);
+        matches = find_sites(primers, templates,
+                             site_rules(rules, rules.max_mismatches), pool,
+                             Sites::all, rules.max_sites - report.sites.size(),
+                             count, control, SearchMethod::automatic, false);
     } catch (const ResultTooLarge &) {
         if (!rules.summarize) {
             throw;
@@ -148,6 +150,40 @@ void add_summary(std::span<const Primer> primers, const Placement &placement,
     for (const Match &match : kept) {
         report.sites.push_back(placement.site(match, one_direction));
     }
+}
+
+// Orders the sites by template, begin, strand and primer: no two sites are
+// alike in all of these. Sorting by template is a count; the templates are then
+// sorted side by side.
+void order_sites(std::size_t templates, ThreadPool &pool,
+                 const Control &control, std::vector<StrandSite> &sites) {
+    std::vector<std::size_t> first(templates + 1, 0);
+    for (const StrandSite &site : sites) {
+        ++first[site.template_index + 1];
+    }
+    std::partial_sum(first.begin(), first.end(), first.begin());
+    std::vector<StrandSite> ordered(sites.size());
+    std::vector<std::size_t> next(first.begin(), first.end() - 1);
+    for (const StrandSite &site : sites) {
+        ordered[next[site.template_index]++] = site;
+    }
+    pool.parallel_for(
+        templates, 16,
+        [&](const Chunk &part) {
+            for (std::size_t t = part.begin; t < part.end; ++t) {
+                const auto at = [&](std::size_t index) {
+                    return ordered.begin() +
+                           static_cast<std::ptrdiff_t>(first[index]);
+                };
+                std::sort(at(t), at(t + 1),
+                          [](const StrandSite &a, const StrandSite &b) {
+                              return std::tie(a.begin, a.strand, a.primer) <
+                                     std::tie(b.begin, b.strand, b.primer);
+                          });
+            }
+        },
+        control);
+    sites = std::move(ordered);
 }
 
 // a strict order, so that the products that are kept do not depend on anything
@@ -263,12 +299,7 @@ OffTargetReport check_off_targets(std::span<const Primer> primers,
         add_summary(primers, backward, minus, rules, pool, control,
                     one_direction, report);
     }
-    std::sort(
-        report.sites.begin(), report.sites.end(),
-        [](const StrandSite &a, const StrandSite &b) {
-            return std::tie(a.template_index, a.begin, a.strand, a.primer) <
-                   std::tie(b.template_index, b.begin, b.strand, b.primer);
-        });
+    order_sites(plus.size(), pool, control, report.sites);
     find_products(rules, control, report);
     return report;
 }
