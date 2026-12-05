@@ -145,8 +145,9 @@ test_that("H1: melting temperature relaxation ends if the window is fixed", {
     constraints(settings)$melting_temp_diff <- fixed
     constraintLimits(settings)$melting_temp_diff <- fixed
     # one target temperature whose window cannot reach the required coverage
-    brackets <- list(df = data.frame(
-        target_Tm = max(primer.df$melting_temp), annealing_temp = 55))
+    target <- data.frame(target_Tm = max(primer.df$melting_temp),
+        annealing_temp = 55)
+    brackets <- list(df = target)
     outcome <- tryCatch({
         setTimeLimit(elapsed = 15, transient = TRUE)
         suppressMessages(compute.Tm.sets(primer.df, template.df, brackets,
