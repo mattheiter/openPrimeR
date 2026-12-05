@@ -16,7 +16,7 @@
 #' \item{\code{filter_primers}}{Filters a primer set according to 
 #' the specified constraints such that all primers
 #' that do not fulfill the constraints are removed from the primer set.}
-#' \item{\code{primer_significance}}{Uses Fisher's exact test to determine 
+#' \item{\code{primer_significance}}{(Deprecated) Uses Fisher's exact test to determine 
 #' the significance of a primer set according to its ratio of fulfilled 
 #' constraints.}
 #' \item{\code{subset_primer_set}}{Determines subsets of the input primer set

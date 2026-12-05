@@ -112,7 +112,8 @@ prepare.constraint.plot <- function(primer.data,
         if (nrow(primer.df) != 0) {
             if (plot.p.vals) {
                 # compute p-vals
-                p.data <- primer_significance(primer.df, active.constraints = names(constraint.settings))
+                p.data <- without_deprecation(
+                    primer_significance(primer.df, active.constraints = names(constraint.settings)))
                 if (length(p.data) != 0) {
                     p.val <- as.numeric(p.data)
                 } else {

@@ -1,6 +1,6 @@
 Package: openPrimeR
 Title: Multiplex PCR Primer Design and Analysis
-Version: 1.37.0
+Version: 1.37.2
 Authors@R: c(person("Matthias", "Döring", 
                     email = "matthias-doering@gmx.de", 
                     role = c("aut", "cre")),
@@ -100,6 +100,7 @@ Collate:
     'con_repeats.R'
     'con_runs.R'
     'con_template_secondary_structures.R'
+    'deprecated.R'
     'constraints.R'
     'constraints_eval.R'
     'errors.R'

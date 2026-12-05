@@ -1,3 +1,16 @@
+## Version 1.37.2
+- openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")
+- Deprecated functions: runTutorial, primer_significance, plot_penalty_vs_set_size, plot_primer_cvg, plot_primer_subsets, plot_constraint_fulfillment, plot_constraint_deviation, plot_cvg_constraints
+- Deprecated arguments: opti.algo = "ILP" of design_primers, optimize.region and primer.length of assign_binding_regions, for.shiny of check_constraints, frontend of read_settings
+- Deprecated settings: primer_efficiency, off_primer_efficiency, coverage_model, off_coverage_model, hexamer_coverage, primer_specificity, allowed_other_binding_ratio, stop_codon, substitution
+- Notice: in openPrimeR 2, primers by default do not change amino acids in expressed regions through mismatches, and constraints are scored instead of being relaxed
+- The vignette no longer uses deprecated functions
+
+## Version 1.37.1
+- Fixed: constraint deviation and constraint histogram plots passed a Primers object to reshape2::melt, which then returned wrong rows with undefined values and could stop with "NAs are not allowed in subscripted assignments"
+- Fixed: primer design failed on the cross dimerization constraint with dplyr 1.2.0 or later
+- Fixed: plotting the binding sites of more than one primer stopped with an error
+
 ## Version 0.99.0
 - Settings xml file only has a single constraint category now. Filtering and optimization constraints are differentiated by the tool logic and the accessors now.
 - Added 2nd Tiller set for IGHV

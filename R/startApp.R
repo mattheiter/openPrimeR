@@ -13,16 +13,13 @@
 #' so please ensure that you've installed openPrimeR including
 #' all suggested dependencies.
 #'
+#' @section Deprecated:
+#' See \code{\link{openPrimeR-deprecated}}.
+#'
 #' @export
 #' @return Opens the openPrimeR tutorial in a web browser.
-#' @examples
-#' \dontrun{
-#' # Open the tutorial
-#' if (interactive()) {
-#' runTutorial()
-#' }
-#' }
 runTutorial <- function(dev = FALSE) {
+    deprecate_v2("'runTutorial'", "Use the vignette instead.")
     # n.b.: need to manually call to create html files to be included in pkg
     if (dev) {
         # development

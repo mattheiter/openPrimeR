@@ -879,6 +879,9 @@ read_settings <- function(filename = list.files(
                              system.file("extdata", "settings", package = "openPrimeR"), 
                              pattern = "*.xml", full.names = TRUE),
                           frontend = FALSE) {
+    if (isTRUE(frontend)) {
+        deprecate_v2("The argument 'frontend'", "There is no replacement.")
+    }
     # read xml constraint data from filename to constraint.settings objects
     if (length(filename) == 0) {
         stop("Please provide a non-empty filename.")
@@ -911,6 +914,7 @@ read_settings <- function(filename = list.files(
         msg <- "Error while parsing settings XML file. Please check your input."
         my.error("XML_Parsing_Error", msg)
     }
+    check_deprecated_settings(filename, con.setting)
     # convert active/inactive to boolean
     # for each slot, convert all 'active'/'inactive' annotations to TRUE/FALSE
     for (i in seq_along(con.setting)) {

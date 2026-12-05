@@ -104,9 +104,9 @@ openPrimeR::plot_cvg_vs_set_size(params$primers, params$templates)
 ```{r plot_constraints_fulfilled_overall, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Percentage of constraints that are fulfilled by each primer set.'}
 # not enough space for p-vals
 #openPrimeR::plot_constraint_signature(params$primers, params$templates,  # TODO: does not work in package yet.
-openPrimeR::plot_constraint_fulfillment(params$primers,
+openPrimeR:::without_deprecation(openPrimeR::plot_constraint_fulfillment(params$primers,
                                 params$settings, 
-                                plot.p.vals = FALSE) 
+                                plot.p.vals = FALSE))
 ```
 
 ```{r plot_constraints_binding, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Binding properties of the primers. The horizontal dashed lines indicate the desired property value ranges.'}

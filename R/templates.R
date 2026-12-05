@@ -908,6 +908,10 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #'                      optimize.region = TRUE, primer.length = 20)}
 assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.region = FALSE, 
                                    primer.length = 20, gap.char = "-") {
+    if (!missing(primer.length) || !missing(optimize.region) && isTRUE(optimize.region)) {
+        deprecate_v2("The use of 'optimize.region' and 'primer.length'",
+            "Binding regions are no longer optimized.")
+    }
     if (is.null(fw) && !is.null(rev)) {
         fw <- eval(parse(text = paste(class(rev), "(0)", sep = "")))
     } else if (is.null(rev) && !is.null(fw)) {

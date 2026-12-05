@@ -46,8 +46,8 @@ openPrimeR::plot_template_cvg(params$primers, params$templates)
 
 ```{r cvg_subsets, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'The coverage of optimal subsets of the input primer set. Here \\textit{optimal} refers to the fact that the subsets were selected such as to maximize the coverage. The line plot indicates the total percentage of covered template sequences, while the bars indicate the percentage of covered templates for individual primers. The cumulative coverage of the bars can exceed 100 percent because different primers may cover the same template redundantly. The target coverage ratio is indicated by the dashed horizontal line.'}
 primer.subsets <- openPrimeR::subset_primer_set(params$primers, params$templates)
-openPrimeR::plot_primer_subsets(primer.subsets, params$templates, 
-                                required.cvg = params$required_cvg)
+openPrimeR:::without_deprecation(openPrimeR::plot_primer_subsets(primer.subsets, params$templates, 
+                                required.cvg = params$required_cvg))
 ```
 
 ```{r binding_regions_fw, fig.width = 5, fig.height = 5,fig.show='hold', fig.cap = 'The binding positions of the primers relative to the target binding region of forward primers. Here, \\textit{Binding region} indicates the region where the forward primers should bind, while \\textit{Amplification region} indicates the following region.'}
@@ -59,11 +59,11 @@ if (params$direction == "fw" || params$direction == "both") {
 # Physicochemical properties
 
 ```{r plot_constraints_fulfilled_individual, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Failed and passed constraints on physicochemical properties for every primer. Constraints that are failed by a primer are colored in red, while constraints that are fulfilled are shown in blue. The provided p-value is an indicator of the overall quality of the primer set: significant p-values indicate primer sets fulfilling more constraints than reference primer sets from the literature.'}
-openPrimeR::plot_constraint_fulfillment(params$primers, params$settings)
+openPrimeR:::without_deprecation(openPrimeR::plot_constraint_fulfillment(params$primers, params$settings))
 ```
 
 ```{r plot_constraints_deviation, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Deviation of physicochemical properties from the desired value range. Positive deviations indicate that the upper bound of a property was exceeded, while negative deviations indicate values below the lower bound. Each dot corresponds to the deviation of a primer for an individual constraint. The boxes indicate the 1st, 2nd (median), and 3rd quartiles from top to bottom.'}
-openPrimeR::plot_constraint_deviation(params$primers, params$settings)
+openPrimeR:::without_deprecation(openPrimeR::plot_constraint_deviation(params$primers, params$settings))
 ```
 
 <!-- Input Parameters -->

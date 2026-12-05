@@ -203,21 +203,21 @@ vs primer set sizes.
 \describe{
 \item{\code{plot_cvg_vs_set_size}}{Plots the coverage ratios of the input primer sets 
 against the size of the sets.}
-\item{\code{plot_penalty_vs_set_size}}{Plots the penalties of the input primer sets 
+\item{\code{plot_penalty_vs_set_size}}{(Deprecated) Plots the penalties of the input primer sets 
 against the number of primers contained in each set.
 The penalties are computed using \code{\link{score_primers}}
 where more information is provided on how to set \code{alpha}.}
-\item{\code{plot_primer_subsets}}{Visualizes the coverage of optimized primer subsets.}
+\item{\code{plot_primer_subsets}}{(Deprecated) Visualizes the coverage of optimized primer subsets.}
 \item{\code{plot_primer}}{Visualizes the binding positions of every primer relative to
 the target binding region in the corresponding template sequences.}
 \item{\code{plot_template_cvg}}{Creates a bar plot visualizing the covered templates.}
-\item{\code{plot_primer_cvg}}{Shows which groups of templates are covered by individual primers.}
+\item{\code{plot_primer_cvg}}{(Deprecated) Shows which groups of templates are covered by individual primers.}
 \item{\code{plot_constraint}}{Shows the distribution of the primer properties.
 The current constraint settings are indicated with dashed lines.}
-\item{\code{plot_constraint_fulfillment}}{Visualizes which primers pass the constraints 
+\item{\code{plot_constraint_fulfillment}}{(Deprecated) Visualizes which primers pass the constraints 
 and which primers break the constraints}
-\item{\code{plot_cvg_constraints}}{Plots the distribution of the coverage constraint values.}
-\item{\code{plot_constraint_deviation}}{Plots the deviation of primer properties from the target ranges.}
+\item{\code{plot_cvg_constraints}}{(Deprecated) Plots the distribution of the coverage constraint values.}
+\item{\code{plot_constraint_deviation}}{(Deprecated) Plots the deviation of primer properties from the target ranges.}
 \item{\code{plot_primer_binding_regions}}{Visualizes the number of binding events of the primers
 with respect to the allowed binding regions in the templates.}
 \item{\code{plot_conservation}}{Plots the template sequence conservation (range [0,1]) according to
@@ -276,39 +276,9 @@ data(Comparison)
 p.cmp <- plot_constraint(primer.data[1:3], settings, 
                          active.constraints = c("gc_clamp", "gc_ratio"))
 
-# Plot fulfillment for a single primer set:
-data(Ippolito)
-p <- plot_constraint_fulfillment(primer.df, settings)
-# Plot fulfillment for multiple primer sets:
-data(Comparison)
-p.cmp <- plot_constraint_fulfillment(primer.data[1:5], settings)
-
-# Plot coverage constraints of a single primer set
-data(Ippolito)
-p <- plot_cvg_constraints(primer.df, settings)
-# Plot coverage constraints for mulitple primer sets
-data(Comparison)
-p.cmp <- plot_cvg_constraints(primer.data[1:2], settings)
-
-# Deviations for a single primer set
-data(Ippolito)
-p.dev <- plot_constraint_deviation(primer.df, settings)
-# Deviations for multiple primer sets
-data(Comparison)
-p.dev.cmp <- plot_constraint_deviation(primer.data, settings)
-
 # Plot coverage vs primer set size
 data(Comparison)
 p <- plot_cvg_vs_set_size(primer.data, template.data)
-
-# Plot penalties vs number of primers
-data(Comparison)
-p <- plot_penalty_vs_set_size(primer.data, settings)
-
-# Plot the coverage of optimal primer subsets
-data(Ippolito)
-primer.subsets <- subset_primer_set(primer.df, template.df, k = 3)
-p <- plot_primer_subsets(primer.subsets, template.df)
 
 # Plot of individual primer binding positions
 data(Ippolito)
@@ -325,14 +295,5 @@ p.cmp.cvg <- plot_template_cvg(primer.data[1:2], template.data[1:2])
 # Stratify by allowed mismatches:
 p.cmp.cvg.mm <- plot_template_cvg(primer.data[1:2], template.data[1:2], 
                                  per.mismatch = TRUE)
-
-# Plot expected coverage per primer
-data(Ippolito)
-p.cvg <- plot_primer_cvg(primer.df, template.df)
-# Plot coverage stratified by allowed mismatches:
-p.cvg.mm <- plot_primer_cvg(primer.df, template.df, per.mismatch = TRUE)
-# Plot coverage of multiple primer sets
-data(Comparison)
-p.cvg.cmp <- plot_primer_cvg(primer.data[1:3], template.data[1:3])
 }
 \concept{templates}
