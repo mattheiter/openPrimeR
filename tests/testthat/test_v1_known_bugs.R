@@ -138,4 +138,3 @@ test_that("B9: cross dimers are reduced to the strongest one per pair", {
         error = function(e) NULL)
     known_bug("B9", expect_equal(worst$DeltaG, -3))
 })
-
