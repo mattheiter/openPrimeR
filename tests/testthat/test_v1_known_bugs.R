@@ -138,3 +138,22 @@ test_that("B9: cross dimers are reduced to the strongest one per pair", {
         error = function(e) NULL)
     known_bug("B9", expect_equal(worst$DeltaG, -3))
 })
+
+test_that("H1: melting temperature relaxation ends if the window is fixed", {
+    data(Ippolito)
+    fixed <- c(min = 0, max = 5)
+    constraints(settings)$melting_temp_diff <- fixed
+    constraintLimits(settings)$melting_temp_diff <- fixed
+    # one target temperature whose window cannot reach the required coverage
+    brackets <- list(df = data.frame(
+        target_Tm = max(primer.df$melting_temp), annealing_temp = 55))
+    outcome <- tryCatch({
+        setTimeLimit(elapsed = 15, transient = TRUE)
+        suppressMessages(compute.Tm.sets(primer.df, template.df, brackets,
+            settings, "fw", 200, 1, 0, 1.5, 50, 0, 7, 1, TRUE, "within", NULL,
+            opti.mode = TRUE, required.cvg = 1))
+        "returned"
+    }, error = conditionMessage)
+    setTimeLimit()
+    known_bug("H1", expect_equal(outcome, "returned"))
+})
