@@ -3,6 +3,6 @@
 CXX_STD = CXX20
 PKG_CPPFLAGS = -I.
 
-CORE_OBJECTS = core/build_info.o
+CORE_OBJECTS = core/build_info.o core/sequence.o
 BINDING_OBJECTS = RcppExports.o bind_build_info.o
 OBJECTS = $(CORE_OBJECTS) $(BINDING_OBJECTS)

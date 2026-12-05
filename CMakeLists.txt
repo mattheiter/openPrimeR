@@ -17,6 +17,7 @@ endif()
 
 set(CORE_SOURCES
     src/core/build_info.cpp
+    src/core/sequence.cpp
 )
 
 set(OPENPRIMER_SANITIZE "" CACHE STRING "sanitizers to build with")
@@ -39,6 +40,7 @@ endif()
 set(TEST_SOURCES
     tests/cpp/main.cpp
     tests/cpp/test_build_info.cpp
+    tests/cpp/test_sequence.cpp
 )
 
 enable_testing()
