@@ -152,6 +152,9 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     conOptions(settings)$allowed_other_binding_ratio <- 0
     mode.directionality <- match.arg(mode.directionality)
     opti.algo <- match.arg(opti.algo)
+    if (opti.algo == "ILP") {
+        deprecate_v2("'opti.algo = \"ILP\"'", "Use 'opti.algo = \"Greedy\"'.")
+    }
     if (length(settings) == 0 || !is(settings, "DesignSettings")) {
         stop("Please provide a DesignSettings object.")
     }
@@ -814,7 +817,7 @@ plot.all.cvg.info <- function(sample, results.loc, primers, template.df, mode.di
         create_report(primers, template.df, file, settings, 
                     sample.name = sample, used.settings = used.settings, 
                     required.cvg = required.cvg)
-        plot_primer_cvg(primers, template.df)
+        without_deprecation(plot_primer_cvg(primers, template.df))
         my_ggsave(file.path(out.loc, paste(sample, "_", identifier, "_primer_cvg.png", 
             sep = "")), units = "cm", width = 25, height = 15)
         for (i in seq_along(relations)) {
@@ -878,7 +881,7 @@ plot.all.cvg.info <- function(sample, results.loc, primers, template.df, mode.di
         write.csv(mm.table.fw, file = file.path(out.loc, paste(sample, "_", identifier, 
             "_mismatch_priming.csv", sep = "")), row.names = FALSE)
         # constraint evaluation: which constraints are fulfilled?
-        p <- plot_constraint_fulfillment(primers, settings)
+        p <- without_deprecation(plot_constraint_fulfillment(primers, settings))
         my_ggsave(file.path(out.loc, paste(sample, "_", identifier, "_constraints_evaluation.png", 
             sep = "")), plot = p)
         # output optimal set subsets
@@ -910,8 +913,8 @@ compute.all.primer.subsets.ILP <- function(primer.df, template.df, k, groups, cu
     }
     top.primers.overall <- subset_primer_set(primer.df, template.df, k, groups, 
                                             identifier, cur.results.loc)
-    p <- plot_primer_subsets(top.primers.overall, template.df, 
-                        required.cvg = required.cvg)
+    p <- without_deprecation(plot_primer_subsets(top.primers.overall,
+                        template.df, required.cvg = required.cvg))
     my_ggsave(file.path(cur.results.loc, paste(identifier, "_coverage_ramp.png", sep = "")), p,
         units = "cm", width = 15, height = 15)
 }

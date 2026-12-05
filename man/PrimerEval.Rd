@@ -160,7 +160,7 @@ restriction site can be found in a sequence.}
 \item{\code{filter_primers}}{Filters a primer set according to 
 the specified constraints such that all primers
 that do not fulfill the constraints are removed from the primer set.}
-\item{\code{primer_significance}}{Uses Fisher's exact test to determine 
+\item{\code{primer_significance}}{(Deprecated) Uses Fisher's exact test to determine 
 the significance of a primer set according to its ratio of fulfilled 
 constraints.}
 \item{\code{subset_primer_set}}{Determines subsets of the input primer set
@@ -220,13 +220,6 @@ filtered.df <- filter_primers(primer.df, template.df, settings,
 # Determine optimal primer subsets
 data(Ippolito)
 primer.subsets <- subset_primer_set(primer.df, template.df, k = 3)
-
-# Determine the significance of a primer set
-data(Ippolito)
-p.data <- primer_significance(primer.df, "Ippolito")
-attr(p.data,"tab") # the confusion matrix
-attr(p.data, "test") # results from Fisher's test
-attr(p.data, "constraints") # considered constraints for the test
 }
 \references{
 Roberts, R.J., Vincze, T., Posfai, J., Macelis, D. (2010) REBASE–a database for DNA restriction

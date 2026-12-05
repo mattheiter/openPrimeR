@@ -59,15 +59,8 @@ create_fulfilled_counts <- function(primer.df, eval.cols = NULL) {
 #' \item{\code{constraints}}{The names of the considered constraints}
 #' }
 #' @export
-#' @examples
-#' 
-#' # Determine the significance of a primer set
-#' data(Ippolito)
-#' p.data <- primer_significance(primer.df, "Ippolito")
-#' attr(p.data,"tab") # the confusion matrix
-#' attr(p.data, "test") # results from Fisher's test
-#' attr(p.data, "constraints") # considered constraints for the test
 primer_significance <- function(primer.df, set.name = NULL, active.constraints = NULL) {
+    deprecate_v2("'primer_significance'", "There is no replacement.")
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
         stop("Cannot compute significance for empty sets.")
     }

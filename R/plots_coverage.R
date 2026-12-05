@@ -88,13 +88,9 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
 #' @return \code{plot_penalty_vs_set_size} returns a plot of constraint penalties
 #' vs primer set sizes.
 #' @export
-#' @examples
-#' 
-#' # Plot penalties vs number of primers
-#' data(Comparison)
-#' p <- plot_penalty_vs_set_size(primer.data, settings)
 plot_penalty_vs_set_size <- function(primer.data, settings, 
         active.constraints = names(constraints(settings)), alpha = 0) {
+    deprecate_v2("'plot_penalty_vs_set_size'", "openPrimeR 2 merges this plot into other views.")
     if (length(primer.data) == 0) {
         return(NULL)
     }
@@ -563,13 +559,8 @@ get_cvg_stats_primer <- function(primer.df, template.df,
 #' possibly indicate the existence of redundant coverage events.
 #' @return \code{plot_primer_subsets} plots the coverages of the primer subsets provided via \code{primer.subsets}.
 #' @export
-#' @examples
-#' 
-#' # Plot the coverage of optimal primer subsets
-#' data(Ippolito)
-#' primer.subsets <- subset_primer_set(primer.df, template.df, k = 3)
-#' p <- plot_primer_subsets(primer.subsets, template.df)
 plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
+    deprecate_v2("'plot_primer_subsets'", "openPrimeR 2 merges this plot into other views.")
                             
     if (length(primer.subsets) == 0) {
         return(NULL)
@@ -1643,18 +1634,9 @@ setMethod("get_cvg_stats", signature(primers = "list"),
 #' @return \code{plot_primer_cvg} creates a plot showing the coverage of individual primers.
 #' @export
 #' @include primers.R templates.R
-#' @examples
-#' 
-#' # Plot expected coverage per primer
-#' data(Ippolito)
-#' p.cvg <- plot_primer_cvg(primer.df, template.df)
-#' # Plot coverage stratified by allowed mismatches:
-#' p.cvg.mm <- plot_primer_cvg(primer.df, template.df, per.mismatch = TRUE)
-#' # Plot coverage of multiple primer sets
-#' data(Comparison)
-#' p.cvg.cmp <- plot_primer_cvg(primer.data[1:3], template.data[1:3])
 setGeneric("plot_primer_cvg", 
     function(primers, templates, per.mismatch = FALSE, ...) {
+        deprecate_v2("'plot_primer_cvg'", "openPrimeR 2 merges this plot into other views.")
         standardGeneric("plot_primer_cvg")
 })
 #' Plot Individual Primer Coverage.

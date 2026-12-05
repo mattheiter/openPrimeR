@@ -374,13 +374,13 @@ We can compute all optimal subsets of a primer set for which the coverage has al
 primer.subsets <- subset_primer_set(constraint.df, template.df)
 ```
 
-`primer.subsets` is a list whose *i*-th entry contains the primer set of size *i*. For example, the optimal subset of size 3 could be accessed via `primer.subsets[[3]]`. We can easily determine the most suitable subset by plotting the coverage of all optimal subsets:
+`primer.subsets` is a list whose *i*-th entry contains the primer set of size *i*. For example, the optimal subset of size 3 could be accessed via `primer.subsets[[3]]`. We can determine the most suitable subset by comparing the coverage of all optimal subsets:
 
-```{r cvg_subsets, fig.show='hold', fig.width=5, fig.height=5}
-plot_primer_subsets(primer.subsets, template.df)
+```{r cvg_subsets, message = FALSE, warning = FALSE}
+sapply(primer.subsets, function(x) get_cvg_ratio(x, template.df, as.char = TRUE))
 ```
 
-The plot visualizes two types of information. The line graph shows the total percentage of covered templates, while the stacked bars indicate the coverage of individual primers. Since some of the primers in the set cover the same templates, the cumulative coverage of the stacked bars exceeds 100% for subsets of size 3 or larger, although the total coverage already seems to be saturated for the subset of size 3. It seems that subsets with more than 3 primers offer only additional redundant coverage of the templates. Hence, we might decide to select the primer subset of size 3 as it seems to achieve the same coverage as the full primer set:
+Since some of the primers in the set cover the same templates, the total coverage already seems to be saturated for the subset of size 3. It seems that subsets with more than 3 primers offer only additional redundant coverage of the templates. Hence, we might decide to select the primer subset of size 3 as it seems to achieve the same coverage as the full primer set:
 
 ```{r optimal_subsets, message = FALSE, warning = FALSE}
 my.primer.subset <- primer.subsets[[3]]
@@ -412,13 +412,14 @@ The plot shows primers that cover a template as arrows above the corresponding t
 
 ### Constraint evaluation
 
-We can determine which primers passed the physicochemical constraints that were supplied to the `check_constraints` function through visual inspection via `plot_constraints()`:
+We can determine which primers passed the physicochemical constraints that were supplied to the `check_constraints` function from the `EVAL_` columns of the primer data frame, which indicate for every primer whether a constraint is fulfilled:
 
-```{r plot_constraints, fig.show='hold', fig.width=7, fig.height=7, message = FALSE, warning = FALSE}
-plot_constraint_fulfillment(constraint.df, settings)
+```{r constraint_overview, message = FALSE, warning = FALSE}
+eval.cols <- grep("^EVAL_", colnames(constraint.df), value = TRUE)
+colSums(!data.frame(constraint.df)[, eval.cols])
 ```
 
-The plot shows which constraints are passed (blue) and which constraints are failed (red) for every primer. For example, looking at the column indicating the GC clamp constraint, we see that only `r paste(constraint.df$ID[!constraint.df$EVAL_gc_clamp], collapse = " and ")` did not fulfill our requirements for the GC clamp. This is because both primers have no GC clamp, although we required a GC clamp with a length between `r constraints(settings)$gc_clamp[1]` and `r constraints(settings)$gc_clamp[2]` in the settings:
+The output shows the number of primers failing each constraint. For example, looking at the GC clamp constraint, we see that only `r paste(constraint.df$ID[!constraint.df$EVAL_gc_clamp], collapse = " and ")` did not fulfill our requirements for the GC clamp. This is because both primers have no GC clamp, although we required a GC clamp with a length between `r constraints(settings)$gc_clamp[1]` and `r constraints(settings)$gc_clamp[2]` in the settings:
 
 ```{r constraint_eval_gc, message = FALSE, warning = FALSE}
 # View the number of terminal GCs for primers failing the GC constraint
@@ -496,13 +497,15 @@ template.files <- rep(system.file("extdata", "IMGT_data", "comparison", "templat
 template.data <- read_templates(template.files)
 ```
 
-Both, `primer.data` and `template.data` are lists containing primer and template data frames, respectively. Note that these lists should always have the same lengths, that is, every primer set should have an associated template set and vice versa. Having loaded the primer and template data sets, we can plot an overview of the constraints that are fulfilled by the primers in each set:
+Both, `primer.data` and `template.data` are lists containing primer and template data frames, respectively. Note that these lists should always have the same lengths, that is, every primer set should have an associated template set and vice versa. Having loaded the primer and template data sets, we can create an overview of the primer sets and of the ratios at which their primers fulfill the constraints:
 
-```{r comparison_plots_overview, fig.show='hold', fig.width=7, fig.height=7, message = FALSE}
-plot_constraint_fulfillment(primer.data, settings, plot.p.vals = FALSE)
+```{r comparison_overview, message = FALSE, warning = FALSE}
+overview <- get_comparison_table(template.data, primer.data)
+knitr::kable(overview[, c("Primers", "Nbr Primers", "GC clamp", "GC ratio", "Specificity")],
+             row.names = FALSE)
 ```
 
-In this plot, each facet corresponds to a primer set and each physicochemical constraint is shown as a colored bar whose height indicates the percentage of primers fulfilling the constraint. An intuitive interpretation of the plot is that sets with high-quality primers should have many high bars. For example, we can quickly see that the primers from Persson et al. (1991) do not have any primers fulfilling our requirements for the ratio of GC, which should be between `r constraints(settings)$gc_clamp["min"]` and `r constraints(settings)$gc_clamp["max"]` according to the loaded settings in order to ensure similar binding behaviors of the primers.
+For example, we can see how the primer sets differ in the fulfillment of our requirements for the ratio of GC, which should be between `r constraints(settings)$gc_ratio["min"]` and `r constraints(settings)$gc_ratio["max"]` according to the loaded settings in order to ensure similar binding behaviors of the primers.
 
 The distribution of each evaluated constraint can be investigated in more detail. For example, to investigate the influence of the GC ratios on the melting temperatures of the primers in each set, we can create the following boxplot:
 
@@ -512,7 +515,7 @@ plot_constraint(primer.data, settings, active.constraints = c("gc_ratio", "melti
 
 In the boxplot, each dot corresponds to a single primer and the boxes show the 1st, 2nd, and 3rd quartiles, from bottom to top. Since we have provided the current constraint settings to the plotting function, the desired ranges for GC ratios and melting temperatures are indicated as horizontal dashed lines in the plot. The plot shows that the GC ratios from the primers in the set from Cardona et al. (1995) are all in the desired range and have a small spread, while the GC ratios of other primer sets have much larger spreads, for example those from the set of Glas et al. (1999). The visualization reveals the association between GC ratios and melting temperatures. The primer sets from Cardona, Persson, and Rubinstein all have small deviations in their GC ratios effecting small deviations in their melting temperatures, while the other primer sets exhibit high variances for both properties.
 
-Remember that the plot we generated using `plot_constraint_fulfillment()` revealed that most of the loaded primer sets failed the specificity constraint. By plotting the binding regions for each of the primer sets through `plot_primer_binding_regions()` we can find out why this is the case: 
+Remember that the overview table revealed that most of the loaded primer sets failed the specificity constraint. By plotting the binding regions for each of the primer sets through `plot_primer_binding_regions()` we can find out why this is the case: 
 
 ```{r comparison_primer_binding, fig.show='hold', fig.width=7, fig.height=7, message = FALSE}
 plot_primer_binding_regions(primer.data, template.data)
@@ -522,4 +525,4 @@ The plot reveals that only the primers from Scheid et al. mostly bind in the tar
 
 # Want to learn more?
 
-For brevity's sake, we did not provide explanations and examples for all possible uses of the package. If you would like to learn more about how you can use openPrimeR, please consider using our interactive tutorial. The tutorial is provided as a Shiny app, which can be started via `runTutorial()`.
+For brevity's sake, we did not provide explanations and examples for all possible uses of the package. If you would like to learn more about how you can use openPrimeR, please see the help pages of its functions.

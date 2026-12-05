@@ -591,17 +591,10 @@ setMethod("plot_constraint",
 #' @return \code{plot_constraint_fulfillment} returns a plot indicating the constraints that are fulfilled by the input primers.
 #' @export
 #' @include primers.R settings.R
-#' @examples
-#' 
-#' # Plot fulfillment for a single primer set:
-#' data(Ippolito)
-#' p <- plot_constraint_fulfillment(primer.df, settings)
-#' # Plot fulfillment for multiple primer sets:
-#' data(Comparison)
-#' p.cmp <- plot_constraint_fulfillment(primer.data[1:5], settings)
 setGeneric("plot_constraint_fulfillment", 
     function(primers, settings, active.constraints = names(constraints(settings)), 
              plot.p.vals = FALSE, ...) {
+        deprecate_v2("'plot_constraint_fulfillment'", "openPrimeR 2 merges this plot into other views.")
         standardGeneric("plot_constraint_fulfillment")
 })
 #' Overview of Constraint Fulfillment.
@@ -648,7 +641,8 @@ setMethod("plot_constraint_fulfillment",
     title <- "Constraint fulfillment"
     if (plot.p.vals) {
         # compute p-vals
-        p.data <- primer_significance(constraint.df, active.constraints = active.constraints)
+        p.data <- without_deprecation(
+            primer_significance(constraint.df, active.constraints = active.constraints))
         if (length(p.data) != 0) {
             p.val <- as.numeric(p.data)
             title <- paste0(title, " (p-value: ", format(p.val, scientific = TRUE, digits = 2), ")")
@@ -762,16 +756,9 @@ setMethod("plot_constraint_fulfillment",
 #' @return \code{plot_cvg_constraints} returns a plot showing the distribution of the coverage constraint values.
 #' @export
 #' @include primers.R settings.R
-#' @examples
-#' 
-#' # Plot coverage constraints of a single primer set
-#' data(Ippolito)
-#' p <- plot_cvg_constraints(primer.df, settings)
-#' # Plot coverage constraints for mulitple primer sets
-#' data(Comparison)
-#' p.cmp <- plot_cvg_constraints(primer.data[1:2], settings)
 setGeneric("plot_cvg_constraints", 
     function(primers, settings, active.constraints = names(cvg_constraints(settings)), ...) {
+        deprecate_v2("'plot_cvg_constraints'", "openPrimeR 2 merges this plot into other views.")
         if (!is(settings, "DesignSettings")) {
             stop("'settings' should be of class 'DesignSettings'.")
         }
@@ -889,16 +876,9 @@ setMethod("plot_cvg_constraints",
 #' @return \code{plot_constraint_deviation} returns a plot showing the deviations of the primer properties from the target constraints.
 #' @export
 #' @include primers.R settings.R
-#' @examples
-#' 
-#' # Deviations for a single primer set
-#' data(Ippolito)
-#' p.dev <- plot_constraint_deviation(primer.df, settings)
-#' # Deviations for multiple primer sets
-#' data(Comparison)
-#' p.dev.cmp <- plot_constraint_deviation(primer.data, settings)
 setGeneric("plot_constraint_deviation", 
     function(primers, settings, active.constraints = names(constraints(settings)), ...) {
+        deprecate_v2("'plot_constraint_deviation'", "openPrimeR 2 merges this plot into other views.")
         if (is(settings, "DesignSettings")) {
             # use only the constraints that are defined in the settings
             active.constraints <- active.constraints[active.constraints %in% names(constraints(settings))]
