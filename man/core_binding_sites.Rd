@@ -12,7 +12,8 @@ core_binding_sites(
   direction = c("fw", "rev"),
   allowed.mismatches,
   allowed.region.definition = c("within", "any"),
-  max.sites = 5e+07
+  max.sites = 5e+07,
+  format.positions = FALSE
 )
 }
 \arguments{
@@ -32,6 +33,9 @@ primers its reverse complement.}
 allowed region (\code{within}) or only a part of it (\code{any}).}
 
 \item{max.sites}{The largest number of sites to report.}
+
+\item{format.positions}{Whether to also write the mismatched positions of
+each site as \code{(3,17)}, in a column \code{positions} of the sites.}
 }
 \value{
 A list with a data frame \code{sites} (primer and template indices,

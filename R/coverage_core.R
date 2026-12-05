@@ -18,6 +18,8 @@
 #' @param allowed.region.definition Whether the whole primer has to lie in the
 #' allowed region (\code{within}) or only a part of it (\code{any}).
 #' @param max.sites The largest number of sites to report.
+#' @param format.positions Whether to also write the mismatched positions of
+#' each site as \code{(3,17)}, in a column \code{positions} of the sites.
 #'
 #' @return A list with a data frame \code{sites} (primer and template indices,
 #' \code{start} and \code{end} on the forward strand, \code{in_region} and
@@ -27,7 +29,8 @@
 #' @keywords internal
 core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
     direction = c("fw", "rev"), allowed.mismatches,
-    allowed.region.definition = c("within", "any"), max.sites = 5e7) {
+    allowed.region.definition = c("within", "any"), max.sites = 5e7,
+    format.positions = FALSE) {
     direction <- match.arg(direction)
     allowed.region.definition <- match.arg(allowed.region.definition)
     templates <- core_sequences(templates, "template")
@@ -36,14 +39,14 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
     begin <- as.integer(allowed.start) - 1L
     end <- as.integer(allowed.end)
     if (direction == "rev") {
-        templates <- core_reverse_complement(templates)
         mirrored <- width - end
         end <- width - begin
         begin <- mirrored
     }
     found <- rcpp_binding_sites(core_sequences(primers, "primer"), templates,
         begin, end, allowed.region.definition,
-        as.integer(allowed.mismatches), max.sites, core_threads())
+        as.integer(allowed.mismatches), max.sites, core_threads(),
+        direction == "rev", format.positions)
     length.of <- nchar(primers)[found$primer]
     start <- found$start
     if (direction == "rev") {
@@ -52,6 +55,9 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
     sites <- data.frame(primer = found$primer, template = found$template,
         start = as.integer(start), end = as.integer(start + length.of - 1L),
         in_region = found$in_region, mismatches = found$mismatches)
+    if (format.positions) {
+        sites$positions <- found$positions
+    }
     list(sites = sites, mismatch_position = found$mismatch_position)
 }
 
@@ -82,15 +88,9 @@ direction_binding_sites <- function(primers, template.df,
         template.df$ID)
     found <- core_binding_sites(input, templates,
         template.df[[start.column]], template.df[[end.column]], direction,
-        allowed.mismatches, allowed.region.definition)
+        allowed.mismatches, allowed.region.definition, format.positions = TRUE)
     sites <- found$sites
     sites$primer <- used[sites$primer]
-    site <- rep.int(seq_len(nrow(sites)), sites$mismatches)
-    listed <- split(found$mismatch_position,
-        factor(site, levels = seq_len(nrow(sites))))
-    listed <- vapply(listed, paste, character(1), collapse = ",",
-        USE.NAMES = FALSE)
-    sites$positions <- paste0("(", listed, ")", recycle0 = TRUE)
     sites
 }
 

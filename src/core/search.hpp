@@ -22,8 +22,11 @@ namespace openprimer {
 // Prepared once, it serves any number of searches.
 class TemplateSet {
 public:
-    // throws InvalidSequence if a template is too long for a Match
-    explicit TemplateSet(std::vector<Template> templates);
+    // throws InvalidSequence if a template is too long for a Match; the
+    // threads of a pool share the work
+    explicit TemplateSet(std::vector<Template> templates,
+                         ThreadPool *pool = nullptr,
+                         const Control &control = {});
 
     [[nodiscard]] std::size_t size() const noexcept {
         return templates_.size();

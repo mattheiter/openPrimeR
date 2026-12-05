@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <optional>
+#include <utility>
 
 namespace openprimer::r {
 
@@ -59,14 +61,18 @@ std::vector<Primer> primers(const Rcpp::CharacterVector &sequences) {
 
 std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
                                 const Rcpp::IntegerVector &region_begin,
-                                const Rcpp::IntegerVector &region_end) {
+                                const Rcpp::IntegerVector &region_end,
+                                ThreadPool &pool, bool reverse) {
+    // everything that asks R first: its interface is for this thread only
     const std::vector<std::string> text = strings(sequences, "template");
     if (static_cast<std::size_t>(region_begin.size()) != text.size() ||
         static_cast<std::size_t>(region_end.size()) != text.size()) {
         Rcpp::stop("each template needs one allowed region");
     }
-    std::vector<Template> result;
-    result.reserve(text.size());
+    std::vector<std::string> names;
+    std::vector<Region> regions;
+    names.reserve(text.size());
+    regions.reserve(text.size());
     for (std::size_t t = 0; t < text.size(); ++t) {
         const auto index = static_cast<R_xlen_t>(t);
         const auto length = static_cast<int>(text[t].size());
@@ -78,9 +84,28 @@ std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
         }
         begin = std::clamp(begin, 0, length);
         end = std::clamp(end, begin, length);
-        result.emplace_back(text[t], label(sequences, index, "template"),
-                            Region{static_cast<std::size_t>(begin),
-                                   static_cast<std::size_t>(end)});
+        names.push_back(label(sequences, index, "template"));
+        regions.push_back(Region{static_cast<std::size_t>(begin),
+                                 static_cast<std::size_t>(end)});
+    }
+    std::vector<std::optional<Template>> encoded(text.size());
+    pool.parallel_for(
+        text.size(), 16,
+        [&](const Chunk &part) {
+            for (std::size_t t = part.begin; t < part.end; ++t) {
+                if (reverse) {
+                    encoded[t].emplace(reverse_complement(text[t], names[t]),
+                                       names[t], regions[t]);
+                } else {
+                    encoded[t].emplace(text[t], names[t], regions[t]);
+                }
+            }
+        },
+        control(R_PosInf));
+    std::vector<Template> result;
+    result.reserve(text.size());
+    for (std::optional<Template> &target : encoded) {
+        result.push_back(std::move(*target));
     }
     return result;
 }

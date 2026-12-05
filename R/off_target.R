@@ -18,7 +18,8 @@ core_prepare_templates <- function(template.df) {
         as.integer(template.df$Allowed_Start_fw) - 1L,
         as.integer(template.df$Allowed_End_fw),
         width - as.integer(template.df$Allowed_End_rev),
-        width - as.integer(template.df$Allowed_Start_rev) + 1L)
+        width - as.integer(template.df$Allowed_Start_rev) + 1L,
+        core_threads())
     structure(list(pointer = pointer, count = length(plus)),
         class = "openPrimeR_strands")
 }

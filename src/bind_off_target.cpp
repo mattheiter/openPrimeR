@@ -30,20 +30,16 @@ SEXP rcpp_prepare_strands(const Rcpp::CharacterVector &plus,
                           const Rcpp::IntegerVector &plus_begin,
                           const Rcpp::IntegerVector &plus_end,
                           const Rcpp::IntegerVector &minus_begin,
-                          const Rcpp::IntegerVector &minus_end) {
-    Rcpp::CharacterVector minus(plus.size());
-    const std::vector<std::string> text =
-        openprimer::r::strings(plus, "template");
-    for (std::size_t t = 0; t < text.size(); ++t) {
-        const auto index = static_cast<R_xlen_t>(t);
-        minus[index] = openprimer::reverse_complement(
-            text[t], openprimer::r::label(plus, index, "template"));
-    }
-    minus.attr("names") = plus.attr("names");
+                          const Rcpp::IntegerVector &minus_end, int threads) {
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    const openprimer::Control control = openprimer::r::control(R_PosInf);
     openprimer::TemplateSet forward(
-        openprimer::r::templates(plus, plus_begin, plus_end));
+        openprimer::r::templates(plus, plus_begin, plus_end, pool), &pool,
+        control);
     openprimer::TemplateSet backward(
-        openprimer::r::templates(minus, minus_begin, minus_end));
+        openprimer::r::templates(plus, minus_begin, minus_end, pool, true),
+        &pool, control);
     return Rcpp::XPtr<Strands>(
         new Strands{std::move(forward), std::move(backward)});
 }
@@ -99,6 +95,10 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     Rcpp::IntegerVector primer(n);
     Rcpp::IntegerVector target(n);
     Rcpp::CharacterVector strand(n);
+    // one string of each, shared by all rows: making one a row is slow
+    const Rcpp::CharacterVector names = Rcpp::CharacterVector::create("+", "-");
+    const SEXP forward = STRING_ELT(names, 0);
+    const SEXP backward = STRING_ELT(names, 1);
     Rcpp::IntegerVector start(n);
     Rcpp::IntegerVector end(n);
     Rcpp::IntegerVector mismatches(n);
@@ -111,7 +111,9 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
         const auto &site = report.sites[static_cast<std::size_t>(i)];
         primer[i] = static_cast<int>(site.primer) + 1;
         target[i] = static_cast<int>(site.template_index) + 1;
-        strand[i] = site.strand == openprimer::Strand::plus ? "+" : "-";
+        SET_STRING_ELT(strand, i,
+                       site.strand == openprimer::Strand::plus ? forward
+                                                               : backward);
         start[i] = static_cast<int>(site.begin) + 1;
         end[i] = static_cast<int>(site.end);
         mismatches[i] = std::popcount(site.mismatches);

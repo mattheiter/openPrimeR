@@ -28,11 +28,13 @@ Control control(double timeout_seconds);
 // the primers, checked and named for messages
 std::vector<Primer> primers(const Rcpp::CharacterVector &sequences);
 
-// Templates with allowed regions [begin, end), counted from 0. A region may
-// reach past its template; NA leaves it empty.
+// Templates with allowed regions [begin, end), counted from 0, or their reverse
+// complements, with the regions counted on those. A region may reach past its
+// template; NA leaves it empty. Encoded by the threads of the pool.
 std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
                                 const Rcpp::IntegerVector &region_begin,
-                                const Rcpp::IntegerVector &region_end);
+                                const Rcpp::IntegerVector &region_end,
+                                ThreadPool &pool, bool reverse = false);
 
 } // namespace openprimer::r
 

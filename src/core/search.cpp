@@ -9,7 +9,8 @@
 
 namespace openprimer {
 
-TemplateSet::TemplateSet(std::vector<Template> templates)
+TemplateSet::TemplateSet(std::vector<Template> templates, ThreadPool *pool,
+                         const Control &control)
     : templates_(std::move(templates)) {
     constexpr std::size_t limit = std::numeric_limits<std::uint32_t>::max();
     if (templates_.size() > limit) {
@@ -28,7 +29,8 @@ TemplateSet::TemplateSet(std::vector<Template> templates)
     for (auto &plane : planes_) {
         plane.assign(words, 0);
     }
-    for (std::size_t t = 0; t < templates_.size(); ++t) {
+    // each template has words of its own, so they can be filled side by side
+    const auto fill = [&](std::size_t t) {
         const Template &target = templates_[t];
         for (std::size_t at = 0; at <= target.length(); at += word_bits) {
             const std::size_t word = offsets_[t] + (at / word_bits);
@@ -46,7 +48,21 @@ TemplateSet::TemplateSet(std::vector<Template> templates)
                 planes_[code - 1U][word] = shared;
             }
         }
+    };
+    if (pool == nullptr) {
+        for (std::size_t t = 0; t < templates_.size(); ++t) {
+            fill(t);
+        }
+        return;
     }
+    pool->parallel_for(
+        templates_.size(), 16,
+        [&](const Chunk &part) {
+            for (std::size_t t = part.begin; t < part.end; ++t) {
+                fill(t);
+            }
+        },
+        control);
 }
 
 namespace {
