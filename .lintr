@@ -1,0 +1,7 @@
+linters: linters_with_defaults(
+    line_length_linter(80L),
+    indentation_linter(indent = 4L),
+    object_name_linter(styles = c("snake_case", "dotted.case", "symbols")),
+    cyclocomp_linter = NULL
+  )
+encoding: "UTF-8"

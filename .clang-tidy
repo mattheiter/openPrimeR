@@ -1,0 +1,9 @@
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  concurrency-*,
+  performance-*,
+  clang-analyzer-*
+WarningsAsErrors: ''
+HeaderFilterRegex: 'src/.*'

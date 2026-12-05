@@ -4,3 +4,10 @@
 ^data-raw$          # Ignore raw data: not needed for the pkg itself
 ^doc$
 ^Meta$
+^dev$
+^tickets$
+^CLAUDE\.md$
+^\.lintr$
+^\.clang-format$
+^\.clang-tidy$
+^\.github$
