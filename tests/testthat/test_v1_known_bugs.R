@@ -155,7 +155,7 @@ test_that("H1: melting temperature relaxation ends if the window is fixed", {
         annealing_temp = 55)
     brackets <- list(df = target)
     outcome <- tryCatch({
-        setTimeLimit(elapsed = 15, transient = TRUE)
+        setTimeLimit(elapsed = 3, transient = TRUE)
         suppressMessages(
             compute.Tm.sets(primer.df, template.df, brackets, settings, "fw",
                 200, 1, 0, 1.5, 50, 0, 7, 1, TRUE, "within", NULL,

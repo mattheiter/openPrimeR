@@ -33,7 +33,17 @@ test_that("Primer fw+rev", {
                         "test_both.fasta", package = "openPrimeR")
     primers <- read_primers(primer.location, "_fw", "_rev")
     constraint.df <- check_constraints(primers[1:2,], template.df, settings)
+    expect_equal(nrow(constraint.df), 2)
+})
+
+test_that("a report of an evaluated pair set can be created", {
+    skip_unless_integration()
+    data(Ippolito)
+    primer.location <- system.file("extdata", "IMGT_data", "primers", "Test", 
+                        "test_both.fasta", package = "openPrimeR")
+    primers <- read_primers(primer.location, "_fw", "_rev")
+    constraint.df <- check_constraints(primers[1:2,], template.df, settings)
     temp.file <- tempfile(fileext = ".pdf")
-    # check whether a report can be generated
-    create_report(constraint.df, template.df, temp.file, settings)
+    expect_error(create_report(constraint.df, template.df, temp.file, settings),
+        NA)
 })

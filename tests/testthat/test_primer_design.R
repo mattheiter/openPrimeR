@@ -133,7 +133,19 @@ test_that("primer_initialization_naive", {
 })
 
 
+test_that("a design with only length and coverage reaches full coverage", {
+    skip_on_bioc() # design tests require a long time even for small sets
+    data(Ippolito)
+    template.df <- template.df[1:5,]
+    constraints(settings) <- list("primer_coverage" = c("min" = 1),
+                                  "primer_length" = c("min" = 18, "max" = 18))
+    result <- design_primers(template.df, "both", settings)
+    expect_equal(length(result$all_results), 1)
+    expect_equal(as.numeric(get_cvg_ratio(result$opti, template.df)), 1.0)
+})
+
 test_that("full_design_function", {
+    skip_unless_integration()
     skip_on_bioc() # design tests require a long time even for small sets
     data(Ippolito)
     template.df <- template.df[1:5,]
