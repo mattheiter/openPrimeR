@@ -314,6 +314,42 @@ TEST_CASE("the index reports each site once") {
     }
 }
 
+TEST_CASE("the index finds the same on the baseline instructions") {
+    // a fixed seed, so that a failure can be repeated
+    Random random(41); // NOLINT(bugprone-random-generator-seed)
+    SearchRules rules;
+    rules.max_mismatches = 2;
+    std::size_t found = 0;
+    for (int round = 0; round < 50; ++round) {
+        std::vector<Template> targets;
+        std::vector<ReferenceTemplate> templates;
+        for (int t = 0; t < 4; ++t) {
+            const std::size_t length = 40 + below(random, 300);
+            templates.push_back(
+                {sequence(random, length, below(random, 100)), {0, length}});
+            targets.emplace_back(templates.back().sequence, "template",
+                                 templates.back().allowed);
+        }
+        const TemplateSet set(std::move(targets));
+        const Primer sought(primer(random, templates, 24), "primer");
+        const openprimer::SeedPlan plan = openprimer::plan_seeds(sought, rules);
+        if (!plan.usable()) {
+            continue;
+        }
+        ThreadPool pool(1);
+        const openprimer::SeedIndex index(set, std::span(&plan, 1),
+                                          sought.length(), rules, pool);
+        std::vector<Match> chosen;
+        std::vector<Match> baseline;
+        index.find(sought, plan, 0, chosen);
+        index.find(sought, plan, 0, baseline, true);
+        CAPTURE(round);
+        CHECK(chosen == baseline);
+        found += chosen.size();
+    }
+    CHECK(found > 20);
+}
+
 TEST_CASE("a primer is looked up only where its blocks are selective") {
     SearchRules rules;
     rules.max_mismatches = 3;

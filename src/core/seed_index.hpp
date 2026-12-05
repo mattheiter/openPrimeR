@@ -52,9 +52,12 @@ public:
               ThreadPool &pool, const Control &control = {});
 
     // all matches of a primer with a usable plan among those given above,
-    // ordered by template and start; `matches` is replaced
+    // ordered by template and start; `matches` is replaced. `portable` keeps
+    // to the baseline instructions of the build even if the processor has
+    // faster ones; the matches are the same.
     void find(const Primer &primer, const SeedPlan &plan,
-              std::uint32_t primer_index, std::vector<Match> &matches) const;
+              std::uint32_t primer_index, std::vector<Match> &matches,
+              bool portable = false) const;
 
 private:
     struct Table {
@@ -75,6 +78,13 @@ private:
 
     void build(std::size_t key_length, std::size_t max_length, ThreadPool &pool,
                const Control &control);
+    // goes through the lookups of a plan and verifies what they return; the
+    // second is the first compiled for the BMI2 shifts and the population count
+    void look_up(const Sought &sought, const SeedPlan &plan,
+                 std::uint32_t primer_index, std::vector<Match> &matches) const;
+    void look_up_bmi2(const Sought &sought, const SeedPlan &plan,
+                      std::uint32_t primer_index,
+                      std::vector<Match> &matches) const;
     void verify(const Sought &sought, const SeedPlan &plan,
                 std::size_t block_number, std::int64_t key,
                 std::uint32_t address, std::uint32_t primer_index,

@@ -5,9 +5,25 @@
 #include <limits>
 #include <tuple>
 
+#if defined(__GNUC__) && defined(__x86_64__)
+#define OPENPRIMER_SEED_BMI2
+#define OPENPRIMER_SEED_INLINE __attribute__((always_inline)) inline
+#else
+#define OPENPRIMER_SEED_INLINE inline
+#endif
+
 namespace openprimer {
 
 namespace {
+
+bool has_bmi2() noexcept {
+#ifdef OPENPRIMER_SEED_BMI2
+    return __builtin_cpu_supports("bmi2") != 0 &&
+           __builtin_cpu_supports("popcnt") != 0;
+#else
+    return false;
+#endif
+}
 
 // more variants than this and a block of a primer is not looked up
 constexpr std::size_t max_primer_variants = 64;
@@ -289,8 +305,8 @@ void SeedIndex::build(std::size_t key_length, std::size_t max_length,
 }
 
 void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
-                     std::uint32_t primer_index,
-                     std::vector<Match> &matches) const {
+                     std::uint32_t primer_index, std::vector<Match> &matches,
+                     bool portable) const {
     matches.clear();
     Sought sought{primer,
                   {},
@@ -299,6 +315,23 @@ void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
     for (std::size_t base = 0; base < base_count; ++base) {
         sought.planes[base] = primer.plane(base);
     }
+    static const bool bmi2 = has_bmi2();
+    if (bmi2 && !portable) {
+        look_up_bmi2(sought, plan, primer_index, matches);
+    } else {
+        look_up(sought, plan, primer_index, matches);
+    }
+    std::sort(matches.begin(), matches.end(),
+              [](const Match &a, const Match &b) {
+                  return std::tie(a.template_index, a.start) <
+                         std::tie(b.template_index, b.start);
+              });
+}
+
+OPENPRIMER_SEED_INLINE void
+SeedIndex::look_up(const Sought &sought, const SeedPlan &plan,
+                   std::uint32_t primer_index,
+                   std::vector<Match> &matches) const {
     for (std::size_t b = 0; b < plan.blocks.size(); ++b) {
         const SeedPlan::Block &block = plan.blocks[b];
         const Table &table = tables_.at(block.length);
@@ -313,20 +346,25 @@ void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
             verify(sought, plan, b, -1, position, primer_index, matches);
         }
     }
-    std::sort(matches.begin(), matches.end(),
-              [](const Match &a, const Match &b) {
-                  return std::tie(a.template_index, a.start) <
-                         std::tie(b.template_index, b.start);
-              });
+}
+
+#ifdef OPENPRIMER_SEED_BMI2
+__attribute__((target("bmi2,popcnt"), flatten))
+#endif
+void SeedIndex::look_up_bmi2(const Sought &sought, const SeedPlan &plan,
+                             std::uint32_t primer_index,
+                             std::vector<Match> &matches) const {
+    look_up(sought, plan, primer_index, matches);
 }
 
 // Adds the site that has block `block_number` of the primer at `position`, if
 // it is a match and this lookup is the one that reports it. `key` is the key
 // looked up, or negative for the list that every lookup goes through.
-void SeedIndex::verify(const Sought &sought, const SeedPlan &plan,
-                       std::size_t block_number, std::int64_t key,
-                       std::uint32_t address, std::uint32_t primer_index,
-                       std::vector<Match> &matches) const {
+OPENPRIMER_SEED_INLINE void
+SeedIndex::verify(const Sought &sought, const SeedPlan &plan,
+                  std::size_t block_number, std::int64_t key,
+                  std::uint32_t address, std::uint32_t primer_index,
+                  std::vector<Match> &matches) const {
     const SeedPlan::Block &block = plan.blocks[block_number];
     if (address < block.offset) {
         return;
