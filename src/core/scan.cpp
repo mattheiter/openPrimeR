@@ -3,6 +3,17 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cstring>
+#include <stdexcept>
+#include <type_traits>
+
+// vector types: GCC and Clang, which are all that R is built with
+#if defined(__GNUC__) && (defined(__x86_64__) || defined(__aarch64__))
+#define OPENPRIMER_SCAN_PAIRS
+#endif
+#if defined(__GNUC__) && defined(__x86_64__) && !defined(_WIN32)
+#define OPENPRIMER_SCAN_QUADS
+#endif
 
 namespace openprimer {
 
@@ -42,40 +53,102 @@ Pattern prepare(const Primer &primer, const SearchRules &rules) {
 
 using Planes = std::array<const std::uint64_t *, max_primer_length>;
 
-// The starts first + b, for the bits b of `candidates`, at which the primer
-// meets the position and mismatch rules. A counter of `Bits` bits per start is
-// preset so that it overflows with the first mismatch beyond the limit.
-template <unsigned Bits>
-std::uint64_t matching_starts(const Pattern &pattern, const Planes &planes,
-                              std::size_t first, std::uint64_t candidates) {
+// Several words of 64 start positions, side by side in one register. They are
+// handled by reference only: passing them by value between functions compiled
+// for different processors is not portable.
+#ifdef OPENPRIMER_SCAN_PAIRS
+using Pair = std::uint64_t __attribute__((vector_size(16)));
+#endif
+#ifdef OPENPRIMER_SCAN_QUADS
+using Quad = std::uint64_t __attribute__((vector_size(32)));
+#endif
+
+template <class Block>
+constexpr std::size_t words_in = sizeof(Block) / sizeof(std::uint64_t);
+
+// the helpers of the kernels are inlined into them, so that they are compiled
+// for the processor of the kernel
+#if defined(__GNUC__)
+#define OPENPRIMER_INLINE inline __attribute__((always_inline))
+#else
+#define OPENPRIMER_INLINE inline
+#endif
+
+// bit b of word w of `out` is bit position + 64 w + b of the plane
+template <class Block>
+OPENPRIMER_INLINE void window(const std::uint64_t *plane, std::size_t position,
+                              Block &out) {
+    if constexpr (std::is_same_v<Block, std::uint64_t>) {
+        out = plane_window(plane, position);
+    } else {
+        const std::size_t word = position / word_bits;
+        const std::size_t shift = position % word_bits;
+        Block low;
+        Block high;
+        std::memcpy(&low, plane + word, sizeof(Block));
+        std::memcpy(&high, plane + word + 1, sizeof(Block));
+        out = (low >> shift) | ((high << 1U) << (word_bits - 1 - shift));
+    }
+}
+
+template <class Block> OPENPRIMER_INLINE bool any(const Block &block) {
+    if constexpr (std::is_same_v<Block, std::uint64_t>) {
+        return block != 0;
+    } else {
+        std::uint64_t together = 0;
+        for (std::size_t w = 0; w < words_in<Block>; ++w) {
+            together |= block[w];
+        }
+        return together != 0;
+    }
+}
+
+// Of the starts first + b, for the bits b of `starts`, leaves those at which
+// the primer meets the position and mismatch rules. A counter of `Bits` bits
+// per start is preset so that it overflows with the first mismatch beyond the
+// limit.
+template <unsigned Bits, class Block>
+OPENPRIMER_INLINE void matching_starts(const Pattern &pattern,
+                                       const Planes &planes, std::size_t first,
+                                       Block &starts) {
+    Block matched;
     for (std::size_t n = 0; n < pattern.required; ++n) {
         const std::size_t i = pattern.order[n];
-        candidates &= plane_window(planes[i], first + i);
+        window(planes[i], first + i, matched);
+        starts &= matched;
     }
-    if (candidates == 0) {
-        return 0;
+    if (!any(starts)) {
+        return;
     }
-    std::array<std::uint64_t, Bits> counter{};
+    // NOLINTNEXTLINE(modernize-avoid-c-arrays): vector types in std::array warn
+    Block counter[Bits == 0 ? 1 : Bits] = {};
     const std::size_t preset = (std::size_t{1} << Bits) - 1 - pattern.limit;
     for (unsigned bit = 0; bit < Bits; ++bit) {
-        counter[bit] = ((preset >> bit) & 1U) != 0 ? ~std::uint64_t{0} : 0;
+        if (((preset >> bit) & 1U) != 0) {
+            counter[bit] = ~counter[bit];
+        }
     }
-    std::uint64_t over = 0;
+    Block over = {};
     for (std::size_t n = pattern.required; n < pattern.length; ++n) {
         const std::size_t i = pattern.order[n];
-        std::uint64_t carry = ~plane_window(planes[i], first + i);
+        window(planes[i], first + i, matched);
+        Block carry = ~matched;
         for (unsigned bit = 0; bit < Bits; ++bit) {
-            const std::uint64_t next = counter[bit] & carry;
+            const Block next = counter[bit] & carry;
             counter[bit] ^= carry;
             carry = next;
         }
         over |= carry;
         // look now and then whether any start is still in the race
-        if (n % 4 == 3 && (candidates & ~over) == 0) {
-            return 0;
+        if (n % 4 == 3) {
+            const Block left = starts & ~over;
+            if (!any(left)) {
+                starts = left;
+                return;
+            }
         }
     }
-    return candidates & ~over;
+    starts &= ~over;
 }
 
 std::uint64_t mismatch_positions(const Primer &primer, const Template &target,
@@ -89,11 +162,13 @@ std::uint64_t mismatch_positions(const Primer &primer, const Template &target,
     return ~matched & all;
 }
 
-template <unsigned Bits>
-void scan_pair(const Primer &primer, const Pattern &pattern,
-               const TemplateSet &templates, std::size_t index,
-               const SearchRules &rules, Match found,
-               std::vector<Match> &matches) {
+// all matches of one primer on one template
+template <unsigned Bits, class Block>
+OPENPRIMER_INLINE void
+scan_template(const Primer &primer, const Pattern &pattern,
+              const TemplateSet &templates, std::size_t index,
+              const SearchRules &rules, Match found,
+              std::vector<Match> &matches) {
     const Template &target = templates[index];
     const Region range = start_range(target.length(), target.allowed(),
                                      pattern.length, rules.region);
@@ -104,13 +179,7 @@ void scan_pair(const Primer &primer, const Pattern &pattern,
     for (std::size_t i = 0; i < pattern.length; ++i) {
         planes[i] = templates.plane(pattern.code[i], index);
     }
-    for (std::size_t first = range.begin; first < range.end;
-         first += word_bits) {
-        const std::size_t count = std::min(range.end - first, word_bits);
-        const std::uint64_t candidates =
-            ~std::uint64_t{0} >> (word_bits - count);
-        std::uint64_t starts =
-            matching_starts<Bits>(pattern, planes, first, candidates);
+    const auto report = [&](std::size_t first, std::uint64_t starts) {
         for (; starts != 0; starts &= starts - 1) {
             const std::size_t start =
                 first + static_cast<std::size_t>(std::countr_zero(starts));
@@ -122,6 +191,27 @@ void scan_pair(const Primer &primer, const Pattern &pattern,
             found.mismatches = mismatch_positions(primer, target, start);
             matches.push_back(found);
         }
+    };
+    std::size_t first = range.begin;
+    if constexpr (!std::is_same_v<Block, std::uint64_t>) {
+        // whole blocks only: they never reach past the words of the template
+        constexpr std::size_t size = words_in<Block> * word_bits;
+        for (; first + size <= range.end; first += size) {
+            Block starts = {};
+            starts = ~starts;
+            matching_starts<Bits>(pattern, planes, first, starts);
+            if (any(starts)) {
+                for (std::size_t w = 0; w < words_in<Block>; ++w) {
+                    report(first + (w * word_bits), starts[w]);
+                }
+            }
+        }
+    }
+    for (; first < range.end; first += word_bits) {
+        const std::size_t count = std::min(range.end - first, word_bits);
+        std::uint64_t starts = ~std::uint64_t{0} >> (word_bits - count);
+        matching_starts<Bits>(pattern, planes, first, starts);
+        report(first, starts);
     }
 }
 
@@ -129,21 +219,110 @@ using PairScan = void (*)(const Primer &, const Pattern &, const TemplateSet &,
                           std::size_t, const SearchRules &, Match,
                           std::vector<Match> &);
 
+// the kernels, each compiled for the instructions that it uses
+struct Words {
+    template <unsigned Bits>
+    static void scan(const Primer &primer, const Pattern &pattern,
+                     const TemplateSet &templates, std::size_t index,
+                     const SearchRules &rules, Match found,
+                     std::vector<Match> &matches) {
+        scan_template<Bits, std::uint64_t>(primer, pattern, templates, index,
+                                           rules, found, matches);
+    }
+};
+
+#ifdef OPENPRIMER_SCAN_PAIRS
+struct Pairs {
+    template <unsigned Bits>
+    static void scan(const Primer &primer, const Pattern &pattern,
+                     const TemplateSet &templates, std::size_t index,
+                     const SearchRules &rules, Match found,
+                     std::vector<Match> &matches) {
+        scan_template<Bits, Pair>(primer, pattern, templates, index, rules,
+                                  found, matches);
+    }
+};
+#endif
+
+#ifdef OPENPRIMER_SCAN_QUADS
+struct Quads {
+    template <unsigned Bits>
+    __attribute__((target("avx2,popcnt"))) static void
+    scan(const Primer &primer, const Pattern &pattern,
+         const TemplateSet &templates, std::size_t index,
+         const SearchRules &rules, Match found, std::vector<Match> &matches) {
+        scan_template<Bits, Quad>(primer, pattern, templates, index, rules,
+                                  found, matches);
+    }
+};
+#endif
+
 // by the counter width that the mismatch limit needs, 0 to 7 bits
-PairScan pair_scan(std::size_t limit) {
-    static constexpr std::array<PairScan, 8> by_width{
-        scan_pair<0>, scan_pair<1>, scan_pair<2>, scan_pair<3>,
-        scan_pair<4>, scan_pair<5>, scan_pair<6>, scan_pair<7>};
-    return by_width.at(static_cast<std::size_t>(std::bit_width(limit)));
+template <class Kernel> PairScan by_width(std::size_t limit) {
+    static constexpr std::array<PairScan, 8> scans{
+        &Kernel::template scan<0>, &Kernel::template scan<1>,
+        &Kernel::template scan<2>, &Kernel::template scan<3>,
+        &Kernel::template scan<4>, &Kernel::template scan<5>,
+        &Kernel::template scan<6>, &Kernel::template scan<7>};
+    return scans.at(static_cast<std::size_t>(std::bit_width(limit)));
+}
+
+PairScan pair_scan(ScanKernel kernel, std::size_t limit) {
+    switch (kernel) {
+#ifdef OPENPRIMER_SCAN_QUADS
+    case ScanKernel::quads:
+        return by_width<Quads>(limit);
+#endif
+#ifdef OPENPRIMER_SCAN_PAIRS
+    case ScanKernel::pairs:
+        return by_width<Pairs>(limit);
+#endif
+    default:
+        return by_width<Words>(limit);
+    }
 }
 
 } // namespace
+
+bool scan_kernel_available(ScanKernel kernel) noexcept {
+    if (kernel == ScanKernel::pairs) {
+#ifdef OPENPRIMER_SCAN_PAIRS
+        return true;
+#else
+        return false;
+#endif
+    }
+    if (kernel == ScanKernel::quads) {
+#ifdef OPENPRIMER_SCAN_QUADS
+        return __builtin_cpu_supports("avx2") != 0 &&
+               __builtin_cpu_supports("popcnt") != 0;
+#else
+        return false;
+#endif
+    }
+    return true;
+}
+
+ScanKernel best_scan_kernel() noexcept {
+    for (const ScanKernel kernel : {ScanKernel::quads, ScanKernel::pairs}) {
+        if (scan_kernel_available(kernel)) {
+            return kernel;
+        }
+    }
+    return ScanKernel::words;
+}
 
 void scan_selected(std::span<const Primer> primers,
                    std::span<const std::uint32_t> selected,
                    const TemplateSet &templates, const SearchRules &rules,
                    ThreadPool &pool, const MatchSink &sink,
-                   const Control &control) {
+                   const Control &control, ScanKernel kernel) {
+    if (kernel == ScanKernel::automatic) {
+        kernel = best_scan_kernel();
+    } else if (!scan_kernel_available(kernel)) {
+        throw std::invalid_argument(
+            "this processor cannot run the scan kernel");
+    }
     std::vector<Pattern> patterns;
     patterns.reserve(selected.size());
     for (const std::uint32_t p : selected) {
@@ -166,7 +345,7 @@ void scan_selected(std::span<const Primer> primers,
                 const std::size_t last =
                     std::min(first + word_bits, templates.size());
                 const std::uint32_t p = selected[n];
-                const PairScan scan_one = pair_scan(patterns[n].limit);
+                const PairScan scan_one = pair_scan(kernel, patterns[n].limit);
                 for (std::size_t t = first; t < last; ++t) {
                     if (part.stop.requested()) {
                         return;

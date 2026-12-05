@@ -9,10 +9,12 @@
 #include <random>
 #include <span>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "core/coverage.hpp"
+#include "core/scan.hpp"
 #include "core/search.hpp"
 #include "core/seed_index.hpp"
 #include "doctest/doctest.h"
@@ -192,6 +194,69 @@ TEST_CASE("every mismatch limit counts exactly") {
         CAPTURE(limit);
         REQUIRE(found.size() == std::min<std::size_t>(limit + 1, 65));
         CHECK(found.back().template_index == found.size() - 1);
+    }
+}
+
+TEST_CASE("every scan kernel finds the matches of the reference") {
+    using openprimer::ScanKernel;
+    Random random(17); // NOLINT(bugprone-random-generator-seed)
+    // lengths around and far beyond the blocks of the widest kernel
+    std::vector<ReferenceTemplate> templates;
+    for (const std::size_t length : {1U, 63U, 255U, 256U, 257U, 300U, 511U,
+                                     512U, 513U, 700U, 1500U, 5000U}) {
+        templates.push_back({sequence(random, length, 30),
+                             Region{below(random, (length / 2) + 1),
+                                    length - below(random, (length / 3) + 1)}});
+    }
+    std::vector<std::string> texts;
+    std::vector<Primer> primers;
+    std::vector<std::uint32_t> selected;
+    for (std::uint32_t p = 0; p < 60; ++p) {
+        texts.push_back(primer(random, templates, 64));
+        primers.emplace_back(texts.back(), "primer");
+        selected.push_back(p);
+    }
+    std::vector<Template> targets;
+    targets.reserve(templates.size());
+    for (const ReferenceTemplate &target : templates) {
+        targets.emplace_back(target.sequence, "template", target.allowed);
+    }
+    const TemplateSet set(std::move(targets));
+    ThreadPool pool(3);
+    REQUIRE(openprimer::scan_kernel_available(openprimer::best_scan_kernel()));
+    for (int round = 0; round < 40; ++round) {
+        const SearchRules rules = random_rules(random);
+        const std::vector<Match> expected =
+            reference_matches(texts, templates, rules);
+        for (const ScanKernel kernel :
+             {ScanKernel::automatic, ScanKernel::words, ScanKernel::pairs,
+              ScanKernel::quads}) {
+            if (!openprimer::scan_kernel_available(kernel)) {
+                continue;
+            }
+            std::vector<std::vector<Match>> parts(pool.size());
+            openprimer::scan_selected(
+                primers, selected, set, rules, pool,
+                [&](unsigned worker, std::span<const Match> matches) {
+                    parts[worker].insert(parts[worker].end(), matches.begin(),
+                                         matches.end());
+                },
+                {}, kernel);
+            std::vector<Match> found;
+            for (const auto &part : parts) {
+                found.insert(found.end(), part.begin(), part.end());
+            }
+            const auto place = [](const Match &m) {
+                return std::tuple(m.primer, m.template_index, m.start);
+            };
+            std::sort(found.begin(), found.end(),
+                      [&](const Match &a, const Match &b) {
+                          return place(a) < place(b);
+                      });
+            CAPTURE(round);
+            CAPTURE(static_cast<int>(kernel));
+            REQUIRE(found == expected);
+        }
     }
 }
 

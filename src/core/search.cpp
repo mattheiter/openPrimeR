@@ -52,9 +52,21 @@ TemplateSet::TemplateSet(std::vector<Template> templates)
 namespace {
 
 // Above this share of positions to verify, or with fewer primers than this, the
-// scan is expected to be faster. Set from measurements (ticket E3-03).
+// scan is expected to be faster. Building the index costs as much as scanning
+// some primers, more of them the faster the scan is. Set from measurements
+// (tickets E3-03 and E3-06).
 constexpr double max_load = 0.05;
-constexpr std::size_t min_indexed = 128;
+
+std::size_t min_indexed() noexcept {
+    switch (best_scan_kernel()) {
+    case ScanKernel::quads:
+        return 512;
+    case ScanKernel::pairs:
+        return 256;
+    default:
+        return 128;
+    }
+}
 
 } // namespace
 
@@ -82,7 +94,7 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
             scanned.push_back(static_cast<std::uint32_t>(p));
         }
     }
-    if (method == SearchMethod::automatic && indexed.size() < min_indexed) {
+    if (method == SearchMethod::automatic && indexed.size() < min_indexed()) {
         scanned.insert(scanned.end(), indexed.begin(), indexed.end());
         std::sort(scanned.begin(), scanned.end());
         indexed.clear();
