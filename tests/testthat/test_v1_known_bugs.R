@@ -160,3 +160,13 @@ test_that("H1: melting temperature relaxation ends if the window is fixed", {
     setTimeLimit()
     known_bug("H1", expect_equal(outcome, "returned"))
 })
+
+test_that("B10: several primers can be plotted at once", {
+    data(Ippolito)
+    outcome <- tryCatch({
+        get_plot_primer_data(primer.df, template.df,
+            primer.df$Identifier[1:2], "fw")
+        "returned"
+    }, error = conditionMessage)
+    known_bug("B10", expect_equal(outcome, "returned"))
+})
