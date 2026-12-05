@@ -20,6 +20,8 @@ set(CORE_SOURCES
     src/core/execution.cpp
     src/core/machine.cpp
     src/core/matching.cpp
+    src/core/scan.cpp
+    src/core/search.cpp
     src/core/sequence.cpp
     src/core/string_properties.cpp
 )
@@ -48,6 +50,7 @@ set(TEST_SOURCES
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp
     tests/cpp/test_matching.cpp
+    tests/cpp/test_scan.cpp
     tests/cpp/test_sequence.cpp
     tests/cpp/test_string_properties.cpp
 )
@@ -56,5 +59,8 @@ enable_testing()
 add_executable(core_tests ${TEST_SOURCES})
 target_link_libraries(core_tests PRIVATE openprimer_core)
 target_include_directories(core_tests SYSTEM PRIVATE tests/cpp)
+# for tests that read the bundled sequences
+target_compile_definitions(core_tests
+    PRIVATE OPENPRIMER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME core_tests COMMAND core_tests)
 set_tests_properties(core_tests PROPERTIES TIMEOUT 300)
