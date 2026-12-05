@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "bind_common.hpp"
+#include "bind_common.h"
 #include "core/execution.hpp"
 #include "core/string_properties.hpp"
 

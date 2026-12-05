@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-#include "bind_common.hpp"
+#include "bind_common.h"
 #include "core/execution.hpp"
 #include "core/machine.hpp"
 #include "core/sequence.hpp"
