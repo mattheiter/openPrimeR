@@ -1,0 +1,10 @@
+# objects of in-place builds
+*.o
+*.so
+*.dll
+# CMake build directories
+cmake-build*/
+# planning and development files, kept on the developer's machine only
+/dev/
+/tickets/
+/CLAUDE.md
