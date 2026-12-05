@@ -149,29 +149,35 @@ void scan_selected(std::span<const Primer> primers,
     for (const std::uint32_t p : selected) {
         patterns.push_back(prepare(primers[p], rules));
     }
-    // one item per primer and template, so that few primers fill all threads
-    // too
-    const std::size_t pairs = selected.size() * templates.size();
-    const std::size_t chunk = std::clamp<std::size_t>(
-        pairs / (std::size_t{64} * pool.size()), 1, 1024);
+    // One item per primer and 64 templates: few primers fill all threads too,
+    // and a worker has the templates of a word of coverage to itself.
+    const std::size_t groups = (templates.size() + word_bits - 1) / word_bits;
+    const std::size_t items = selected.size() * groups;
+    const std::size_t chunk =
+        std::clamp<std::size_t>(items / (std::size_t{64} * pool.size()), 1, 16);
     std::vector<std::vector<Match>> scratch(pool.size());
     pool.parallel_for(
-        pairs, chunk,
+        items, chunk,
         [&](const Chunk &part) {
             std::vector<Match> &matches = scratch[part.worker];
-            for (std::size_t pair = part.begin; pair < part.end; ++pair) {
-                if (pair % 64 == 0 && part.stop.requested()) {
-                    return;
-                }
-                const std::size_t n = pair / templates.size();
-                const std::size_t t = pair % templates.size();
+            for (std::size_t item = part.begin; item < part.end; ++item) {
+                const std::size_t n = item / groups;
+                const std::size_t first = (item % groups) * word_bits;
+                const std::size_t last =
+                    std::min(first + word_bits, templates.size());
                 const std::uint32_t p = selected[n];
-                matches.clear();
-                const Match found{p, static_cast<std::uint32_t>(t), 0, 0};
-                pair_scan(patterns[n].limit)(primers[p], patterns[n], templates,
-                                             t, rules, found, matches);
-                if (!matches.empty()) {
-                    sink(part.worker, matches);
+                const PairScan scan_one = pair_scan(patterns[n].limit);
+                for (std::size_t t = first; t < last; ++t) {
+                    if (part.stop.requested()) {
+                        return;
+                    }
+                    matches.clear();
+                    const Match found{p, static_cast<std::uint32_t>(t), 0, 0};
+                    scan_one(primers[p], patterns[n], templates, t, rules,
+                             found, matches);
+                    if (!matches.empty()) {
+                        sink(part.worker, matches);
+                    }
                 }
             }
         },

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <limits>
-#include <tuple>
 #include <utility>
 
 #include "core/scan.hpp"
@@ -120,29 +119,6 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
             control);
     }
     scan_selected(primers, scanned, templates, rules, pool, sink, control);
-}
-
-std::vector<Match> search_matches(std::span<const Primer> primers,
-                                  const TemplateSet &templates,
-                                  const SearchRules &rules, ThreadPool &pool,
-                                  const Control &control, SearchMethod method) {
-    std::vector<std::vector<Match>> found(pool.size());
-    search(
-        primers, templates, rules, pool,
-        [&](unsigned worker, std::span<const Match> matches) {
-            found[worker].insert(found[worker].end(), matches.begin(),
-                                 matches.end());
-        },
-        control, method);
-    std::vector<Match> result;
-    for (const auto &part : found) {
-        result.insert(result.end(), part.begin(), part.end());
-    }
-    std::sort(result.begin(), result.end(), [](const Match &a, const Match &b) {
-        return std::tie(a.primer, a.template_index, a.start) <
-               std::tie(b.primer, b.template_index, b.start);
-    });
-    return result;
 }
 
 } // namespace openprimer

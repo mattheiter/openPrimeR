@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/coverage.hpp"
 #include "core/search.hpp"
 #include "core/seed_index.hpp"
 #include "doctest/doctest.h"
@@ -69,6 +70,16 @@ std::string primer(Random &random,
     return result;
 }
 
+// all matches of a search
+std::vector<Match> all_matches(const std::vector<Primer> &primers,
+                               const TemplateSet &set, const SearchRules &rules,
+                               ThreadPool &pool, SearchMethod method,
+                               const openprimer::Control &control = {}) {
+    return openprimer::find_sites(primers, set, rules, pool,
+                                  openprimer::Sites::all, SIZE_MAX, {}, control,
+                                  method);
+}
+
 std::vector<Match> found_by(SearchMethod method,
                             const std::vector<std::string> &primers,
                             const std::vector<ReferenceTemplate> &templates,
@@ -85,7 +96,7 @@ std::vector<Match> found_by(SearchMethod method,
     }
     const TemplateSet set(std::move(targets));
     ThreadPool pool(threads);
-    return openprimer::search_matches(encoded, set, rules, pool, {}, method);
+    return all_matches(encoded, set, rules, pool, method);
 }
 
 constexpr SearchMethod methods[] = {SearchMethod::scan, SearchMethod::index,
@@ -278,9 +289,11 @@ TEST_CASE("nothing to search is no error") {
     const TemplateSet none({});
     const TemplateSet empty({Template("", "empty", {0, 0})});
     const std::vector<Primer> primers{{"ACGT", "primer"}};
-    CHECK(openprimer::search_matches(primers, none, {}, pool, {}).empty());
-    CHECK(openprimer::search_matches(primers, empty, {}, pool, {}).empty());
-    CHECK(openprimer::search_matches({}, empty, {}, pool, {}).empty());
+    CHECK(
+        all_matches(primers, none, {}, pool, SearchMethod::automatic).empty());
+    CHECK(
+        all_matches(primers, empty, {}, pool, SearchMethod::automatic).empty());
+    CHECK(all_matches({}, empty, {}, pool, SearchMethod::automatic).empty());
 }
 
 TEST_CASE("a search can be cancelled") {
@@ -293,14 +306,12 @@ TEST_CASE("a search can be cancelled") {
         token.cancel();
         openprimer::Control control;
         control.cancel = &token;
-        CHECK_THROWS_AS(
-            openprimer::search_matches(primers, set, {}, pool, control, method),
-            openprimer::Cancelled);
+        CHECK_THROWS_AS(all_matches(primers, set, {}, pool, method, control),
+                        openprimer::Cancelled);
         control.cancel = nullptr;
         control.deadline = openprimer::Clock::now() - std::chrono::seconds(1);
-        CHECK_THROWS_AS(
-            openprimer::search_matches(primers, set, {}, pool, control, method),
-            openprimer::TimedOut);
+        CHECK_THROWS_AS(all_matches(primers, set, {}, pool, method, control),
+                        openprimer::TimedOut);
     }
 }
 

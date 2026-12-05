@@ -70,7 +70,8 @@ inline std::uint64_t plane_window(const std::uint64_t *plane,
 // Receives the matches of one primer on one template, ordered by start; every
 // such pair with matches is handed over exactly once. Calls come from the
 // threads of the pool, in no fixed order, but never two at once with the same
-// worker number.
+// worker number. One worker handles all of a primer's pairs with the templates
+// 64 w to 64 w + 63, so a sink may keep a bit per template without locks.
 using MatchSink =
     std::function<void(unsigned worker, std::span<const Match> matches)>;
 
@@ -86,14 +87,6 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
             const SearchRules &rules, ThreadPool &pool, const MatchSink &sink,
             const Control &control,
             SearchMethod method = SearchMethod::automatic);
-
-// all matches, ordered by primer, template and start; for results that are
-// known to fit into memory
-std::vector<Match>
-search_matches(std::span<const Primer> primers, const TemplateSet &templates,
-               const SearchRules &rules, ThreadPool &pool,
-               const Control &control,
-               SearchMethod method = SearchMethod::automatic);
 
 } // namespace openprimer
 
