@@ -167,4 +167,9 @@ test_that("too many sites are summarized rather than fail", {
             allowed.mismatches = 9, max.sites = limit, summarize = FALSE)
     }
     expect_error(whole(), "binding sites")
+    tiny <- function() {
+        openPrimeR:::core_off_targets(primers, template.df,
+            allowed.mismatches = 9, max.sites = 5)
+    }
+    expect_error(tiny(), "even a summary")
 })

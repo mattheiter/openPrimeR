@@ -117,15 +117,23 @@ void add_summary(std::span<const Primer> primers, const Placement &placement,
                  ThreadPool &pool, const Control &control, bool one_direction,
                  OffTargetReport &report) {
     const std::size_t room = rules.max_sites - report.sites.size();
-    std::vector<Match> kept =
-        find_sites(primers, templates,
-                   site_rules(rules, std::min(rules.max_mismatches,
-                                              rules.max_product_mismatches)),
-                   pool, Sites::all, room, {}, control);
-    for (const PlacedSite &best : find_best_by_region(
-             primers, templates, site_rules(rules, rules.max_mismatches),
-             rules.on_target, pool, rules.max_sites, {}, control)) {
-        kept.push_back(best.match);
+    const std::string too_large =
+        "even a summary of the binding sites holds more than the " +
+        std::to_string(rules.max_sites) + " that were allowed";
+    std::vector<Match> kept;
+    try {
+        kept = find_sites(
+            primers, templates,
+            site_rules(rules, std::min(rules.max_mismatches,
+                                       rules.max_product_mismatches)),
+            pool, Sites::all, room, {}, control);
+        for (const PlacedSite &best : find_best_by_region(
+                 primers, templates, site_rules(rules, rules.max_mismatches),
+                 rules.on_target, pool, rules.max_sites, {}, control)) {
+            kept.push_back(best.match);
+        }
+    } catch (const ResultTooLarge &) {
+        throw ResultTooLarge(too_large);
     }
     const auto place = [](const Match &match) {
         return std::tuple(match.primer, match.template_index, match.start);
@@ -135,10 +143,7 @@ void add_summary(std::span<const Primer> primers, const Placement &placement,
     });
     kept.erase(std::unique(kept.begin(), kept.end()), kept.end());
     if (kept.size() > room) {
-        throw ResultTooLarge("even a summary of the binding sites holds more "
-                             "than the " +
-                             std::to_string(rules.max_sites) +
-                             " that were allowed");
+        throw ResultTooLarge(too_large);
     }
     for (const Match &match : kept) {
         report.sites.push_back(placement.site(match, one_direction));
