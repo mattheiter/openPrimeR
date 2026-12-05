@@ -29,3 +29,28 @@ test_that("primer_comparison", {
     p <- expect_warning(plot_constraint(primer.data, settings, "melting_temp_range")) # ok
     p <- expect_warning(plot_constraint_fulfillment(primer.data, settings))
 })
+
+test_that("constraint deviations are computed from the primer values", {
+    data(Comparison)
+    primers <- primer.data[[7]]
+    df <- openPrimeR:::get_constraint_deviation_data(primers,
+        constraints(settings))
+    expect_setequal(as.character(df$ID), as.character(primers$ID))
+    len <- df[df$Constraint == "primer_length", ]
+    expect_setequal(len$Value, 
+        c(primers$primer_length_fw[primers$Forward != ""],
+          primers$primer_length_rev[primers$Reverse != ""]))
+    # missing values stay missing instead of stopping the computation
+    primers$melting_temp[1:2] <- NA
+    primers$ID[2] <- primers$ID[1]
+    df <- openPrimeR:::get_constraint_deviation_data(primers,
+        constraints(settings))
+    expect_true(anyNA(df$Deviation[df$Constraint == "melting_temp_range"]))
+})
+
+test_that("several primers can be plotted", {
+    data(Ippolito)
+    d <- openPrimeR:::get_plot_primer_data(primer.df, template.df,
+        primer.df$Identifier[1:2], "fw")
+    expect_false(is.null(d))
+})

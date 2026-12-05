@@ -6,21 +6,21 @@
 #' \describe{
 #' \item{\code{plot_cvg_vs_set_size}}{Plots the coverage ratios of the input primer sets 
 #' against the size of the sets.}
-#' \item{\code{plot_penalty_vs_set_size}}{Plots the penalties of the input primer sets 
+#' \item{\code{plot_penalty_vs_set_size}}{(Deprecated) Plots the penalties of the input primer sets 
 #' against the number of primers contained in each set.
 #' The penalties are computed using \code{\link{score_primers}}
 #' where more information is provided on how to set \code{alpha}.}
-#' \item{\code{plot_primer_subsets}}{Visualizes the coverage of optimized primer subsets.}
+#' \item{\code{plot_primer_subsets}}{(Deprecated) Visualizes the coverage of optimized primer subsets.}
 #' \item{\code{plot_primer}}{Visualizes the binding positions of every primer relative to
 #' the target binding region in the corresponding template sequences.}
 #' \item{\code{plot_template_cvg}}{Creates a bar plot visualizing the covered templates.}
-#' \item{\code{plot_primer_cvg}}{Shows which groups of templates are covered by individual primers.}
+#' \item{\code{plot_primer_cvg}}{(Deprecated) Shows which groups of templates are covered by individual primers.}
 #' \item{\code{plot_constraint}}{Shows the distribution of the primer properties.
 #' The current constraint settings are indicated with dashed lines.}
-#' \item{\code{plot_constraint_fulfillment}}{Visualizes which primers pass the constraints 
+#' \item{\code{plot_constraint_fulfillment}}{(Deprecated) Visualizes which primers pass the constraints 
 #' and which primers break the constraints}
-#' \item{\code{plot_cvg_constraints}}{Plots the distribution of the coverage constraint values.}
-#' \item{\code{plot_constraint_deviation}}{Plots the deviation of primer properties from the target ranges.}
+#' \item{\code{plot_cvg_constraints}}{(Deprecated) Plots the distribution of the coverage constraint values.}
+#' \item{\code{plot_constraint_deviation}}{(Deprecated) Plots the deviation of primer properties from the target ranges.}
 #' \item{\code{plot_primer_binding_regions}}{Visualizes the number of binding events of the primers
 #' with respect to the allowed binding regions in the templates.}
 #' \item{\code{plot_conservation}}{Plots the template sequence conservation (range [0,1]) according to

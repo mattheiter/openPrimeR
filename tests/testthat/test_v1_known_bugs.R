@@ -138,11 +138,10 @@ test_that("B7: tree initialization passes IDs and groups in order", {
 })
 
 test_that("B9: cross dimers are reduced to the strongest one per pair", {
-    skip_if(packageVersion("dplyr") < "1.2.0", "B9 needs dplyr 1.2.0 or later")
     results <- data.frame(Idx1 = c(1, 1), Idx2 = c(2, 2), DeltaG = c(-1, -3))
-    worst <- tryCatch(compute.all.cross.dimers(NULL, results = results),
-        error = function(e) NULL)
-    known_bug("B9", expect_equal(worst$DeltaG, -3))
+    worst <- compute.all.cross.dimers(NULL, results = results)
+    # fixed in v1 (E9-15)
+    expect_equal(worst$DeltaG, -3)
 })
 
 test_that("H1: melting temperature relaxation ends if the window is fixed", {
@@ -169,10 +168,8 @@ test_that("H1: melting temperature relaxation ends if the window is fixed", {
 
 test_that("B10: several primers can be plotted at once", {
     data(Ippolito)
-    outcome <- tryCatch({
-        get_plot_primer_data(primer.df, template.df,
-            primer.df$Identifier[1:2], "fw")
-        "returned"
-    }, error = conditionMessage)
-    known_bug("B10", expect_equal(outcome, "returned"))
+    # fixed in v1 (E9-15)
+    identifiers <- primer.df$Identifier[1:2]
+    data <- get_plot_primer_data(primer.df, template.df, identifiers, "fw")
+    expect_false(is.null(data))
 })
