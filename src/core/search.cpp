@@ -55,7 +55,7 @@ namespace {
 // Above this share of positions to verify, or with fewer primers than this, the
 // scan is expected to be faster. Set from measurements (ticket E3-03).
 constexpr double max_load = 0.05;
-constexpr std::size_t min_indexed = 96;
+constexpr std::size_t min_indexed = 128;
 
 } // namespace
 
