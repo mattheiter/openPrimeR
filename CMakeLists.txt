@@ -19,6 +19,7 @@ set(CORE_SOURCES
     src/core/build_info.cpp
     src/core/execution.cpp
     src/core/machine.cpp
+    src/core/matching.cpp
     src/core/sequence.cpp
     src/core/string_properties.cpp
 )
@@ -44,7 +45,9 @@ set(TEST_SOURCES
     tests/cpp/main.cpp
     tests/cpp/test_build_info.cpp
     tests/cpp/test_execution.cpp
+    tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp
+    tests/cpp/test_matching.cpp
     tests/cpp/test_sequence.cpp
     tests/cpp/test_string_properties.cpp
 )
