@@ -37,6 +37,10 @@ rcpp_wait <- function(items, milliseconds, threads, timeout) {
     .Call(`_openPrimeR_rcpp_wait`, items, milliseconds, threads, timeout)
 }
 
+rcpp_greedy_select <- function(covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_greedy_select`, covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout)
+}
+
 rcpp_prepare_strands <- function(plus, plus_begin, plus_end, minus_begin, minus_end, threads) {
     .Call(`_openPrimeR_rcpp_prepare_strands`, plus, plus_begin, plus_end, minus_begin, minus_end, threads)
 }

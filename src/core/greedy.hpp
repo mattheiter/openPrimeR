@@ -1,0 +1,76 @@
+#ifndef OPENPRIMER_CORE_GREEDY_HPP
+#define OPENPRIMER_CORE_GREEDY_HPP
+
+// Greedy selection of primers (roadmap section 4.2).
+//
+// Each step takes the candidate with the largest gain: the weight of its
+// penalty, factor = exp(-lambda * (P + Q)), times the sum over the templates it
+// newly covers of 1 + beta * q, where q in [0, 1] is the binding quality of the
+// covering event. The weights belong to the pair of candidate and template and
+// do not change as the set grows, so the gain of a candidate can only shrink:
+// the lazy evaluation picks exactly what an evaluation of every candidate at
+// every step picks, ties going to the lower index.
+//
+// Every step adds coverage or the selection stops, so it ends after at most as
+// many steps as there are templates. A rejected candidate is never selected.
+// The qualities are asked for only for candidates that can win.
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <span>
+#include <vector>
+
+#include "core/coverage.hpp"
+#include "core/execution.hpp"
+
+namespace openprimer {
+
+// the binding quality of a candidate on a template it covers, in [0, 1]
+using QualityFn = std::function<double(std::size_t primer, std::size_t tmpl)>;
+
+struct GreedyOptions {
+    double beta = 0; // weight of the binding quality; 0 asks for no quality
+    // the share of all templates to cover; the selection stops when reached
+    double required = 1.0;
+    std::size_t max_primers = 0; // 0 for no limit
+    // evaluate every candidate at every step: the reference of the tests
+    bool exhaustive = false;
+};
+
+enum class GreedyStop : std::uint8_t {
+    complete,    // every template that some candidate covers is covered
+    target,      // the required share is covered
+    max_primers, // the limit was reached before the target
+    interrupted  // cancelled or out of time; the picks so far are valid
+};
+
+struct GreedyPick {
+    std::size_t primer = 0;
+    double gain = 0;
+    std::size_t new_templates = 0;
+    std::size_t covered = 0; // templates covered after this pick
+};
+
+struct GreedyResult {
+    std::vector<GreedyPick> picks;
+    GreedyStop stop = GreedyStop::complete;
+    std::size_t coverable = 0;   // covered by some candidate that is allowed
+    std::vector<bool> covered;   // per template, after the last pick
+    std::size_t evaluations = 0; // exact gains computed
+};
+
+// `factor` has one weight per candidate (use 1 for none); `allowed` marks the
+// candidates that pass the hard gates (empty for all); `quality` is called only
+// if options.beta > 0, from the calling thread. `pool` computes the first
+// bounds.
+GreedyResult greedy_select(const CoverageMatrix &coverage,
+                           std::span<const double> factor,
+                           std::span<const std::uint8_t> allowed,
+                           const QualityFn &quality,
+                           const GreedyOptions &options, ThreadPool &pool,
+                           const Control &control = {});
+
+} // namespace openprimer
+
+#endif

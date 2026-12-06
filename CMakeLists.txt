@@ -27,6 +27,7 @@ set(CORE_SOURCES
     src/core/evaluation.cpp
     src/core/execution.cpp
     src/core/gate.cpp
+    src/core/greedy.cpp
     src/core/hairpin.cpp
     src/core/machine.cpp
     src/core/merging.cpp
@@ -90,6 +91,7 @@ set(TEST_SOURCES
     tests/cpp/test_evaluation.cpp
     tests/cpp/test_execution.cpp
     tests/cpp/test_gate.cpp
+    tests/cpp/test_greedy.cpp
     tests/cpp/test_hairpin.cpp
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp

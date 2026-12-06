@@ -127,6 +127,26 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_greedy_select
+Rcpp::List rcpp_greedy_select(const Rcpp::List& covered, const Rcpp::List& quality, int templates, const Rcpp::NumericVector& factor, const Rcpp::LogicalVector& allowed, double beta, double required, double max_primers, bool exhaustive, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_greedy_select(SEXP coveredSEXP, SEXP qualitySEXP, SEXP templatesSEXP, SEXP factorSEXP, SEXP allowedSEXP, SEXP betaSEXP, SEXP requiredSEXP, SEXP max_primersSEXP, SEXP exhaustiveSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type covered(coveredSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type quality(qualitySEXP);
+    Rcpp::traits::input_parameter< int >::type templates(templatesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type factor(factorSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::LogicalVector& >::type allowed(allowedSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type required(requiredSEXP);
+    Rcpp::traits::input_parameter< double >::type max_primers(max_primersSEXP);
+    Rcpp::traits::input_parameter< bool >::type exhaustive(exhaustiveSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_greedy_select(covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_prepare_strands
 SEXP rcpp_prepare_strands(const Rcpp::CharacterVector& plus, const Rcpp::IntegerVector& plus_begin, const Rcpp::IntegerVector& plus_end, const Rcpp::IntegerVector& minus_begin, const Rcpp::IntegerVector& minus_end, int threads);
 RcppExport SEXP _openPrimeR_rcpp_prepare_strands(SEXP plusSEXP, SEXP plus_beginSEXP, SEXP plus_endSEXP, SEXP minus_beginSEXP, SEXP minus_endSEXP, SEXP threadsSEXP) {
@@ -320,6 +340,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_choose_threads", (DL_FUNC) &_openPrimeR_rcpp_choose_threads, 3},
     {"_openPrimeR_rcpp_reverse_complement", (DL_FUNC) &_openPrimeR_rcpp_reverse_complement, 1},
     {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
+    {"_openPrimeR_rcpp_greedy_select", (DL_FUNC) &_openPrimeR_rcpp_greedy_select, 11},
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 14},
     {"_openPrimeR_rcpp_store_new", (DL_FUNC) &_openPrimeR_rcpp_store_new, 1},
