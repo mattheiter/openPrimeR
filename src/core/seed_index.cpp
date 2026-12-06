@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <bit>
 #include <limits>
+#include <string>
 #include <tuple>
+#include <unordered_map>
 #include <utility>
 
 #if defined(__GNUC__) && defined(__x86_64__)
@@ -231,6 +233,35 @@ SeedLookup make_lookup(std::size_t offset, KeyShape shape) {
 
 } // namespace
 
+Repeats find_repeats(const TemplateSet &templates, const SearchRules &rules) {
+    if (rules.region != RegionRule::within) {
+        return {};
+    }
+    Repeats result;
+    std::unordered_map<std::string, std::uint32_t> first;
+    first.reserve(templates.size());
+    std::string codes;
+    for (std::size_t t = 0; t < templates.size(); ++t) {
+        const Region allowed = templates[t].allowed();
+        codes.clear();
+        for (std::size_t i = allowed.begin; i < allowed.end; ++i) {
+            codes.push_back(static_cast<char>(templates[t].at(i)));
+        }
+        const auto [found, added] =
+            first.try_emplace(codes, static_cast<std::uint32_t>(t));
+        if (added) {
+            continue;
+        }
+        if (!result.any()) {
+            result.copies.resize(templates.size());
+            result.repeated.assign(templates.size(), 0);
+        }
+        result.copies[found->second].push_back(static_cast<std::uint32_t>(t));
+        result.repeated[t] = 1;
+    }
+    return result;
+}
+
 SeedLayout seed_layout(std::size_t length, std::size_t max_mismatches,
                        std::size_t exact) {
     SeedLayout layout;
@@ -272,9 +303,10 @@ SeedPlan plan_seeds(const Primer &primer, const SearchRules &rules,
 
 void pair_blocks(std::span<const Primer> primers,
                  std::span<const std::uint32_t> indexed,
-                 const TemplateSet &templates, std::size_t max_length,
-                 const SearchRules &rules, std::span<SeedPlan> plans,
-                 ThreadPool &pool, const Control &control) {
+                 const TemplateSet &templates, const Repeats &repeats,
+                 std::size_t max_length, const SearchRules &rules,
+                 std::span<SeedPlan> plans, ThreadPool &pool,
+                 const Control &control) {
     std::vector<SeedPlan> paired(indexed.size());
     pool.parallel_for(
         indexed.size(), 1024,
@@ -313,6 +345,9 @@ void pair_blocks(std::span<const Primer> primers,
     }
     std::size_t positions = 0;
     for (std::size_t t = 0; t < templates.size(); ++t) {
+        if (repeats.skipped(t)) {
+            continue;
+        }
         const Region range = covered(templates[t], max_length, rules.region);
         positions += range.end - range.begin;
     }
@@ -334,8 +369,8 @@ void pair_blocks(std::span<const Primer> primers,
 SeedIndex::SeedIndex(const TemplateSet &templates,
                      std::span<const SeedPlan> plans, std::size_t max_length,
                      const SearchRules &rules, ThreadPool &pool,
-                     const Control &control)
-    : templates_(templates), rules_(rules) {
+                     const Control &control, const Repeats *repeats)
+    : templates_(templates), repeats_(repeats), rules_(rules) {
     // a table entry per address and variant has to be countable
     if (templates.words() > std::numeric_limits<std::uint32_t>::max() /
                                 (word_bits * max_template_variants)) {
@@ -411,6 +446,9 @@ void SeedIndex::build(std::span<const KeyShape> shapes, std::size_t max_length,
         std::vector<BaseMask> codes;
         for (std::size_t t = segment.begin;
              t < segment.end && !stop.requested(); ++t) {
+            if (repeats_ != nullptr && repeats_->skipped(t)) {
+                continue;
+            }
             const Template &target = templates_[t];
             const std::size_t base = templates_.address(t);
             for_each_window(

@@ -84,6 +84,27 @@ std::size_t min_indexed() noexcept {
     }
 }
 
+// Hands the matches on a template to the templates that repeat it, moved along
+// with their allowed regions.
+void copy_to_repeats(const TemplateSet &templates, const Repeats &repeats,
+                     std::span<const Match> batch, std::vector<Match> &copy,
+                     unsigned worker, const MatchSink &sink) {
+    if (!repeats.any()) {
+        return;
+    }
+    const std::uint32_t source = batch.front().template_index;
+    const std::size_t from = templates[source].allowed().begin;
+    for (const std::uint32_t target : repeats.copies[source]) {
+        const std::size_t to = templates[target].allowed().begin;
+        copy.assign(batch.begin(), batch.end());
+        for (Match &match : copy) {
+            match.template_index = target;
+            match.start = static_cast<std::uint32_t>(match.start - from + to);
+        }
+        sink(worker, copy);
+    }
+}
+
 } // namespace
 
 void search(std::span<const Primer> primers, const TemplateSet &templates,
@@ -123,13 +144,15 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
         indexed.clear();
     }
     if (!indexed.empty() && templates.size() > 0) {
-        pair_blocks(primers, indexed, templates, max_length, rules, plans, pool,
-                    control);
+        const Repeats repeats = find_repeats(templates, rules);
+        pair_blocks(primers, indexed, templates, repeats, max_length, rules,
+                    plans, pool, control);
         const SeedIndex index(templates, plans, max_length, rules, pool,
-                              control);
+                              control, &repeats);
         const std::size_t chunk = std::clamp<std::size_t>(
             indexed.size() / (std::size_t{64} * pool.size()), 1, 256);
         std::vector<std::vector<Match>> scratch(pool.size());
+        std::vector<std::vector<Match>> copied(pool.size());
         pool.parallel_for(
             indexed.size(), chunk,
             [&](const Chunk &part) {
@@ -149,7 +172,10 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
                                    all[from].template_index) {
                             ++to;
                         }
-                        sink(part.worker, all.subspan(from, to - from));
+                        const auto batch = all.subspan(from, to - from);
+                        sink(part.worker, batch);
+                        copy_to_repeats(templates, repeats, batch,
+                                        copied[part.worker], part.worker, sink);
                     }
                 }
             },

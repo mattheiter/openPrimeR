@@ -196,6 +196,19 @@ TEST_CASE("both searches agree with the reference on random sequences") {
             const std::size_t last = first + below(random, length - first + 1);
             templates.push_back(
                 {sequence(random, length, below(random, 200)), {first, last}});
+            // now and then the allowed region of the one before, elsewhere in
+            // a sequence of its own: the index searches such a region once
+            if (t > 0 && below(random, 3) == 0) {
+                const ReferenceTemplate &before = templates[t - 1];
+                const std::string shared = before.sequence.substr(
+                    before.allowed.begin,
+                    before.allowed.end - before.allowed.begin);
+                std::string moved = sequence(random, below(random, 90), 50);
+                const Region region{moved.size(), moved.size() + shared.size()};
+                moved += shared;
+                moved += sequence(random, below(random, 90), 50);
+                templates.back() = {moved, region};
+            }
         }
         std::vector<std::string> primers;
         primers.reserve(12);
@@ -218,6 +231,23 @@ TEST_CASE("both searches agree with the reference on random sequences") {
     }
     CHECK(found > 20000);
     CHECK(paired > 500);
+}
+
+TEST_CASE("templates with the same allowed region are found out") {
+    std::vector<Template> targets;
+    targets.emplace_back("ACGTACGTAAAA", "first", Region{0, 8});
+    targets.emplace_back("GGACGTACGTCC", "moved", Region{2, 10});
+    targets.emplace_back("ACGTACGAAAAA", "other", Region{0, 8});
+    targets.emplace_back("ACGTACGT", "same", Region{0, 8});
+    const TemplateSet set(std::move(targets));
+    SearchRules rules;
+    const openprimer::Repeats repeats = openprimer::find_repeats(set, rules);
+    REQUIRE(repeats.any());
+    CHECK(repeats.copies[0] == std::vector<std::uint32_t>{1, 3});
+    CHECK(repeats.repeated == std::vector<std::uint8_t>{0, 1, 0, 1});
+    // the sites of the others depend on more than their allowed regions
+    rules.region = RegionRule::ignore;
+    CHECK(!openprimer::find_repeats(set, rules).any());
 }
 
 TEST_CASE("every mismatch limit counts exactly") {
@@ -382,7 +412,7 @@ TEST_CASE("pairs of blocks are used where they save more than they cost") {
             primers.emplace_back(sequence(random, 18, 0), "primer");
             plans.push_back(openprimer::plan_seeds(primers.back(), rules));
         }
-        openprimer::pair_blocks(primers, all, set, 18, rules, plans, pool);
+        openprimer::pair_blocks(primers, all, set, {}, 18, rules, plans, pool);
         const auto pairs = std::count_if(plans.begin(), plans.end(),
                                          [](const openprimer::SeedPlan &plan) {
                                              return plan.lookups == 10;

@@ -84,22 +84,41 @@ SeedLayout seed_layout(std::size_t length, std::size_t max_mismatches,
 SeedPlan plan_seeds(const Primer &primer, const SearchRules &rules,
                     std::size_t exact = 1);
 
+// Templates whose allowed regions read the same have the same sites, apart from
+// where the regions lie, if sites must be within them. Only the first of such
+// templates then has to be searched.
+struct Repeats {
+    // for the first of its kind: the others like it; empty if no two are alike
+    std::vector<std::vector<std::uint32_t>> copies;
+    std::vector<std::uint8_t> repeated; // 1: like one before; empty as copies
+    [[nodiscard]] bool any() const noexcept { return !repeated.empty(); }
+    [[nodiscard]] bool skipped(std::size_t t) const noexcept {
+        return any() && repeated[t] != 0;
+    }
+};
+
+// none unless the rules want sites within the allowed regions
+Repeats find_repeats(const TemplateSet &templates, const SearchRules &rules);
+
 // Replaces the plans of the primers in `indexed` by ones with two exact blocks
 // where that saves more verification than the further tables cost to build, and
 // those tables fit into memory.
 void pair_blocks(std::span<const Primer> primers,
                  std::span<const std::uint32_t> indexed,
-                 const TemplateSet &templates, std::size_t max_length,
-                 const SearchRules &rules, std::span<SeedPlan> plans,
-                 ThreadPool &pool, const Control &control = {});
+                 const TemplateSet &templates, const Repeats &repeats,
+                 std::size_t max_length, const SearchRules &rules,
+                 std::span<SeedPlan> plans, ThreadPool &pool,
+                 const Control &control = {});
 
 class SeedIndex {
 public:
     // tables for the key shapes of the plans, over the positions that primers
-    // of up to max_length can occupy under the rules
+    // of up to max_length can occupy under the rules; templates that repeat
+    // another one are left out
     SeedIndex(const TemplateSet &templates, std::span<const SeedPlan> plans,
               std::size_t max_length, const SearchRules &rules,
-              ThreadPool &pool, const Control &control = {});
+              ThreadPool &pool, const Control &control = {},
+              const Repeats *repeats = nullptr);
 
     // all matches of a primer with a usable plan among those given above,
     // ordered by template and start; `matches` is replaced. `portable` keeps
@@ -143,6 +162,7 @@ private:
                 std::uint32_t primer_index, std::vector<Match> &matches) const;
 
     const TemplateSet &templates_;
+    const Repeats *repeats_;
     SearchRules rules_;
     // Places are bit addresses of the templates' planes (TemplateSet::address).
     std::array<const std::uint64_t *, base_count> planes_{};
