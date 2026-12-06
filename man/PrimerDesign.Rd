@@ -22,7 +22,7 @@ get_initial_primers(
 design_primers(
   template.df,
   mode.directionality = c("both", "fw", "rev"),
-  settings,
+  settings = NULL,
   init.algo = c("naive", "tree"),
   opti.algo = c("Greedy", "ILP"),
   required.cvg = 1,
@@ -162,6 +162,11 @@ an integer linear program formulation (ILP).
 While the worst-case runtime of the
 greedy algorithm is shorter than the worst-case runtime of the ILP, 
 the greedy solution may yield larger primer sets than the ILP solution.
+
+If \code{settings} is omitted, the configuration stored by
+\code{\link{setup_wizard}} is used, or else the settings shipped with the
+package; a message says which. A stored maximal degeneracy applies when
+\code{max.degen} is omitted.
 }
 \note{
 Some constraints can only be computed if additional software is installed,

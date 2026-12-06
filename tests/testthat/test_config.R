@@ -1,0 +1,78 @@
+# Guided setup and stored configuration (E5-11). Everything is written to a
+# temporary directory; nothing prompts.
+
+test_that("a non-interactive session never asks and never stores", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    expect_message(out <- setup_wizard(), "interactive")
+    expect_null(out)
+    expect_false(dir.exists(config_dir()))
+})
+
+test_that("empty answers keep the defaults and need confirmation", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    expect_message(out <- setup_wizard(answers = c(rep("", 11), "no")),
+        "Nothing was stored")
+    expect_null(out)
+    expect_false(dir.exists(config_dir()))
+    suppressMessages(path <- setup_wizard(answers = c(rep("", 11), "yes")))
+    expect_true(file.exists(path))
+    expect_identical(dirname(path), config_dir())
+    stored <- read_config()
+    shipped <- resolve_settings(NULL)
+    expect_identical(PCR(stored$settings), PCR(shipped$settings))
+    expect_equal(stored$options$max_degen, 16)
+})
+
+test_that("answers are stored and used by resolve_settings", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    # preset questions: Mg, K, Na, Tris, dNTP, primer, mismatches,
+    # expressed, max_degen, max_primers, threads
+    answers <- c("2.5", rep("", 5), "3", "no", "8", "12", "2", "yes")
+    suppressMessages(setup_wizard(answers = answers))
+    stored <- read_config()
+    expect_equal(PCR(stored$settings)$Mg_concentration, 2.5e-3)
+    expect_equal(conOptions(stored$settings)$allowed_mismatches, 3)
+    expect_false(stored$options$expressed)
+    expect_equal(stored$options$max_degen, 8)
+    expect_equal(stored$options$max_primers, 12)
+    expect_equal(stored$options$threads, 2)
+    used <- resolve_settings(NULL)
+    expect_match(used$source, "stored configuration")
+    expect_equal(PCR(used$settings)$Mg_concentration, 2.5e-3)
+})
+
+test_that("invalid answers keep the default with a message", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    answers <- c("abc", rep("", 10), "no")
+    expect_message(setup_wizard(answers = answers), "not valid")
+})
+
+test_that("settings supplied by the user take precedence", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    suppressMessages(setup_wizard(answers = c("2.5", rep("", 10), "yes")))
+    file <- system.file("extdata", "settings", "B_Taq_PCR_evaluate.xml",
+        package = "openPrimeR")
+    own <- suppressMessages(read_settings(file))
+    expect_match(resolve_settings(own)$source, "supplied")
+    expect_match(resolve_settings(file)$source, "settings file")
+    expect_error(resolve_settings(42), "DesignSettings")
+})
+
+test_that("without stored configuration the shipped settings are used", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    expect_null(read_config())
+    used <- resolve_settings(NULL)
+    expect_match(used$source, "shipped")
+    expect_s4_class(used$settings, "DesignSettings")
+    expect_message(expect_null(show_config()), "no stored configuration")
+})
+
+test_that("reset_config removes only after confirmation", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    suppressMessages(setup_wizard(answers = c(rep("", 11), "yes")))
+    expect_message(expect_false(reset_config(answers = "no")), "Nothing")
+    expect_false(is.null(read_config()))
+    expect_message(expect_true(reset_config(answers = "yes")), "removed")
+    expect_null(read_config())
+    expect_message(reset_config(), "no stored")
+})

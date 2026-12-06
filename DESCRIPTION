@@ -117,6 +117,7 @@ Collate:
     'con_runs.R'
     'deprecated.R'
     'constraints.R'
+    'config.R'
     'constraints_eval.R'
     'core.R'
     'coverage_core.R'

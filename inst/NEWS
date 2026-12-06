@@ -1,4 +1,10 @@
 ## Version 1.99.0
+- New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding
+  regions, maximal degeneracy, maximal number of primers, threads), shows the defaults, and stores the configuration
+  in tools::R_user_dir("openPrimeR", "config") after confirmation. show_config() and reset_config() show and remove it.
+  design_primers() without `settings` uses it (else the shipped settings) and says so. Attaching the package in an
+  interactive session without a configuration prints one line; nothing prompts on loading and non-interactive
+  sessions never ask.
 - The free energy of annealing is computed natively with the thermodynamics code of Primer3, which is included in the
   package. It no longer requires OligoArrayAux, and it is the energy at 37 degrees Celsius instead of at the
   annealing temperature, so cutoffs of `annealing_DeltaG` in own settings files need to be revised.

@@ -128,6 +128,11 @@ check.tool.function <- function(frontend = FALSE) {
 
 # actions to be performed when attaching the package
 .onAttach <- function(libname, pkgname) {
+    # one line, only for people, and only until there is a configuration
+    if (interactive() && !file.exists(config_files()[["settings"]])) {
+        packageStartupMessage("openPrimeR: run setup_wizard() to store ",
+            "your settings and default options.")
+    }
     # add start up message
     available.tools <- check.tool.function()
     if (any(!available.tools)) {
