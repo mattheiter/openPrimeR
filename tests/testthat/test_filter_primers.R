@@ -2,6 +2,10 @@
 
 context("filter_primers")
 
+quiet_filter <- function(primers, templates, settings, active) {
+    suppressMessages(filter_primers(primers, templates, settings, active))
+}
+
 test_that("constraints are ordered by cost, set-dependent ones last", {
     given <- c("cross_dimerization", "primer_coverage", "gc_ratio",
         "melting_temp_diff", "self_dimerization", "primer_length",
@@ -21,8 +25,7 @@ test_that("filtering keeps no rejected primer and says why", {
     settings <- settings
     constraints(settings)$gc_ratio <- c(min = 0.55, max = 0.62)
     active <- c("gc_ratio", "primer_length")
-    result <- suppressMessages(filter_primers(primer.df, template.df,
-        settings, active))
+    result <- quiet_filter(primer.df, template.df, settings, active)
     excluded <- attr(result, "excluded")
     expect_equal(nrow(result) + nrow(excluded), nrow(primer.df))
     expect_gt(nrow(excluded), 0)
@@ -39,10 +42,9 @@ test_that("the result does not depend on the order the constraints are given", {
     settings <- settings
     constraints(settings)$gc_ratio <- c(min = 0.55, max = 0.62)
     constraints(settings)$no_runs <- c(max = 3)
-    one <- suppressMessages(filter_primers(primer.df, template.df, settings,
-        c("gc_ratio", "no_runs")))
-    other <- suppressMessages(filter_primers(primer.df, template.df, settings,
-        c("no_runs", "gc_ratio")))
+    first <- c("gc_ratio", "no_runs")
+    one <- quiet_filter(primer.df, template.df, settings, first)
+    other <- quiet_filter(primer.df, template.df, settings, rev(first))
     expect_equal(one$ID, other$ID)
 })
 
@@ -50,8 +52,8 @@ test_that("filtering always terminates, also when everything is rejected", {
     data(Ippolito)
     settings <- settings
     constraints(settings)$gc_ratio <- c(min = 0.99, max = 1)
-    result <- suppressMessages(filter_primers(primer.df, template.df,
-        settings, c("gc_ratio", "primer_length")))
+    active <- c("gc_ratio", "primer_length")
+    result <- quiet_filter(primer.df, template.df, settings, active)
     expect_equal(nrow(result), 0)
     expect_equal(nrow(attr(result, "excluded")), nrow(primer.df))
 })
