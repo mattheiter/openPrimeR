@@ -1536,21 +1536,17 @@ compare.constraints <- function(A, B) {
 #' @return A data frame with information about the required tools.
 #' @keywords internal
 get.static.tool.info <- function() {
-    tools <- c("MELTING", "ViennaRNA", "OligoArrayAux", "MAFFT",
+    tools <- c("OligoArrayAux", "MAFFT",
               "Selenium", "Pandoc", "PhantomJS")
     blank <- rep(NA, length(tools))
     names(blank) <- tools
     purposes <- blank
-    purposes["MELTING"] <- "Melting temperatures"
-    purposes["ViennaRNA"] <- "Secondary structures"
-    purposes["OligoArrayAux"] <- "Primer efficiencies and dimerization"
+    purposes["OligoArrayAux"] <- "Primer efficiencies and coverage model"
     purposes["MAFFT"] <- "Multiple sequence alignments"
     purposes["Selenium"] <- "IMGT queries"
     purposes["Pandoc"] <- "PDF reports"
     purposes["PhantomJS"] <- "IMGT queries"
     tool.ex <- blank
-    tool.ex["MELTING"] <- "melting-batch"
-    tool.ex["ViennaRNA"] <- "RNAfold"
     tool.ex["OligoArrayAux"] <- "hybrid-min"
     tool.ex["MAFFT"] <- "mafft"
     tool.ex["Selenium"] <- "Python"
@@ -1558,8 +1554,6 @@ get.static.tool.info <- function() {
     tool.ex["PhantomJS"] <- "phantomjs"
     locations <- sapply(tool.ex, Sys.which)
     tool.URLs <- blank
-    tool.URLs["MELTING"] <- "http://www.ebi.ac.uk/biomodels/tools/melting/"
-    tool.URLs["ViennaRNA"] <- "http://www.tbi.univie.ac.at/RNA/"
     tool.URLs["OligoArrayAux"] <- "http://unafold.rna.albany.edu/OligoArrayAux.php"
     tool.URLs["MAFFT"] <- "http://mafft.cbrc.jp/alignment/software/"
     tool.URLs["Selenium"] <- "http://selenium-python.readthedocs.io/"
@@ -1604,24 +1598,11 @@ build.tool.overview <- function(AVAILABLE.TOOLS, for.shiny = FALSE) {
 select.constraints <- function(active.constraints) {
     tool.info <- build.tool.overview(check.tool.function(), for.shiny = FALSE)
     # check for each tool:
-    melting.available <- tool.info[tool.info$Tool == "MELTING", "Status"] == "Available"
-    vienna.available <- tool.info[tool.info$Tool == "ViennaRNA", "Status"] == "Available"
     oligo.available <- tool.info[tool.info$Tool == "OligoArrayAux", "Status"] == "Available"
     rm.constraints <- NULL
-    #melting.constraints <- c("melting_temp_range", "melting_temp_diff")
-    melting.constraints <- NULL # melting temp is now computed by empiric formula if melting is not present
-    # this ensures we can also compute an annealing temperature (required for some constraints ..)
-    vienna.constraints <- NULL # primer hairpins are computed natively
-    # dimers are computed natively; the others are those of version 1
+    # melting temperatures, hairpins and dimers are computed natively; only
+    # these constraints of version 1 still use OligoArrayAux
     oligo.constraints <- c("primer_efficiency", "coverage_model")
-    if (!melting.available) {
-        #message("Melting not available")
-        rm.constraints <- c(rm.constraints, melting.constraints)
-    }
-    if (!vienna.available) {
-        #message("ViennaRNA not available")
-        rm.constraints <- c(rm.constraints, vienna.constraints)
-    }
     if (!oligo.available) {
         #message("OligoArrayAux not available")
         rm.constraints <- c(rm.constraints, oligo.constraints)

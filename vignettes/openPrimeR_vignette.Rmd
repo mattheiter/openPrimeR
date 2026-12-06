@@ -45,12 +45,10 @@ openPrimeR was developed to provide a rational approach for evaluating and desig
 
 # Preliminaries
 
-openPrimeR requires external programs for some features, particularly for computing the physicochemical properties of primers.
-Please make sure you have the following tools installed on your system such that they are in your system's path:
+The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing) are computed by openPrimeR itself.
+Some features need external programs. Please make sure you have the following tools installed on your system such that they are in your system's path:
 
-- [MELTING](http://www.ebi.ac.uk/biomodels/tools/melting/) (>= 5.1.1): For melting temperature computations.
-- [ViennaRNA](http://www.tbi.univie.ac.at/RNA/) (>= 2.2.4): For secondary structure prediction.
-- [OligoArrayAux](http://unafold.rna.albany.edu/OligoArrayAux.php) (>= 3.8): For primer efficiency computations as performed by [DECIPHER](https://bioconductor.org/packages/release/bioc/html/DECIPHER.html).
+- [OligoArrayAux](http://unafold.rna.albany.edu/OligoArrayAux.php) (>= 3.8): For the primer efficiency of [DECIPHER](https://bioconductor.org/packages/release/bioc/html/DECIPHER.html) and the coverage model of version 1 only.
 - [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305): For computing multiple sequence alignments.
 - [Pandoc](http://pandoc.org) (>= 1.19.1): For creating PDF reports.
 

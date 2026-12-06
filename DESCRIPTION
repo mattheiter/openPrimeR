@@ -77,8 +77,6 @@ Suggests:
 SystemRequirements: C++20,
     MAFFT (>= 7.305),
     OligoArrayAux (>= 3.8),
-    ViennaRNA (>= 2.4.1),
-    MELTING (>= 5.1.1),
     Pandoc (>= 1.12.3)
 biocViews: Software, Technology, Coverage, MultipleComparison
 VignetteBuilder: knitr

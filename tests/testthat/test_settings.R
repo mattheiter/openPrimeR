@@ -110,3 +110,17 @@ test_that("settings saved before dNTPs existed remain valid", {
     expect_equal(PCR(old)$dNTP_concentration, 4e-4)
     expect_true(validObject(old))
 })
+
+test_that("thermodynamic constraints need no external tool", {
+    thermo <- c("melting_temp_range", "melting_temp_diff",
+        "secondary_structure", "self_dimerization", "cross_dimerization")
+    # a machine without any of the tools
+    testthat::local_mocked_bindings(
+        check.tool.function = function(frontend = FALSE) {
+            c(OligoArrayAux = FALSE, MAFFT = FALSE, Pandoc = FALSE)
+        }, .package = "openPrimeR")
+    kept <- openPrimeR:::select.constraints(c(thermo, "primer_efficiency"))
+    expect_equal(kept, thermo)
+    tools <- openPrimeR:::get.static.tool.info()$Tool
+    expect_false(any(c("MELTING", "ViennaRNA") %in% tools))
+})
