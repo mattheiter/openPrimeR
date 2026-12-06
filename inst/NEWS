@@ -79,6 +79,8 @@
   temperatures are higher than those of MELTING, constraints are no longer relaxed (the limits set the tolerance of
   the penalty), and mismatched binding events count only if they keep the amino acids. Settings that no longer
   exist are reported with a deprecation warning.
+- Removed: `classify_design_problem`, which has been defunct since `distr` left CRAN. Its purpose, saying how hard a
+  design is before it starts, is taken over by the feasibility estimate of the design functions.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")
