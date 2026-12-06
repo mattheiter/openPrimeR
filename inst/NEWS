@@ -19,6 +19,9 @@
   paired it with mismatched complements.
 - assign_binding_regions no longer optimizes the binding regions for secondary structures of the templates
   (`optimize.region = TRUE` is an error), and ViennaRNA is no longer used for templates.
+- MELTING and ViennaRNA are no longer used or checked for; they are removed from `SystemRequirements`. The thermodynamic
+  constraints need no external program. OligoArrayAux is still used for `primer_efficiency` and the coverage model of
+  version 1.
 - Primer hairpins (`secondary_structure`) are computed natively with the DNA parameters of Primer3's thal, at the
   annealing temperature, as the most stable variant of ambiguous primers. They no longer require ViennaRNA, which
   used RNA parameters: hairpins are weaker by about 2 kcal/mol at 37 degrees Celsius, so cutoffs of

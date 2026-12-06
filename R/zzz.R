@@ -52,11 +52,7 @@ selenium.installed <- function() {
 #' @keywords internal
 check.tool.installation <- function(frontend = FALSE) {
     available.tools <- NULL
-    # for melting temperatures
-    available.tools["MELTING"] <- Sys.which("melting-batch") != ""
-    # for secondary structures
-    available.tools["ViennaRNA"] <- Sys.which("RNAfold") != ""
-    # for DECIPHER
+    # for the efficiency and the coverage model of version 1 (to go with E9-05)
     available.tools["OligoArrayAux"] <- Sys.which("hybrid-min") != ""
      # for multiple sequence alignments
     available.tools["MAFFT"] <-  Sys.which("mafft") != "" 
@@ -94,71 +90,7 @@ check.tool.function <- function(frontend = FALSE) {
         #warning("Cannot create reports with pandoc since LateX is missing.")
         available.tools["Pandoc"] <- FALSE
     }
-    # check for ViennaRNA version
-    if (available.tools["ViennaRNA"]) {
-        # need to require a specific version (2.4.1) of viennaRNA for support of the used commands
-	version <- NULL
-    	try (version <- system2("RNAfold", "--version", stdout = TRUE, stderr = TRUE))
-        if (!is(version, "try-error")) {
-            # the command worked -> check the version string
-            v <- strsplit(version, " ")[[1]]
-            if (length(v) >= 2) {
-                nbr <- try(as.numeric(gsub("\\.", "", v[2])))
-                if (!is(nbr, "try-error")) {
-                    if (nbr < 241) { # version smaller than 2.4.1
-                        warning("ViennaRNA had version < 2.4.1. Disabling ViennaRNA.")
-                        available.tools["ViennaRNA"] <- FALSE
-                    }
-                } else {
-                    warning("ViennaRNA version unknown. Disabling.")
-                    available.tools["ViennaRNA"] <- FALSE # unknown version
-                }
-            } else {
-                warning("ViennaRNA version unknown. Disabling")
-                available.tools["ViennaRNA"] <- FALSE # unknown version
-            }
-        } else {
-            warning("ViennaRNA version unknown. Disabling")
-            available.tools["ViennaRNA"] <- FALSE # could not get version info
-        }
-    }
     return(available.tools)
-}
-#' Copy MELTING Config File
-#'
-#' Copies modified MELTING tandem mismatch file to the MELTING data folder.
-#'
-#' @return TRUE if the file is available in the MELTING folder, FALSE otherwise.
-#' @keywords internal
-copy.melt.config <- function(melt.bin = NULL) {
-    print("DEPRECATED")
-	if (length(melt.bin) == 0) {
-		melt.bin <- Sys.which("melting-batch")[1]
-	}
-    tandem.mm.file <- system.file("extdata", 
-                        "AllawiSantaluciaPeyret1997_1998_1999tanmm_mod.xml",
-                        package = "openPrimeR")
-    if (tandem.mm.file == "") {
-        warning("The MELTING config file is not present in the openPrimeR package.")
-        return(FALSE)
-    }
-    if (melt.bin != "" ) {
-        melt.config.file <- file.path(dirname(melt.bin),
-                                "..", "Data", basename(tandem.mm.file))
-        if (!file.exists(melt.config.file)) {
-			message("Copying MELTING config to: ", melt.config.file)
-            s <- file.copy(tandem.mm.file, melt.config.file)
-            if (any(!s)) {
-                warning("Could not copy MELTING config file to destination.")
-            }
-            return(all(s))
-        } else {
-            # file is available
-            return(TRUE)
-        }
-    } else {
-        return(FALSE)
-    }
 }
 # actions to be performed when loading the package namespace
 .onLoad <- function(libname, pkgname) {
