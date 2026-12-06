@@ -87,3 +87,8 @@ against sums of the published nearest-neighbor parameters.
 2008 and of openPrimeR) and 47 IGHV templates, whether the template was amplified. It covers one locus, one set of
 conditions and primers of two sets, with one result per pair; it can show whether a cutoff is plausible, not
 establish one. `feature.matrix` holds properties computed by v1.
+
+`v1_accessors.rds` holds outputs of the code before E5-06. Two outputs changed on purpose after bug fixes
+(2026-12-06): `N_primer*` of `get_cvg_stats` (counted from the first template of a group) and `update_primer_cvg`
+for sets of both directions (removed only the first event of a template that one direction covers). The tests
+compare the unchanged parts and test the fixed behaviour on its own.

@@ -1494,6 +1494,16 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
     return(p)
 }
 
+#' Number of Distinct Primers that Cover Templates
+#'
+#' @param covered The comma-separated IDs of the primers that cover each of
+#' several templates.
+#' @return The number of distinct primers over all of the templates.
+#' @keywords internal
+n_distinct_covering <- function(covered) {
+    ids <- unlist(strsplit(as.character(covered), split = ","))
+    length(unique(ids[!is.na(ids) & ids != ""]))
+}
 #' @rdname AnalysisStats
 #' @name AnalysisStats
 #' @aliases get_cvg_stats
@@ -1560,24 +1570,21 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
     if (total.percentages) {
         # normalize coverage by total number of templates
         df <- ddply(templates, "Group", here(summarize), N = nrow(templates),
-            N_primer = length(unique(strsplit(as.character(substitute(Covered_By_Primers)), split = ",")[[1]])), 
+            N_primer = n_distinct_covering(substitute(Covered_By_Primers)), 
             primer_coverage = length(which(substitute(primer_coverage) > 0)), 
             Coverage_Ratio = sum(substitute(primer_coverage))/nrow(templates),
-            N_primer_fw = length(unique(strsplit(as.character(substitute(Covered_By_Primers_fw)), split = ",")[[1]])), 
+            N_primer_fw = n_distinct_covering(substitute(Covered_By_Primers_fw)), 
             primer_coverage_fw = length(which(substitute(primer_coverage_fw) > 0)), 
             Coverage_Ratio_fw = sum(substitute(primer_coverage_fw))/nrow(templates),
-            N_primer_rev = length(unique(strsplit(as.character(substitute(Covered_By_Primers_rev)), split = ",")[[1]])), 
+            N_primer_rev = n_distinct_covering(substitute(Covered_By_Primers_rev)), 
             primer_coverage_rev = length(which(substitute(primer_coverage_rev) > 0)), 
             Coverage_Ratio_rev = sum(substitute(primer_coverage_rev))/nrow(templates))
     } else {
         # normalize coverage by number of templates per group
-        df <- ddply(templates, "Group", here(summarize), N = length(substitute(Group)), N_primer = length(unique(strsplit(as.character(substitute(Covered_By_Primers)), 
-            split = ",")[[1]])), primer_coverage = length(which(substitute(primer_coverage) > 0)), 
-            Coverage_Ratio = sum(substitute(primer_coverage))/length(substitute(Group)), N_primer_fw = length(unique(strsplit(as.character(substitute(Covered_By_Primers_fw)), 
-                split = ",")[[1]])), primer_coverage_fw = length(which(substitute(primer_coverage_fw) > 
+        df <- ddply(templates, "Group", here(summarize), N = length(substitute(Group)), N_primer = n_distinct_covering(substitute(Covered_By_Primers)), primer_coverage = length(which(substitute(primer_coverage) > 0)), 
+            Coverage_Ratio = sum(substitute(primer_coverage))/length(substitute(Group)), N_primer_fw = n_distinct_covering(substitute(Covered_By_Primers_fw)), primer_coverage_fw = length(which(substitute(primer_coverage_fw) > 
                 0)), Coverage_Ratio_fw = sum(substitute(primer_coverage_fw))/length(substitute(Group)), 
-            N_primer_rev = length(unique(strsplit(as.character(substitute(Covered_By_Primers_rev)), 
-                split = ",")[[1]])), primer_coverage_rev = length(which(substitute(primer_coverage_rev) > 
+            N_primer_rev = n_distinct_covering(substitute(Covered_By_Primers_rev)), primer_coverage_rev = length(which(substitute(primer_coverage_rev) > 
                 0)), Coverage_Ratio_rev = sum(substitute(primer_coverage_rev))/length(substitute(Group)))
     }
     # order by groups

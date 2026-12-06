@@ -6,6 +6,10 @@ reference <- function() {
     readRDS(testthat::test_path("reference", "v1_accessors.rds"))
 }
 
+counts_dropped <- function(stats) {
+    stats[, !grepl("^N_primer", colnames(stats)), drop = FALSE]
+}
+
 # the accessors on the stored inputs give what the plyr-based code of the
 # previous version gave
 test_that("the accessors agree with the previous results", {
@@ -16,16 +20,25 @@ test_that("the accessors agree with the previous results", {
         out <- function(kind) ref$outputs[[paste0(kind, ".syn_", set)]]
         expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
             out("mm"))
-        expect_equal(get_cvg_stats(primers, templates), out("stats"))
+        # the numbers of primers were counted from the first template of a
+        # group only (fixed, tested below)
+        expect_equal(counts_dropped(get_cvg_stats(primers, templates)),
+            counts_dropped(out("stats")))
         viewed <- get_cvg_stats(primers, templates, for.viewing = TRUE,
             total.percentages = TRUE)
         expect_equal(viewed, out("stats_view"))
-        expect_equal(get_cvg_stats(primers, templates, allowed.mismatches = 2),
-            out("stats_mm2"))
-        expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
-            out("upd"))
-        basic <- openPrimeR:::update_primer_cvg(primers, templates, 5, "basic")
-        expect_equal(basic, out("upd_basic"))
+        # for sets of both directions only the first row of a template that
+        # one direction covers was removed (fixed, tested below)
+        if (set %in% c("fw", "rev")) {
+            mm2 <- get_cvg_stats(primers, templates, allowed.mismatches = 2)
+            expect_equal(counts_dropped(mm2),
+                counts_dropped(out("stats_mm2")))
+            expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
+                out("upd"))
+            basic <- openPrimeR:::update_primer_cvg(primers, templates, 5,
+                "basic")
+            expect_equal(basic, out("upd_basic"))
+        }
         expect_equal(openPrimeR:::get_template_cvg_data(primers, templates),
             out("tcd"))
         expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
@@ -48,7 +61,8 @@ test_that("the accessors agree on published primer sets", {
     out <- function(kind) ref$outputs[[paste0(kind, ".Cardona1995")]]
     expect_equal(get_cvg_stats_primer(primers, templates),
         out("stats_primer"))
-    expect_equal(get_cvg_stats(primers, templates), out("stats"))
+    expect_equal(counts_dropped(get_cvg_stats(primers, templates)),
+        counts_dropped(out("stats")))
     expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
         out("upd"))
     expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
@@ -56,8 +70,8 @@ test_that("the accessors agree on published primer sets", {
     data(Ippolito, envir = environment())
     expect_equal(get_cvg_stats_primer(primer.df, template.df),
         ref$outputs[["ippolito.stats_primer"]])
-    expect_equal(get_cvg_stats(primer.df, template.df),
-        ref$outputs[["ippolito.stats"]])
+    expect_equal(counts_dropped(get_cvg_stats(primer.df, template.df)),
+        counts_dropped(ref$outputs[["ippolito.stats"]]))
 })
 
 test_that("statistics of pairs are available and add up", {
@@ -104,4 +118,40 @@ test_that("counts grow with the number of templates", {
     expect_equal(count(stats$cvg_per_group), count(base$cvg_per_group) * n)
     expect_equal(count(stats$cvg_per_nbr_mismatches),
         count(base$cvg_per_nbr_mismatches) * n)
+})
+
+test_that("the number of primers of a group counts all of its templates", {
+    ref <- reference()
+    templates <- ref$inputs$templates
+    for (set in c("fw", "rev", "both", "mixed")) {
+        primers <- ref$inputs$primers[[set]]
+        stats <- get_cvg_stats(primers, templates)
+        updated <- openPrimeR:::update_primer_cvg(primers, templates,
+            Inf)
+        covering <- openPrimeR:::update_template_cvg(templates, updated)
+        groups <- stats$Group[stats$Group != "Total"]
+        for (group in groups) {
+            ids <- covering$Covered_By_Primers[covering$Group == group]
+            distinct <- unique(unlist(strsplit(ids, ",")))
+            expect_equal(stats$N_primer[stats$Group == group], length(distinct),
+                info = paste(set, group))
+        }
+    }
+})
+
+test_that("a template that one direction covers does not count for pairs", {
+    ref <- reference()
+    templates <- ref$inputs$templates
+    for (set in c("both", "mixed")) {
+        primers <- ref$inputs$primers[[set]]
+        updated <- openPrimeR:::update_primer_cvg(primers, templates, Inf)
+        covered <- function(rows) {
+            ids <- unlist(strsplit(updated$Covered_Seqs[rows], ","))
+            unique(ids[ids != ""])
+        }
+        fw <- covered(updated$Direction %in% c("fw", "both"))
+        rev <- covered(updated$Direction %in% c("rev", "both"))
+        every <- covered(rep(TRUE, nrow(updated)))
+        expect_setequal(every, intersect(fw, rev))
+    }
 })

@@ -968,11 +968,9 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
         # for pairs of primers: presence of any other other direction is fine for cvg
         key <- paste(ddf$Template, ddf$Group, sep = "\r")
         dir.count <- tapply(ddf$Direction, key, function(x) length(unique(x)))
-        rm.templates <- ddf$Template[match(names(dir.count)[dir.count <= 1], key)]
-        if (length(rm.templates) != 0) {
-            m <- match(rm.templates, ddf$Template)
-            ddf <- ddf[-m,]
-        }
+        # all events of a template that only one direction covers
+        one.direction <- names(dir.count)[dir.count <= 1]
+        ddf <- ddf[!key %in% one.direction, , drop = FALSE]
     }
     # for primers of both directions: they were replicated (fw+both) earlier, need to select events were pairs are present and then select the individual primer once again
     both.sel <- which(primer.df$Direction[match(ddf$Primer, primer.df$ID)] == "both")
