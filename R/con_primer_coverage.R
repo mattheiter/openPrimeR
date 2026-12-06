@@ -829,7 +829,7 @@ predict_coverage <- function(primer.df, template.df, settings, mode = c("on_targ
         annealing.temp <- compute_annealing_temp(primer.df, mode.directionality,
             template.df, pcr$Na_concentration, pcr$Mg_concentration,
             pcr$K_concentration, pcr$Tris_concentration,
-            pcr$primer_concentration)
+            pcr$primer_concentration, pcr_concentrations(pcr)[5])
     }
     energies <- model_duplex_energies(primer.df, template.df, settings,
         annealing.temp, mode)

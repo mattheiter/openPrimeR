@@ -17,11 +17,12 @@
 #' @param k_salt_conc Potassium ion concentration.
 #' @param tris_salt_conc Tris buffer concentration.
 #' @param primer_conc Primer concentration.
+#' @param dntp_conc dNTP concentration, in mol/l.
 #' @return The optimal annealing temperature.
 #' @keywords internal
 compute_annealing_temp <- function(primer.df, mode.directionality, 
                       template.df, na_salt_conc, mg_salt_conc, k_salt_conc, 
-                      tris_salt_conc, primer_conc) {
+                      tris_salt_conc, primer_conc, dntp_conc = 8e-4) {
     
     if (length(primer.df) == 0) {
         # can't suggest an annealing temperature
@@ -37,7 +38,7 @@ compute_annealing_temp <- function(primer.df, mode.directionality,
         # compute melting temps
          melting.temps <- compute.melting.temps(primer.df[compute.idx,], primer_conc, 
             na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, 
-            mode.directionality)
+            mode.directionality, dntp_conc)
         p.df <- update.constraint.values(primer.df[compute.idx, ], melting.temps)
         if ("melting_temp" %in% colnames(primer.df)) {
             # overwrite existing MELT entries with new rows

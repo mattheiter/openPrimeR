@@ -25,6 +25,7 @@ set(CORE_SOURCES
     src/core/gate.cpp
     src/core/machine.cpp
     src/core/matching.cpp
+    src/core/melting.cpp
     src/core/off_target.cpp
     src/core/scan.cpp
     src/core/search.cpp
@@ -78,6 +79,7 @@ set(TEST_SOURCES
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp
     tests/cpp/test_matching.cpp
+    tests/cpp/test_melting.cpp
     tests/cpp/test_coding.cpp
     tests/cpp/test_off_target.cpp
     tests/cpp/test_search.cpp

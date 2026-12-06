@@ -12,7 +12,8 @@ compute_annealing_temp(
   mg_salt_conc,
   k_salt_conc,
   tris_salt_conc,
-  primer_conc
+  primer_conc,
+  dntp_conc = 8e-04
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ compute_annealing_temp(
 \item{tris_salt_conc}{Tris buffer concentration.}
 
 \item{primer_conc}{Primer concentration.}
+
+\item{dntp_conc}{dNTP concentration, in mol/l.}
 }
 \value{
 The optimal annealing temperature.
