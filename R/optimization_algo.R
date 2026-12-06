@@ -106,6 +106,11 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' greedy algorithm is shorter than the worst-case runtime of the ILP, 
 #' the greedy solution may yield larger primer sets than the ILP solution.
 #'
+#' If \code{settings} is omitted, the configuration stored by
+#' \code{\link{setup_wizard}} is used, or else the settings shipped with the
+#' package; a message says which. A stored maximal degeneracy applies when
+#' \code{max.degen} is omitted.
+#'
 #' @return \code{design_primers} returns a list with the following fields:
 #' \describe{
 #' \item{\code{opti}:}{A \code{Primers} object providing the designed primer set.}
@@ -138,7 +143,8 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #'                          cur.results.loc = out.dir)
 #' }
 design_primers <- function(template.df, mode.directionality = c("both", "fw", "rev"),
-     settings, init.algo =  c("naive", "tree"), opti.algo = c("Greedy", "ILP"),
+     settings = NULL, init.algo =  c("naive", "tree"),
+     opti.algo = c("Greedy", "ILP"),
      required.cvg = 1.0, timeout = Inf, max.degen = 16, conservation = 1.0,
      sample.name = NULL, cur.results.loc = NULL, 
      primer.df = NULL, updateProgress = NULL) {
@@ -149,6 +155,14 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         stop("If you would like to use the tree-based primer initialization strategy, please install MAFFT (http://mafft.cbrc.jp/alignment/software/) first.")
     }
 
+    # settings: argument, else stored configuration, else shipped (E5-11)
+    resolved <- resolve_settings(settings)
+    settings <- resolved$settings
+    if (missing(max.degen) && !is.null(resolved$options) &&
+        !is.na(resolved$options$max_degen)) {
+        max.degen <- resolved$options$max_degen
+    }
+    message("Using ", resolved$source, ".")
     conOptions(settings)$allowed_other_binding_ratio <- 0
     mode.directionality <- match.arg(mode.directionality)
     opti.algo <- match.arg(opti.algo)
