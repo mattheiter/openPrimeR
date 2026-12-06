@@ -180,21 +180,25 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
     shipped_data <- function(...) {
         system.file("extdata", "IMGT_data", ..., package = "openPrimeR")
     }
-    fasta <- shipped_data("templates", "Homo_sapiens_IGL_functional_exon.fasta")
+    fasta <- shipped_data("templates",
+        "Homo_sapiens_IGL_functional_exon.fasta")
     # expressed regions, as by default
-    templates <- suppressWarnings(
-        assign_binding_regions(read_templates(fasta), expressed.fw = TRUE))
-    csv <- shipped_data("comparison", "primer_sets", "IGL", "IGL_openPrimeR2017.csv")
+    templates <- read_templates(fasta)
+    assign <- function(x, ...) suppressWarnings(assign_binding_regions(x, ...))
+    templates <- assign(templates, expressed.fw = TRUE)
+    csv <- shipped_data("comparison", "primer_sets", "IGL",
+        "IGL_openPrimeR2017.csv")
     primers <- read_primers(csv)
     primers <- primers[primers$Direction == "fw", ]
     cvg <- function(rule) {
-        suppressWarnings(openPrimeR:::evaluate.basic.cvg(templates, primers,
-            "fw", 7, 0, "within", amino.acid.rule = rule))$primer_coverage
+        basic <- openPrimeR:::evaluate.basic.cvg
+        quiet <- function(...) suppressWarnings(basic(...))
+        quiet(templates, primers, "fw", 7, 0, "within",
+            amino.acid.rule = rule)$primer_coverage
     }
     # the rule removes events by design, and the option brings them back
     expect_lt(sum(cvg(TRUE)), sum(cvg(FALSE)))
-    off <- suppressWarnings(assign_binding_regions(templates,
-        expressed.fw = FALSE, expressed.rev = FALSE))
+    off <- assign(templates, expressed.fw = FALSE, expressed.rev = FALSE)
     expected <- openPrimeR:::evaluate.basic.cvg(off, primers, "fw", 7, 0,
         "within")
     expect_equal(cvg(FALSE), expected$primer_coverage)
