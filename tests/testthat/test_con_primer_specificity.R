@@ -7,7 +7,9 @@ test_that("primer_specificity", {
     template.df$InputSequence <- c("gatacacccccccccccccc",
                                    "gatacagattacagattaca",
                                    "gatacagattacagattaca")
-    template.df <- assign_binding_regions(template.df, fw = c(1,13), rev = c(1,5))
+    # short artificial templates: mismatches need not keep any amino acids
+    template.df <- assign_binding_regions(template.df, fw = c(1,13),
+        rev = c(1,5), expressed.fw = FALSE, expressed.rev = FALSE)
     # create a new primer for testing
     seqs <- c("gataca", "gattaca", "ttaagaaaagga")
     fname <- tempfile("test.fasta")

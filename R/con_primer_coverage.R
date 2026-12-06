@@ -450,6 +450,13 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
         return(NULL)
     }
     #message("computing cvg for: ", nrow(primers), " primers.")
+    if (allowed.mismatches > 0) {
+        directions <- mode.directionality
+        if (directions == "both") {
+            directions <- c("fw", "rev")
+        }
+        warn_unknown_frames(template.df, directions)
+    }
     sites <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
         # a direction that was not asked for binds nowhere
         searched <- primers
@@ -536,6 +543,9 @@ evaluate.constrained.cvg <- function(template.df, primer.df, cvg.df, mode.direct
     # Selection of binding events
     #######
     cvg.constraints <- cvg_constraints(settings)
+    # what a mismatch does to the amino acids is decided when sites are searched
+    cvg.constraints <- cvg.constraints[
+        !names(cvg.constraints) %in% c("stop_codon", "substitution")]
     active.constraints <- names(cvg.constraints)
     if (any(grepl("hexamer_coverage", names(conOptions(settings))))) {
         active.constraints <- c(active.constraints, "hexamer_coverage")

@@ -889,6 +889,19 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' If \code{optimize.region} is \code{TRUE}, the input binding region is
 #' adjusted such that regions forming secondary structures are avoided.
 #'
+#' Where a binding region is expressed, which is assumed unless
+#' \code{expressed.fw} or \code{expressed.rev} say otherwise, a binding event
+#' with mismatches counts only if the primer changes no amino acid of the
+#' product. The codons are those from \code{coding.start} on, in which case
+#' mismatches before it are allowed, else those of \code{reading.frame} (the
+#' whole template is then taken to be coding), else those of the only frame in
+#' which the template has no stop codon. Without any of these, events with
+#' mismatches do not count on the template, and the coverage evaluation lists
+#' such templates. Positions refer to the ungapped \code{Sequence}. The four
+#' arguments take one value for all templates or one per template, are stored in
+#' the columns \code{Expressed_fw}, \code{Expressed_rev}, \code{Reading_Frame}
+#' and \code{Coding_Start}, and can be set without assigning regions.
+#'
 #' @return \code{assign_binding_regions} returns an object of class \code{Templates} with newly assigned binding regions.
 #' @export
 #' @note \code{assign_binding_regions} requires the program ViennaRNA
@@ -903,11 +916,15 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' template.df.individual <- assign_binding_regions(template.df, l.fasta.file, NULL)
 #' # Assign the first/last 30 bases as forward/reverse binding regions
 #' template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
+#' # Declare the reverse binding regions as not expressed
+#' template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
 #' # Optimization of binding regions (requires ViennaRNA)
 #' \dontrun{template.df.opti <- assign_binding_regions(template.df, c(1,30), c(1,30),
 #'                      optimize.region = TRUE, primer.length = 20)}
 assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.region = FALSE, 
-                                   primer.length = 20, gap.char = "-") {
+                                   primer.length = 20, gap.char = "-",
+                                   expressed.fw = NULL, expressed.rev = NULL,
+                                   reading.frame = NULL, coding.start = NULL) {
     if (!missing(primer.length) || !missing(optimize.region) && isTRUE(optimize.region)) {
         deprecate_v2("The use of 'optimize.region' and 'primer.length'",
             "Binding regions are no longer optimized.")
@@ -917,6 +934,15 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
     } else if (is.null(rev) && !is.null(fw)) {
         rev <- eval(parse(text = paste(class(fw), "(0)", sep = "")))
     } else if (is.null(fw) && is.null(rev)) {
+        coding <- list(expressed.fw, expressed.rev, reading.frame,
+            coding.start)
+        if (!all(vapply(coding, is.null, logical(1)))) {
+            if (!is(template.df, "Templates")) {
+                stop("Please supply a valid template data frame.")
+            }
+            return(set_coding_columns(template.df, expressed.fw, expressed.rev,
+                reading.frame, coding.start))
+        }
         warning("'fw' and 'rev' were both NULL. No binding regions were annotated.")
         return(template.df)
     }
@@ -938,11 +964,14 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
 #' @param rev Binding region data for reverse primers.
 #' @param optimize.region Should the primer binding region be optimized using secondary structure prediction?
 #' @param primer.length Probe length for optimizing template secondary structure.
+#' @inheritParams set_coding_columns
 #' @return The template data frame with assigned binding regions.
 #' @export
 #' @keywords internal
 assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region = FALSE, 
-                                           primer.length = 20, gap.char = "-") {
+                                           primer.length = 20, gap.char = "-",
+    expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
+    coding.start = NULL) {
 
     if (missing(rev)) {
         rev <- NULL
@@ -967,7 +996,8 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
         opti.intervals <- opti.regions$Intervals
         template.df <- update.binding.regions(template.df, opti.intervals)
     }
-    return(template.df)
+    return(set_coding_columns(template.df, expressed.fw, expressed.rev,
+        reading.frame, coding.start))
 }
 #' Character Assignment of Binding Regions
 #'
@@ -979,11 +1009,14 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
 #' @param optimize.region Should the primer binding region be optimized using secondary structure prediction?
 #' @param primer.length Probe length for optimizing template secondary structure.
 #' @param gap.char The gap character for aligned sequences.
+#' @inheritParams set_coding_columns
 #' @return Template data frame with assigned binding regions.
 #' @export
 #' @keywords internal
 assign_binding_regions.character <- function(template.df, fw, rev, optimize.region = FALSE, 
-                                    primer.length = 20, gap.char = "-") {
+                                    primer.length = 20, gap.char = "-",
+    expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
+    coding.start = NULL) {
 
     fw.df <- read.leaders(fw, "fw", gap.character = gap.char)
     rev.df <- read.leaders(rev, "rev", gap.character = gap.char)
@@ -1002,7 +1035,8 @@ assign_binding_regions.character <- function(template.df, fw, rev, optimize.regi
         opti.intervals <- opti.regions$Intervals
         template.df <- update.binding.regions(template.df, opti.intervals)
     }
-    return(template.df)
+    return(set_coding_columns(template.df, expressed.fw, expressed.rev,
+        reading.frame, coding.start))
 }
 #' Update of Binding Regions.
 #'

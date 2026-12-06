@@ -10,7 +10,11 @@
   rev,
   optimize.region = FALSE,
   primer.length = 20,
-  gap.char = "-"
+  gap.char = "-",
+  expressed.fw = NULL,
+  expressed.rev = NULL,
+  reading.frame = NULL,
+  coding.start = NULL
 )
 }
 \arguments{
@@ -23,6 +27,15 @@
 \item{optimize.region}{Should the primer binding region be optimized using secondary structure prediction?}
 
 \item{primer.length}{Probe length for optimizing template secondary structure.}
+
+\item{expressed.fw, expressed.rev}{\code{NULL} to leave the column as it is,
+or \code{TRUE} or \code{FALSE}, for all templates or one per template.}
+
+\item{reading.frame}{\code{NULL}, or 0, 1, 2 or \code{NA} (detect), for all
+templates or one per template.}
+
+\item{coding.start}{\code{NULL}, or the position of the first base of the
+first codon or \code{NA}, for all templates or one per template.}
 }
 \value{
 The template data frame with assigned binding regions.

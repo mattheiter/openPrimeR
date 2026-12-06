@@ -20,6 +20,9 @@
 #' @param max.sites The largest number of sites to report.
 #' @param format.positions Whether to also write the mismatched positions of
 #' each site as \code{(3,17)}, in a column \code{positions} of the sites.
+#' @param coding \code{NULL}, or the coding of the templates as of
+#' \code{\link{template_coding}}: a mismatched site in the allowed region then
+#' only counts if it keeps the amino acids.
 #'
 #' @return A list with a data frame \code{sites} (primer and template indices,
 #' \code{start} and \code{end} on the forward strand, \code{in_region} and
@@ -30,7 +33,7 @@
 core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
     direction = c("fw", "rev"), allowed.mismatches,
     allowed.region.definition = c("within", "any"), max.sites = 5e7,
-    format.positions = FALSE) {
+    format.positions = FALSE, coding = NULL) {
     direction <- match.arg(direction)
     allowed.region.definition <- match.arg(allowed.region.definition)
     templates <- core_sequences(templates, "template")
@@ -46,7 +49,8 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
     found <- rcpp_binding_sites(core_sequences(primers, "primer"), templates,
         begin, end, allowed.region.definition,
         as.integer(allowed.mismatches), max.sites, core_threads(),
-        direction == "rev", format.positions)
+        direction == "rev", format.positions, as.integer(coding$state),
+        as.integer(coding$begin), as.integer(coding$phase))
     length.of <- nchar(primers)[found$primer]
     start <- found$start
     if (direction == "rev") {
@@ -86,9 +90,14 @@ direction_binding_sites <- function(primers, template.df,
     input <- stats::setNames(sequences[used], primers$ID[used])
     templates <- stats::setNames(as.character(template.df$Sequence),
         template.df$ID)
+    coding <- NULL
+    if (allowed.mismatches > 0 && length(used) > 0) {
+        coding <- template_coding(template.df, direction)
+    }
     found <- core_binding_sites(input, templates,
         template.df[[start.column]], template.df[[end.column]], direction,
-        allowed.mismatches, allowed.region.definition, format.positions = TRUE)
+        allowed.mismatches, allowed.region.definition, format.positions = TRUE,
+        coding = coding)
     sites <- found$sites
     sites$primer <- used[sites$primer]
     sites

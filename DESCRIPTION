@@ -93,6 +93,7 @@ Collate:
     'Tiller.R'
     'ambiguity.R'
     'check_stop_codons.R'
+    'coding.R'
     'con_annealing_temperature.R'
     'con_dimerization.R'
     'con_gc_clamp.R'

@@ -17,6 +17,7 @@ endif()
 
 set(CORE_SOURCES
     src/core/build_info.cpp
+    src/core/coding.cpp
     src/core/coverage.cpp
     src/core/execution.cpp
     src/core/machine.cpp
@@ -54,6 +55,7 @@ set(TEST_SOURCES
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp
     tests/cpp/test_matching.cpp
+    tests/cpp/test_coding.cpp
     tests/cpp/test_off_target.cpp
     tests/cpp/test_search.cpp
     tests/cpp/test_sequence.cpp

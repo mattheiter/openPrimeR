@@ -1,48 +1,82 @@
 context("Primer coverage")
 
-test_that("Stop codon filter", {
-    # test coverage stop codon filter
+test_that("mismatches count only if they change no amino acid", {
     data(Ippolito)
-    template.df <- template.df[1:3,]
-    # reading frame: aga|tac|...
-    # note: third seq has already a stop codon at 'taa' -> coverage events
-    # with 'taa' are ok!
+    template.df <- template.df[1:3, ]
+    # reading frame: aga|tac|..., and the third template has a stop codon taa
     template.df$InputSequence <- c("agatacacccccccccccccc",
                                    "agatacagattacagattaca",
-                                   "agataaagattacagattaca") 
-    template.df <- assign_binding_regions(template.df, fw = c(1,14), rev = c(1,5))
-    stop.codons <- c("TAG", "TAA", "TGA")
-    # first primer has gaTAGa: should bind to 1st, 2nd, 3rd with stop codon
-    # second primer has gaTAAa: should bind to 1st, 2nd, 3rd with stop codon
-    # third primer has gaTGA: should bind to the third template with stop codon
+                                   "agataaagattacagattaca")
+    template.df <- assign_binding_regions(template.df, fw = c(1, 14),
+        rev = c(1, 5))
+    # gataga and gataaa differ from gatac in the codon tac and make it a stop;
+    # gatgaa turns the stop taa into tga
     seqs <- c("gataga", "gataaa", "gatgaa")
     fname <- tempfile("test.fasta")
-    seqinr::write.fasta(as.list(seqs), as.list(c("testPrimer1_fw", "testPrimer2_fw", "testPrimer3_fw")), fname)
+    seqinr::write.fasta(as.list(seqs),
+        as.list(paste0("testPrimer", 1:3, "_fw")), fname)
     primer.df <- read_primers(fname)
-    # allow a single mismatch to introduce stop codons
     conOptions(settings)$allowed_mismatches <- 1
-    # do not use any additional cvg constraints:
     cvg_constraints(settings) <- list()
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
-#######
-    #mutation.types <- c("stop_codon")
-    #mutation.check <- mismatch.mutation.check(constraint.df, template.df, mutation.types)
-###
-    expect_that(constraint.df$primer_coverage,
-                equals(c(3, 3, 1), tolerance = 0.0))
-    expect_that(constraint.df$primer_specificity,
-                equals(c(1, 1, 1), tolerance = 0.01))
-    # now, add stop codon constraint to filter out stop codon events
-    cvg_constraints(settings) <- list("stop_codon" = c("min" = 0, "max" = 0))
-    constraint.df <- suppressWarnings(check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage"))
-    # all primers can bind the third template with 1 mismatch:
-    # binding is ok since 'taa' is already a stop codon in the template
-    # and no additional stop codon is introduced!
-    expect_that(constraint.df$primer_coverage,
-                equals(c(1, 1, 1), tolerance = 0.0))
-}) 
+    coverage <- function(templates) {
+        check_constraints(primer.df, templates, settings,
+            active.constraints = "primer_coverage")$primer_coverage
+    }
+    anything <- assign_binding_regions(template.df, expressed.fw = FALSE)
+    expect_equal(coverage(anything), c(3, 3, 1))
+    translated <- assign_binding_regions(template.df, reading.frame = 0)
+    expect_equal(coverage(translated), c(1, 1, 1))
+    # translated from the second codon of the primers' site on, nothing before
+    # it matters, but all mismatches lie behind it
+    late <- assign_binding_regions(template.df, coding.start = 4)
+    expect_equal(coverage(late), c(1, 1, 1))
+    beyond <- assign_binding_regions(template.df, coding.start = 10)
+    expect_equal(coverage(beyond), c(3, 3, 1))
+    # the frames of these short templates cannot be told
+    expect_warning(unknown <- coverage(template.df), "reading frame is unknown")
+    expect_true(all(unknown <= coverage(translated)))
+    # the settings of version 1 no longer decide
+    cvg_constraints(settings) <- list("stop_codon" = c(min = 0, max = 0))
+    expect_equal(coverage(anything), c(3, 3, 1))
+})
+
+test_that("coding arguments are checked and reported", {
+    data(Ippolito)
+    templates <- template.df[1:3, ]
+    n <- nchar(templates$Sequence)
+    expect_error(assign_binding_regions(templates, reading.frame = 3), "0, 1")
+    expect_error(assign_binding_regions(templates, coding.start = n[1] + 1),
+        "position")
+    expect_error(assign_binding_regions(templates, expressed.fw = NA), "TRUE")
+    expect_error(assign_binding_regions(templates, expressed.rev = c(TRUE,
+        FALSE)), "one value")
+    expect_error(assign_binding_regions(templates, reading.frame = 1,
+        coding.start = 1), "disagree")
+    set <- assign_binding_regions(templates, fw = c(1, 30),
+        coding.start = c(1, 5, NA), reading.frame = c(NA, NA, 2),
+        expressed.rev = FALSE)
+    coding <- openPrimeR:::template_coding(set, "fw")
+    expect_equal(coding$source, c("coding start", "coding start",
+        "reading frame"))
+    expect_equal(coding$begin, c(0L, 4L, 0L))
+    expect_equal(coding$phase, c(0L, 1L, 2L))
+    expect_equal(openPrimeR:::template_coding(set, "rev")$state, rep(0L, 3))
+})
+
+test_that("frames are detected where only one has no stop codon", {
+    sequences <- c("GCTAAGCTAGGC", "ATGTGACC", "TAACTAGCTGAC")
+    expect_equal(openPrimeR:::rcpp_reading_frames(sequences, 2L),
+        c(0L, NA, NA))
+    # the templates for which version 1 chose a frame by similarity
+    fasta <- system.file("extdata", "IMGT_data", "templates",
+        "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+    templates <- read_templates(fasta)
+    ambiguous <- templates[grepl("IGHV3-11\\*02", templates$ID), ]
+    expect_gt(nrow(ambiguous), 0)
+    expect_true(all(openPrimeR:::template_coding(ambiguous)$source ==
+        "unknown"))
+})
+
 test_that("Free energy filter", {
     # check whether binding events are filtered correctly according to their free energies
     if (!check.tool.function()["OligoArrayAux"]) {

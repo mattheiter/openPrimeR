@@ -122,18 +122,10 @@
 #' \item{\code{annealing_DeltaG}:}{The desired free energies of annealing for putative
 #' coverage events between primers and templates. Typically, one would 
 #' limit the maximally allowed free energy.}
-#' \item{\code{stop_codon}:}{Whether coverage events introducing
-#' stop codons into the amplicons should be allowed or discarded. 
-#' Here, a value of \code{1} indicates coverage events that induce stop codons.
-#' As such, setting both minimum and maximium to zero will disregard
-#' coverage events inducing stop codons, while setting the minimum to zero
-#' and the maximum to 1 will allow coverage events that induce stop codons.}
-#' \item{\code{substitution}:}{Whether coverage events introducing
-#' substitutions into the amino acid sequence are considered or discarded.
-#' The same encoding as for \code{stop_codon} is used, that is,
-#' the value \code{1} indicates coverage events
-#' inducing substitutions. Hence, to prevent substitutions,
-#' the maximal value of \code{substitution} can be set to zero.}
+#' \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
+#' Where a binding region is expressed, which is the default, a binding event
+#' with mismatches counts only if it changes no amino acid. Declare a region as
+#' not expressed with \code{assign_binding_regions} to count such events.}
 #' \item{\code{terminal_mismatch_pos}:}{The position relative to 
 #' the primer 3' terminal end for which mismatch binding events should be allowed,
 #' where the last base in a primer is indicated by position \code{1}.

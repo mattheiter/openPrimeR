@@ -13,7 +13,8 @@ core_binding_sites(
   allowed.mismatches,
   allowed.region.definition = c("within", "any"),
   max.sites = 5e+07,
-  format.positions = FALSE
+  format.positions = FALSE,
+  coding = NULL
 )
 }
 \arguments{
@@ -36,6 +37,10 @@ allowed region (\code{within}) or only a part of it (\code{any}).}
 
 \item{format.positions}{Whether to also write the mismatched positions of
 each site as \code{(3,17)}, in a column \code{positions} of the sites.}
+
+\item{coding}{\code{NULL}, or the coding of the templates as of
+\code{\link{template_coding}}: a mismatched site in the allowed region then
+only counts if it keeps the amino acids.}
 }
 \value{
 A list with a data frame \code{sites} (primer and template indices,

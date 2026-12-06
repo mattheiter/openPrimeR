@@ -18,7 +18,11 @@ assign_binding_regions(
   rev = NULL,
   optimize.region = FALSE,
   primer.length = 20,
-  gap.char = "-"
+  gap.char = "-",
+  expressed.fw = NULL,
+  expressed.rev = NULL,
+  reading.frame = NULL,
+  coding.start = NULL
 )
 
 select_regions_by_conservation(
@@ -126,6 +130,19 @@ and specifying the reverse interval to (1,30) indicates that the last
 
 If \code{optimize.region} is \code{TRUE}, the input binding region is
 adjusted such that regions forming secondary structures are avoided.
+
+Where a binding region is expressed, which is assumed unless
+\code{expressed.fw} or \code{expressed.rev} say otherwise, a binding event
+with mismatches counts only if the primer changes no amino acid of the
+product. The codons are those from \code{coding.start} on, in which case
+mismatches before it are allowed, else those of \code{reading.frame} (the
+whole template is then taken to be coding), else those of the only frame in
+which the template has no stop codon. Without any of these, events with
+mismatches do not count on the template, and the coverage evaluation lists
+such templates. Positions refer to the ungapped \code{Sequence}. The four
+arguments take one value for all templates or one per template, are stored in
+the columns \code{Expressed_fw}, \code{Expressed_rev}, \code{Reading_Frame}
+and \code{Coding_Start}, and can be set without assigning regions.
 }
 \note{
 \code{assign_binding_regions} requires the program ViennaRNA
@@ -156,6 +173,8 @@ l.fasta.file <- system.file("extdata", "IMGT_data", "templates",
 template.df.individual <- assign_binding_regions(template.df, l.fasta.file, NULL)
 # Assign the first/last 30 bases as forward/reverse binding regions
 template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
+# Declare the reverse binding regions as not expressed
+template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
 # Optimization of binding regions (requires ViennaRNA)
 \dontrun{template.df.opti <- assign_binding_regions(template.df, c(1,30), c(1,30),
                      optimize.region = TRUE, primer.length = 20)}

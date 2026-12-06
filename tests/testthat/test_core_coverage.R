@@ -159,7 +159,9 @@ test_that("coverage of a published primer set is the same as in v1", {
         system.file("extdata", "IMGT_data", ..., package = "openPrimeR")
     }
     fasta <- data("templates", "Homo_sapiens_IGL_functional_exon.fasta")
-    templates <- read_templates(fasta)
+    # v1 reports every site of its search, whatever it does to the amino acids
+    templates <- assign_binding_regions(read_templates(fasta),
+        expressed.fw = FALSE, expressed.rev = FALSE)
     csv <- data("comparison", "primer_sets", "IGL", "IGL_openPrimeR2017.csv")
     primers <- read_primers(csv)
     primers <- primers[primers$Direction == "fw", ]
