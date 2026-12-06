@@ -158,9 +158,9 @@ void PropertyStore::compute(Property property, const ThermoConditions &c,
     } else if (is_melting(property)) {
         const auto result = melting_temperatures(views, c, pool, control);
         for (std::size_t i = 0; i < result.size(); ++i) {
-            if (result[i]) {
-                found[0][i] = result[i]->lowest;
-                found[1][i] = result[i]->highest;
+            if (const auto &one = result[i]; one.has_value()) {
+                found[0][i] = one.value().lowest;
+                found[1][i] = one.value().highest;
             }
         }
     } else if (property == Property::hairpin) {
@@ -170,8 +170,8 @@ void PropertyStore::compute(Property property, const ThermoConditions &c,
         }
         const auto result = primer_hairpins(queries, c, false, pool, control);
         for (std::size_t i = 0; i < result.size(); ++i) {
-            if (result[i]) {
-                found[0][i] = result[i]->free_energy;
+            if (const auto &one = result[i]; one.has_value()) {
+                found[0][i] = one.value().free_energy;
             }
         }
     } else {
@@ -181,8 +181,8 @@ void PropertyStore::compute(Property property, const ThermoConditions &c,
         }
         const auto result = dimers(queries, c, false, pool, control);
         for (std::size_t i = 0; i < result.size(); ++i) {
-            if (result[i]) {
-                found[0][i] = result[i]->free_energy;
+            if (const auto &one = result[i]; one.has_value()) {
+                found[0][i] = one.value().free_energy;
             }
         }
     }
@@ -242,6 +242,7 @@ std::vector<double> PropertyStore::values(Property property,
 
 std::vector<ColumnInfo> PropertyStore::columns() const {
     std::vector<ColumnInfo> info;
+    info.reserve(columns_.size());
     for (const auto &[key, column] : columns_) {
         info.push_back(
             {key.first, key.second, column.computed,
