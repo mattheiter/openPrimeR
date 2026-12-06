@@ -142,3 +142,46 @@ TEST_CASE("the limit and the target are reported") {
         openprimer::design_direction(f.primers, set, cost, {}, half, pool);
     CHECK(target.curve.back() * 2 >= 50);
 }
+
+TEST_CASE("targets share one coverage and each uses only its candidates") {
+    const Family f = family(40, 13);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(f.primers.size(), 0.0);
+    std::vector<openprimer::DesignTarget> targets(3);
+    targets[1].allowed.assign(f.primers.size(), 0);
+    targets[2].allowed.assign(f.primers.size(), 0);
+    for (std::size_t p = 0; p < f.primers.size(); ++p) {
+        (p % 2 == 0 ? targets[1] : targets[2]).allowed[p] = 1;
+    }
+    const auto results = openprimer::design_targets(
+        f.primers, set, cost, {}, options(-11), targets, pool);
+    REQUIRE(results.size() == 3);
+    const DesignResult single = openprimer::design_direction(
+        f.primers, set, cost, {}, options(-11), pool);
+    CHECK(results[0].set == single.set);
+    for (std::size_t k : {1U, 2U}) {
+        for (const std::size_t p : results[k].set) {
+            CHECK(targets[k].allowed[p] == 1);
+        }
+        CHECK(results[k].coverable <= results[0].coverable);
+    }
+}
+
+TEST_CASE("templates outside the universe are not needed") {
+    const Family f = family(40, 17);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(f.primers.size(), 0.0);
+    const DesignResult all = openprimer::design_direction(
+        f.primers, set, cost, {}, options(-11), pool);
+    DesignOptions o = options(-11);
+    o.universe.assign(1, 0b1111);
+    const DesignResult some =
+        openprimer::design_direction(f.primers, set, cost, {}, o, pool);
+    CHECK(some.set.size() <= all.set.size());
+    for (std::size_t t = 0; t < 4; ++t) {
+        // every template of the universe that can be covered is
+        CHECK((some.covered[t] || !all.covered[t]));
+    }
+}

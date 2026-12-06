@@ -70,23 +70,21 @@ design_regions <- function(template.df, direction) {
     list(sequences = sequences, begin = begin, end = end)
 }
 
-#' Design of One Direction
+#' Preparation of One Direction
+#'
+#' Rejects candidates beyond the hard limits and scores the rest.
 #'
 #' @param template.df Templates with their allowed regions.
 #' @param direction \code{fw} or \code{rev}.
 #' @param candidates A \code{Primers} object of candidates.
 #' @param settings A \code{DesignSettings} object.
-#' @param required.cvg Share of the templates to cover.
 #' @param timeout Seconds.
-#' @param max.primers Largest number of primers, 0 for none.
 #' @param options The defaults of \code{\link{design_options}}.
 #'
-#' @return A list: \code{rows} (the chosen rows of \code{candidates}) and a
-#' \code{report}.
+#' @return A list with the allowed candidates and what the core needs.
 #' @keywords internal
-design_direction_native <- function(template.df, direction, candidates,
-    settings, required.cvg = 1, timeout = Inf, max.primers = 0,
-    options = design_options()) {
+design_prepare <- function(template.df, direction, candidates, settings,
+    timeout = Inf, options = design_options()) {
     column <- if (direction == "fw") "Forward" else "Reverse"
     sequences <- as.character(candidates[[column]])
     sequences[is.na(sequences)] <- ""
@@ -94,42 +92,130 @@ design_direction_native <- function(template.df, direction, candidates,
     # hard limits, the cheap ones first; the rest of the rows is not computed
     store <- session_store()
     rows <- rcpp_store_add(store$pointer, sequences)
-    limits <- design_hard_limits(settings)
-    gated <- store_tiered(store, limits, pcr, 37, rows, timeout)
+    gated <- store_tiered(store, design_hard_limits(settings), pcr, 37, rows,
+        timeout)
     allowed <- sequences != "" & is.na(gated$failed)
-    rejected <- table(gated$failed[sequences != "" & !is.na(gated$failed)])
+    prep <- list(direction = direction, candidates = candidates,
+        sequences = sequences, allowed = which(allowed),
+        n.candidates = nrow(candidates), settings = settings,
+        rejected = table(gated$failed[sequences != "" & !is.na(gated$failed)]))
     if (!any(allowed)) {
-        report <- design_report(direction, nrow(candidates), 0, rejected, NULL,
-            template.df)
-        return(list(rows = integer(0), report = report))
+        return(prep)
     }
-    deviations <- primer_deviations(sequences[allowed], settings)
-    cost <- options$lambda * penalty_from_deviations(deviations, options$alpha)
-    templates <- design_regions(template.df, direction)
+    kept <- sequences[allowed]
+    deviations <- primer_deviations(kept, settings)
+    prep$cost <- options$lambda * penalty_from_deviations(deviations,
+        options$alpha)
+    prep$melting <- data.frame(
+        lowest = primer_property(kept, "melting_lowest", pcr),
+        highest = primer_property(kept, "melting_highest", pcr))
+    prep$templates <- design_regions(template.df, direction)
     other <- conOptions(settings)
-    mismatches <- other$allowed_mismatches
-    coding <- NULL
-    if (mismatches > 0) {
-        coding <- template_coding(template.df, direction)
+    prep$mismatches <- other$allowed_mismatches
+    prep$region <- other$allowed_region_definition
+    prep$coding <- NULL
+    if (prep$mismatches > 0) {
+        prep$coding <- template_coding(template.df, direction)
     }
-    found <- rcpp_design_direction(sequences[allowed], templates$sequences,
-        templates$begin, templates$end, direction == "rev",
-        other$allowed_region_definition, as.integer(mismatches), 1,
-        options$gate, pcr_concentrations(pcr), cost, options$beta,
-        options$saturation, options$mismatch.factor, required.cvg, max.primers,
-        options$local.iterations, options$seed, options$exact.limit,
-        as.integer(coding$state), as.integer(coding$begin),
-        as.integer(coding$phase), core_threads(), timeout)
-    list(rows = which(allowed)[found$set],
-        report = design_report(direction, nrow(candidates), sum(allowed),
-            rejected, found, template.df))
+    prep
+}
+
+# The windows of melting temperature [from, from + diff] that a set may use,
+# or NULL if the settings do not limit the spread.
+design_windows <- function(preps, settings, step = 1) {
+    spread <- opti(settings)$melting_temp_diff
+    if (is.null(spread) || !"max" %in% names(spread)) {
+        return(NULL)
+    }
+    diff <- unname(spread["max"])
+    lows <- unlist(lapply(preps, function(p) p$melting$lowest))
+    low <- min(lows, na.rm = TRUE)
+    high <- max(unlist(lapply(preps, function(p) p$melting$highest)),
+        na.rm = TRUE)
+    if (!is.finite(low) || !is.finite(high) || high - low <= diff) {
+        return(NULL)
+    }
+    from <- seq(floor(low), high - diff, by = step)
+    data.frame(from = from, to = from + diff)
+}
+
+#' Runs of the Core for One Direction
+#'
+#' @param prep The result of \code{design_prepare}.
+#' @param windows \code{NULL}, or a data frame of melting windows, one run each.
+#' @param universe \code{NULL}, or a logical vector of the templates that count.
+#' @param search.best Whether the local search runs for the best window only.
+#' @param local.iterations Iterations of the local search.
+#' @return A list of results of the core, one per window.
+#' @keywords internal
+design_run <- function(prep, required.cvg, max.primers, timeout, options,
+    windows = NULL, universe = NULL,
+    local.iterations = options$local.iterations) {
+    targets <- list()
+    if (!is.null(windows)) {
+        for (i in seq_len(nrow(windows))) {
+            targets[[i]] <- prep$melting$lowest >= windows$from[i] &
+                prep$melting$highest <= windows$to[i]
+            targets[[i]][is.na(targets[[i]])] <- FALSE
+        }
+    }
+    kept <- prep$sequences[prep$allowed]
+    found <- rcpp_design_direction(kept, prep$templates$sequences,
+        prep$templates$begin, prep$templates$end, prep$direction == "rev",
+        prep$region, as.integer(prep$mismatches), 1, options$gate,
+        pcr_concentrations(PCR(prep$settings)), prep$cost, options$beta,
+        options$saturation, options$mismatch.factor, required.cvg,
+        max.primers, local.iterations, options$seed, options$exact.limit,
+        as.integer(prep$coding$state), as.integer(prep$coding$begin),
+        as.integer(prep$coding$phase), targets,
+        if (is.null(universe)) logical(0) else universe,
+        !is.null(windows), core_threads(), timeout)
+    found
+}
+
+# the window whose sets cover most templates, then use fewest primers, then
+# cost least
+design_best_window <- function(explored, n) {
+    score <- vapply(seq_len(n), function(i) {
+        covered <- Reduce(`&`, lapply(explored, function(e) e[[i]]$covered))
+        sizes <- vapply(explored, function(e) length(e[[i]]$set), numeric(1))
+        costs <- vapply(explored, function(e) e[[i]]$cost, numeric(1))
+        size <- sum(sizes)
+        cost <- sum(costs)
+        c(sum(covered), size, cost)
+    }, numeric(3))
+    best <- 1
+    for (i in seq_len(n)[-1]) {
+        a <- score[, i]
+        b <- score[, best]
+        same <- a[1] == b[1]
+        smaller <- a[2] < b[2]
+        cheaper <- a[2] == b[2] && a[3] < b[3] - 1e-12
+        better <- a[1] > b[1] || (same && (smaller || cheaper))
+        if (better) {
+            best <- i
+        }
+    }
+    best
+}
+
+# the better of two results: more templates, fewer primers, lower cost
+design_better <- function(a, b) {
+    count <- function(x) sum(x$covered)
+    if (count(a) != count(b)) {
+        return(count(a) > count(b))
+    }
+    if (length(a$set) != length(b$set)) {
+        return(length(a$set) < length(b$set))
+    }
+    a$cost < b$cost - 1e-12
 }
 
 # what the design says about itself: sizes, bound, subsets and what is left
-design_report <- function(direction, candidates, allowed, rejected, found,
-    template.df) {
-    report <- list(direction = direction, candidates = candidates,
-        allowed = allowed, rejected = rejected)
+design_report <- function(prep, found, template.df, window = NULL) {
+    report <- list(direction = prep$direction, candidates = prep$n.candidates,
+        allowed = length(prep$allowed), rejected = prep$rejected,
+        window = window)
     if (is.null(found)) {
         report$uncovered <- seq_len(nrow(template.df))
         report$stop <- "no_candidate"
@@ -170,44 +256,71 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         mode.directionality
     lengths <- filters(settings)$primer_length
     region <- conOptions(settings)$allowed_region_definition
-    chosen <- list()
-    reports <- list()
+    preps <- list()
     for (direction in directions) {
-        message("# Design of the ", direction, " primers")
         candidates <- primer.df
         if (length(candidates) != 0) {
             column <- if (direction == "fw") "Forward" else "Reverse"
             candidates <- candidates[candidates[[column]] != "", ]
         } else {
-            message("#  Candidates")
+            message("# Candidates for the ", direction, " primers")
             candidates <- get_initial_primers(sample.name, template.df, lengths,
                 direction, region, max.degen = max.degen,
                 cluster.mismatches = cluster.mismatches)
         }
-        result <- with_gate(options$gate, settings,
-            design_direction_native(template.df, direction, candidates,
-                settings, required.cvg, timeout, max.primers, options))
-        reports[[direction]] <- result$report
-        if (length(result$rows) > 0) {
-            chosen[[direction]] <- candidates[result$rows, ]
-        }
-        message("#  ", length(result$rows), " primers, ",
-            result$report$coverable %||% 0, " of ", nrow(template.df),
-            " templates can be covered.")
-        if (length(result$rows) > options$warn.size) {
-            warning("The ", direction, " set has ", length(result$rows),
-                " primers; sets of more than ", options$warn.size,
-                " are hard to use in one multiplex reaction.",
-                call. = FALSE)
-        }
+        preps[[direction]] <- design_prepare(template.df, direction,
+            candidates, settings, timeout, options)
     }
-    if (length(chosen) == 0) {
+    usable <- vapply(preps, function(p) length(p$allowed) > 0, logical(1))
+    if (!any(usable)) {
         warning("No primers could be designed with the current settings.")
         return(NULL)
     }
+    gate <- function(code) with_gate(options$gate, settings, code)
+    run_gated <- function(p, windows, universe,
+        iterations = options$local.iterations) {
+        run <- function() {
+            design_run(p, required.cvg, max.primers, timeout, options,
+                windows, universe, iterations)
+        }
+        gate(run())
+    }
+    # one melting window for the whole set; the best is the one that covers
+    # most templates, with the fewest primers
+    windows <- design_windows(preps[usable], settings)
+    window <- NULL
+    if (!is.null(windows)) {
+        message("# Melting temperature windows: ", nrow(windows))
+        explore <- function(p) run_gated(p, windows, NULL, 0L)
+        explored <- lapply(preps[usable], explore)
+        best <- design_best_window(explored, nrow(windows))
+        window <- windows[best, ]
+        windows <- windows[best, , drop = FALSE]
+    }
+    chosen <- list()
+    reports <- list()
+    universe <- NULL
+    for (direction in directions[usable]) {
+        message("# Design of the ", direction, " primers")
+        prep <- preps[[direction]]
+        found <- run_gated(prep, windows, universe)[[1]]
+        reports[[direction]] <- design_report(prep, found, template.df,
+            window)
+        chosen[[direction]] <- prep$candidates[prep$allowed[found$set], ]
+        if (mode.directionality == "both" && direction == "fw") {
+            # the reverse primers serve the templates the forward ones cover
+            universe <- found$covered
+        }
+        message("#  ", length(found$set), " primers, ", found$coverable,
+            " of ", nrow(template.df), " templates can be covered.")
+        if (length(found$set) > options$warn.size) {
+            warning("The ", direction, " set has ", length(found$set),
+                " primers; sets of more than ", options$warn.size,
+                " are hard to use in one multiplex reaction.", call. = FALSE)
+        }
+    }
     opti <- Reduce(my_rbind, chosen)
-    opti <- with_gate(options$gate, settings,
-        check_constraints(opti, template.df, settings))
+    opti <- gate(check_constraints(opti, template.df, settings))
     opti <- update.opti.results(opti, settings, template.df)
     used <- stats::setNames(rep(list(settings), length(directions)),
         directions)

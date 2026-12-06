@@ -37,6 +37,12 @@ struct DesignOptions {
     LocalSearchOptions local;    // iterations 0 skips the search
     SubsetOptions subsets;
     std::size_t max_bytes = std::size_t{1} << 31;
+    // The templates that count (one bit each, as a row of the coverage); empty
+    // for all. The others are treated as covered, and `required` is the share
+    // of those that count.
+    std::vector<std::uint64_t> universe;
+    // with several targets, the local search runs for the best one only
+    bool search_best_only = false;
 };
 
 struct DesignResult {
@@ -51,6 +57,13 @@ struct DesignResult {
     IndependentBound bound;            // lower bound for the covered templates
     std::vector<SubsetResult> subsets; // best subsets of the final set
     std::size_t gate_computed = 0;     // energies computed by thal
+    double cost = 0;                   // the summed cost of the set
+};
+
+// One run of the selection on the same coverage: the candidates it may use
+// (empty for all).
+struct DesignTarget {
+    std::vector<std::uint8_t> allowed;
 };
 
 // `cost` has one value per candidate (lambda times its penalty, plus any other
@@ -62,6 +75,15 @@ DesignResult design_direction(std::span<const Primer> primers,
                               const SiteFilter &filter,
                               const DesignOptions &options, ThreadPool &pool,
                               const Control &control = {});
+
+// The coverage is found once; the selection runs for each target, for example
+// for each melting temperature window. One result per target, in order.
+std::vector<DesignResult>
+design_targets(std::span<const Primer> primers, const TemplateSet &templates,
+               std::span<const double> cost, const SiteFilter &filter,
+               const DesignOptions &options,
+               std::span<const DesignTarget> targets, ThreadPool &pool,
+               const Control &control = {});
 
 } // namespace openprimer
 

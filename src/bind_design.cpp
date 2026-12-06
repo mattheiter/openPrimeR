@@ -111,79 +111,7 @@ Rcpp::List rcpp_greedy_select(const Rcpp::List &covered,
         Rcpp::Named("evaluations") = static_cast<double>(result.evaluations));
 }
 
-// One direction of a design (core/design.hpp). Templates are given as for
-// rcpp_binding_sites, with the allowed regions; `cost` is lambda times the
-// penalty of each candidate. Returns the set (candidates counted from 1), the
-// greedy curve, the final coverage, the lower bound, the best subsets and the
-// numbers of the search.
-// [[Rcpp::export(rng = false)]]
-Rcpp::List rcpp_design_direction(
-    const Rcpp::CharacterVector &primers,
-    const Rcpp::CharacterVector &templates,
-    const Rcpp::IntegerVector &region_begin,
-    const Rcpp::IntegerVector &region_end, bool reverse,
-    const std::string &region_definition, int max_mismatches,
-    double required_3prime, double max_free_energy,
-    const Rcpp::NumericVector &concentrations, const Rcpp::NumericVector &cost,
-    double beta, double saturation, double mismatch_factor, double required,
-    double max_primers, int local_iterations, double seed, int exact_limit,
-    const Rcpp::IntegerVector &coding_state,
-    const Rcpp::IntegerVector &coding_begin,
-    const Rcpp::IntegerVector &coding_phase, int threads, double timeout) {
-    if (max_mismatches < 0) {
-        Rcpp::stop("the number of mismatches must not be negative");
-    }
-    if (region_definition != "within" && region_definition != "any") {
-        Rcpp::stop("the region definition must be 'within' or 'any'");
-    }
-    if (cost.size() != primers.size()) {
-        Rcpp::stop("every candidate needs a cost");
-    }
-    const std::vector<openprimer::Primer> encoded =
-        openprimer::r::primers(primers);
-    openprimer::ThreadPool pool(
-        static_cast<unsigned>(threads > 0 ? threads : 1));
-    const openprimer::TemplateSet set(
-        openprimer::r::templates(templates, region_begin, region_end, pool,
-                                 reverse),
-        &pool, openprimer::r::control(R_PosInf));
-    const openprimer::RegionRule definition =
-        region_definition == "within" ? openprimer::RegionRule::within
-                                      : openprimer::RegionRule::overlap;
-    const std::vector<openprimer::Coding> coding = openprimer::r::codings(
-        coding_state, coding_begin, coding_phase, templates.size());
-    const openprimer::SiteFilter filter =
-        openprimer::r::coding_filter(encoded, set, coding, definition, reverse);
-
-    openprimer::DesignOptions options;
-    options.rules.max_mismatches = static_cast<std::size_t>(max_mismatches);
-    options.rules.required_3prime = static_cast<std::uint64_t>(required_3prime);
-    options.rules.region = definition;
-    options.gate.max_free_energy = max_free_energy;
-    options.gate.required_3prime = options.rules.required_3prime;
-    options.conditions = openprimer::thermo_conditions(
-        openprimer::r::pcr_conditions(concentrations), 310.15);
-    options.quality.cutoff = max_free_energy;
-    options.quality.saturation = saturation;
-    options.quality.mismatch_factor = mismatch_factor;
-    options.beta = beta;
-    options.required = required;
-    options.max_primers =
-        max_primers > 0 ? static_cast<std::size_t>(max_primers) : 0;
-    options.local.max_iterations =
-        local_iterations > 0 ? static_cast<std::size_t>(local_iterations) : 0;
-    options.local.seed = static_cast<std::uint64_t>(seed);
-    options.subsets.exact_limit =
-        exact_limit > 0 ? static_cast<std::size_t>(exact_limit) : 0;
-    const std::vector<double> costs(cost.begin(), cost.end());
-    openprimer::DesignResult result;
-    try {
-        result =
-            openprimer::design_direction(encoded, set, costs, filter, options,
-                                         pool, openprimer::r::control(timeout));
-    } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
-    }
+static Rcpp::List design_result_list(const openprimer::DesignResult &result) {
     Rcpp::IntegerVector chosen(static_cast<R_xlen_t>(result.set.size()));
     for (std::size_t i = 0; i < result.set.size(); ++i) {
         chosen[static_cast<R_xlen_t>(i)] = static_cast<int>(result.set[i]) + 1;
@@ -230,5 +158,117 @@ Rcpp::List rcpp_design_direction(
             static_cast<int>(result.local.improvements),
         Rcpp::Named("local_dropped") = static_cast<int>(result.local.dropped),
         Rcpp::Named("local_swaps") = static_cast<int>(result.local.swaps),
-        Rcpp::Named("local_interrupted") = result.local.interrupted);
+        Rcpp::Named("local_interrupted") = result.local.interrupted,
+        Rcpp::Named("cost") = result.cost);
+}
+
+// One direction of a design (core/design.hpp), for each of several targets on
+// one coverage: `targets` is a list of logical vectors, the candidates each may
+// use (an empty list for one target that may use all); `universe` marks the
+// templates that count (empty for all). Templates are given as for
+// rcpp_binding_sites, with the allowed regions; `cost` is lambda times the
+// penalty of each candidate. Returns the set (candidates counted from 1), the
+// greedy curve, the final coverage, the lower bound, the best subsets and the
+// numbers of the search.
+// [[Rcpp::export(rng = false)]]
+Rcpp::List rcpp_design_direction(
+    const Rcpp::CharacterVector &primers,
+    const Rcpp::CharacterVector &templates,
+    const Rcpp::IntegerVector &region_begin,
+    const Rcpp::IntegerVector &region_end, bool reverse,
+    const std::string &region_definition, int max_mismatches,
+    double required_3prime, double max_free_energy,
+    const Rcpp::NumericVector &concentrations, const Rcpp::NumericVector &cost,
+    double beta, double saturation, double mismatch_factor, double required,
+    double max_primers, int local_iterations, double seed, int exact_limit,
+    const Rcpp::IntegerVector &coding_state,
+    const Rcpp::IntegerVector &coding_begin,
+    const Rcpp::IntegerVector &coding_phase, const Rcpp::List &targets,
+    const Rcpp::LogicalVector &universe, bool search_best_only, int threads,
+    double timeout) {
+    if (max_mismatches < 0) {
+        Rcpp::stop("the number of mismatches must not be negative");
+    }
+    if (region_definition != "within" && region_definition != "any") {
+        Rcpp::stop("the region definition must be 'within' or 'any'");
+    }
+    if (cost.size() != primers.size()) {
+        Rcpp::stop("every candidate needs a cost");
+    }
+    const std::vector<openprimer::Primer> encoded =
+        openprimer::r::primers(primers);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    const openprimer::TemplateSet set(
+        openprimer::r::templates(templates, region_begin, region_end, pool,
+                                 reverse),
+        &pool, openprimer::r::control(R_PosInf));
+    const openprimer::RegionRule definition =
+        region_definition == "within" ? openprimer::RegionRule::within
+                                      : openprimer::RegionRule::overlap;
+    const std::vector<openprimer::Coding> coding = openprimer::r::codings(
+        coding_state, coding_begin, coding_phase, templates.size());
+    const openprimer::SiteFilter filter =
+        openprimer::r::coding_filter(encoded, set, coding, definition, reverse);
+
+    openprimer::DesignOptions options;
+    options.rules.max_mismatches = static_cast<std::size_t>(max_mismatches);
+    options.rules.required_3prime = static_cast<std::uint64_t>(required_3prime);
+    options.rules.region = definition;
+    options.gate.max_free_energy = max_free_energy;
+    options.gate.required_3prime = options.rules.required_3prime;
+    options.conditions = openprimer::thermo_conditions(
+        openprimer::r::pcr_conditions(concentrations), 310.15);
+    options.quality.cutoff = max_free_energy;
+    options.quality.saturation = saturation;
+    options.quality.mismatch_factor = mismatch_factor;
+    options.beta = beta;
+    options.required = required;
+    options.max_primers =
+        max_primers > 0 ? static_cast<std::size_t>(max_primers) : 0;
+    options.local.max_iterations =
+        local_iterations > 0 ? static_cast<std::size_t>(local_iterations) : 0;
+    options.local.seed = static_cast<std::uint64_t>(seed);
+    options.subsets.exact_limit =
+        exact_limit > 0 ? static_cast<std::size_t>(exact_limit) : 0;
+    const std::vector<double> costs(cost.begin(), cost.end());
+    if (universe.size() != 0) {
+        if (static_cast<std::size_t>(universe.size()) != set.size()) {
+            Rcpp::stop("the universe needs one entry for each template");
+        }
+        options.universe.assign((set.size() + 63) / 64, 0);
+        for (R_xlen_t t = 0; t < universe.size(); ++t) {
+            if (universe[t] == TRUE) {
+                options.universe[static_cast<std::size_t>(t) / 64] |=
+                    std::uint64_t{1} << (static_cast<std::size_t>(t) % 64);
+            }
+        }
+    }
+    options.search_best_only = search_best_only;
+    std::vector<openprimer::DesignTarget> runs(
+        targets.size() == 0 ? 1 : static_cast<std::size_t>(targets.size()));
+    for (R_xlen_t k = 0; k < targets.size(); ++k) {
+        const Rcpp::LogicalVector mask = targets[k];
+        if (static_cast<std::size_t>(mask.size()) != encoded.size()) {
+            Rcpp::stop("every target needs a decision for each candidate");
+        }
+        auto &allowed = runs[static_cast<std::size_t>(k)].allowed;
+        allowed.resize(encoded.size());
+        for (R_xlen_t p = 0; p < mask.size(); ++p) {
+            allowed[static_cast<std::size_t>(p)] = mask[p] == TRUE ? 1 : 0;
+        }
+    }
+    std::vector<openprimer::DesignResult> results;
+    try {
+        results = openprimer::design_targets(encoded, set, costs, filter,
+                                             options, runs, pool,
+                                             openprimer::r::control(timeout));
+    } catch (const std::invalid_argument &problem) {
+        Rcpp::stop(problem.what());
+    }
+    Rcpp::List out(static_cast<R_xlen_t>(results.size()));
+    for (std::size_t r = 0; r < results.size(); ++r) {
+        out[static_cast<R_xlen_t>(r)] = design_result_list(results[r]);
+    }
+    return out;
 }
