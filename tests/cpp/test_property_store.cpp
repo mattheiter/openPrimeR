@@ -158,7 +158,8 @@ TEST_CASE("memory grows with columns, not with repeated requests") {
     store.values(Property::melting_lowest, conditions(), pool);
     CHECK(store.memory() == after);
     // nine bytes for each distinct sequence and column
-    CHECK(after - empty <= 2 * 9 * store.distinct());
+    const std::size_t per_column = 9 * store.distinct();
+    CHECK(after - empty <= 2 * per_column);
     CHECK(after > empty);
     const auto info = store.columns();
     CHECK(info.size() == 2);
