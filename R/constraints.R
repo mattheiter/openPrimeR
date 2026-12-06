@@ -97,11 +97,6 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #'
 #' @return The \code{ConstraintSettings} constructor defines a new
 #' \code{ConstraintSettings} object.
-#' @note
-#' The following external programs are required for constraint computations:
-#' \describe{
-#' \item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions of templates in \code{assign_binding_regions}}
-#' }
 #' @export
 #' @examples
 #'

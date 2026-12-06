@@ -56,14 +56,10 @@ binding range relative to the template 3' end or the path to a FASTA file provid
 binding sequences for every template. If \code{rev} is missing,
 only \code{fw} is considered.}
 
-\item{optimize.region}{If \code{TRUE}, the binding regions
-specified via \code{fw} and \code{rev} are 
-adjusted such that binding regions that may form secondary structures are 
-avoided. This feature requires ViennaRNA (see notes). If \code{FALSE}
-(the default), the input binding regions are not modified.}
+\item{optimize.region}{Not supported: binding regions are not adjusted to
+secondary structures of the templates, and \code{TRUE} is an error.}
 
-\item{primer.length}{A numeric scalar providing the probe length that is used for
-adjusting the primer binding regions when \code{optimize.region} is \code{TRUE}.}
+\item{primer.length}{Not used.}
 
 \item{gap.char}{The character in the input file representing gaps.}
 
@@ -136,8 +132,8 @@ to (1,30) indicates that the first 30 bases should be used for forward primers
 and specifying the reverse interval to (1,30) indicates that the last
 30 bases should be used for reverse primer binding.
 
-If \code{optimize.region} is \code{TRUE}, the input binding region is
-adjusted such that regions forming secondary structures are avoided.
+The binding regions are no longer optimized for secondary structures of the
+templates: \code{optimize.region = TRUE} is an error.
 
 Where a binding region is expressed, which is assumed unless
 \code{expressed.fw} or \code{expressed.rev} say otherwise, a binding event
@@ -153,11 +149,6 @@ the columns \code{Expressed_fw}, \code{Expressed_rev}, \code{Reading_Frame}
 and \code{Coding_Start}, and can be set without assigning regions.
 }
 \note{
-\code{assign_binding_regions} requires the program ViennaRNA
-(https://www.tbi.univie.ac.at/RNA/)
-for adjusting the binding regions when \code{optimize.region} 
-is set to \code{TRUE}.
-
 \code{select_regions_by_conservation} requires the MAFFT software
 for multiple alignments 
 (http://mafft.cbrc.jp/alignment/software/).
@@ -183,9 +174,6 @@ template.df.individual <- assign_binding_regions(template.df, l.fasta.file, NULL
 template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
 # Declare the reverse binding regions as not expressed
 template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
-# Optimization of binding regions (requires ViennaRNA)
-\dontrun{template.df.opti <- assign_binding_regions(template.df, c(1,30), c(1,30),
-                     optimize.region = TRUE, primer.length = 20)}
 data(Ippolito)
 new.template.df <- select_regions_by_conservation(template.df)
 }

@@ -17,6 +17,8 @@
   concentration of the primer is the oligonucleotide concentration, so limits of `melting_temp_range` in own settings
   files need to be revised. For an ambiguous primer the variant with the lowest temperature counts; version 1 also
   paired it with mismatched complements.
+- assign_binding_regions no longer optimizes the binding regions for secondary structures of the templates
+  (`optimize.region = TRUE` is an error), and ViennaRNA is no longer used for templates.
 - Primer hairpins (`secondary_structure`) are computed natively with the DNA parameters of Primer3's thal, at the
   annealing temperature, as the most stable variant of ambiguous primers. They no longer require ViennaRNA, which
   used RNA parameters: hairpins are weaker by about 2 kcal/mol at 37 degrees Celsius, so cutoffs of

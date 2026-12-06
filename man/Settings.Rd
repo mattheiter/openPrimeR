@@ -245,15 +245,15 @@ The list may contain the following fields:
 \item{no_runs:}{The accepted length homopolymer runs in a primer.}
 \item{no_repeats:}{The accepted length of dinucleotide repeats in a primer.}
 \item{self_dimerization:}{The lowest acceptable free energy [kcal/mol] for the 
-                          interaction of a primer with itself. The identification
-                           of self dimers requires the software \emph{OligoArrayAux} (see notes).}
+                          interaction of a primer with itself. The free energy is that
+                           of the most stable dimer at 37 degrees Celsius, computed with Primer3's thal.}
 \item{melting_temp_range:}{The desired melting temperature (Celsius) of primers.
                           Melting temperatures are computed with Primer3's nearest-neighbor model.}
 \item{melting_temp_diff:}{The maximal allowed difference between the melting temperatures (Celsius)
                           of primers contained in the same set.}
 \item{cross_dimerization:}{The lowest acceptable free energy [kcal/mol] for the
-                           interaction of a primer with another primer. The identification
-                           of cross dimers requires the software \emph{OligoArrayAux} (see notes).}
+                           interaction of a primer with another primer. The free energy is that
+                           of the most stable dimer at 37 degrees Celsius, computed with Primer3's thal.}
 \item{secondary_structure:}{The lowest acceptable free energy [kcal/mol] for the
                             formation of primer secondary structures. The free energy is that of the
                             most stable hairpin at the annealing temperature, with the DNA parameters of Primer3's thal.}
@@ -336,12 +336,6 @@ hexamer complementarity does not guarantee template coverage.}
 }}
 
 \note{
-The following external programs are required for constraint computations:
-\describe{
-\item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
-\item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions of templates in \code{assign_binding_regions}}
-}
-
 The following external programs are required for computing the coverage constraints:
 \describe{
 \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for 

@@ -24,9 +24,9 @@
 
 \item{rev}{FASTA file specifying the reverse binding regions.}
 
-\item{optimize.region}{Should the primer binding region be optimized using secondary structure prediction?}
+\item{optimize.region}{Not supported: must be \code{FALSE}.}
 
-\item{primer.length}{Probe length for optimizing template secondary structure.}
+\item{primer.length}{Not used.}
 
 \item{gap.char}{The gap character for aligned sequences.}
 

@@ -886,8 +886,8 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' and specifying the reverse interval to (1,30) indicates that the last
 #' 30 bases should be used for reverse primer binding.
 #'
-#' If \code{optimize.region} is \code{TRUE}, the input binding region is
-#' adjusted such that regions forming secondary structures are avoided.
+#' The binding regions are no longer optimized for secondary structures of the
+#' templates: \code{optimize.region = TRUE} is an error.
 #'
 #' Where a binding region is expressed, which is assumed unless
 #' \code{expressed.fw} or \code{expressed.rev} say otherwise, a binding event
@@ -909,10 +909,6 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' @param coding.start The position at which the coding sequence starts.
 #' @return \code{assign_binding_regions} returns an object of class \code{Templates} with newly assigned binding regions.
 #' @export
-#' @note \code{assign_binding_regions} requires the program ViennaRNA
-#' (https://www.tbi.univie.ac.at/RNA/)
-#' for adjusting the binding regions when \code{optimize.region} 
-#' is set to \code{TRUE}.
 #' @examples
 #' data(Ippolito)
 #' # Assignment of individual binding regions
@@ -923,15 +919,18 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
 #' # Declare the reverse binding regions as not expressed
 #' template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
-#' # Optimization of binding regions (requires ViennaRNA)
-#' \dontrun{template.df.opti <- assign_binding_regions(template.df, c(1,30), c(1,30),
-#'                      optimize.region = TRUE, primer.length = 20)}
 assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.region = FALSE, 
                                    primer.length = 20, gap.char = "-",
                                    expressed.fw = NULL, expressed.rev = NULL,
                                    reading.frame = NULL, coding.start = NULL) {
-    if (!missing(primer.length) || !missing(optimize.region) && isTRUE(optimize.region)) {
-        deprecate_v2("The use of 'optimize.region' and 'primer.length'",
+    if (isTRUE(optimize.region)) {
+        stop("'optimize.region = TRUE' is no longer supported: binding ",
+            "regions are not adjusted to secondary structures of the ",
+            "templates. Choose the binding regions with 'fw' and 'rev'.",
+            call. = FALSE)
+    }
+    if (!missing(primer.length)) {
+        deprecate_v2("The use of 'primer.length'",
             "Binding regions are no longer optimized.")
     }
     if (is.null(fw) && !is.null(rev)) {
@@ -954,9 +953,6 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
     if (!is(template.df, "Templates")) {
         stop("Please supply a valid template data frame.")
     }
-    if (optimize.region && length(primer.length) != 1) {
-        stop("Please specify a numeric, scalar primer length.")
-    }
     UseMethod("assign_binding_regions", fw)
 }
 
@@ -967,8 +963,8 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
 #' @param template.df Template data frame.
 #' @param fw Binding region data forward primers.
 #' @param rev Binding region data for reverse primers.
-#' @param optimize.region Should the primer binding region be optimized using secondary structure prediction?
-#' @param primer.length Probe length for optimizing template secondary structure.
+#' @param optimize.region Not supported: must be \code{FALSE}.
+#' @param primer.length Not used.
 #' @inheritParams set_coding_columns
 #' @return The template data frame with assigned binding regions.
 #' @export
@@ -988,19 +984,6 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
     template.df$Sequence <- ungap_sequence(template.df$InputSequence, gap.char)
     l.seq <- create.uniform.leaders(fw, rev, template.df, gap.char)
     template.df <- add.uniform.leaders.to.seqs(template.df, l.seq)
-    # optimization of regions:
-    if (optimize.region) {
-        if (length(fw) != 0 && length(rev) != 0) {
-            mode.directionality <- "both"
-        } else if (length(fw) != 0) {
-            mode.directionality <- "fw"
-        } else {
-            mode.directionality <- "rev"
-        }
-        opti.regions <- optimize.template.binding.regions.dir(template.df, NULL, primer.length, mode.directionality)
-        opti.intervals <- opti.regions$Intervals
-        template.df <- update.binding.regions(template.df, opti.intervals)
-    }
     return(set_coding_columns(template.df, expressed.fw, expressed.rev,
         reading.frame, coding.start))
 }
@@ -1011,8 +994,8 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
 #' @param template.df Template data frame.
 #' @param fw FASTA file specifying the forward binding regions.
 #' @param rev FASTA file specifying the reverse binding regions.
-#' @param optimize.region Should the primer binding region be optimized using secondary structure prediction?
-#' @param primer.length Probe length for optimizing template secondary structure.
+#' @param optimize.region Not supported: must be \code{FALSE}.
+#' @param primer.length Not used.
 #' @param gap.char The gap character for aligned sequences.
 #' @inheritParams set_coding_columns
 #' @return Template data frame with assigned binding regions.
@@ -1027,58 +1010,8 @@ assign_binding_regions.character <- function(template.df, fw, rev, optimize.regi
     rev.df <- read.leaders(rev, "rev", gap.character = gap.char)
     uni.leaders <- unify.leaders(fw.df, rev.df, template.df, gap.char)
     template.df <- get.leader.exon.regions(template.df, uni.leaders)
-    # optimization of regions:
-    if (optimize.region) {
-        if (length(fw) != 0 && length(rev) != 0) {
-            mode.directionality <- "both"
-        } else if (length(fw) != 0) {
-            mode.directionality <- "fw"
-        } else {
-            mode.directionality <- "rev"
-        }
-        opti.regions <- optimize.template.binding.regions.dir(template.df, NULL, primer.length, mode.directionality)
-        opti.intervals <- opti.regions$Intervals
-        template.df <- update.binding.regions(template.df, opti.intervals)
-    }
     return(set_coding_columns(template.df, expressed.fw, expressed.rev,
         reading.frame, coding.start))
-}
-#' Update of Binding Regions.
-#'
-#' Updates the binding regions in the templates by providing
-#' new intervals for forward and reverse binding regions.
-#'
-#' @param template.df An object of class \code{Templates}.
-#' @param opti.regions List with new binding intervals.
-#' The list can contain the components \code{fw} and \code{rev} providing
-#' numeric vectors of length 2 providing the start and end
-#' of the binding regions in the templates, for forward
-#' and reverse binding regions, respectively.
-#' @return A \code{Templates} object with updated binding regions.
-#' @keywords internal
-update.binding.regions <- function(template.df, opti.regions) {
-    # updates binding regions
-    if ("fw" %in% names(opti.regions)) {
-        if (length(opti.regions[["fw"]]) != 0) {
-            starts <- sapply(opti.regions[["fw"]], function(x) x[1])
-            sel <- !is.na(starts)  # only modify those where we could find a possible region ...
-            template.df$Allowed_Start_fw[sel] <- starts[sel]
-            template.df$Allowed_End_fw[sel] <- sapply(opti.regions[["fw"]], function(x) x[2])[sel]
-            template.df$Allowed_fw[sel] <- substring(template.df$Sequence[sel], template.df$Allowed_Start_fw[sel], 
-                template.df$Allowed_End_fw[sel])
-        }
-    }
-    if ("rev" %in% names(opti.regions)) {
-        if (length(opti.regions[["rev"]]) != 0) {
-            starts <- sapply(opti.regions[["rev"]], function(x) x[1])
-            sel <- !is.na(starts)
-            template.df$Allowed_Start_rev[sel] <- starts[sel]
-            template.df$Allowed_End_rev[sel] <- sapply(opti.regions[["rev"]], function(x) x[2])[sel]
-            template.df$Allowed_rev[sel] <- substring(template.df$Sequence[sel], template.df$Allowed_Start_rev[sel], 
-                template.df$Allowed_End_rev[sel])
-        }
-    }
-    return(template.df)
 }
 #' Ungapping of Sequences.
 #'

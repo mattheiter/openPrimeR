@@ -115,7 +115,6 @@ Collate:
     'con_primer_secondary_structures.R'
     'con_repeats.R'
     'con_runs.R'
-    'con_template_secondary_structures.R'
     'deprecated.R'
     'constraints.R'
     'constraints_eval.R'
