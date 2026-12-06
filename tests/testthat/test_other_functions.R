@@ -26,8 +26,8 @@ test_that("primer_significance is deprecated", {
 })
 
 test_that("classify_design_problem is removed", {
-    expect_false("classify_design_problem" %in% getNamespaceExports(
-        "openPrimeR"))
-    expect_false(exists("classify_design_problem",
-        envir = asNamespace("openPrimeR"), inherits = FALSE))
+    namespace <- asNamespace("openPrimeR")
+    expect_false("classify_design_problem" %in% getNamespaceExports(namespace))
+    expect_false(exists("classify_design_problem", envir = namespace,
+        inherits = FALSE))
 })
