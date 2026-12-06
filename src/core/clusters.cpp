@@ -24,7 +24,7 @@ std::uint64_t degeneracy_of(const std::vector<BaseMask> &masks) {
 std::vector<BaseMask> consensus(const CandidateSet &windows, std::size_t length,
                                 const std::uint32_t *members, std::size_t count,
                                 const ClusterOptions &options,
-                                std::uint64_t &weight) {
+                                std::uint64_t &weight, std::uint64_t &added) {
     std::vector<std::array<double, 4>> share(length);
     for (auto &position : share) {
         position = {0, 0, 0, 0};
@@ -62,6 +62,16 @@ std::vector<BaseMask> consensus(const CandidateSet &windows, std::size_t length,
             }
         }
     }
+    const std::size_t fixed = std::min(options.single_3prime, length);
+    for (std::size_t i = length - fixed; i < length; ++i) {
+        unsigned best = 0;
+        for (unsigned base = 1; base < 4; ++base) {
+            if (share[i][base] > share[i][best]) {
+                best = base;
+            }
+        }
+        result[i] = static_cast<BaseMask>(1U << best);
+    }
     while (degeneracy_of(result) > options.max_degeneracy) {
         // drop the rarest base that is not the only one of its position; the
         // first of equally rare ones
@@ -69,7 +79,7 @@ std::vector<BaseMask> consensus(const CandidateSet &windows, std::size_t length,
         unsigned drop_base = 0;
         double rarest = 0;
         for (std::size_t i = 0; i < length; ++i) {
-            if (std::popcount(result[i]) < 2) {
+            if (std::popcount(result[i]) < 2 || i >= length - fixed) {
                 continue;
             }
             for (unsigned base = 0; base < 4; ++base) {
@@ -84,6 +94,22 @@ std::vector<BaseMask> consensus(const CandidateSet &windows, std::size_t length,
         result[drop_position] =
             static_cast<BaseMask>(result[drop_position] & ~(1U << drop_base));
     }
+    // the variants of the consensus that members already have
+    std::uint64_t known = 0;
+    for (std::size_t m = 0; m < count; ++m) {
+        const BaseMask *masks = windows.masks(members[m]);
+        std::uint64_t variants = 1;
+        for (std::size_t i = 0; i < length && variants != 0; ++i) {
+            if ((masks[i] & ~result[i]) != 0) {
+                variants = 0;
+            } else {
+                variants *= static_cast<std::uint64_t>(std::popcount(masks[i]));
+            }
+        }
+        known += variants;
+    }
+    const std::uint64_t all = degeneracy_of(result);
+    added = known >= all ? 0 : all - known;
     return result;
 }
 
@@ -173,6 +199,7 @@ ClusterSet cluster_windows(const CandidateSet &windows,
     }
     std::vector<std::vector<BaseMask>> made(multiple.size());
     std::vector<std::uint64_t> weights(multiple.size());
+    std::vector<std::uint64_t> added(multiple.size());
     pool.parallel_for(
         multiple.size(), 64,
         [&](const Chunk &part) {
@@ -181,7 +208,7 @@ ClusterSet cluster_windows(const CandidateSet &windows,
                 made[i] = consensus(windows, index.length(),
                                     member_list.data() + cluster_begin[c],
                                     cluster_begin[c + 1] - cluster_begin[c],
-                                    options, weights[i]);
+                                    options, weights[i], added[i]);
             }
         },
         control);
@@ -199,6 +226,7 @@ ClusterSet cluster_windows(const CandidateSet &windows,
         result.members_.push_back(static_cast<std::uint32_t>(
             cluster_begin[c + 1] - cluster_begin[c]));
         result.weight_.push_back(weights[i]);
+        result.added_.push_back(added[i]);
     }
     return result;
 }

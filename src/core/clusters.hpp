@@ -30,6 +30,9 @@ struct ClusterOptions {
     // of the weight of a cluster that a further base needs at a position
     double min_base_share = 0.10;
     std::uint64_t max_degeneracy = 16;
+    // positions at the 3' end (the last ones) that keep the most frequent base
+    // only; the primers are oriented, so these are the last for both directions
+    std::size_t single_3prime = 1;
     // leaders looked up in parallel before their clusters are formed one by
     // one; bounds the work that a cluster formed in between makes useless
     std::size_t batch = 256;
@@ -56,6 +59,12 @@ public:
     [[nodiscard]] std::uint64_t weight(std::size_t i) const noexcept {
         return weight_[i];
     }
+    // Variants of the consensus beyond those of member windows that lie inside
+    // it: the sequences that the merge adds. An upper bound when members carry
+    // ambiguity codes themselves.
+    [[nodiscard]] std::uint64_t added_variants(std::size_t i) const noexcept {
+        return added_[i];
+    }
     // clusters formed, with the single windows
     [[nodiscard]] std::size_t clusters() const noexcept { return clusters_; }
 
@@ -68,6 +77,7 @@ private:
     std::vector<std::uint32_t> leader_;
     std::vector<std::uint32_t> members_;
     std::vector<std::uint64_t> weight_;
+    std::vector<std::uint64_t> added_;
     std::size_t clusters_ = 0;
 };
 

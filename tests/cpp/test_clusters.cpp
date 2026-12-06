@@ -144,6 +144,7 @@ ClusterOptions all_bases(std::size_t d) {
     ClusterOptions options;
     options.max_mismatches = d;
     options.min_base_share = 0;
+    options.single_3prime = 0;
     options.max_degeneracy = std::uint64_t{1} << 40;
     return options;
 }
@@ -254,4 +255,28 @@ TEST_CASE("clustering rejects bad arguments") {
     options.max_degeneracy = 0;
     CHECK_THROWS_AS(openprimer::cluster_windows(set, index, options, pool),
                     std::invalid_argument);
+}
+
+TEST_CASE("the 3' end stays unambiguous and added variants are counted") {
+    // two windows that differ at position 2 and at the last one
+    openprimer::ThreadPool pool(1);
+    const CandidateSet set =
+        windows_of({"ACGTACGTACGTACGTAA", "ACCTACGTACGTACGTAG"}, 18, pool);
+    REQUIRE(set.size() == 2);
+    const WindowIndex index(set, 18, 2, pool);
+    ClusterOptions options;
+    options.min_base_share = 0.1;
+    const ClusterSet kept =
+        openprimer::cluster_windows(set, index, options, pool);
+    REQUIRE(kept.size() == 1);
+    // the last base is one of the two, position 2 is S; the merge adds the
+    // variant that has the other last base
+    CHECK(kept.sequence(0).substr(0, 17) == "ACSTACGTACGTACGTA");
+    CHECK(std::popcount(kept.masks(0)[17]) == 1);
+    CHECK(kept.added_variants(0) == 1);
+    options.single_3prime = 0;
+    const ClusterSet open =
+        openprimer::cluster_windows(set, index, options, pool);
+    CHECK(open.sequence(0) == "ACSTACGTACGTACGTAR");
+    CHECK(open.added_variants(0) == 2);
 }

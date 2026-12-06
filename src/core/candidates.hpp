@@ -19,12 +19,10 @@
 #include <vector>
 
 #include "execution.hpp"
+#include "matching.hpp"
 #include "sequence.hpp"
 
 namespace openprimer {
-
-// within: the window lies in the region; overlap: it shares a base with it
-enum class RegionRule : std::uint8_t { within, overlap };
 
 struct CandidateTemplate {
     std::string_view sequence;
@@ -51,6 +49,8 @@ struct CandidateLimits {
     PropertyRange repeats;
 };
 
+// rule: within, the window lies in the region; overlap, it shares a base with
+// it; ignore, every window of the template
 struct EnumerationOptions {
     std::size_t min_length = 18;
     std::size_t max_length = 25;
