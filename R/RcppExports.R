@@ -17,6 +17,10 @@ core_build_info <- function() {
     .Call(`_openPrimeR_core_build_info`)
 }
 
+rcpp_enumerate_candidates <- function(sequences_sexp, region_begin_sexp, region_end_sexp, min_length, max_length, overlap, max_degeneracy, limits_sexp, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_enumerate_candidates`, sequences_sexp, region_begin_sexp, region_end_sexp, min_length, max_length, overlap, max_degeneracy, limits_sexp, threads, timeout)
+}
+
 rcpp_choose_threads <- function(requested, shared_bytes, bytes_per_thread) {
     .Call(`_openPrimeR_rcpp_choose_threads`, requested, shared_bytes, bytes_per_thread)
 }

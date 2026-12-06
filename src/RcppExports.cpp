@@ -52,6 +52,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_enumerate_candidates
+SEXP rcpp_enumerate_candidates(SEXP sequences_sexp, SEXP region_begin_sexp, SEXP region_end_sexp, int min_length, int max_length, bool overlap, double max_degeneracy, SEXP limits_sexp, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_enumerate_candidates(SEXP sequences_sexpSEXP, SEXP region_begin_sexpSEXP, SEXP region_end_sexpSEXP, SEXP min_lengthSEXP, SEXP max_lengthSEXP, SEXP overlapSEXP, SEXP max_degeneracySEXP, SEXP limits_sexpSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type sequences_sexp(sequences_sexpSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type region_begin_sexp(region_begin_sexpSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type region_end_sexp(region_end_sexpSEXP);
+    Rcpp::traits::input_parameter< int >::type min_length(min_lengthSEXP);
+    Rcpp::traits::input_parameter< int >::type max_length(max_lengthSEXP);
+    Rcpp::traits::input_parameter< bool >::type overlap(overlapSEXP);
+    Rcpp::traits::input_parameter< double >::type max_degeneracy(max_degeneracySEXP);
+    Rcpp::traits::input_parameter< SEXP >::type limits_sexp(limits_sexpSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_enumerate_candidates(sequences_sexp, region_begin_sexp, region_end_sexp, min_length, max_length, overlap, max_degeneracy, limits_sexp, threads, timeout));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_choose_threads
 Rcpp::List rcpp_choose_threads(int requested, double shared_bytes, double bytes_per_thread);
 RcppExport SEXP _openPrimeR_rcpp_choose_threads(SEXP requestedSEXP, SEXP shared_bytesSEXP, SEXP bytes_per_threadSEXP) {
@@ -261,6 +280,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reading_frames", (DL_FUNC) &_openPrimeR_rcpp_reading_frames, 2},
     {"_openPrimeR_rcpp_binding_sites", (DL_FUNC) &_openPrimeR_rcpp_binding_sites, 13},
     {"_openPrimeR_core_build_info", (DL_FUNC) &_openPrimeR_core_build_info, 0},
+    {"_openPrimeR_rcpp_enumerate_candidates", (DL_FUNC) &_openPrimeR_rcpp_enumerate_candidates, 10},
     {"_openPrimeR_rcpp_choose_threads", (DL_FUNC) &_openPrimeR_rcpp_choose_threads, 3},
     {"_openPrimeR_rcpp_reverse_complement", (DL_FUNC) &_openPrimeR_rcpp_reverse_complement, 1},
     {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
