@@ -2,14 +2,17 @@
 #define OPENPRIMER_CORE_SEED_INDEX_HPP
 
 // The search through an index of the templates. With at most k mismatches, one
-// of k + 1 disjoint blocks of a primer matches exactly, so only the places
-// where a block is found need to be looked at. Nothing is approximated: the
-// matches are those of the scan.
+// of k + 1 disjoint blocks of a primer matches exactly, and two of k + 2 do, so
+// only the places where such blocks are found need to be looked at. Two blocks
+// make longer keys that return far fewer places, but need many more tables, so
+// they pay only for large sets of primers. Nothing is approximated: the matches
+// are those of the scan.
 //
-// There is one table per key length. It lists, for every key, the positions at
-// which the templates read that key, whatever the offset of a block in a
-// primer. A position with ambiguity codes is listed under every key it can
-// read, or, if those are too many, in a list that every lookup goes through.
+// There is one table per shape of a key: one stretch of bases, or two at a
+// fixed distance. It lists, for every key, the positions at which the templates
+// read that key, whatever the offset of a block in a primer. A position with
+// ambiguity codes is listed under every key it can read, or, if those are too
+// many, in a list that every lookup goes through.
 
 #include <array>
 #include <cstddef>
@@ -22,30 +25,77 @@
 
 namespace openprimer {
 
-// longer blocks are looked up by their first positions
+// longer keys are not made; longer blocks are looked up by their first
+// positions
 constexpr std::size_t max_key_length = 8;
+// beyond this many mismatches two exact blocks are not asked for: there would
+// be too many pairs
+constexpr std::size_t max_paired_mismatches = 7;
 
-// the lookups that find every match of one primer
-struct SeedPlan {
-    struct Block {
-        std::uint8_t offset = 0;         // in the primer
-        std::uint8_t length = 0;         // of the key
-        std::uint64_t positions = 0;     // the primer positions of the key
-        std::vector<std::uint32_t> keys; // one per variant of the primer
-    };
-    std::vector<Block> blocks;
-    // the share of all positions that the lookups are expected to return
-    double load = 0;
-    [[nodiscard]] bool usable() const noexcept { return !blocks.empty(); }
+// which positions of a window make a key: the first `first`, and `second` more
+// from `gap` on
+struct KeyShape {
+    std::uint8_t first = 0;
+    std::uint8_t gap = 0;
+    std::uint8_t second = 0; // 0: the key is one stretch
+    [[nodiscard]] std::size_t length() const noexcept {
+        return std::size_t{first} + second;
+    }
+    [[nodiscard]] std::size_t span() const noexcept {
+        return second == 0 ? first : std::size_t{gap} + second;
+    }
+    // a number of its own for every shape of a primer's keys
+    [[nodiscard]] std::size_t code() const noexcept {
+        return first + ((max_key_length + 1) *
+                        (second + ((max_key_length + 1) * std::size_t{gap})));
+    }
 };
 
-// Not usable if the primer is too short for max_mismatches + 1 blocks or one of
-// its blocks has too many variants.
-SeedPlan plan_seeds(const Primer &primer, const SearchRules &rules);
+// one key of a primer
+struct SeedLookup {
+    std::uint8_t offset = 0; // of the window in the primer
+    KeyShape shape;
+    std::uint64_t positions = 0; // the primer positions of the key
+};
+
+// the keys that find every match of a primer; they depend on its length only
+struct SeedLayout {
+    std::array<SeedLookup, max_primer_length> lookups{};
+    std::size_t size = 0;
+};
+
+// how one primer is looked up; small, as there is one for every primer
+struct SeedPlan {
+    // the share of all positions that the lookups are expected to return
+    double load = 0;
+    std::uint8_t length = 0;  // of the primer
+    std::uint8_t exact = 0;   // blocks without mismatch asked for; 0: no plan
+    std::uint8_t lookups = 0; // per primer
+    [[nodiscard]] bool usable() const noexcept { return exact != 0; }
+};
+
+// the keys of the primers of `length` with `exact` blocks, for a usable plan
+SeedLayout seed_layout(std::size_t length, std::size_t max_mismatches,
+                       std::size_t exact);
+
+// A plan that asks for `exact` blocks, 1 or 2, of max_mismatches + exact to be
+// without mismatch. Not usable if the primer is too short for the blocks or a
+// key has too many variants, or, for 2, with more than max_paired_mismatches.
+SeedPlan plan_seeds(const Primer &primer, const SearchRules &rules,
+                    std::size_t exact = 1);
+
+// Replaces the plans of the primers in `indexed` by ones with two exact blocks
+// where that saves more verification than the further tables cost to build, and
+// those tables fit into memory.
+void pair_blocks(std::span<const Primer> primers,
+                 std::span<const std::uint32_t> indexed,
+                 const TemplateSet &templates, std::size_t max_length,
+                 const SearchRules &rules, std::span<SeedPlan> plans,
+                 ThreadPool &pool, const Control &control = {});
 
 class SeedIndex {
 public:
-    // tables for the key lengths of the plans, over the positions that primers
+    // tables for the key shapes of the plans, over the positions that primers
     // of up to max_length can occupy under the rules
     SeedIndex(const TemplateSet &templates, std::span<const SeedPlan> plans,
               std::size_t max_length, const SearchRules &rules,
@@ -65,7 +115,6 @@ private:
         std::vector<std::uint32_t> places;
         std::vector<std::uint32_t> always;
         std::vector<std::uint64_t> in_always; // one bit per address
-        [[nodiscard]] bool built() const noexcept { return !first.empty(); }
     };
 
     // a primer as the verification reads it
@@ -76,26 +125,30 @@ private:
         std::uint64_t required;  // those that must match
     };
 
-    void build(std::size_t key_length, std::size_t max_length, ThreadPool &pool,
-               const Control &control);
+    // fills tables_, one for each of the shapes
+    void build(std::span<const KeyShape> shapes, std::size_t max_length,
+               ThreadPool &pool, const Control &control);
+    [[nodiscard]] const Table &table_of(KeyShape shape) const {
+        return tables_[numbers_[shape.code()]];
+    }
     // goes through the lookups of a plan and verifies what they return; the
     // second is the first compiled for the BMI2 shifts and the population count
-    void look_up(const Sought &sought, const SeedPlan &plan,
+    void look_up(const Sought &sought, const SeedLayout &layout,
                  std::uint32_t primer_index, std::vector<Match> &matches) const;
-    void look_up_bmi2(const Sought &sought, const SeedPlan &plan,
+    void look_up_bmi2(const Sought &sought, const SeedLayout &layout,
                       std::uint32_t primer_index,
                       std::vector<Match> &matches) const;
-    void verify(const Sought &sought, const SeedPlan &plan,
-                std::size_t block_number, std::int64_t key,
-                std::uint32_t address, std::uint32_t primer_index,
-                std::vector<Match> &matches) const;
+    void verify(const Sought &sought, const SeedLayout &layout,
+                std::size_t number, std::int64_t key, std::uint32_t address,
+                std::uint32_t primer_index, std::vector<Match> &matches) const;
 
     const TemplateSet &templates_;
     SearchRules rules_;
     // Places are bit addresses of the templates' planes (TemplateSet::address).
     std::array<const std::uint64_t *, base_count> planes_{};
     std::vector<std::uint32_t> owner_; // template of each word
-    std::array<Table, max_key_length + 1> tables_;
+    std::vector<Table> tables_;
+    std::vector<std::uint16_t> numbers_; // of the table of a KeyShape::code()
 };
 
 } // namespace openprimer

@@ -96,10 +96,17 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
     std::vector<std::uint32_t> indexed;
     std::vector<std::uint32_t> scanned;
     std::size_t max_length = 0;
+    if (method != SearchMethod::scan) {
+        pool.parallel_for(
+            primers.size(), 1024,
+            [&](const Chunk &part) {
+                for (std::size_t p = part.begin; p < part.end; ++p) {
+                    plans[p] = plan_seeds(primers[p], rules);
+                }
+            },
+            control);
+    }
     for (std::size_t p = 0; p < primers.size(); ++p) {
-        if (method != SearchMethod::scan) {
-            plans[p] = plan_seeds(primers[p], rules);
-        }
         const bool take = plans[p].usable() && (method == SearchMethod::index ||
                                                 plans[p].load <= max_load);
         if (take) {
@@ -116,6 +123,8 @@ void search(std::span<const Primer> primers, const TemplateSet &templates,
         indexed.clear();
     }
     if (!indexed.empty() && templates.size() > 0) {
+        pair_blocks(primers, indexed, templates, max_length, rules, plans, pool,
+                    control);
         const SeedIndex index(templates, plans, max_length, rules, pool,
                               control);
         const std::size_t chunk = std::clamp<std::size_t>(

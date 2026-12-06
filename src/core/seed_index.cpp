@@ -4,6 +4,7 @@
 #include <bit>
 #include <limits>
 #include <tuple>
+#include <utility>
 
 #if defined(__GNUC__) && defined(__x86_64__)
 #define OPENPRIMER_SEED_BMI2
@@ -29,6 +30,19 @@ bool has_bmi2() noexcept {
 constexpr std::size_t max_primer_variants = 64;
 // more keys than this and a template position goes to the list for every lookup
 constexpr std::size_t max_template_variants = 16;
+// A position put into a table costs about as much as verifying this many
+// places, and a table costs as much as these many even over few positions.
+// Fitted to where pairs of blocks started to pay on antibody regions (ticket
+// E3-06).
+constexpr double build_cost = 2;
+constexpr double table_cost = 200'000;
+// The tables are built side by side, each in segments of the templates. All
+// tables together are cut into about this many.
+constexpr std::size_t build_segments = 96;
+// the further tables for pairs of blocks may take this much memory
+constexpr std::size_t max_paired_bytes = std::size_t{512} << 20U;
+constexpr std::size_t shape_codes =
+    (max_key_length + 1) * (max_key_length + 1) * word_bits;
 
 std::size_t table_size(std::size_t key_length) {
     return std::size_t{1} << (2 * key_length);
@@ -77,13 +91,39 @@ Region covered(const Template &target, std::size_t max_length,
     return {0, target.length()};
 }
 
+// the plain bases seen last, as a key
+struct Rolling {
+    std::uint32_t key = 0;
+    std::uint32_t low = 0;     // the bits of a whole key
+    std::size_t plain_run = 0; // how many plain bases in a row
+    std::size_t length = 0;
+    void push(BaseMask code) noexcept {
+        const auto mask = static_cast<unsigned>(code);
+        if (std::has_single_bit(mask)) {
+            key = ((key << 2U) |
+                   static_cast<std::uint32_t>(std::countr_zero(mask))) &
+                  low;
+            ++plain_run;
+        } else {
+            plain_run = 0;
+        }
+    }
+    [[nodiscard]] bool complete() const noexcept { return plain_run >= length; }
+};
+
+Rolling rolling(std::size_t length) noexcept {
+    return {0, static_cast<std::uint32_t>(table_size(length) - 1), 0, length};
+}
+
 // Calls keyed(position, key) or always(position) for every position of the
-// template at which a block can be found, in the order of the positions.
+// template at which a window of the shape can be part of a site, in the order
+// of the positions.
 template <class Keyed, class Always>
-void for_each_window(const Template &target, std::size_t key_length,
-                     Region range, std::size_t max_n,
-                     std::vector<BaseMask> &codes, Keyed keyed, Always always) {
-    if (range.end - range.begin < key_length) {
+void for_each_window(const Template &target, KeyShape shape, Region range,
+                     std::size_t max_n, std::vector<BaseMask> &codes,
+                     Keyed keyed, Always always) {
+    const std::size_t span = shape.span();
+    if (range.end - range.begin < span) {
         return;
     }
     codes.resize(range.end - range.begin);
@@ -101,80 +141,194 @@ void for_each_window(const Template &target, std::size_t key_length,
             codes[at + i] = static_cast<BaseMask>(mask);
         }
     }
-    const auto low = static_cast<std::uint32_t>(table_size(key_length) - 1);
-    std::uint32_t key = 0;     // of the plain bases seen last
-    std::size_t plain_run = 0; // how many of them
-    for (std::size_t i = 0; i < codes.size(); ++i) {
-        const auto mask = static_cast<unsigned>(codes[i]);
-        if (std::has_single_bit(mask)) {
-            key = ((key << 2U) |
-                   static_cast<std::uint32_t>(std::countr_zero(mask))) &
-                  low;
-            ++plain_run;
-        } else {
-            plain_run = 0;
+    const bool paired = shape.second != 0;
+    Rolling head = rolling(shape.first);
+    Rolling tail = rolling(shape.second);
+    for (std::size_t i = 0; i + 1 < shape.first; ++i) {
+        head.push(codes[i]);
+    }
+    for (std::size_t i = shape.gap; i + 1 < span && paired; ++i) {
+        tail.push(codes[i]);
+    }
+    std::array<BaseMask, max_key_length> window{};
+    for (std::size_t from = 0; from + span <= codes.size(); ++from) {
+        head.push(codes[from + shape.first - 1]);
+        if (paired) {
+            tail.push(codes[from + span - 1]);
         }
-        if (i + 1 < key_length) {
-            continue;
-        }
-        const std::size_t from = i + 1 - key_length;
         const auto position = range.begin + from;
-        if (plain_run >= key_length) {
-            keyed(position, key);
+        if (head.complete() && (!paired || tail.complete())) {
+            keyed(position, (head.key << (2U * shape.second)) | tail.key);
             continue;
         }
         // a window with too many N is part of no site
-        if (static_cast<std::size_t>(target.n_count(position, key_length)) >
-            max_n) {
+        if (static_cast<std::size_t>(target.n_count(position, span)) > max_n) {
             continue;
         }
-        const BaseMask *window = codes.data() + from;
-        if (variants(window, key_length, max_template_variants) >
+        const BaseMask *read = codes.data() + from;
+        std::copy_n(read, shape.first, window.begin());
+        std::copy_n(read + shape.gap, shape.second,
+                    window.begin() + shape.first);
+        if (variants(window.data(), shape.length(), max_template_variants) >
             max_template_variants) {
             always(position);
         } else {
-            for_each_key(window, key_length, [&](std::uint32_t variant) {
-                keyed(position, variant);
-            });
+            for_each_key(
+                window.data(), shape.length(),
+                [&](std::uint32_t variant) { keyed(position, variant); });
         }
     }
 }
 
+// the codes of a primer's window, one after the other; returns how many keys
+// they can read, or more than max_primer_variants
+std::size_t read_window(const Primer &primer, const SeedLookup &lookup,
+                        std::array<BaseMask, max_key_length> &window) {
+    const KeyShape shape = lookup.shape;
+    for (std::size_t i = 0; i < shape.first; ++i) {
+        window[i] = primer.at(lookup.offset + i);
+    }
+    for (std::size_t i = 0; i < shape.second; ++i) {
+        window[shape.first + i] = primer.at(lookup.offset + shape.gap + i);
+    }
+    return variants(window.data(), shape.length(), max_primer_variants);
+}
+
+// calls use(offset, shape) for the keys of a primer in turn
+template <class Use>
+void for_each_lookup(std::size_t length, std::size_t max_mismatches,
+                     std::size_t exact, Use use) {
+    const std::size_t count = max_mismatches + exact;
+    const auto start = [&](std::size_t b) { return b * length / count; };
+    const auto size = [&](std::size_t b) { return start(b + 1) - start(b); };
+    for (std::size_t i = 0; i < count; ++i) {
+        if (exact == 1) {
+            use(start(i), KeyShape{static_cast<std::uint8_t>(
+                                       std::min(size(i), max_key_length)),
+                                   0, 0});
+            continue;
+        }
+        for (std::size_t j = i + 1; j < count; ++j) {
+            // half a key from the first block, the rest from the second
+            const std::size_t first = std::min(size(i), max_key_length / 2);
+            use(start(i),
+                KeyShape{static_cast<std::uint8_t>(first),
+                         static_cast<std::uint8_t>(start(j) - start(i)),
+                         static_cast<std::uint8_t>(
+                             std::min(size(j), max_key_length - first))});
+        }
+    }
+}
+
+SeedLookup make_lookup(std::size_t offset, KeyShape shape) {
+    std::uint64_t positions = ((std::uint64_t{1} << shape.first) - 1) << offset;
+    if (shape.second != 0) {
+        positions |= ((std::uint64_t{1} << shape.second) - 1)
+                     << (offset + shape.gap);
+    }
+    return {static_cast<std::uint8_t>(offset), shape, positions};
+}
+
 } // namespace
 
-SeedPlan plan_seeds(const Primer &primer, const SearchRules &rules) {
+SeedLayout seed_layout(std::size_t length, std::size_t max_mismatches,
+                       std::size_t exact) {
+    SeedLayout layout;
+    for_each_lookup(
+        length, max_mismatches, exact, [&](std::size_t offset, KeyShape shape) {
+            layout.lookups.at(layout.size++) = make_lookup(offset, shape);
+        });
+    return layout;
+}
+
+SeedPlan plan_seeds(const Primer &primer, const SearchRules &rules,
+                    std::size_t exact) {
     const std::size_t length = primer.length();
-    if (rules.max_mismatches >= length) {
+    if (rules.max_mismatches >= length || exact < 1 || exact > 2 ||
+        (exact == 2 && rules.max_mismatches > max_paired_mismatches) ||
+        rules.max_mismatches + exact > length) {
         return {};
     }
-    const std::size_t count = rules.max_mismatches + 1;
-    std::array<BaseMask, max_primer_length> codes{};
-    for (std::size_t i = 0; i < length; ++i) {
-        codes[i] = primer.at(i);
+    double load = 0;
+    std::size_t lookups = 0;
+    bool usable = true;
+    for_each_lookup(length, rules.max_mismatches, exact,
+                    [&](std::size_t offset, KeyShape shape) {
+                        std::array<BaseMask, max_key_length> window{};
+                        const std::size_t keys = read_window(
+                            primer, make_lookup(offset, shape), window);
+                        usable = usable && keys <= max_primer_variants;
+                        load += static_cast<double>(keys) /
+                                static_cast<double>(table_size(shape.length()));
+                        ++lookups;
+                    });
+    if (!usable) {
+        return {};
     }
-    SeedPlan plan;
-    plan.blocks.resize(count);
-    for (std::size_t b = 0; b < count; ++b) {
-        const std::size_t from = b * length / count;
-        const std::size_t to = (b + 1) * length / count;
-        const std::size_t key_length = std::min(to - from, max_key_length);
-        const BaseMask *block_codes = codes.data() + from;
-        const std::size_t keys =
-            variants(block_codes, key_length, max_primer_variants);
-        if (keys > max_primer_variants) {
-            return {};
+    return {load, static_cast<std::uint8_t>(length),
+            static_cast<std::uint8_t>(exact),
+            static_cast<std::uint8_t>(lookups)};
+}
+
+void pair_blocks(std::span<const Primer> primers,
+                 std::span<const std::uint32_t> indexed,
+                 const TemplateSet &templates, std::size_t max_length,
+                 const SearchRules &rules, std::span<SeedPlan> plans,
+                 ThreadPool &pool, const Control &control) {
+    std::vector<SeedPlan> paired(indexed.size());
+    pool.parallel_for(
+        indexed.size(), 1024,
+        [&](const Chunk &part) {
+            for (std::size_t n = part.begin; n < part.end; ++n) {
+                paired[n] = plan_seeds(primers[indexed[n]], rules, 2);
+            }
+        },
+        control);
+    // most of a primer's load has to go for the further lookups to be worth it
+    const auto worth = [&](std::size_t n) {
+        return paired[n].usable() &&
+               paired[n].load <= plans[indexed[n]].load / 2;
+    };
+    // primers of one length share their shapes
+    std::array<bool, max_primer_length + 1> counted{};
+    std::vector<bool> shapes(shape_codes);
+    std::size_t tables = 0;
+    double saved = 0; // places not verified, per position of the templates
+    for (std::size_t n = 0; n < indexed.size(); ++n) {
+        if (!worth(n)) {
+            continue;
         }
-        SeedPlan::Block &block = plan.blocks[b];
-        block.offset = static_cast<std::uint8_t>(from);
-        block.length = static_cast<std::uint8_t>(key_length);
-        block.positions = ((std::uint64_t{1} << key_length) - 1) << from;
-        block.keys.reserve(keys);
-        for_each_key(block_codes, key_length,
-                     [&](std::uint32_t key) { block.keys.push_back(key); });
-        plan.load += static_cast<double>(keys) /
-                     static_cast<double>(table_size(key_length));
+        const SeedPlan &plan = paired[n];
+        saved += plans[indexed[n]].load - plan.load;
+        if (!counted.at(plan.length)) {
+            counted.at(plan.length) = true;
+            for_each_lookup(plan.length, rules.max_mismatches, 2,
+                            [&](std::size_t, KeyShape shape) {
+                                if (!shapes[shape.code()]) {
+                                    shapes[shape.code()] = true;
+                                    ++tables;
+                                }
+                            });
+        }
     }
-    return plan;
+    std::size_t positions = 0;
+    for (std::size_t t = 0; t < templates.size(); ++t) {
+        const Region range = covered(templates[t], max_length, rules.region);
+        positions += range.end - range.begin;
+    }
+    const double verified = saved * static_cast<double>(positions);
+    const double built =
+        static_cast<double>(tables) *
+        ((build_cost * static_cast<double>(positions)) + table_cost);
+    if (tables == 0 || verified <= built ||
+        positions > max_paired_bytes / sizeof(std::uint32_t) / tables) {
+        return;
+    }
+    for (std::size_t n = 0; n < indexed.size(); ++n) {
+        if (worth(n)) {
+            plans[indexed[n]] = paired[n];
+        }
+    }
 }
 
 SeedIndex::SeedIndex(const TemplateSet &templates,
@@ -197,47 +351,71 @@ SeedIndex::SeedIndex(const TemplateSet &templates,
         std::fill_n(owner_.begin() + static_cast<std::ptrdiff_t>(first), count,
                     static_cast<std::uint32_t>(t));
     }
-    std::array<bool, max_key_length + 1> wanted{};
+    numbers_.assign(shape_codes, std::numeric_limits<std::uint16_t>::max());
+    std::vector<KeyShape> shapes;
+    std::array<std::array<bool, max_primer_length + 1>, 3> seen{};
     for (const SeedPlan &plan : plans) {
-        for (const SeedPlan::Block &block : plan.blocks) {
-            wanted.at(block.length) = true;
+        if (!plan.usable() || seen.at(plan.exact).at(plan.length)) {
+            continue;
         }
+        seen.at(plan.exact).at(plan.length) = true;
+        for_each_lookup(
+            plan.length, rules.max_mismatches, plan.exact,
+            [&](std::size_t, KeyShape shape) {
+                std::uint16_t &number = numbers_[shape.code()];
+                if (number == std::numeric_limits<std::uint16_t>::max()) {
+                    number = static_cast<std::uint16_t>(shapes.size());
+                    shapes.push_back(shape);
+                }
+            });
     }
-    for (std::size_t length = 1; length <= max_key_length; ++length) {
-        if (wanted[length]) {
-            build(length, max_length, pool, control);
-        }
-    }
+    tables_.resize(shapes.size());
+    build(shapes, max_length, pool, control);
 }
 
 // A counting sort in two passes over segments of the templates. The segments do
 // not depend on the number of threads and their results are put one after the
 // other, so every list is in the order of the positions.
-void SeedIndex::build(std::size_t key_length, std::size_t max_length,
+void SeedIndex::build(std::span<const KeyShape> shapes, std::size_t max_length,
                       ThreadPool &pool, const Control &control) {
-    constexpr std::size_t segment_count = 32;
-    const std::size_t per_segment =
-        (templates_.size() + segment_count - 1) / segment_count;
     struct Segment {
+        std::size_t table;
+        std::size_t begin; // templates
+        std::size_t end;
         std::vector<std::uint32_t> counts; // per key; then where to write
         std::vector<std::uint32_t> always;
     };
-    std::vector<Segment> segments(segment_count);
-    const std::size_t keys = table_size(key_length);
+    std::vector<Segment> segments;
+    std::vector<std::size_t> first_segment{0}; // of each table
+    const std::size_t most = std::max<std::size_t>(
+        build_segments / std::max<std::size_t>(shapes.size(), 1), 1);
+    for (std::size_t n = 0; n < shapes.size(); ++n) {
+        // fewer where there are not many positions for each key to count
+        const std::size_t count = std::clamp<std::size_t>(
+            templates_.words() * word_bits / table_size(shapes[n].length()), 1,
+            most);
+        const std::size_t each = (templates_.size() + count - 1) / count;
+        for (std::size_t s = 0; s < count; ++s) {
+            segments.push_back({n,
+                                std::min(s * each, templates_.size()),
+                                std::min((s + 1) * each, templates_.size()),
+                                {},
+                                {}});
+        }
+        first_segment.push_back(segments.size());
+    }
 
     // for every window of a segment's templates
-    const auto walk = [&](std::size_t number, const StopSignal &stop,
+    const auto walk = [&](const Segment &segment, const StopSignal &stop,
                           auto keyed, auto always) {
         std::vector<BaseMask> codes;
-        const std::size_t begin =
-            std::min(number * per_segment, templates_.size());
-        const std::size_t end =
-            std::min(begin + per_segment, templates_.size());
-        for (std::size_t t = begin; t < end && !stop.requested(); ++t) {
+        for (std::size_t t = segment.begin;
+             t < segment.end && !stop.requested(); ++t) {
             const Template &target = templates_[t];
             const std::size_t base = templates_.address(t);
             for_each_window(
-                target, key_length, covered(target, max_length, rules_.region),
+                target, shapes[segment.table],
+                covered(target, max_length, rules_.region),
                 rules_.max_template_n, codes,
                 [&](std::size_t position, std::uint32_t key) {
                     keyed(static_cast<std::uint32_t>(base + position), key);
@@ -247,61 +425,66 @@ void SeedIndex::build(std::size_t key_length, std::size_t max_length,
                 });
         }
     };
+    // runs body for each of `count` items, one at a time
+    const auto for_each = [&](std::size_t count, auto body) {
+        pool.parallel_for(
+            count, 1,
+            [&](const Chunk &part) {
+                for (std::size_t i = part.begin; i < part.end; ++i) {
+                    body(i, part.stop);
+                }
+            },
+            control);
+    };
 
-    pool.parallel_for(
-        segment_count, 1,
-        [&](const Chunk &part) {
-            for (std::size_t s = part.begin; s < part.end; ++s) {
-                Segment &segment = segments[s];
-                segment.counts.assign(keys, 0);
-                walk(
-                    s, part.stop,
-                    [&](std::uint32_t, std::uint32_t key) {
-                        ++segment.counts[key];
-                    },
-                    [&](std::uint32_t position) {
-                        segment.always.push_back(position);
-                    });
+    for_each(segments.size(), [&](std::size_t s, const StopSignal &stop) {
+        Segment &segment = segments[s];
+        segment.counts.assign(table_size(shapes[segment.table].length()), 0);
+        walk(
+            segment, stop,
+            [&](std::uint32_t, std::uint32_t key) { ++segment.counts[key]; },
+            [&](std::uint32_t position) {
+                segment.always.push_back(position);
+            });
+    });
+
+    for_each(shapes.size(), [&](std::size_t n, const StopSignal &) {
+        Table &table = tables_[n];
+        const std::size_t keys = table_size(shapes[n].length());
+        const auto own = std::span(segments).subspan(
+            first_segment[n], first_segment[n + 1] - first_segment[n]);
+        table.first.assign(keys + 1, 0);
+        std::uint32_t total = 0;
+        for (std::size_t key = 0; key < keys; ++key) {
+            table.first[key] = total;
+            for (Segment &segment : own) {
+                const std::uint32_t count = segment.counts[key];
+                segment.counts[key] = total;
+                total += count;
             }
-        },
-        control);
-
-    Table &table = tables_.at(key_length);
-    table.first.assign(keys + 1, 0);
-    std::uint32_t total = 0;
-    for (std::size_t key = 0; key < keys; ++key) {
-        table.first[key] = total;
-        for (Segment &segment : segments) {
-            const std::uint32_t count = segment.counts[key];
-            segment.counts[key] = total;
-            total += count;
         }
-    }
-    table.first[keys] = total;
-    table.places.resize(total);
-    table.in_always.assign(templates_.words(), 0);
-    for (const Segment &segment : segments) {
-        for (const std::uint32_t position : segment.always) {
-            table.always.push_back(position);
-            table.in_always[position / word_bits] |= std::uint64_t{1}
-                                                     << (position % word_bits);
-        }
-    }
-
-    pool.parallel_for(
-        segment_count, 1,
-        [&](const Chunk &part) {
-            for (std::size_t s = part.begin; s < part.end; ++s) {
-                std::vector<std::uint32_t> &next = segments[s].counts;
-                walk(
-                    s, part.stop,
-                    [&](std::uint32_t position, std::uint32_t key) {
-                        table.places[next[key]++] = position;
-                    },
-                    [](std::uint32_t) {});
+        table.first[keys] = total;
+        table.places.resize(total);
+        table.in_always.assign(templates_.words(), 0);
+        for (const Segment &segment : own) {
+            for (const std::uint32_t position : segment.always) {
+                table.always.push_back(position);
+                table.in_always[position / word_bits] |=
+                    std::uint64_t{1} << (position % word_bits);
             }
-        },
-        control);
+        }
+    });
+
+    for_each(segments.size(), [&](std::size_t s, const StopSignal &stop) {
+        Segment &segment = segments[s];
+        Table &table = tables_[segment.table];
+        walk(
+            segment, stop,
+            [&](std::uint32_t position, std::uint32_t key) {
+                table.places[segment.counts[key]++] = position;
+            },
+            [](std::uint32_t) {});
+    });
 }
 
 void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
@@ -315,11 +498,13 @@ void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
     for (std::size_t base = 0; base < base_count; ++base) {
         sought.planes[base] = primer.plane(base);
     }
+    const SeedLayout layout =
+        seed_layout(primer.length(), rules_.max_mismatches, plan.exact);
     static const bool bmi2 = has_bmi2();
     if (bmi2 && !portable) {
-        look_up_bmi2(sought, plan, primer_index, matches);
+        look_up_bmi2(sought, layout, primer_index, matches);
     } else {
-        look_up(sought, plan, primer_index, matches);
+        look_up(sought, layout, primer_index, matches);
     }
     std::sort(matches.begin(), matches.end(),
               [](const Match &a, const Match &b) {
@@ -329,21 +514,27 @@ void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
 }
 
 OPENPRIMER_SEED_INLINE void
-SeedIndex::look_up(const Sought &sought, const SeedPlan &plan,
+SeedIndex::look_up(const Sought &sought, const SeedLayout &layout,
                    std::uint32_t primer_index,
                    std::vector<Match> &matches) const {
-    for (std::size_t b = 0; b < plan.blocks.size(); ++b) {
-        const SeedPlan::Block &block = plan.blocks[b];
-        const Table &table = tables_.at(block.length);
-        for (const std::uint32_t key : block.keys) {
-            for (std::uint32_t n = table.first[key]; n < table.first[key + 1];
-                 ++n) {
-                verify(sought, plan, b, key, table.places[n], primer_index,
-                       matches);
-            }
-        }
+    for (std::size_t n = 0; n < layout.size; ++n) {
+        const SeedLookup &lookup = layout.lookups[n];
+        const Table &table = table_of(lookup.shape);
+        std::array<BaseMask, max_key_length> window{};
+        // with one key only, no site can be found under two
+        const bool several = read_window(sought.primer, lookup, window) > 1;
+        for_each_key(window.data(), lookup.shape.length(),
+                     [&](std::uint32_t key) {
+                         const std::int64_t told =
+                             several ? static_cast<std::int64_t>(key) : -1;
+                         for (std::uint32_t at = table.first[key];
+                              at < table.first[key + 1]; ++at) {
+                             verify(sought, layout, n, told, table.places[at],
+                                    primer_index, matches);
+                         }
+                     });
         for (const std::uint32_t position : table.always) {
-            verify(sought, plan, b, -1, position, primer_index, matches);
+            verify(sought, layout, n, -1, position, primer_index, matches);
         }
     }
 }
@@ -351,28 +542,29 @@ SeedIndex::look_up(const Sought &sought, const SeedPlan &plan,
 #ifdef OPENPRIMER_SEED_BMI2
 __attribute__((target("bmi2,popcnt"), flatten))
 #endif
-void SeedIndex::look_up_bmi2(const Sought &sought, const SeedPlan &plan,
+void SeedIndex::look_up_bmi2(const Sought &sought, const SeedLayout &layout,
                              std::uint32_t primer_index,
                              std::vector<Match> &matches) const {
-    look_up(sought, plan, primer_index, matches);
+    look_up(sought, layout, primer_index, matches);
 }
 
-// Adds the site that has block `block_number` of the primer at `position`, if
-// it is a match and this lookup is the one that reports it. `key` is the key
-// looked up, or negative for the list that every lookup goes through.
+// Adds the site that has the window of lookup `number` of the primer at
+// `address`, if it is a match and this lookup is the one that reports it. `key`
+// is the key looked up, or negative for the list that every lookup goes
+// through.
 OPENPRIMER_SEED_INLINE void
-SeedIndex::verify(const Sought &sought, const SeedPlan &plan,
-                  std::size_t block_number, std::int64_t key,
-                  std::uint32_t address, std::uint32_t primer_index,
+SeedIndex::verify(const Sought &sought, const SeedLayout &layout,
+                  std::size_t number, std::int64_t key, std::uint32_t address,
+                  std::uint32_t primer_index,
                   std::vector<Match> &matches) const {
-    const SeedPlan::Block &block = plan.blocks[block_number];
-    if (address < block.offset) {
+    const SeedLookup &lookup = layout.lookups[number];
+    if (address < lookup.offset) {
         return;
     }
     // Most places fail on their mismatches, so those come first, before the
     // template is even known. A site that starts before its template is read
     // from the one before and rejected afterwards.
-    const std::size_t site = address - block.offset;
+    const std::size_t site = address - lookup.offset;
     std::uint64_t matched = 0;
     for (std::size_t base = 0; base < base_count; ++base) {
         matched |= plane_window(planes_[base], site) & sought.planes[base];
@@ -389,36 +581,38 @@ SeedIndex::verify(const Sought &sought, const SeedPlan &plan,
     }
     const std::uint32_t index = owner_[address / word_bits];
     const std::size_t local = address - templates_.address(index);
-    if (local < block.offset) {
+    if (local < lookup.offset) {
         return;
     }
     const Primer &primer = sought.primer;
     const Template &target = templates_[index];
-    const std::size_t start = local - block.offset;
+    const std::size_t start = local - lookup.offset;
     const Region range = start_range(target.length(), target.allowed(),
                                      primer.length(), rules_.region);
     if (start < range.begin || start >= range.end) {
         return;
     }
-    // the first block that comes across a site reports it
-    for (std::size_t j = 0; j < block_number; ++j) {
-        const SeedPlan::Block &earlier = plan.blocks[j];
+    // the first lookup that comes across a site reports it
+    for (std::size_t j = 0; j < number; ++j) {
+        const SeedLookup &earlier = layout.lookups[j];
         if ((mismatches & earlier.positions) == 0) {
             return;
         }
         const std::size_t other = site + earlier.offset;
-        const Table &table = tables_.at(earlier.length);
+        const Table &table = table_of(earlier.shape);
         if (((table.in_always[other / word_bits] >> (other % word_bits)) &
              1U) != 0) {
             return;
         }
     }
     // and of its keys, the one made of the first base that fits everywhere
-    if (key >= 0 && block.keys.size() > 1) {
+    if (key >= 0) {
         std::int64_t first = 0;
-        for (std::size_t i = 0; i < block.length; ++i) {
-            const auto shared = static_cast<unsigned>(
-                primer.at(block.offset + i) & target.at(local + i));
+        for (std::uint64_t left = lookup.positions; left != 0;
+             left &= left - 1) {
+            const auto i = static_cast<std::size_t>(std::countr_zero(left));
+            const auto shared =
+                static_cast<unsigned>(primer.at(i) & target.at(start + i));
             first = (first << 2) | std::countr_zero(shared);
         }
         if (first != key) {

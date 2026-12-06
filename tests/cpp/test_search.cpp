@@ -101,6 +101,45 @@ std::vector<Match> found_by(SearchMethod method,
     return all_matches(encoded, set, rules, pool, method);
 }
 
+// Compares the index asked for two exact blocks with the reference, over the
+// primers that can be looked up that way; returns how many matches there were.
+std::size_t check_paired(const std::vector<std::string> &primers,
+                         const std::vector<ReferenceTemplate> &templates,
+                         const SearchRules &rules,
+                         const std::vector<Match> &expected) {
+    std::vector<Primer> encoded;
+    std::vector<openprimer::SeedPlan> plans;
+    std::size_t max_length = 0;
+    for (const std::string &text : primers) {
+        encoded.emplace_back(text, "primer");
+        plans.push_back(openprimer::plan_seeds(encoded.back(), rules, 2));
+        max_length = std::max(max_length, text.size());
+    }
+    std::vector<Template> targets;
+    targets.reserve(templates.size());
+    for (const ReferenceTemplate &target : templates) {
+        targets.emplace_back(target.sequence, "template", target.allowed);
+    }
+    const TemplateSet set(std::move(targets));
+    ThreadPool pool(2);
+    const openprimer::SeedIndex index(set, plans, max_length, rules, pool);
+    std::vector<Match> found;
+    std::vector<Match> wanted;
+    for (std::uint32_t p = 0; p < primers.size(); ++p) {
+        if (!plans[p].usable()) {
+            continue;
+        }
+        std::vector<Match> matches;
+        index.find(encoded[p], plans[p], p, matches);
+        found.insert(found.end(), matches.begin(), matches.end());
+        std::copy_if(expected.begin(), expected.end(),
+                     std::back_inserter(wanted),
+                     [&](const Match &match) { return match.primer == p; });
+    }
+    CHECK(found == wanted);
+    return found.size();
+}
+
 constexpr SearchMethod methods[] = {SearchMethod::scan, SearchMethod::index,
                                     SearchMethod::automatic};
 
@@ -143,6 +182,7 @@ TEST_CASE("both searches agree with the reference on random sequences") {
     // a fixed seed, so that a failure can be repeated
     Random random(23); // NOLINT(bugprone-random-generator-seed)
     std::size_t found = 0;
+    std::size_t paired = 0;
     for (int round = 0; round < 400; ++round) {
         std::vector<ReferenceTemplate> templates;
         const std::size_t count = 1 + below(random, 5);
@@ -171,8 +211,13 @@ TEST_CASE("both searches agree with the reference on random sequences") {
             CAPTURE(static_cast<int>(method));
             CHECK(found_by(method, primers, templates, rules, 2) == expected);
         }
+        // building the many tables takes long under the sanitizers
+        if (round % 4 == 0) {
+            paired += check_paired(primers, templates, rules, expected);
+        }
     }
     CHECK(found > 20000);
+    CHECK(paired > 500);
 }
 
 TEST_CASE("every mismatch limit counts exactly") {
@@ -310,7 +355,40 @@ TEST_CASE("the index reports each site once") {
             CHECK(!expected.empty());
             CHECK(found_by(SearchMethod::index, primers, templates, rules, 2) ==
                   expected);
+            CHECK(check_paired(primers, templates, rules, expected) > 0);
         }
+    }
+}
+
+TEST_CASE("pairs of blocks are used where they save more than they cost") {
+    // a fixed seed, so that a failure can be repeated
+    Random random(59); // NOLINT(bugprone-random-generator-seed)
+    std::vector<Template> targets;
+    targets.reserve(100);
+    for (int t = 0; t < 100; ++t) {
+        targets.emplace_back(sequence(random, 200, 0), "template",
+                             Region{0, 200});
+    }
+    const TemplateSet set(std::move(targets));
+    SearchRules rules;
+    rules.max_mismatches = 3;
+    ThreadPool pool(2);
+    for (const std::size_t count : {100U, 50000U}) {
+        std::vector<Primer> primers;
+        std::vector<openprimer::SeedPlan> plans;
+        std::vector<std::uint32_t> all;
+        for (std::size_t p = 0; p < count; ++p) {
+            all.push_back(static_cast<std::uint32_t>(p));
+            primers.emplace_back(sequence(random, 18, 0), "primer");
+            plans.push_back(openprimer::plan_seeds(primers.back(), rules));
+        }
+        openprimer::pair_blocks(primers, all, set, 18, rules, plans, pool);
+        const auto pairs = std::count_if(plans.begin(), plans.end(),
+                                         [](const openprimer::SeedPlan &plan) {
+                                             return plan.lookups == 10;
+                                         });
+        CAPTURE(count);
+        CHECK(static_cast<std::size_t>(pairs) == (count > 100 ? count : 0));
     }
 }
 
@@ -356,12 +434,19 @@ TEST_CASE("a primer is looked up only where its blocks are selective") {
     const auto plain =
         openprimer::plan_seeds(Primer("ACGTACGTACGTACGTACGT", "plain"), rules);
     REQUIRE(plain.usable());
-    CHECK(plain.blocks.size() == 4);
+    CHECK(plain.lookups == 4);
     CHECK(plain.load == doctest::Approx(4.0 / 1024));
     // too short for four blocks, and a block with too many variants
     CHECK(!openprimer::plan_seeds(Primer("ACG", "short"), rules).usable());
     CHECK(!openprimer::plan_seeds(Primer("NNNNNACGTACGTACG", "open"), rules)
                .usable());
+    // two of five blocks: all ten pairs, with far fewer places to verify
+    const auto paired = openprimer::plan_seeds(
+        Primer("ACGTACGTACGTACGTACGT", "plain"), rules, 2);
+    REQUIRE(paired.usable());
+    CHECK(paired.lookups == 10);
+    CHECK(paired.load == doctest::Approx(10.0 / 65536));
+    CHECK(!openprimer::plan_seeds(Primer("ACGT", "short"), rules, 2).usable());
 }
 
 TEST_CASE("each pair of primer and template reaches the sink once") {
