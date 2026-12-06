@@ -27,14 +27,13 @@
 #' If \code{init.algo} is "tree", phylogenetic trees are used to form degenerate primers whose degeneracy is bounded by \code{max.degen}.
 #' This option requires an installation of MAFFT (see notes). The default \code{init.algo} is "naive".
 #' @param opti.algo The algorithm to be used for solving the primer set covering problem. 
-#' If \code{opti.algo} is "Greedy" a greedy algorithm is used to solve the 
-#' set cover problem. If \code{opti.algo} is "ILP" an integer linear 
-#' programming formulation is used. The default \code{opti.algo} is "Greedy".
+#' A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
+#' and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".
 #' @param required.cvg The desired ratio of of covered template sequences. 
 #' If the target coverage ratio cannot be reached, the constraint settings
 #' are relaxed according to the the constraint limits in order to reach the target coverage. 
 #' The default \code{required.cvg} is set to 1, indicating that 100\% of the templates are to be covered.
-#' @param timeout Timeout in seconds. Only applicable when \code{opti.algo} is "ILP".
+#' @param timeout Timeout in seconds. Has no effect at present.
 #' The default is \code{Inf}, which does not limit the runtime.
 #' @param max.degen The maximal degeneracy of primer candidates. This setting is particularly
 #' relevant when \code{init.algo} is set to "tree". The default setting is \code{16}, which means

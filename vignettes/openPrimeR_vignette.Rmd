@@ -270,7 +270,7 @@ The primer design function can be customized in many ways. The `init.algo` argum
 
 Another important argument is `required.cvg`, which defines the desired coverage ratio of the templates. By default, this is set to 1 indicating that 100% of templates should be covered. If the desired coverage cannot be reached with a primer set fulfilling all properties specified via the `settings` argument, the constraints are relaxed in order to reach the target coverage. This behavior can be deactivated by setting `required.cvg` to 0. 
 
-The `opti.algo` argument specifies the algorithm that is used for optimizing the primer sets. By default, this is a greedy algorithm ('Greedy'), but we can also select an integer linear program ('ILP'). The ILP ensures that designed primer sets are minimal, but this comes at the cost of a worst-case exponential runtime. Hence, the ILP is recommended for small template sets. For larger sets of templates, the default ('Greedy') should be used, which provides an approximate solution in polynomial runtime.
+The `opti.algo` argument specifies the algorithm that is used for optimizing the primer sets. This is a greedy algorithm ('Greedy'), which provides an approximate solution in polynomial runtime. The integer linear program ('ILP') of earlier versions was removed; selecting it is deprecated and uses the greedy algorithm.
 
 To conclude the primer design task, let's store the designed primers as a FASTA file:
 
@@ -365,7 +365,7 @@ For the loaded set of primers, the identity coverage is nearly as high as the ex
 
 #### Optimal primer subsets
 Typically one wants to avoid large primer sets for reasons of cost and priming efficiency. We provide a method for reducing the size of an existing primer set by 
-computing optimal subsets with respect to the coverage of templates. Using this approach, it is possible to limit the size of a primer set without sacrificing any coverage.
+computing the subsets that cover the most templates (exactly where the search is cheap, otherwise the best subset found, marked by the attribute `exact`). Using this approach, it is possible to limit the size of a primer set without sacrificing any coverage.
 We can compute all optimal subsets of a primer set for which the coverage has already been annotated using `subset_primer_set()`:
 
 ```{r primer_subsets, message = FALSE, warning = FALSE}

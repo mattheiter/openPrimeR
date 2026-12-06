@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- The integer linear programs are removed, and so is the dependency lpSolveAPI. opti.algo = "ILP" of design_primers is
+  deprecated and uses the greedy optimizer. subset_primer_set computes the subsets with an exact search that stops after
+  a fixed number of steps; where it stops, the subset is the best found and has the attribute exact = FALSE.
+  Redundant primers are removed with a greedy cover that keeps the coverage.
 - New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding
   regions, maximal degeneracy, maximal number of primers, threads), shows the defaults, and stores the configuration
   in tools::R_user_dir("openPrimeR", "config") after confirmation. show_config() and reset_config() show and remove it.

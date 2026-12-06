@@ -49,7 +49,6 @@ Imports:
     stringr (>= 1.0.0),
     RColorBrewer (>= 1.1-2),
     DECIPHER (>= 1.16.1),
-    lpSolveAPI (>= 5.5.2.0-17),
     digest (>= 0.6.9),
     Hmisc (>= 3.17-4),
     ape (>= 3.5),
@@ -129,7 +128,7 @@ Collate:
     'off_target.R'
     'results.R'
     'openPrimeR.R'
-    'optimization_ILP.R'
+    'subset_selection.R'
     'optimization_algo.R'
     'optimization_global.R'
     'optimization_greedy.R'

@@ -100,11 +100,8 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' the optimization procedure automatically samples ranges of melting
 #' temperatures to find optimal sets for all possible temperatures.
 #' You can select the used optimization algorithm via \code{optia.algo}, where
-#' you can set "Greedy" for a greedy algorithm or "ILP for 
-#' an integer linear program formulation (ILP).
-#' While the worst-case runtime of the
-#' greedy algorithm is shorter than the worst-case runtime of the ILP, 
-#' the greedy solution may yield larger primer sets than the ILP solution.
+#' you can set "Greedy"; "ILP" is deprecated and also uses the greedy
+#' algorithm, since the integer linear programs were removed.
 #'
 #' If \code{settings} is omitted, the configuration stored by
 #' \code{\link{setup_wizard}} is used, or else the settings shipped with the
@@ -138,7 +135,7 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' \dontrun{
 #' out.dir <- tempdir()
 #' optimal.primers.tree <- design_primers(template.df[1:2,], "both", settings,
-#'                          init.algo = "tree", opti.algo = "ILP",
+#'                          init.algo = "tree",
 #'                          max.degen = 16,
 #'                          cur.results.loc = out.dir)
 #' }
@@ -167,7 +164,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     mode.directionality <- match.arg(mode.directionality)
     opti.algo <- match.arg(opti.algo)
     if (opti.algo == "ILP") {
-        deprecate_v2("'opti.algo = \"ILP\"'", "Use 'opti.algo = \"Greedy\"'.")
+        deprecate_v2("'opti.algo = \"ILP\"'", "The greedy optimizer is used.")
+        opti.algo <- "Greedy"
     }
     if (length(settings) == 0 || !is(settings, "DesignSettings")) {
         stop("Please provide a DesignSettings object.")
@@ -484,7 +482,7 @@ update.opti.results <- function(primer.df, settings, template.df) {
 #' both strand directions.
 #' @param settings A \code{DesignSettings} object specifying the 
 #' criteria for designing primers.
-#' @param timeout Timeout in seconds for the optimization with ILPs.
+#' @param timeout Timeout in seconds. Has no effect at present.
 #' @param opti.algo The algorithm to be used for solving the primer set covering problem.
 #' @param allowed.region.definition Definition of the target binding sites used for evaluating the coverage.
 #' If \code{allowed.region.definition} is "within", primers have to lie within the allowed binding region.
@@ -601,23 +599,12 @@ design_primers.single <- function(template.df, sample.name,
         filtered.df <- cbind(filtered.df, melting.temps)
     }
 	message("# Phase 3: Optimization of primers")
-    if (opti.algo == "ILP") {
-        # ILP OPTIMIZATION optimize with ILPs
-        optimal.primers.data <- optimize.ILP(filtered.df, template.df, used.settings,
-            primer_conc, template_conc, na_salt_conc, mg_salt_conc, 
-            k_salt_conc, tris_salt_conc, allowed.mismatches, 
-            allowed.other.binding.ratio, allowed.stop.codons, allowed.region.definition, 
-            disallowed.mismatch.pos, target.temps, required.cvg, fw.primers = fw.primers, 
-            diagnostic.location = opti.results.loc, timeout = timeout)
-    } else {
-        # GREEDY OPTIMIZATION
-        optimal.primers.data <- select.primers.by.cvg(filtered.df, used.settings, 
-            template.df, mode.directionality, required.cvg, constraint.settings$primer_coverage["primer_mismatches.max"], 
-            primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, 
-            template_conc, allowed.other.binding.ratio, 
-            allowed.stop.codons, allowed.region.definition, 
-            disallowed.mismatch.pos, target.temps, fw.primers)
-    }
+    optimal.primers.data <- select.primers.by.cvg(filtered.df, used.settings, 
+        template.df, mode.directionality, required.cvg, constraint.settings$primer_coverage["primer_mismatches.max"], 
+        primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, 
+        template_conc, allowed.other.binding.ratio, 
+        allowed.stop.codons, allowed.region.definition, 
+        disallowed.mismatch.pos, target.temps, fw.primers)
     opti.set <- optimal.primers.data$opti
     cvg.s <- paste0(round(get_cvg_ratio(opti.set, template.df) * 100, 2), "%")
     message("\to Selected ", nrow(opti.set), " primers (", cvg.s, " coverage).")
@@ -902,7 +889,7 @@ plot.all.cvg.info <- function(sample, results.loc, primers, template.df, mode.di
             sep = "")), plot = p)
         # output optimal set subsets
         groups <- NULL  # consider cvg of all groups
-        compute.all.primer.subsets.ILP(primers, template.df, 1, groups, out.loc, required.cvg)
+        compute.all.primer.subsets(primers, template.df, 1, groups, out.loc, required.cvg)
     }
 }
 #' Computation of Primer Subsets
@@ -918,7 +905,7 @@ plot.all.cvg.info <- function(sample, results.loc, primers, template.df, mode.di
 #' @param required.cvg The required coverage ratio.
 #' @return Write-out of results.
 #' @keywords internal
-compute.all.primer.subsets.ILP <- function(primer.df, template.df, k, groups, cur.results.loc, required.cvg = 1) {
+compute.all.primer.subsets <- function(primer.df, template.df, k, groups, cur.results.loc, required.cvg = 1) {
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
         return(NULL)
     }

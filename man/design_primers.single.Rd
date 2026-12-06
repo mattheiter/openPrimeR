@@ -35,7 +35,7 @@ both strand directions.}
 \item{settings}{A \code{DesignSettings} object specifying the 
 criteria for designing primers.}
 
-\item{timeout}{Timeout in seconds for the optimization with ILPs.}
+\item{timeout}{Timeout in seconds. Has no effect at present.}
 
 \item{opti.algo}{The algorithm to be used for solving the primer set covering problem.}
 

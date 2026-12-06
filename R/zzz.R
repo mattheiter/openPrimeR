@@ -3,7 +3,7 @@
 ######
 #' @useDynLib openPrimeR, .registration = TRUE
 #' @importFrom Rcpp evalCpp
-#' @import ggplot2 lpSolveAPI methods
+#' @import ggplot2 methods
 #' @importFrom reshape2 melt dcast
 #' @importFrom plyr ddply summarize arrange . here catcolwise rbind.fill numcolwise
 #' @importFrom foreach foreach %dopar% getDoParRegistered getDoParWorkers
