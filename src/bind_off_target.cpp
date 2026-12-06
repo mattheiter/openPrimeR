@@ -4,11 +4,13 @@
 #include <Rcpp.h>
 
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <string>
 #include <vector>
 
 #include "bind_common.h"
+#include "core/conditions.hpp"
 #include "core/execution.hpp"
 #include "core/off_target.hpp"
 
@@ -48,17 +50,24 @@ SEXP rcpp_prepare_strands(const Rcpp::CharacterVector &plus,
 // returned in positions of the plus strand, counted from 1, and products name
 // their sites by row. `mismatch_3prime` is the mismatch closest to the 3' end,
 // 1 for the last position; the mismatched positions of all sites follow each
-// other in mismatch_position, `mismatches` of them for each site.
+// other in mismatch_position, `mismatches` of them for each site. With a
+// max_free_energy (kcal/mol at 37 C; NA for none) sites bind by their free
+// energy; the concentrations are those of rcpp_binding_energies, or empty for
+// the defaults.
 // [[Rcpp::export(rng = false)]]
 Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
                             const Rcpp::LogicalVector &reverse, SEXP strands,
                             const std::string &region_definition,
                             int max_mismatches, int max_product_length,
                             int max_product_mismatches, double max_sites,
-                            double max_products, bool summarize, int threads) {
+                            double max_products, bool summarize,
+                            double max_free_energy, int stretch_3prime,
+                            const Rcpp::NumericVector &concentrations,
+                            int threads) {
     if (max_mismatches < 0 || max_product_length < 0 ||
-        max_product_mismatches < 0) {
-        Rcpp::stop("mismatches and product length must not be negative");
+        max_product_mismatches < 0 || stretch_3prime < 0) {
+        Rcpp::stop("mismatches, product length and 3' stretch must not be "
+                   "negative");
     }
     if (region_definition != "within" && region_definition != "any") {
         Rcpp::stop("the region definition must be 'within' or 'any'");
@@ -85,6 +94,16 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     rules.max_sites = static_cast<std::size_t>(max_sites);
     rules.max_products = static_cast<std::size_t>(max_products);
     rules.summarize = summarize;
+    if (!std::isnan(max_free_energy)) {
+        openprimer::EnergyRules energy;
+        energy.conditions = openprimer::thermo_conditions(
+            concentrations.size() == 0
+                ? openprimer::PcrConditions{}
+                : openprimer::r::pcr_conditions(concentrations));
+        energy.max_free_energy = max_free_energy;
+        energy.stretch_3prime = static_cast<std::size_t>(stretch_3prime);
+        rules.energy = energy;
+    }
     openprimer::ThreadPool pool(
         static_cast<unsigned>(threads > 0 ? threads : 1));
     const openprimer::OffTargetReport report = openprimer::check_off_targets(
@@ -106,6 +125,8 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     Rcpp::LogicalVector on_target(n);
     Rcpp::LogicalVector in_product(n);
     Rcpp::LogicalVector wrong_length(n);
+    Rcpp::LogicalVector binds(n);
+    Rcpp::NumericVector free_energy(n);
     R_xlen_t total = 0;
     for (R_xlen_t i = 0; i < n; ++i) {
         const auto &site = report.sites[static_cast<std::size_t>(i)];
@@ -124,6 +145,8 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
         on_target[i] = site.on_target;
         in_product[i] = site.in_product;
         wrong_length[i] = site.wrong_length;
+        binds[i] = site.binds;
+        free_energy[i] = site.free_energy.value_or(NA_REAL);
         total += mismatches[i];
     }
     Rcpp::IntegerVector position(total);
@@ -139,12 +162,14 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     Rcpp::IntegerVector minus_site(m);
     Rcpp::IntegerVector length(m);
     Rcpp::IntegerVector together(m);
+    Rcpp::NumericVector weaker(m);
     for (R_xlen_t i = 0; i < m; ++i) {
         const auto &product = report.products[static_cast<std::size_t>(i)];
         plus_site[i] = static_cast<int>(product.plus_site) + 1;
         minus_site[i] = static_cast<int>(product.minus_site) + 1;
         length[i] = static_cast<int>(product.length);
         together[i] = static_cast<int>(product.mismatches);
+        weaker[i] = product.free_energy.value_or(NA_REAL);
     }
     // the counts that are not zero
     std::vector<int> counted_primer;
@@ -172,12 +197,15 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
             Rcpp::Named("on_target") = on_target,
             Rcpp::Named("in_product") = in_product,
             Rcpp::Named("wrong_length") = wrong_length,
+            Rcpp::Named("binds") = binds,
+            Rcpp::Named("free_energy") = free_energy,
             Rcpp::Named("stringsAsFactors") = false),
         Rcpp::Named("products") =
             Rcpp::DataFrame::create(Rcpp::Named("plus_site") = plus_site,
                                     Rcpp::Named("minus_site") = minus_site,
                                     Rcpp::Named("length") = length,
-                                    Rcpp::Named("mismatches") = together),
+                                    Rcpp::Named("mismatches") = together,
+                                    Rcpp::Named("free_energy") = weaker),
         Rcpp::Named("product_count") =
             static_cast<double>(report.product_count));
     result["mismatch_position"] = position;

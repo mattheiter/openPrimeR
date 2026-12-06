@@ -173,3 +173,73 @@ test_that("too many sites are summarized rather than fail", {
     }
     expect_error(tiny(), "even a summary")
 })
+
+# an intended site, a site with six mismatches at the 5' end, one with a
+# mismatch at the 3' terminal base and one on the other strand
+energy_case <- function() {
+    primer <- "gcagctggtgcagtctggag"
+    five <- paste0("cgtcga", substring(primer, 7))
+    terminal <- paste0(substr(primer, 1, 19), "c")
+    spacer <- strrep("t", 30)
+    other <- as.character(Biostrings::reverseComplement(
+        Biostrings::DNAString(primer)))
+    sequence <- paste0("tttt", primer, spacer, five, spacer, terminal, spacer,
+        tolower(other), "tttt")
+    list(templates = data.frame(ID = "a", Identifier = 1L, Sequence = sequence,
+            Allowed_Start_fw = 1L, Allowed_End_fw = 30L,
+            Allowed_Start_rev = 1L, Allowed_End_rev = 30L,
+            stringsAsFactors = FALSE),
+        primers = data.frame(ID = "p", Forward = primer, Reverse = "",
+            stringsAsFactors = FALSE),
+        sites = c(primer, five, terminal, primer))
+}
+
+test_that("sites bind by their free energy", {
+    case <- energy_case()
+    found <- openPrimeR:::core_off_targets(case$primers, case$templates)
+    sites <- found$sites
+    expect_identical(sites$start, c(5L, 55L, 105L, 155L))
+    expect_identical(sites$strand, c("+", "+", "+", "-"))
+    expect_identical(sites$mismatches, c(0L, 6L, 1L, 0L))
+    energy <- openPrimeR:::native_duplex_energies(
+        rep(case$primers$Forward, 3), case$sites[c(1, 2, 4)], list(
+            K_concentration = 0.05, Mg_concentration = 0.0015,
+            primer_concentration = 2e-7, template_concentration = 1.28e-11))
+    expect_equal(sites$free_energy[c(1, 2, 4)], energy)
+    # a mismatch at the 3' terminal base: no candidate
+    expect_identical(is.na(sites$free_energy), c(FALSE, FALSE, TRUE, FALSE))
+    expect_identical(sites$binds, c(TRUE, TRUE, FALSE, TRUE))
+    expect_identical(sites$wrong_length, c(FALSE, TRUE, FALSE, FALSE))
+    expect_equal(sites$free_energy_difference,
+        sites$free_energy - sites$free_energy[1])
+    # the products with the other strand, ranked by the weaker site
+    expect_identical(found$products$plus_site, c(1L, 2L))
+    expect_equal(found$products$free_energy, sites$free_energy[c(4, 2)])
+})
+
+test_that("the cutoff, the 3' stretch and the conditions can be set", {
+    case <- energy_case()
+    check <- function(...) {
+        openPrimeR:::core_off_targets(case$primers, case$templates, ...)
+    }
+    default <- check()
+    middle <- mean(default$sites$free_energy[1:2])
+    strict <- check(max.free.energy = middle)
+    expect_identical(strict$sites$binds, c(TRUE, FALSE, FALSE, TRUE))
+    expect_identical(strict$products$plus_site, 1L)
+    expect_identical(check(stretch.3prime = 0)$sites$start,
+        c(5L, 105L, 155L))
+    # the second site matches in its last 14 positions
+    expect_identical(check(stretch.3prime = 14)$sites$start,
+        c(5L, 55L, 105L, 155L))
+    expect_identical(check(stretch.3prime = 15)$sites$start,
+        c(5L, 105L, 155L))
+    mismatches <- check(max.free.energy = NA, allowed.mismatches = 6)
+    expect_true(all(is.na(mismatches$sites$free_energy)))
+    expect_identical(mismatches$sites$binds,
+        mismatches$sites$mismatches <= 3)
+    conditions <- list(K_concentration = 1, primer_concentration = 2e-7,
+        template_concentration = 1e-11)
+    salt <- check(pcr = conditions)
+    expect_lt(salt$sites$free_energy[1], default$sites$free_energy[1])
+})

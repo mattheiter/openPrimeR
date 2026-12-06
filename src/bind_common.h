@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "core/conditions.hpp"
 #include "core/execution.hpp"
 #include "core/sequence.hpp"
 
@@ -24,6 +25,10 @@ std::vector<std::string> strings(const Rcpp::CharacterVector &values,
 
 // R interrupts stop the computation; a finite timeout gives it a deadline
 Control control(double timeout_seconds);
+
+// PCR conditions from six concentrations in mol/l: sodium, magnesium,
+// potassium, Tris, primer and template
+PcrConditions pcr_conditions(const Rcpp::NumericVector &concentrations);
 
 // the primers, checked and named for messages
 std::vector<Primer> primers(const Rcpp::CharacterVector &sequences);

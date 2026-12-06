@@ -654,6 +654,17 @@ get.duplex.energies <- function(primer.df, template.df, settings,
 #' @return The free energies in kcal/mol, \code{NA} where there is none.
 #' @keywords internal
 native_duplex_energies <- function(primers, sites, pcr, temperature = 37) {
+    rcpp_binding_energies(as.character(primers), as.character(sites),
+        pcr_concentrations(pcr), temperature + 273.15, core_threads())
+}
+#' Concentrations of the PCR Conditions
+#'
+#' @param pcr The PCR conditions of a \code{DesignSettings} object.
+#'
+#' @return Sodium, magnesium, potassium, Tris, primer and template in mol/l, as
+#' the core takes them; 0 for what is not given.
+#' @keywords internal
+pcr_concentrations <- function(pcr) {
     concentration <- function(name) {
         value <- pcr[[name]]
         if (length(value) == 0) 0 else as.numeric(value)
@@ -661,8 +672,7 @@ native_duplex_energies <- function(primers, sites, pcr, temperature = 37) {
     concentrations <- vapply(c("Na_concentration", "Mg_concentration",
         "K_concentration", "Tris_concentration", "primer_concentration",
         "template_concentration"), concentration, numeric(1))
-    rcpp_binding_energies(as.character(primers), as.character(sites),
-        unname(concentrations), temperature + 273.15, core_threads())
+    unname(concentrations)
 }
 #' Free Binding Energies as of Version 1
 #'
