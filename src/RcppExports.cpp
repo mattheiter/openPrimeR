@@ -133,6 +133,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_binding_energies
+Rcpp::NumericVector rcpp_binding_energies(const Rcpp::CharacterVector& primers, const Rcpp::CharacterVector& sites, const Rcpp::NumericVector& concentrations, double temperature, int threads);
+RcppExport SEXP _openPrimeR_rcpp_binding_energies(SEXP primersSEXP, SEXP sitesSEXP, SEXP concentrationsSEXP, SEXP temperatureSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type primers(primersSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type sites(sitesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type concentrations(concentrationsSEXP);
+    Rcpp::traits::input_parameter< double >::type temperature(temperatureSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_binding_energies(primers, sites, concentrations, temperature, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reading_frames", (DL_FUNC) &_openPrimeR_rcpp_reading_frames, 2},
@@ -144,6 +158,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 11},
     {"_openPrimeR_rcpp_string_properties", (DL_FUNC) &_openPrimeR_rcpp_string_properties, 2},
+    {"_openPrimeR_rcpp_binding_energies", (DL_FUNC) &_openPrimeR_rcpp_binding_energies, 5},
     {NULL, NULL, 0}
 };
 

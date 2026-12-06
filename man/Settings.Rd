@@ -286,8 +286,10 @@ The following identifiers can be used as coverage constraints:
 in order to be considered as \emph{covered}. \code{primer_efficiency} provides a value in the interval [0,1],
 which is based on \pkg{DECIPHER}'s thermodynamic model, which considers the impact of 3' terminal mismatches.}
 \item{\code{annealing_DeltaG}:}{The desired free energies of annealing for putative
-coverage events between primers and templates. Typically, one would 
-limit the maximally allowed free energy.}
+coverage events between primers and templates, in kcal/mol at 37 degrees
+Celsius, computed with the thermodynamics code of Primer3 for the primer and
+its binding site. Typically, one would limit the maximally allowed free
+energy.}
 \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
 Where a binding region is expressed, which is the default, a binding event
 with mismatches counts only if it changes no amino acid. Declare a region as
@@ -336,15 +338,14 @@ hexamer complementarity does not guarantee template coverage.}
 The following external programs are required for constraint computations:
 \describe{
 \item{MELTING (http://www.ebi.ac.uk/biomodels/tools/melting/):}{Thermodynamic computations (optional) for determining melting temperatures for the constraints \code{melting_temp_diff} and \code{melting_temp_range}}
-\item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.
-Also required for computing \code{primer_coverage} when a constraint based on the free energy of annealing is active.}
+\item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
 \item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions used for the constraint \code{secondary_structure}}
 }
 
 The following external programs are required for computing the coverage constraints:
 \describe{
 \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for 
-computing the coverage constraints \code{annealing_DeltaG}, \code{primer_efficiency}, and \code{coverage_model}}
+computing the coverage constraints \code{primer_efficiency} and \code{coverage_model}}
 }
 }
 \section{primer_coverage}{

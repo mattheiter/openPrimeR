@@ -41,3 +41,7 @@ rcpp_string_properties <- function(sequences, threads) {
     .Call(`_openPrimeR_rcpp_string_properties`, sequences, threads)
 }
 
+rcpp_binding_energies <- function(primers, sites, concentrations, temperature, threads) {
+    .Call(`_openPrimeR_rcpp_binding_energies`, primers, sites, concentrations, temperature, threads)
+}
+

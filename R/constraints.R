@@ -100,8 +100,7 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' The following external programs are required for constraint computations:
 #' \describe{
 #' \item{MELTING (http://www.ebi.ac.uk/biomodels/tools/melting/):}{Thermodynamic computations (optional) for determining melting temperatures for the constraints \code{melting_temp_diff} and \code{melting_temp_range}}
-#' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.
-#' Also required for computing \code{primer_coverage} when a constraint based on the free energy of annealing is active.}
+#' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
 #' \item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions used for the constraint \code{secondary_structure}}
 #' }
 #' @export
@@ -279,7 +278,7 @@ check_constraint_settings_validity <- function(object) {
 #' The following external programs are required for computing the coverage constraints:
 #' \describe{
 #' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for 
-#' computing the coverage constraints \code{annealing_DeltaG}, \code{primer_efficiency}, and \code{coverage_model}}
+#' computing the coverage constraints \code{primer_efficiency} and \code{coverage_model}}
 #' }
 #' @export
 #' @examples

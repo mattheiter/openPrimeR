@@ -7,9 +7,9 @@
 get.duplex.energies(
   primer.df,
   template.df,
-  annealing.temp,
   settings,
-  mode = c("on_target", "off_target")
+  mode = c("on_target", "off_target"),
+  energy = NULL
 )
 }
 \arguments{
@@ -17,20 +17,27 @@ get.duplex.energies(
 
 \item{template.df}{A \code{Templates} object.}
 
-\item{annealing.temp}{The vector of optimal annealing temperatures of the primers.}
-
 \item{settings}{A \code{DesignSettings} object.}
 
-\item{mode}{If the \code{mode} is set to "on_target", 
-the free energies of binding events in the allowed region are computed, while if the \code{mode} is set to
-"off_target", the free energies of off-target events are computed.}
+\item{mode}{Whether on-target or off-target events are taken.}
+
+\item{energy}{A function of the rows of the primers, their sequences and the
+templates as the primers read them, returning one free energy in kcal/mol
+each, or \code{NULL} for \code{\link{native_duplex_energies}} at 37 C.}
 }
 \value{
-A list of lists containing the numeric free energies of the annealing events for every primer.
+A list with the free energies of the events of every primer, in the
+order of its covered templates; \code{NULL} for a primer without events.
 }
 \description{
-Computest the free energy of annealing between primers and templates. If the \code{mode} is set to "on_target", 
-the free energies of binding events in the allowed region are computed, while if the \code{mode} is set to
-"off_target", the free energies of off-target events are computed.
+Computes the free energy of annealing between primers and the templates they
+cover. If the \code{mode} is set to "on_target", the binding events in the
+allowed region are taken, if it is set to "off_target", the off-target
+events.
+}
+\details{
+The energy is that of the primer and the strand it anneals to at the site. Of
+a primer pair, the lower of the two energies is reported for each template.
+Where a sequence has IUPAC codes, the strongest of its variants counts.
 }
 \keyword{internal}

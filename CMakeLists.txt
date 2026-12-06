@@ -20,6 +20,7 @@ set(CORE_SOURCES
     src/core/coding.cpp
     src/core/conditions.cpp
     src/core/coverage.cpp
+    src/core/duplex_energy.cpp
     src/core/execution.cpp
     src/core/machine.cpp
     src/core/matching.cpp
@@ -70,6 +71,7 @@ set(TEST_SOURCES
     tests/cpp/main.cpp
     tests/cpp/test_build_info.cpp
     tests/cpp/test_coverage.cpp
+    tests/cpp/test_duplex_energy.cpp
     tests/cpp/test_execution.cpp
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp

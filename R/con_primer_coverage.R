@@ -562,157 +562,136 @@ evaluate.constrained.cvg <- function(template.df, primer.df, cvg.df, mode.direct
     out <- filter.res[, keep.cols[keep.cols %in% colnames(filter.res)]]
     return(out)
 }
-get_duplex_events <- function(fw.df, annealing.temp, ions, primer.df) {
-    if (length(fw.df) == 0 || nrow(fw.df) == 0) {
-        return(NULL)
-    }
-    #print("get_duplex_Events:")
-    #print("fw.df:")
-    #print(fw.df)
-    combi.df <- ddply(fw.df, c("Primer", "Template"), summarize,
-                             PrimerIdentifier = paste(substitute(PrimerIdentifier), collapse = ","), TemplateIdentifier = paste(substitute(TemplateIdentifier), collapse = ","))
-    p.ids <- unlist(lapply(combi.df$PrimerIdentifier, function(x) strsplit(x, split = ",")[[1]][1]))
-    duplex.result.fw <- get.dimer.data(combi.df$Primer, combi.df$Template, annealing.temp[match(p.ids, primer.df$Identifier)], ions, no.structures = TRUE) 
-    if (length(duplex.result.fw) != 0) {
-        # get lowest DeltaG for all ambiguities
-        duplex.result.fw <- ddply(duplex.result.fw, c("Idx1"), function(x) arrange(x, substitute(DeltaG))[1, ])
-        # restore original dimensions of dat
-        m <- lapply(seq_len(nrow(combi.df)), function(x) {
-            primer.id <- strsplit(combi.df$PrimerIdentifier[x], split = ",")[[1]]
-            template.id <- strsplit(combi.df$TemplateIdentifier[x], split = ",")[[1]]
-            mm <- unlist(lapply(seq_along(primer.id), function(y) which(fw.df$PrimerIdentifier == primer.id[y] & fw.df$TemplateIdentifier == template.id[y])))
-        })
-        deltaG <- rep(NA, nrow(fw.df))
-        for (i in seq_len(nrow(duplex.result.fw))) {
-            deltaG[m[[i]]] <- duplex.result.fw$DeltaG[i]
-        }
-        duplex.result.fw <- cbind(fw.df, DeltaG = deltaG)
-    }
-    return(duplex.result.fw)
-}
 #' Determination of the Free Binding Energy.
 #'
-#' Computest the free energy of annealing between primers and templates. If the \code{mode} is set to "on_target", 
-#' the free energies of binding events in the allowed region are computed, while if the \code{mode} is set to
-#' "off_target", the free energies of off-target events are computed.
+#' Computes the free energy of annealing between primers and the templates they
+#' cover. If the \code{mode} is set to "on_target", the binding events in the
+#' allowed region are taken, if it is set to "off_target", the off-target
+#' events.
+#'
+#' The energy is that of the primer and the strand it anneals to at the site. Of
+#' a primer pair, the lower of the two energies is reported for each template.
+#' Where a sequence has IUPAC codes, the strongest of its variants counts.
 #'
 #' @param primer.df A \code{Primers} object.
 #' @param template.df A \code{Templates} object.
-#' @param annealing.temp The vector of optimal annealing temperatures of the primers.
 #' @param settings A \code{DesignSettings} object.
-#' @param mode  If the \code{mode} is set to "on_target", 
-#' the free energies of binding events in the allowed region are computed, while if the \code{mode} is set to
-#' "off_target", the free energies of off-target events are computed.
-#' @return A list of lists containing the numeric free energies of the annealing events for every primer.
+#' @param mode Whether on-target or off-target events are taken.
+#' @param energy A function of the rows of the primers, their sequences and the
+#' templates as the primers read them, returning one free energy in kcal/mol
+#' each, or \code{NULL} for \code{\link{native_duplex_energies}} at 37 C.
+#'
+#' @return A list with the free energies of the events of every primer, in the
+#' order of its covered templates; \code{NULL} for a primer without events.
 #' @keywords internal
-get.duplex.energies <- function(primer.df, template.df, annealing.temp, settings, mode = c("on_target", "off_target")) {
-    ions <- compute.sodium.equivalent.conc(PCR(settings)$Na_concentration, PCR(settings)$Mg_concentration, 
-                                           PCR(settings)$K_concentration, PCR(settings)$Tris_concentration)
+get.duplex.energies <- function(primer.df, template.df, settings,
+    mode = c("on_target", "off_target"), energy = NULL) {
     if (length(mode) == 0) {
         stop("Please provide the 'mode' argument.")
     }
-    #print("duplex energies: temperatures are:")
-    #print(annealing.temp)
     mode <- match.arg(mode)
-    if (mode == "on_target") {
-        # on target binding events
-        all.covered.seq.idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
-        primer.starts.fw <- lapply(strsplit(primer.df$Binding_Position_Start_fw, split = ","), as.numeric)
-        primer.ends.fw <- lapply(strsplit(primer.df$Binding_Position_End_fw, split = ","), as.numeric)
-        primer.starts.rev <- lapply(strsplit(primer.df$Binding_Position_Start_rev, split = ","), as.numeric)
-        primer.ends.rev <- lapply(strsplit(primer.df$Binding_Position_End_rev, split = ","), as.numeric)
-    } else {
-        # off target binding events
-        all.covered.seq.idx <- covered.seqs.to.idx(primer.df$Off_Covered_Seqs, template.df)
-        primer.starts.fw <- lapply(strsplit(primer.df$Off_Binding_Position_Start_fw, split = ","), as.numeric)
-        primer.ends.fw <- lapply(strsplit(primer.df$Off_Binding_Position_End_fw, split = ","), as.numeric)
-        primer.starts.rev <- lapply(strsplit(primer.df$Off_Binding_Position_Start_rev, split = ","), as.numeric)
-        primer.ends.rev <- lapply(strsplit(primer.df$Off_Binding_Position_End_rev, split = ","), as.numeric)
-    }
-    all.covered.templates <- unlist(lapply(all.covered.seq.idx, function(x) template.df$Sequence[x]))
-    subject <- DNAStringSet(all.covered.templates)
-    w <- Biostrings::width(subject)  # template lengths
-    # cumulative index in the concatenation of template strings
-    idx <- c(0, cumsum(head(w, length(w) - 1)))
-    s <- unlist(subject)
-    template.indices <- c(0, cumsum(sapply(all.covered.seq.idx, length)))
-    # don't parallelize: dimerization is already parallelized!
-    fw.p <- vector("list", nrow(primer.df))
-    fw.t <- vector("list", nrow(primer.df))
-    fw.ids <- vector("list", nrow(primer.df))
-    rev.p <- vector("list", nrow(primer.df))
-    rev.t <- vector("list", nrow(primer.df))
-    for (i in seq_len(nrow(primer.df))) {
-        primer.type <- primer.df$Direction[i]
-        if (template.indices[[i]] == template.indices[[i+1]]) {
-            # no coverage
-            next
+    if (is.null(energy)) {
+        energy <- function(rows, primers, sites) {
+            native_duplex_energies(primers, sites, PCR(settings))
         }
-        cur.template.indices <- seq(template.indices[[i]] + 1, template.indices[[i+1]])
-        cur.idx.adjustment <- idx[cur.template.indices]
-        f.fw <- NULL
-        f.rev <- NULL
-        if (primer.type == "fw") {
-            # fw
-            f.fw <- Views(s, primer.starts.fw[[i]] + cur.idx.adjustment, primer.ends.fw[[i]] + cur.idx.adjustment)  
-        } else if (primer.type == "rev") {
-            # rev
-            f.rev <- Views(s, primer.starts.rev[[i]] + cur.idx.adjustment, primer.ends.rev[[i]] + cur.idx.adjustment)  
+    }
+    prefix <- if (mode == "on_target") "" else "Off_"
+    covered <- covered.seqs.to.idx(primer.df[[paste0(prefix, "Covered_Seqs")]],
+        template.df)
+    positions <- function(name) {
+        lapply(strsplit(as.character(primer.df[[paste0(prefix, name)]]), ","),
+            as.integer)
+    }
+    templates <- as.character(template.df$Sequence)
+    # the sites of one direction, with the primer and the event they belong to
+    events <- function(direction) {
+        sequence <- if (direction == "fw") "Forward" else "Reverse"
+        start <- positions(paste0("Binding_Position_Start_", direction))
+        end <- positions(paste0("Binding_Position_End_", direction))
+        used <- which(primer.df$Direction %in% c(direction, "both") &
+            lengths(covered) > 0)
+        count <- lengths(covered)[used]
+        found <- data.frame(row = rep(used, count), event = sequence(count))
+        site <- substring(templates[unlist(covered[used])],
+            unlist(start[used]), unlist(end[used]))
+        if (direction == "rev" && length(site) > 0) {
+            site <- as.character(Biostrings::reverseComplement(
+                Biostrings::DNAStringSet(site)))
+        }
+        found$primer <- as.character(primer.df[[sequence]])[found$row]
+        found$site <- as.character(site)
+        found$energy <- if (nrow(found) > 0) {
+            energy(found$row, found$primer, found$site)
         } else {
-            # both
-            f.fw <- Views(s, primer.starts.fw[[i]] + cur.idx.adjustment, primer.ends.fw[[i]] + cur.idx.adjustment)  
-            f.rev <- Views(s, primer.starts.rev[[i]] + cur.idx.adjustment, primer.ends.rev[[i]] + cur.idx.adjustment)  
+            numeric(0)
         }
-        # forward deltaG:
-        fw.templates <- rev.comp.sequence(tolower(as.character(f.fw)))
-        fw.primers <- rep(primer.df$Forward[i], length(fw.templates))
-        # reverse deltaG:
-        rev.templates <- tolower(as.character(f.rev))
-        rev.primers <- rep(primer.df$Reverse[i], length(rev.templates))
-        # write-out:
-        fw.p[[i]] <- fw.primers
-        fw.t[[i]] <- fw.templates
-        rev.p[[i]] <- rev.primers
-        rev.t[[i]] <- rev.templates
+        found
     }
-    fw.ids <- unlist(lapply(seq_along(fw.p), function(x) rep(as.character(primer.df$Identifier[x]), length(fw.p[[x]]))))
-    fw.t.ids <- unlist(all.covered.seq.idx[match(unique(fw.ids), primer.df$Identifier)])
-    fw.df <- data.frame(PrimerIdentifier = fw.ids, TemplateIdentifier = fw.t.ids, Primer = unlist(fw.p), Template = unlist(fw.t), stringsAsFactors = FALSE)
-    # get the free energies for fw primers
-    duplex.data.fw <- get_duplex_events(fw.df, annealing.temp, ions, primer.df)
-    rev.ids <- unlist(lapply(seq_along(rev.p), function(x) rep(as.character(primer.df$Identifier[x]), length(rev.p[[x]]))))
-    rev.t.ids <- unlist(all.covered.seq.idx[match(unique(rev.ids), primer.df$Identifier)])    
-    rev.df <- data.frame(PrimerIdentifier = rev.ids, TemplateIdentifier = rev.t.ids, Primer = unlist(rev.p), Template = unlist(rev.t), stringsAsFactors = FALSE)
-    # get the free energies for rev primers
-    duplex.data.rev <- get_duplex_events(rev.df, annealing.temp, ions, primer.df)
-    # unify fw/rev data
+    found <- rbind(events("fw"), events("rev"))
     out <- vector("list", nrow(primer.df))
-    for (i in seq_len(nrow(primer.df))) {
-        # nb: 'nrow' is important, otherwise length of data.frame is defined by its number of columns when the data frame is empty
-        if (length(duplex.data.fw) != 0) {
-            cur.fw.data <- duplex.data.fw[duplex.data.fw$PrimerIdentifier == primer.df$Identifier[i], ]
-        } else {
-            cur.fw.data <- data.frame()
-        }
-        if (length(duplex.data.rev) != 0) {
-            cur.rev.data <- duplex.data.rev[duplex.data.rev$PrimerIdentifier == primer.df$Identifier[i], ]
-        } else {
-            cur.rev.data <- data.frame()
-        }
-        if (nrow(cur.fw.data) != 0 && nrow(cur.rev.data) != 0) {
-            out[[i]] <- sapply(seq_len(nrow(cur.fw.data)), function(x) min(cur.fw.data$DeltaG[x], cur.rev.data$DeltaG))
-            #print(i)
-            #print(out[[i]])
-        } else if (nrow(cur.fw.data) != 0) {
-            out[[i]] <- cur.fw.data$DeltaG
-        } else if (nrow(cur.rev.data) != 0) {
-            out[[i]] <- cur.rev.data$DeltaG
-        }
+    for (i in unique(found$row)) {
+        own <- found[found$row == i, , drop = FALSE]
+        # of a pair, the two events of a template have the same number
+        out[[i]] <- as.vector(tapply(own$energy, own$event, min))
     }
-    # control:
-    # ctrl.df <- cbind(fw.df, "DeltaG" = unlist(out))
-    # print(ctrl.df)
-    return(out)
+    unknown <- sum(is.na(found$energy))
+    if (unknown > 0) {
+        warning(unknown, " binding events have no free energy: their sites ",
+            "have too many ambiguity codes or are longer than 60 bases.")
+    }
+    out
+}
+#' Free Binding Energies of Primers on Sites
+#'
+#' Computes duplex free energies with the thermodynamics code of Primer3.
+#'
+#' @param primers Primer sequences, 5' to 3'.
+#' @param sites For each primer, the template as the primer reads it, 5' to 3',
+#' with as many bases as the primer.
+#' @param pcr The PCR conditions, as of \code{PCR(settings)}.
+#' @param temperature The temperature of the free energy in degrees Celsius.
+#'
+#' @return The free energies in kcal/mol, \code{NA} where there is none.
+#' @keywords internal
+native_duplex_energies <- function(primers, sites, pcr, temperature = 37) {
+    concentration <- function(name) {
+        value <- pcr[[name]]
+        if (length(value) == 0) 0 else as.numeric(value)
+    }
+    concentrations <- vapply(c("Na_concentration", "Mg_concentration",
+        "K_concentration", "Tris_concentration", "primer_concentration",
+        "template_concentration"), concentration, numeric(1))
+    rcpp_binding_energies(as.character(primers), as.character(sites),
+        unname(concentrations), temperature + 273.15, core_threads())
+}
+#' Free Binding Energies as of Version 1
+#'
+#' Computes duplex free energies with OligoArrayAux, for the coverage model of
+#' version 1, which was fitted to these values at the annealing temperature.
+#'
+#' @param primer.df A \code{Primers} object.
+#' @param template.df A \code{Templates} object.
+#' @param settings A \code{DesignSettings} object.
+#' @param annealing.temp The annealing temperatures of the primers.
+#' @param mode Whether on-target or off-target events are taken.
+#'
+#' @return As \code{\link{get.duplex.energies}}.
+#' @keywords internal
+model_duplex_energies <- function(primer.df, template.df, settings,
+    annealing.temp, mode) {
+    ions <- compute.sodium.equivalent.conc(PCR(settings)$Na_concentration,
+        PCR(settings)$Mg_concentration, PCR(settings)$K_concentration,
+        PCR(settings)$Tris_concentration)
+    energy <- function(rows, primers, sites) {
+        strands <- as.character(Biostrings::reverseComplement(
+            Biostrings::DNAStringSet(sites)))
+        found <- get.dimer.data(primers, strands, annealing.temp[rows], ions,
+            no.structures = TRUE)
+        # the lowest over the variants
+        as.numeric(tapply(found$DeltaG,
+            factor(found$Idx1, seq_along(primers)), min))
+    }
+    get.duplex.energies(primer.df, template.df, settings, mode, energy)
 }
 #' Identification of Mutations Induced by Mismatch Binding Events.
 #'
@@ -826,19 +805,28 @@ predict_coverage <- function(primer.df, template.df, settings, mode = c("on_targ
         stop("Please provide a valid template data frame.")
     }
     mode.directionality <- get.analysis.mode(primer.df)
-    # compute annealingDeltaG:
-    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = Inf))
-    #print(paste0("mode: ", mode))
-    if (mode == "on_target") {
-        p.df <- compute.constraints(primer.df, mode.directionality, 
-                    template.df, settings, 
-                    active.constraints = "annealing_DeltaG")
-    } else {
-        p.df <- compute.constraints(primer.df, mode.directionality, 
-                    template.df, settings, 
-                    active.constraints = "off_annealing_DeltaG")
+    # the model was fitted to the energies of version 1 at the annealing
+    # temperature, so it keeps using those
+    pcr <- PCR(settings)
+    annealing.temp <- pcr$annealing_temp
+    if (length(annealing.temp) == 1) {
+        annealing.temp <- rep(annealing.temp, nrow(primer.df))
     }
-    primer.df <- update.constraint.values(primer.df, p.df)
+    if (length(annealing.temp) == 0) {
+        annealing.temp <- compute_annealing_temp(primer.df, mode.directionality,
+            template.df, pcr$Na_concentration, pcr$Mg_concentration,
+            pcr$K_concentration, pcr$Tris_concentration,
+            pcr$primer_concentration)
+    }
+    energies <- model_duplex_energies(primer.df, template.df, settings,
+        annealing.temp, mode)
+    column <- if (mode == "on_target") {
+        "annealing_DeltaG"
+    } else {
+        "off_annealing_DeltaG"
+    }
+    primer.df[[column]] <- vapply(energies, paste, character(1),
+        collapse = ",")
     pred.matrix <- get_feature_matrix(primer.df, template.df, mode = mode)
     if (length(pred.matrix) != 0 && nrow(pred.matrix) != 0) {
         pred <- try(predict(CVG_MODEL, newdata = pred.matrix, type = "response"))

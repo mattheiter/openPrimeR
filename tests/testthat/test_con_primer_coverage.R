@@ -78,30 +78,27 @@ test_that("frames are detected where only one has no stop codon", {
 })
 
 test_that("Free energy filter", {
-    # check whether binding events are filtered correctly according to their free energies
-    if (!check.tool.function()["OligoArrayAux"]) {
-        # cannot test without OligoArrayAux
-        skip("OligoArrayAux not available.")
-    }
     data(Ippolito)
-    primer.df <- primer.df[1:2,]
-    # get baseline results if we don't filter
-    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = 0)) # no filtering
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
-    # decide for a cutoff:
-    deltaG.cutoff <- -15 # everything greater than -15 should be filtered
-    # retrieve observed values
-    deltaG.values <- lapply(strsplit(constraint.df$annealing_DeltaG, split = ","), as.numeric)
-    sel.idx <- lapply(deltaG.values, function(x) which(x <= deltaG.cutoff))
-    filtered.cvd.seqs <- sapply(seq_along(sel.idx), function(x) paste0(strsplit(constraint.df$Covered_Seqs[x], split = ",")[[1]][sel.idx[[x]]], collapse = ","))
-    filtered.cvg <- sapply(sel.idx, length)
-    # determine results from tool:
-    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = deltaG.cutoff)) # filter!
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
-    expect_equal(filtered.cvg, constraint.df$primer_coverage) 
-    expect_equal(filtered.cvd.seqs, constraint.df$Covered_Seqs)
+    primer.df <- primer.df[1:2, ]
+    covered <- function(df) {
+        strsplit(as.character(df$Covered_Seqs), ",")
+    }
+    # no event is removed by a cutoff above every energy
+    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = 100))
+    all.events <- check_constraints(primer.df, template.df, settings,
+        active.constraints = "primer_coverage")
+    energies <- lapply(strsplit(all.events$annealing_DeltaG, ","), as.numeric)
+    expect_equal(lengths(energies), all.events$primer_coverage)
+    expect_true(all(unlist(energies) < 0))
+    # a cutoff keeps exactly the events at or below it
+    cutoff <- stats::median(unlist(energies))
+    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = cutoff))
+    filtered <- check_constraints(primer.df, template.df, settings,
+        active.constraints = "primer_coverage")
+    expected <- Map(function(ids, g) ids[g <= cutoff], covered(all.events),
+        energies)
+    expect_equal(unname(covered(filtered)), unname(expected))
+    expect_lt(sum(filtered$primer_coverage), sum(all.events$primer_coverage))
 })
 
 test_that("Efficiency Filter", {

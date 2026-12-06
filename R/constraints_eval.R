@@ -243,8 +243,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
     }
     # determine annealing temp if required but not available
     annealing.required <- any(active.constraints %in% c("secondary_structure", "primer_efficiency", 
-                                                        "annealing_DeltaG", "off_primer_efficiency",
-                                                        "off_annealing_DeltaG",
+                                                        "off_primer_efficiency",
                                                         "self_dimerization", "cross_dimerization"))
     if (length(annealing.temp) == 0 && annealing.required) {
         annealing.temp <- compute_annealing_temp(primer.df, mode.directionality, 
@@ -428,7 +427,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "Free energy of annealing"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        deltaG_ABs <- get.duplex.energies(primer.df, template.df, annealing.temp, settings, mode = "on_target")
+        deltaG_ABs <- get.duplex.energies(primer.df, template.df, settings, mode = "on_target")
         deltaG.string <- string.rep(deltaG_ABs)
         deltaG.mean <- unlist(lapply(deltaG_ABs, function(x) ifelse(length(x) == 0, 0, mean(x))))
         constraint.values$annealing_DeltaG <- deltaG.string
@@ -442,7 +441,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "Off-targets: free energy of annealing"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        deltaG_ABs <- get.duplex.energies(primer.df, template.df, annealing.temp, settings, mode = "off_target")
+        deltaG_ABs <- get.duplex.energies(primer.df, template.df, settings, mode = "off_target")
         deltaG.string <- string.rep(deltaG_ABs)
         constraint.values$off_annealing_DeltaG <- deltaG.string
     }

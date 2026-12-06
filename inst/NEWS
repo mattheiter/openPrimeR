@@ -1,4 +1,9 @@
 ## Version 1.99.0
+- The free energy of annealing is computed natively with the thermodynamics code of Primer3, which is included in the
+  package. It no longer requires OligoArrayAux, and it is the energy at 37 degrees Celsius instead of at the
+  annealing temperature, so cutoffs of `annealing_DeltaG` in own settings files need to be revised.
+- Fixed: for primer pairs, the free energy of the reverse primer was the lowest over all templates instead of that
+  of the same template.
 - Where a binding region is expressed, which is assumed by default, a binding event with mismatches counts only if
   it changes no amino acid. assign_binding_regions has new arguments expressed.fw, expressed.rev, reading.frame and
   coding.start; without a frame, the only one without a stop codon is used, and on templates where there is no such

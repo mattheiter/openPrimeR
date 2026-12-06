@@ -120,8 +120,10 @@
 #' in order to be considered as \emph{covered}. \code{primer_efficiency} provides a value in the interval [0,1],
 #' which is based on \pkg{DECIPHER}'s thermodynamic model, which considers the impact of 3' terminal mismatches.}
 #' \item{\code{annealing_DeltaG}:}{The desired free energies of annealing for putative
-#' coverage events between primers and templates. Typically, one would 
-#' limit the maximally allowed free energy.}
+#' coverage events between primers and templates, in kcal/mol at 37 degrees
+#' Celsius, computed with the thermodynamics code of Primer3 for the primer and
+#' its binding site. Typically, one would limit the maximally allowed free
+#' energy.}
 #' \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
 #' Where a binding region is expressed, which is the default, a binding event
 #' with mismatches counts only if it changes no amino acid. Declare a region as
