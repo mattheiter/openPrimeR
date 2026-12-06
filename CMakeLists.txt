@@ -23,6 +23,7 @@ set(CORE_SOURCES
     src/core/duplex_energy.cpp
     src/core/execution.cpp
     src/core/gate.cpp
+    src/core/hairpin.cpp
     src/core/machine.cpp
     src/core/matching.cpp
     src/core/melting.cpp
@@ -76,6 +77,7 @@ set(TEST_SOURCES
     tests/cpp/test_duplex_energy.cpp
     tests/cpp/test_execution.cpp
     tests/cpp/test_gate.cpp
+    tests/cpp/test_hairpin.cpp
     tests/cpp/reference_matcher.cpp
     tests/cpp/test_machine.cpp
     tests/cpp/test_matching.cpp

@@ -17,6 +17,10 @@
   concentration of the primer is the oligonucleotide concentration, so limits of `melting_temp_range` in own settings
   files need to be revised. For an ambiguous primer the variant with the lowest temperature counts; version 1 also
   paired it with mismatched complements.
+- Primer hairpins (`secondary_structure`) are computed natively with the DNA parameters of Primer3's thal, at the
+  annealing temperature, as the most stable variant of ambiguous primers. They no longer require ViennaRNA, which
+  used RNA parameters: hairpins are weaker by about 2 kcal/mol at 37 degrees Celsius, so cutoffs of
+  `secondary_structure` in own settings files need to be revised. Structures are in dot-bracket notation.
 - Length, GC clamp, GC ratio, runs and repeats are computed natively.
 - Fixed: dinucleotide repeats of reverse primers were reported as 0, so reverse primers were not filtered by `no_repeats`.
 - Sequences with symbols other than IUPAC codes are rejected by these constraints.

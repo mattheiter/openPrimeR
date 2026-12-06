@@ -162,6 +162,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_primer_hairpins
+Rcpp::DataFrame rcpp_primer_hairpins(const Rcpp::CharacterVector& primers, const Rcpp::NumericVector& temperatures, const Rcpp::NumericVector& concentrations, bool structures, int threads);
+RcppExport SEXP _openPrimeR_rcpp_primer_hairpins(SEXP primersSEXP, SEXP temperaturesSEXP, SEXP concentrationsSEXP, SEXP structuresSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type primers(primersSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type temperatures(temperaturesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type concentrations(concentrationsSEXP);
+    Rcpp::traits::input_parameter< bool >::type structures(structuresSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_primer_hairpins(primers, temperatures, concentrations, structures, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reading_frames", (DL_FUNC) &_openPrimeR_rcpp_reading_frames, 2},
@@ -175,6 +189,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_string_properties", (DL_FUNC) &_openPrimeR_rcpp_string_properties, 2},
     {"_openPrimeR_rcpp_binding_energies", (DL_FUNC) &_openPrimeR_rcpp_binding_energies, 5},
     {"_openPrimeR_rcpp_melting_temperatures", (DL_FUNC) &_openPrimeR_rcpp_melting_temperatures, 3},
+    {"_openPrimeR_rcpp_primer_hairpins", (DL_FUNC) &_openPrimeR_rcpp_primer_hairpins, 5},
     {NULL, NULL, 0}
 };
 

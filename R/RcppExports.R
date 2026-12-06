@@ -49,3 +49,7 @@ rcpp_melting_temperatures <- function(primers, concentrations, threads) {
     .Call(`_openPrimeR_rcpp_melting_temperatures`, primers, concentrations, threads)
 }
 
+rcpp_primer_hairpins <- function(primers, temperatures, concentrations, structures, threads) {
+    .Call(`_openPrimeR_rcpp_primer_hairpins`, primers, temperatures, concentrations, structures, threads)
+}
+

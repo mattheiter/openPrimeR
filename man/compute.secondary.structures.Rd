@@ -7,7 +7,9 @@
 compute.secondary.structures(
   primer.df,
   mode.directionality = c("fw", "rev", "both"),
-  annealing.temperature
+  annealing.temperature,
+  pcr = NULL,
+  structures = FALSE
 )
 }
 \arguments{
@@ -15,18 +17,25 @@ compute.secondary.structures(
 
 \item{mode.directionality}{Direction of primers.}
 
-\item{annealing.temperature}{Temperatures at which to compute secondary structures for every primer}
+\item{annealing.temperature}{Temperatures at which to compute secondary
+structures, one or one for every primer.}
+
+\item{pcr}{The PCR conditions of a \code{DesignSettings} object, or
+\code{NULL}.}
+
+\item{structures}{Whether to report the structures. Otherwise they are
+\code{NA}.}
 }
 \value{
 Data frame with secondary structure information.
 }
 \description{
-Computes the secondary structures of the input primers using ViennaRNA.
+Computes the hairpins of the input primers with Primer3's thal.
 }
-\references{
-Lorenz, Ronny and Bernhart, Stephan H. and Höner zu Siederdissen, 
-Christian and Tafer, Hakim and Flamm, Christoph and Stadler, Peter F. and Hofacker, Ivo L.
-ViennaRNA Package 2.0
-Algorithms for Molecular Biology, 6:1 26, 2011, doi:10.1186/1748-7188-6-26
+\details{
+The free energy is that of the most stable hairpin at the annealing
+temperature, in kcal/mol; 0 if the primer does not fold. Version 1 used
+ViennaRNA, whose RNA parameters give energies about 2 kcal/mol
+lower (more stable) than DNA parameters do at 37 degrees Celsius.
 }
 \keyword{internal}
