@@ -35,7 +35,16 @@ public:
               const QualityFn &quality, const GreedyOptions &options)
         : coverage_(coverage), factor_(factor), quality_(quality),
           options_(options),
-          covered_(coverage.words_per_row(), std::uint64_t{0}) {}
+          covered_(coverage.words_per_row(), std::uint64_t{0}) {
+        if (!options.already.empty()) {
+            if (options.already.size() != covered_.size()) {
+                throw std::invalid_argument(
+                    "the templates covered already do not fit the coverage");
+            }
+            std::copy(options.already.begin(), options.already.end(),
+                      covered_.begin());
+        }
+    }
 
     // the number of templates the candidate would newly cover
     [[nodiscard]] std::size_t new_count(std::size_t primer) const {
@@ -177,12 +186,16 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
     }
     queue = std::priority_queue<Entry, std::vector<Entry>, Later>(
         Later{}, std::move(entries));
-    for (const std::uint64_t word : reachable) {
+    for (std::size_t w = 0; w < reachable.size(); ++w) {
+        if (!options.already.empty()) {
+            reachable[w] |= options.already[w];
+        }
+        const std::uint64_t word = reachable[w];
         result.coverable += static_cast<std::size_t>(std::popcount(word));
     }
 
     const double wanted = options.required * static_cast<double>(templates);
-    std::size_t covered_total = 0;
+    std::size_t covered_total = selection.covered_count();
     result.stop = GreedyStop::complete;
     auto finish = [&] {
         result.covered.assign(templates, false);
