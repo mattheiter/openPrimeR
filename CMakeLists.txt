@@ -26,6 +26,7 @@ set(CORE_SOURCES
     src/core/duplex_energy.cpp
     src/core/evaluation.cpp
     src/core/execution.cpp
+    src/core/feasibility.cpp
     src/core/gate.cpp
     src/core/greedy.cpp
     src/core/local_search.cpp
@@ -91,6 +92,7 @@ set(TEST_SOURCES
     tests/cpp/test_duplex_energy.cpp
     tests/cpp/test_evaluation.cpp
     tests/cpp/test_execution.cpp
+    tests/cpp/test_feasibility.cpp
     tests/cpp/test_gate.cpp
     tests/cpp/test_greedy.cpp
     tests/cpp/test_local_search.cpp
