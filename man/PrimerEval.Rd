@@ -133,7 +133,14 @@ after applying the coverage constraints specified in \code{settings}.
 Columns prefixed by \code{Off_} indicate off-target binding results.
 
 \code{filter_primers} returns a \code{Primers} object containing
-only those primers fulfilling all specified constraints.
+only those primers fulfilling all specified constraints. The constraints are
+applied from the cheapest to the most expensive to compute, and the ones that
+compare a primer with the rest of the set last; a primer that fails one is not
+evaluated for the others, and there is no relaxation of constraints. The
+attribute \code{excluded} is a data frame of the excluded primers with the
+constraint that excluded each in \code{Exclusion_Reason}, and the attribute
+\code{filter_stats} lists the number of primers remaining after each
+constraint.
 
 \code{subset_primer_set} returns a list with optimal primer subsets,
 each of class \code{Primers}.
