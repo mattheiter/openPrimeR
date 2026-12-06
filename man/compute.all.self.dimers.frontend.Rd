@@ -11,9 +11,10 @@ compute.all.self.dimers.frontend(
   mg_salt_conc,
   k_salt_conc,
   tris_salt_conc,
-  annealing.temp,
+  annealing.temp = NULL,
   for.shiny = FALSE,
-  no.structures = FALSE
+  no.structures = FALSE,
+  dntp_conc = 8e-04
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ compute.all.self.dimers.frontend(
 \item{for.shiny}{Whether to format the table for HTML output.}
 
 \item{no.structures}{Whether dimerization structures shall be outputted.}
+
+\item{dntp_conc}{dNTP concentration, in mol/l.}
 }
 \value{
 A formatted data frame with self-dimerization infos

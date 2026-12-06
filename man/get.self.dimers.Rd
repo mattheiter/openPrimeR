@@ -7,8 +7,8 @@
 get.self.dimers(
   primers.1,
   primers.2,
-  ions,
-  annealing.temp,
+  pcr,
+  annealing.temp = NULL,
   no.structures = FALSE
 )
 }
@@ -17,9 +17,9 @@ get.self.dimers(
 
 \item{primers.2}{(Copy/reverse) of the input primers}
 
-\item{ions}{Sodium-equivalent ionic concentration.}
+\item{pcr}{The PCR conditions as a list, see \code{\link{pcr_list}}.}
 
-\item{annealing.temp}{The annealing temperature.}
+\item{annealing.temp}{Not used: dimers are computed at 37 degrees Celsius.}
 
 \item{no.structures}{Whether the dimerization structure shall be computed.}
 }

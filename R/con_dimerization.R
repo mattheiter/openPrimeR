@@ -2,26 +2,83 @@
 # Constraint: cross dimerization
 ########
 
+#' PCR Conditions for the Native Computations.
+#'
+#' @param primer_conc Primer concentration.
+#' @param na_salt_conc Sodium ion concentration.
+#' @param mg_salt_conc Magensium ion concentration.
+#' @param k_salt_conc Potassium ion concentration.
+#' @param tris_salt_conc Tris buffer concentration.
+#' @param dntp_conc dNTP concentration, in mol/l.
+#' @return A list in the form of the PCR conditions of a
+#' \code{DesignSettings} object.
+#' @keywords internal
+pcr_list <- function(primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc,
+    tris_salt_conc, dntp_conc = 8e-4) {
+    list(primer_concentration = primer_conc, Na_concentration = na_salt_conc,
+        Mg_concentration = mg_salt_conc, K_concentration = k_salt_conc,
+        Tris_concentration = tris_salt_conc, dNTP_concentration = dntp_conc)
+}
+#' Free Energies of Dimers.
+#'
+#' Computes the free energy of the most stable dimer of every pair of primers
+#' with Primer3's thal, at 37 degrees Celsius, as the stated cutoffs are. Of
+#' ambiguous primers, the most stable pair of variants counts. Every distinct
+#' pair is computed once, whatever its order.
+#'
+#' @param s1 Primer sequences, 5' to 3'.
+#' @param s2 The partners of \code{s1}, 5' to 3'.
+#' @param pcr The PCR conditions of a \code{DesignSettings} object.
+#' @param no.structures Whether the structures are left out.
+#' @return A data frame with the free energy in kcal/mol (0 if nothing pairs),
+#' the structure as text in three lines (empty without structures), and
+#' the indices of both primers in \code{s1} and \code{s2}. A pair without
+#' value (a primer of more than 60 bases, or too many variants) is \code{NA}
+#' and gives a warning.
+#' @keywords internal
+native_dimer_data <- function(s1, s2, pcr, no.structures = FALSE) {
+    s1 <- as.character(s1)
+    s2 <- as.character(s2)
+    if (length(s1) != length(s2)) {
+        stop("Cannot compute dimerization: s1 and s2 have different lengths.")
+    }
+    found <- rcpp_dimer_energies(s1, s2, pcr_concentrations(pcr), 310.15,
+        !no.structures, core_threads())
+    if (anyNA(found$free_energy)) {
+        warning(sum(is.na(found$free_energy)), " dimers could not be ",
+            "computed: a primer has more than 60 bases or the variants of ",
+            "a pair are too many.", call. = FALSE)
+    }
+    structure <- found$structure
+    # as complete rows are kept when values are missing
+    structure[is.na(structure) & !is.na(found$free_energy)] <- ""
+    data.frame(DeltaG = found$free_energy, Structure = structure,
+        Idx1 = seq_along(s1), Idx2 = seq_along(s2), stringsAsFactors = FALSE)
+}
+
 #' Self dimerization
 #' 
 #' Computes possible self-dimers.
 #'
 #' @param primers.1 Input primers
 #' @param primers.2 (Copy/reverse) of the input primers 
-#' @param ions Sodium-equivalent ionic concentration.
-#' @param annealing.temp The annealing temperature.
+#' @param pcr The PCR conditions as a list, see \code{\link{pcr_list}}.
+#' @param annealing.temp Not used: dimers are computed at 37 degrees Celsius.
 #' @param no.structures Whether the dimerization structure shall be computed.
 #' @return Possible self-dimer conformations.
 #' @keywords internal
-get.self.dimers <- function(primers.1, primers.2, ions, annealing.temp,
+get.self.dimers <- function(primers.1, primers.2, pcr, annealing.temp = NULL,
                             no.structures = FALSE) {
     # pairs (fw - fw, fw-rev, rev-rev)
     if (length(primers.1) != length(primers.2)) {
         stop("Both primer vectors should have the same length.")
     }
     idx <- which(primers.1 != "" & primers.2 != "")
-    dimer.data <- get.dimer.data(primers.1[idx], primers.2[idx],
-                                  annealing.temp, ions, no.structures = no.structures)
+    if (length(idx) == 0) {
+        return(NULL)
+    }
+    dimer.data <- native_dimer_data(primers.1[idx], primers.2[idx], pcr,
+                                    no.structures = no.structures)
     # return the correct indices:
     dimer.data$Idx1 <- idx[dimer.data$Idx1]
     dimer.data$Idx2 <- idx[dimer.data$Idx2]
@@ -34,8 +91,8 @@ get.self.dimers <- function(primers.1, primers.2, ions, annealing.temp,
 #' 
 #' @param primers.1 Input primers.
 #' @param primers.2 Input primers.
-#' @param ions Sodium-equivalent ionic concentration.
-#' @param annealing.temp The PCR annealing temperature.
+#' @param pcr The PCR conditions as a list, see \code{\link{pcr_list}}.
+#' @param annealing.temp Not used: dimers are computed at 37 degrees Celsius.
 #' @param check.idx indices of primers for checking cross-dimerization
 #' @param no.structures Whether to compute structures of dimers.
 #' @param mode 'symmetric', if \code{primers.1} and \code{primers.2}
@@ -43,16 +100,13 @@ get.self.dimers <- function(primers.1, primers.2, ions, annealing.temp,
 #'
 #' @return Data frame with potential cross dimers.
 #' @keywords internal
-get.cross.dimers <- function(primers.1, primers.2, ions, 
-                            annealing.temp, check.idx = NULL, 
+get.cross.dimers <- function(primers.1, primers.2, pcr,
+                            annealing.temp = NULL, check.idx = NULL, 
                             no.structures = FALSE,
                             mode = c("symmetric", "asymmetric")) {
     mode <- match.arg(mode) 
     if (length(primers.1) == 0 || length(primers.2) == 0) {
         return(NULL)
-    }
-    if (length(annealing.temp) == 1) {
-        annealing.temp <- rep(annealing.temp, length(primers.1))
     }
     #message("Creating dimer combinations ...")
     if (mode == "symmetric") {
@@ -75,10 +129,8 @@ get.cross.dimers <- function(primers.1, primers.2, ions,
         return(NULL)
     }
     combis <- combis[idx, ]
-    # for each possible cross-dimer use the minimal annealing temp of the pairs
-    use.Ta <- unlist(lapply(seq_len(nrow(combis)), function(x)
-                    min(annealing.temp[combis[x,1]], annealing.temp[combis[x,2]])))
-    result <- get.dimer.data(primers.1[combis[, 1]], primers.2[combis[, 2]], use.Ta, ions, no.structures)
+    result <- native_dimer_data(primers.1[combis[, 1]], primers.2[combis[, 2]],
+                                pcr, no.structures)
     result <- result[, c("DeltaG", "Structure", "Idx1", "Idx2")]
     # modify indices from internal index to used index
     result$Idx1 <- combis[, 1][result$Idx1]
@@ -161,15 +213,17 @@ compute.dimer.matrix <- function(G, deltaG.cutoff = -7) {
 #' @param annealing.temp The PCR annealing temperature.
 #' @param for.shiny Whether the output is to be formatted for HTML.
 #' @param no.structures Whether dimerization structures shall be outputted.
+#' @param dntp_conc dNTP concentration, in mol/l.
 #' @return Data frame with thermodynamic information on all self dimers.
 #' @keywords internal
 compute.all.self.dimers <- function(primer.df, primer_conc, na_salt_conc, 
-                     mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = FALSE, no.structures = FALSE) {
+                     mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL,
+                     for.shiny = FALSE, no.structures = FALSE, dntp_conc = 8e-4) {
     # computes data frame with deltaG values of possible primer self-dimers considers
     # all directions: a primer can bind fw-fw, fw-rev, rev-rev
     #message("Computing self dimers @ ", annealing.temp)
-    ions <- compute.sodium.equivalent.conc(na_salt_conc, mg_salt_conc, 
-                                           k_salt_conc, tris_salt_conc)
+    ions <- pcr_list(primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc,
+                     tris_salt_conc, dntp_conc)
 
     fw.fw <- get.self.dimers(primer.df$Forward, primer.df$Forward, 
                              ions, annealing.temp, no.structures = no.structures)  # fw-fw primer dimers
@@ -237,16 +291,18 @@ select.min.cross.idx <- function(deltaG, primers) {
 #' @param for.shiny Whether to format for HTML output.
 #' @param no.structures Whether dimer structures shall not be determined.
 #' If \code{TRUE}, structures are not computed resulting in faster runtimes.
+#' @param dntp_conc dNTP concentration, in mol/l.
 #' @return All cross dimers.
 #' @keywords internal
 # p.df <- do.call(my_rbind, replicate(30, primer.df, simplify = FALSE))
 # X <- compute.all.cross.dimers.unfiltered(p.df, primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, check.idx = NULL, for.shiny = FALSE, no.structures = FALSE)
 compute.all.cross.dimers.unfiltered <- function(primer.df, primer_conc, na_salt_conc, 
-    mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, check.idx = NULL, for.shiny = FALSE, no.structures = FALSE) {
+    mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL, check.idx = NULL,
+    for.shiny = FALSE, no.structures = FALSE, dntp_conc = 8e-4) {
     # computes all combinations of cross dimers: fw-fw, rev-rev, fw-rev
     # check.idx: only compute cross-dimers for a subset of primers
-     ions <- compute.sodium.equivalent.conc(na_salt_conc, mg_salt_conc, 
-                                           k_salt_conc, tris_salt_conc)
+    ions <- pcr_list(primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc,
+                     tris_salt_conc, dntp_conc)
     # message("Computing cross dimers @ ", annealing.temp)
     # fw-fw dimers
     fw.fw <- get.cross.dimers(primer.df$Forward, primer.df$Forward, 
@@ -293,14 +349,17 @@ compute.all.cross.dimers.unfiltered <- function(primer.df, primer_conc, na_salt_
 #' @param check.idx Indices of primers for checking cross-dimerization.
 #' @param for.shiny Whether the table is inteded for HTML display.
 #' @param no.structures Whether dimerization structures shall not be outputted.
+#' @param dntp_conc dNTP concentration, in mol/l.
 #' @return Worst-case cross dimers.
 #' @keywords internal
 compute.all.cross.dimers <- function(primer.df, primer_conc, na_salt_conc, mg_salt_conc, 
-    k_salt_conc, tris_salt_conc, annealing.temp, results = NULL, check.idx = NULL, for.shiny = FALSE, no.structures = FALSE) {
+    k_salt_conc, tris_salt_conc, annealing.temp = NULL, results = NULL, check.idx = NULL,
+    for.shiny = FALSE, no.structures = FALSE, dntp_conc = 8e-4) {
     if (length(results) == 0) {
         results <- compute.all.cross.dimers.unfiltered(primer.df, primer_conc, 
                         na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, 
-                        annealing.temp, check.idx, no.structures = no.structures)
+                        annealing.temp, check.idx, no.structures = no.structures,
+                        dntp_conc = dntp_conc)
     }
     if (length(results) == 0) {
         # no cross dimers found
@@ -420,17 +479,16 @@ view.dimer.df <- function(dimers, type = c("Self", "Cross")) {
 #' @param annealing.temp The PCR annealing temperature.
 #' @param for.shiny Whether to format the table for HTML output.
 #' @param no.structures Whether dimerization structures shall be outputted.
+#' @param dntp_conc dNTP concentration, in mol/l.
 #' @return A formatted data frame with self-dimerization infos
 #' @keywords internal
 compute.all.self.dimers.frontend <- function(primer.df, primer_conc, na_salt_conc, 
                                     mg_salt_conc, k_salt_conc, tris_salt_conc, 
-                                    annealing.temp, for.shiny = FALSE,
-                                    no.structures = FALSE) {
-    if (Sys.which("hybrid-min") == "") {
-        stop("Cannot compute self dimers without an installation of OligoArrayAux for computing the thermoydnamic properties.")
-    }
+                                    annealing.temp = NULL, for.shiny = FALSE,
+                                    no.structures = FALSE, dntp_conc = 8e-4) {
     self.dimers <- compute.all.self.dimers(primer.df, primer_conc, na_salt_conc, 
-                                           mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures)
+                                           mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+                                           dntp_conc = dntp_conc)
     # select lowest energy binding mode of a self-dimer:
     self.dimers <- ddply(self.dimers, c("Idx1"), function(x) arrange(x, substitute(DeltaG))[1, ]) # i should retain the self primer index, right?
     self.dimers <- self.dimers[, c("DeltaG", "Structure", "Idx1", "Idx2")]
@@ -455,16 +513,16 @@ compute.all.self.dimers.frontend <- function(primer.df, primer_conc, na_salt_con
 #' @param annealing.temp The PCR annealing temperature.
 #' @param for.shiny Whether to format the table for HTML output.
 #' @param no.structures Whether to compute structures of dimers.
+#' @param dntp_conc dNTP concentration, in mol/l.
 #' @return A formatted data frame with cross-dimerization infos
 #' @keywords internal
 compute.all.cross.dimers.frontend <- function(primer.df, primer_conc, na_salt_conc, 
-    mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = FALSE, no.structures = FALSE) {
+    mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL, for.shiny = FALSE,
+    no.structures = FALSE, dntp_conc = 8e-4) {
     # computes all combinations of cross dimers: fw-fw, rev-rev, fw-rev
-     if (Sys.which("hybrid-min") == "") {
-        stop("Cannot compute cross dimers without an installation of OligoArrayAux for computing the thermoydnamic properties.")
-    }
     results <- compute.all.cross.dimers.unfiltered(primer.df, primer_conc, na_salt_conc, 
-        mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures)
+        mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
+        dntp_conc = dntp_conc)
     sel.cols <-  c("DeltaG", "Structure", "Idx1", "Idx2")
     result.cols <- paste0("Cross_Dimer_", sel.cols)
     if (length(results) == 0) {

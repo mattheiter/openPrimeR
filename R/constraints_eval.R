@@ -474,7 +474,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         self.dimer.df <- compute.all.self.dimers.frontend(primer.df, primer_conc, 
-            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures)
+            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+            dntp_conc = dntp_conc)
         if (length(self.dimer.df) != 0) {
             # we don't have any column entries when there's nothing to report ..
             if (length(constraint.values) == 0 || nrow(constraint.values) == 0) {
@@ -490,7 +491,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         cross.dimer.df <- compute.all.cross.dimers.frontend(primer.df, primer_conc, 
-            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures)
+            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+            dntp_conc = dntp_conc)
         if (length(cross.dimer.df) != 0) {
             # no entries in constraint.values when there's nothing to report ...
             if (length(constraint.values) == 0 || nrow(constraint.values) == 0) {
