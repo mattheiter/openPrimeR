@@ -431,12 +431,15 @@ evaluate.diff.primer.cvg <- function(primers, excluded.seqs, template.df) {
 #' If \code{allowed.region.definition} is \code{within}, primers have to lie within the allowed binding region.
 #' If \code{allowed.region.definition} is \code{any}, primers have to overlap with the allowed binding region.
 #' The default is that primers have to bind within the target binding region.
+#' @param amino.acid.rule Whether a binding event with mismatches in an
+#' expressed region has to keep the amino acids (the \code{amino_acid_rule} option).
 #' @param updateProgress Progress callback function for shiny.
 #' @return Primer data frame with information on the covered template sequences.
 #' @keywords internal
 evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
                                allowed.mismatches, allowed.other.binding.ratio, 
-                               allowed.region.definition = c("within", "any"), updateProgress = NULL) {
+                               allowed.region.definition = c("within", "any"), updateProgress = NULL,
+                               amino.acid.rule = TRUE) {
 
     if (length(mode.directionality) == 0) {
         stop("Please supply the 'mode.directionality' argument.")
@@ -450,7 +453,7 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
         return(NULL)
     }
     #message("computing cvg for: ", nrow(primers), " primers.")
-    if (allowed.mismatches > 0) {
+    if (amino.acid.rule && allowed.mismatches > 0) {
         directions <- mode.directionality
         if (directions == "both") {
             directions <- c("fw", "rev")
@@ -464,7 +467,7 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
             searched <- primers[0, ]
         }
         direction_binding_sites(searched, template.df, direction,
-            allowed.mismatches, allowed.region.definition)
+            allowed.mismatches, allowed.region.definition, amino.acid.rule)
     })
     details <- lapply(c(on = "on_target", off = "off_target"), function(mode) {
         selected <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
@@ -505,7 +508,9 @@ evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("f
                                        conOptions(settings)$allowed_mismatches,
                                        conOptions(settings)$allowed_other_binding_ratio,
                                        conOptions(settings)$allowed_region_definition,
-                                       updateProgress = updateProgress)
+                                       updateProgress = updateProgress,
+                                       amino.acid.rule = !isFALSE(as.logical(
+                                           conOptions(settings)$amino_acid_rule)))
     out.df <- basic.cvg.df
     colnames(out.df) <- paste0("Basic_", colnames(out.df))
     # annotate primers with cvg:

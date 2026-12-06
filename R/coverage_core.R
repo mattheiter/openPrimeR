@@ -72,6 +72,9 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
 #' @param direction \code{fw} or \code{rev}.
 #' @param allowed.mismatches Number of mismatches up to which a primer binds.
 #' @param allowed.region.definition \code{within} or \code{any}.
+#' @param amino.acid.rule Whether a mismatched site in an expressed region
+#' only counts if it keeps the amino acids. \code{FALSE} gives the counting of
+#' version 1: every site up to the allowed mismatches counts.
 #'
 #' @return A data frame of sites as of \code{\link{core_binding_sites}}, with
 #' \code{primer} the row in \code{primers} and a column \code{positions} that
@@ -79,7 +82,7 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
 #' @keywords internal
 direction_binding_sites <- function(primers, template.df,
     direction = c("fw", "rev"), allowed.mismatches,
-    allowed.region.definition) {
+    allowed.region.definition, amino.acid.rule = TRUE) {
     direction <- match.arg(direction)
     column <- if (direction == "fw") "Forward" else "Reverse"
     sequences <- as.character(primers[[column]])
@@ -91,7 +94,7 @@ direction_binding_sites <- function(primers, template.df,
     templates <- stats::setNames(as.character(template.df$Sequence),
         template.df$ID)
     coding <- NULL
-    if (allowed.mismatches > 0 && length(used) > 0) {
+    if (amino.acid.rule && allowed.mismatches > 0 && length(used) > 0) {
         coding <- template_coding(template.df, direction)
     }
     found <- core_binding_sites(input, templates,

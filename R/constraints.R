@@ -93,7 +93,7 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' binding to the templates. To prevent this, 
 #' primers with low free energies of secondary structure formation
 #' can be excluded. The free energy is that of the most stable hairpin at
-#' the annealing temperature, computed with Primer3's thal.
+#' 37 degrees Celsius, computed with Primer3's thal.
 #'
 #' @return The \code{ConstraintSettings} constructor defines a new
 #' \code{ConstraintSettings} object.
@@ -333,7 +333,8 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
     prototype = prototype(status = {
         # set mandatory options to TRUE
         option.status <- c("allowed_mismatches" = TRUE, "allowed_other_binding_ratio" = TRUE,
-                          "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE)
+                          "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
+                          "amino_acid_rule" = FALSE)
         option.status
     }, 
     # ensure that 'settings' reflects the option status (mandatory should be present in default):

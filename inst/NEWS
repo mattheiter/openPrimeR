@@ -22,8 +22,8 @@
 - MELTING and ViennaRNA are no longer used or checked for; they are removed from `SystemRequirements`. The thermodynamic
   constraints need no external program. OligoArrayAux is still used for `primer_efficiency` and the coverage model of
   version 1.
-- Primer hairpins (`secondary_structure`) are computed natively with the DNA parameters of Primer3's thal, at the
-  annealing temperature, as the most stable variant of ambiguous primers. They no longer require ViennaRNA, which
+- Primer hairpins (`secondary_structure`) are computed natively with the DNA parameters of Primer3's thal, at
+  37 degrees Celsius like dimers, as the most stable variant of ambiguous primers. They no longer require ViennaRNA, which
   used RNA parameters: hairpins are weaker by about 2 kcal/mol at 37 degrees Celsius, so cutoffs of
   `secondary_structure` in own settings files need to be revised. Structures are in dot-bracket notation.
 - Self and cross dimers (`self_dimerization`, `cross_dimerization`) are computed natively with Primer3's thal, in about
@@ -31,6 +31,14 @@
   instead of at the annealing temperature, so cutoffs in own settings files need to be revised. Ambiguous primers
   count by their most stable pair of variants, where version 1 also paired variants with mismatched partners. Dimer
   structures are lines of text as before.
+- New default cutoffs in the shipped settings files, which are stated at 37 degrees Celsius: the free energies of
+  `self_dimerization` and `cross_dimerization` are -9 kcal/mol (relaxed -11), as `annealing_DeltaG`; a value of -5 at
+  the annealing temperature of version 1 corresponds to about -9 at 37 degrees. `secondary_structure` is -3 (relaxed
+  -5). `melting_temp_range` is 6 degrees higher than before (56 to 76 in the design settings), by the shift to the
+  melting temperatures of Primer3. Own settings files keep their values, which no longer fit.
+- New optional constraint option `amino_acid_rule`: set it to 0 with `conOptions(settings)$amino_acid_rule <- 0` to
+  count every binding event up to `allowed_mismatches` in all templates, as version 1 did, whatever it does to the
+  amino acids. By default the rule below applies.
 - Length, GC clamp, GC ratio, runs and repeats are computed natively.
 - Fixed: dinucleotide repeats of reverse primers were reported as 0, so reverse primers were not filtered by `no_repeats`.
 - Sequences with symbols other than IUPAC codes are rejected by these constraints.

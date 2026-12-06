@@ -256,7 +256,7 @@ The list may contain the following fields:
                            of the most stable dimer at 37 degrees Celsius, computed with Primer3's thal.}
 \item{secondary_structure:}{The lowest acceptable free energy [kcal/mol] for the
                             formation of primer secondary structures. The free energy is that of the
-                            most stable hairpin at the annealing temperature, with the DNA parameters of Primer3's thal.}
+                            most stable hairpin at 37 degrees Celsius, with the DNA parameters of Primer3's thal.}
 }
 
 For \code{PCR_Conditions}, a named list with PCR conditions.
@@ -315,6 +315,11 @@ The following fields are permissible:
 a primer and a template sequence. If the number of mismatches of a primer
 with a template exceeds the specified value, the primer is not considered
 to cover the corresponding template when the coverage is being computed.}
+\item{amino_acid_rule (optional):}{\code{1}, if absent, or \code{0}. With \code{1}, a binding
+event with mismatches in an expressed binding region counts only if it changes no
+amino acid (see \code{assign_binding_regions}). \code{0} switches the rule off for all
+templates, so that every event up to \code{allowed_mismatches} counts, as in version 1. Use it to
+reproduce results of version 1.}
 \item{allowed_other_binding_ratio:}{Ratio of allowed binding events
 outside the target binding ratio. This value should be in the interval
 [0,1]. If the specified value is greater than zero, all coverage events
@@ -438,7 +443,7 @@ When a primer exhibits secondary structure, this may prevent it from
 binding to the templates. To prevent this, 
 primers with low free energies of secondary structure formation
 can be excluded. The free energy is that of the most stable hairpin at
-the annealing temperature, computed with Primer3's thal.
+37 degrees Celsius, computed with Primer3's thal.
 }
 
 \examples{
