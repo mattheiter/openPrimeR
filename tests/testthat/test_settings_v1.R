@@ -9,8 +9,8 @@ names_of_files <- c("A_Taq_PCR_design", "B_Taq_PCR_evaluate",
     "C_Taq_PCR_high_stringency")
 
 test_that("every shipped settings file loads without notes", {
-    shipped <- list.files(system.file("extdata", "settings",
-        package = "openPrimeR"), pattern = "\\.xml$", full.names = TRUE)
+    folder <- system.file("extdata", "settings", package = "openPrimeR")
+    shipped <- list.files(folder, pattern = "\\.xml$", full.names = TRUE)
     expect_equal(length(shipped), 3)
     for (file in shipped) {
         expect_silent(suppressMessages(settings <- read_settings(file)))
