@@ -5,13 +5,17 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <random>
 #include <string>
 #include <tuple>
 #include <vector>
 
 #include "core/coverage.hpp"
+#include "core/duplex_energy.hpp"
+#include "core/matching.hpp"
 #include "core/off_target.hpp"
+#include "core/sequence.hpp"
 #include "doctest/doctest.h"
 #include "reference_matcher.hpp"
 
@@ -42,7 +46,8 @@ struct Case {
 
 // templates with repeats of both strands of a few motifs, so that primers find
 // many sites that face each other
-Case repetitive() {
+// Varied motifs have changes in their first positions.
+Case repetitive(bool varied = false) {
     // a fixed seed, so that a failure can be repeated
     std::mt19937_64 random(9); // NOLINT(bugprone-random-generator-seed)
     const auto text = [&](std::size_t length) {
@@ -63,7 +68,15 @@ Case repetitive() {
     for (int t = 0; t < 8; ++t) {
         std::string sequence;
         while (sequence.size() < 400) {
-            const std::string &motif = motifs[random() % motifs.size()];
+            std::string motif = motifs[random() % motifs.size()];
+            if (varied) {
+                for (std::uint64_t left = random() % 4; left > 0; --left) {
+                    motif[random() % 5] = "ACGT"[random() % 4];
+                }
+                if (random() % 6 == 0) {
+                    motif.back() = "ACGT"[random() % 4];
+                }
+            }
             sequence += random() % 2 == 0
                             ? motif
                             : openprimer::reverse_complement(motif, "motif");
@@ -88,7 +101,8 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
         one_direction = one_direction && strand == data.intended.front();
     }
     SearchRules search_rules;
-    search_rules.max_mismatches = rules.max_mismatches;
+    search_rules.max_mismatches =
+        rules.energy ? openprimer::max_primer_length : rules.max_mismatches;
     search_rules.region = RegionRule::ignore;
     for (const Strand strand : {Strand::plus, Strand::minus}) {
         const auto &templates = strand == Strand::plus ? data.plus : data.minus;
@@ -97,7 +111,36 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
         const auto allowed = reference_matches(data.texts, templates, inside);
         for (const Match &match :
              reference_matches(data.texts, templates, search_rules)) {
-            const std::size_t length = data.texts[match.primer].size();
+            const std::string &primer = data.texts[match.primer];
+            const std::size_t length = primer.size();
+            const auto mismatches =
+                static_cast<std::size_t>(std::popcount(match.mismatches));
+            // whether the last `count` positions all match
+            const auto matching = [&](std::size_t count) {
+                return count <= length &&
+                       (match.mismatches >> (length - count)) == 0;
+            };
+            const bool few = mismatches <= rules.max_product_mismatches;
+            const bool stretch =
+                rules.energy && matching(rules.energy->stretch_3prime);
+            if (mismatches > rules.max_mismatches && !stretch) {
+                continue;
+            }
+            bool binds = few;
+            std::optional<double> energy;
+            if (rules.energy) {
+                binds = false;
+                if (matching(1) && (few || stretch)) {
+                    const std::string site =
+                        templates[match.template_index].sequence.substr(
+                            match.start, length);
+                    energy = openprimer::binding_energy(
+                        openprimer::base_masks(primer, "primer"),
+                        openprimer::base_masks(site, "site"),
+                        rules.energy->conditions);
+                    binds = energy && *energy <= rules.energy->max_free_energy;
+                }
+            }
             const std::size_t begin =
                 strand == Strand::plus
                     ? match.start
@@ -106,13 +149,14 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
             const bool on_target = data.intended[match.primer] == strand &&
                                    std::find(allowed.begin(), allowed.end(),
                                              match) != allowed.end();
+            const bool wrong_length = one_direction &&
+                                      data.intended[match.primer] == strand &&
+                                      !on_target && (!rules.energy || binds);
             report.sites.push_back({match.primer, match.template_index, strand,
                                     static_cast<std::uint32_t>(begin),
                                     static_cast<std::uint32_t>(begin + length),
                                     match.mismatches, on_target, false,
-                                    one_direction &&
-                                        data.intended[match.primer] == strand &&
-                                        !on_target});
+                                    wrong_length, binds, energy});
         }
     }
     std::sort(
@@ -130,24 +174,28 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
                 first.template_index != second.template_index ||
                 second.begin < first.end ||
                 second.end - first.begin > rules.max_product_length ||
-                static_cast<std::size_t>(std::popcount(first.mismatches)) >
-                    rules.max_product_mismatches ||
-                static_cast<std::size_t>(std::popcount(second.mismatches)) >
-                    rules.max_product_mismatches ||
+                !first.binds || !second.binds ||
                 (first.on_target && second.on_target)) {
                 continue;
             }
             first.in_product = true;
             second.in_product = true;
+            std::optional<double> weaker;
+            if (first.free_energy && second.free_energy) {
+                weaker = std::max(*first.free_energy, *second.free_energy);
+            }
             report.products.push_back(
                 {static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(j),
                  second.end - first.begin,
                  static_cast<std::uint32_t>(std::popcount(first.mismatches) +
-                                            std::popcount(second.mismatches))});
+                                            std::popcount(second.mismatches)),
+                 weaker});
         }
     }
     report.product_count = report.products.size();
-    report.count_width = rules.max_mismatches + 1;
+    report.count_width =
+        (rules.energy ? openprimer::max_primer_length : rules.max_mismatches) +
+        1;
     report.counts.assign(data.texts.size() * report.count_width * 2, 0);
     for (const StrandSite &site : report.sites) {
         const auto mismatches =
@@ -156,12 +204,15 @@ OffTargetReport expected_report(const Case &data, const OffTargetRules &rules) {
               .counts[(((site.primer * report.count_width) + mismatches) * 2) +
                       (site.on_target ? 1U : 0U)];
     }
-    std::sort(
-        report.products.begin(), report.products.end(),
-        [](const Product &a, const Product &b) {
-            return std::tie(a.mismatches, a.length, a.plus_site, a.minus_site) <
-                   std::tie(b.mismatches, b.length, b.plus_site, b.minus_site);
-        });
+    std::sort(report.products.begin(), report.products.end(),
+              [](const Product &a, const Product &b) {
+                  const double first = a.free_energy.value_or(0);
+                  const double second = b.free_energy.value_or(0);
+                  return std::tie(first, a.mismatches, a.length, a.plus_site,
+                                  a.minus_site) <
+                         std::tie(second, b.mismatches, b.length, b.plus_site,
+                                  b.minus_site);
+              });
     if (report.products.size() > rules.max_products) {
         report.products.resize(rules.max_products);
     }
@@ -250,6 +301,53 @@ TEST_CASE("only sites with few mismatches make products") {
     CHECK(found.products == expected.products);
     CHECK(found.product_count == expected.product_count);
     CHECK(found.counts == expected.counts);
+}
+
+TEST_CASE("with energy rules sites bind by their free energy") {
+    const Case data = repetitive(true);
+    OffTargetRules rules;
+    rules.max_mismatches = 1;
+    rules.max_product_mismatches = 1;
+    rules.max_product_length = 200;
+    rules.energy = openprimer::EnergyRules{{}, -9, 7};
+    const OffTargetReport expected = expected_report(data, rules);
+    // the rules make a difference in each way
+    const auto count = [&](const auto &predicate) {
+        return std::count_if(expected.sites.begin(), expected.sites.end(),
+                             predicate);
+    };
+    CHECK(count([](const StrandSite &s) {
+              return s.binds && std::popcount(s.mismatches) > 1;
+          }) > 0);
+    CHECK(count([](const StrandSite &s) {
+              return !s.binds && s.free_energy.has_value();
+          }) > 0);
+    CHECK(count([](const StrandSite &s) { return !s.free_energy; }) > 0);
+    CHECK(expected.product_count > 0);
+    for (const unsigned threads : {1U, 3U}) {
+        const OffTargetReport found = checked(data, rules, threads);
+        CHECK(found.sites == expected.sites);
+        CHECK(found.products == expected.products);
+        CHECK(found.product_count == expected.product_count);
+        CHECK(found.counts == expected.counts);
+    }
+    // a summary keeps every candidate, so the products are the same
+    OffTargetRules summary = rules;
+    summary.max_mismatches = 4;
+    const OffTargetReport all = checked(data, summary, 2);
+    summary.max_sites = all.sites.size() - 1;
+    summary.summarize = true;
+    const OffTargetReport some = checked(data, summary, 2);
+    CHECK(some.summarized);
+    CHECK(some.sites.size() < all.sites.size());
+    CHECK(some.counts == all.counts);
+    CHECK(some.product_count == all.product_count);
+    const auto candidates = [](const OffTargetReport &report) {
+        return std::count_if(
+            report.sites.begin(), report.sites.end(),
+            [](const StrandSite &s) { return s.free_energy.has_value(); });
+    };
+    CHECK(candidates(some) == candidates(all));
 }
 
 TEST_CASE("too many sites are summarized if asked to") {

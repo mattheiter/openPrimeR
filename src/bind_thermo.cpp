@@ -25,9 +25,6 @@ rcpp_binding_energies(const Rcpp::CharacterVector &primers,
     if (primers.size() != sites.size()) {
         Rcpp::stop("every primer needs a site");
     }
-    if (concentrations.size() != 6) {
-        Rcpp::stop("six concentrations are needed");
-    }
     const std::vector<std::string> primer =
         openprimer::r::strings(primers, "primer");
     const std::vector<std::string> site = openprimer::r::strings(sites, "site");
@@ -36,13 +33,8 @@ rcpp_binding_energies(const Rcpp::CharacterVector &primers,
         pairs[i] = {primer[i], site[i]};
     }
     const openprimer::ThermoConditions conditions =
-        openprimer::thermo_conditions({.sodium = concentrations[0],
-                                       .magnesium = concentrations[1],
-                                       .potassium = concentrations[2],
-                                       .tris = concentrations[3],
-                                       .primer = concentrations[4],
-                                       .template_dna = concentrations[5]},
-                                      temperature);
+        openprimer::thermo_conditions(
+            openprimer::r::pcr_conditions(concentrations), temperature);
     openprimer::ThreadPool pool(
         static_cast<unsigned>(threads > 0 ? threads : 1));
     const std::vector<double> energies = openprimer::binding_energies(

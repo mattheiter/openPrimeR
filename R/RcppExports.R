@@ -33,8 +33,8 @@ rcpp_prepare_strands <- function(plus, plus_begin, plus_end, minus_begin, minus_
     .Call(`_openPrimeR_rcpp_prepare_strands`, plus, plus_begin, plus_end, minus_begin, minus_end, threads)
 }
 
-rcpp_off_targets <- function(primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, threads) {
-    .Call(`_openPrimeR_rcpp_off_targets`, primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, threads)
+rcpp_off_targets <- function(primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, max_free_energy, stretch_3prime, concentrations, threads) {
+    .Call(`_openPrimeR_rcpp_off_targets`, primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, max_free_energy, stretch_3prime, concentrations, threads)
 }
 
 rcpp_string_properties <- function(sequences, threads) {

@@ -103,8 +103,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_off_targets
-Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector& primers, const Rcpp::LogicalVector& reverse, SEXP strands, const std::string& region_definition, int max_mismatches, int max_product_length, int max_product_mismatches, double max_sites, double max_products, bool summarize, int threads);
-RcppExport SEXP _openPrimeR_rcpp_off_targets(SEXP primersSEXP, SEXP reverseSEXP, SEXP strandsSEXP, SEXP region_definitionSEXP, SEXP max_mismatchesSEXP, SEXP max_product_lengthSEXP, SEXP max_product_mismatchesSEXP, SEXP max_sitesSEXP, SEXP max_productsSEXP, SEXP summarizeSEXP, SEXP threadsSEXP) {
+Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector& primers, const Rcpp::LogicalVector& reverse, SEXP strands, const std::string& region_definition, int max_mismatches, int max_product_length, int max_product_mismatches, double max_sites, double max_products, bool summarize, double max_free_energy, int stretch_3prime, const Rcpp::NumericVector& concentrations, int threads);
+RcppExport SEXP _openPrimeR_rcpp_off_targets(SEXP primersSEXP, SEXP reverseSEXP, SEXP strandsSEXP, SEXP region_definitionSEXP, SEXP max_mismatchesSEXP, SEXP max_product_lengthSEXP, SEXP max_product_mismatchesSEXP, SEXP max_sitesSEXP, SEXP max_productsSEXP, SEXP summarizeSEXP, SEXP max_free_energySEXP, SEXP stretch_3primeSEXP, SEXP concentrationsSEXP, SEXP threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type primers(primersSEXP);
@@ -117,8 +117,11 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type max_sites(max_sitesSEXP);
     Rcpp::traits::input_parameter< double >::type max_products(max_productsSEXP);
     Rcpp::traits::input_parameter< bool >::type summarize(summarizeSEXP);
+    Rcpp::traits::input_parameter< double >::type max_free_energy(max_free_energySEXP);
+    Rcpp::traits::input_parameter< int >::type stretch_3prime(stretch_3primeSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type concentrations(concentrationsSEXP);
     Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_off_targets(primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, threads));
+    rcpp_result_gen = Rcpp::wrap(rcpp_off_targets(primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, max_free_energy, stretch_3prime, concentrations, threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -156,7 +159,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reverse_complement", (DL_FUNC) &_openPrimeR_rcpp_reverse_complement, 1},
     {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
-    {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 11},
+    {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 14},
     {"_openPrimeR_rcpp_string_properties", (DL_FUNC) &_openPrimeR_rcpp_string_properties, 2},
     {"_openPrimeR_rcpp_binding_energies", (DL_FUNC) &_openPrimeR_rcpp_binding_energies, 5},
     {NULL, NULL, 0}

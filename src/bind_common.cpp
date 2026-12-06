@@ -48,6 +48,18 @@ Control control(double timeout_seconds) {
     return result;
 }
 
+PcrConditions pcr_conditions(const Rcpp::NumericVector &concentrations) {
+    if (concentrations.size() != 6) {
+        Rcpp::stop("six concentrations are needed");
+    }
+    return {.sodium = concentrations[0],
+            .magnesium = concentrations[1],
+            .potassium = concentrations[2],
+            .tris = concentrations[3],
+            .primer = concentrations[4],
+            .template_dna = concentrations[5]};
+}
+
 std::vector<Primer> primers(const Rcpp::CharacterVector &sequences) {
     const std::vector<std::string> text = strings(sequences, "primer");
     std::vector<Primer> result;

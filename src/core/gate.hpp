@@ -1,0 +1,92 @@
+#ifndef OPENPRIMER_CORE_GATE_HPP
+#define OPENPRIMER_CORE_GATE_HPP
+
+// Whether a primer binds a site: the positions required at its 3' end match,
+// and its free energy at 37 C is at most the cutoff.
+//
+// Most sites that pass do so by a wide margin. For them the energy of a simple
+// structure is summed from thal's parameters: runs of two or more paired
+// positions, separated by single mismatches. Every such structure is among
+// those thal chooses the strongest of, so its energy is never below thal's:
+// where it passes, thal passes too, and thal is not called. The decisions are
+// those of binding_energy(), unless there are too many variants or too long
+// strands for it, which this sum does not mind.
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "core/coverage.hpp"
+#include "core/search.hpp"
+#include "core/thermo.hpp"
+
+namespace openprimer {
+
+struct GateRules {
+    double max_free_energy = -9; // kcal/mol at 37 C
+    // bit j: the position j bases from the 3' end must match, as in SearchRules
+    std::uint64_t required_3prime = 1;
+};
+
+// The free energy at 37 C, in kcal/mol, of the strongest such structure of a
+// primer on a site of the same length (as in BindingPair), with the parameters
+// and salt correction of thal and without the stabilization of unpaired ends;
+// infinity if there is none. The temperature of the conditions is not used.
+double bound_energy(std::span<const BaseMask> primer,
+                    std::span<const BaseMask> site,
+                    const ThermoConditions &conditions);
+
+// The gate for the sites of a search. It keeps the energies it had to compute,
+// so that equal pairs of primer and site are computed once by each worker.
+class BindingGate {
+public:
+    // `primers` and `templates` are those of the search and must outlive the
+    // gate; `workers` is the size of its pool. The temperature of the
+    // conditions is not used.
+    BindingGate(std::span<const Primer> primers, const TemplateSet &templates,
+                const ThermoConditions &conditions, const GateRules &rules,
+                unsigned workers);
+
+    // called from the threads of the pool, never two at once with one worker
+    bool passes(unsigned worker, const Match &match);
+
+    // a filter that refers to this gate
+    [[nodiscard]] SiteFilter filter() {
+        return [this](unsigned worker, const Match &match) {
+            return passes(worker, match);
+        };
+    }
+
+    // how the matches were decided
+    struct Counts {
+        std::uint64_t three_prime = 0; // rejected for the 3' end
+        std::uint64_t bound = 0;       // passed by the simple structure
+        std::uint64_t computed = 0;    // energies computed by thal
+        std::uint64_t reused = 0;      // taken from those computed before
+        bool operator==(const Counts &) const = default;
+    };
+    // not while a search runs
+    [[nodiscard]] Counts counts() const;
+
+private:
+    struct Worker {
+        std::unordered_map<std::string, bool> known;
+        std::vector<BaseMask> primer;
+        std::vector<BaseMask> site;
+        std::string key;
+        Counts counts;
+    };
+
+    std::span<const Primer> primers_;
+    const TemplateSet *templates_;
+    ThermoConditions conditions_;
+    GateRules rules_;
+    std::vector<Worker> workers_;
+};
+
+} // namespace openprimer
+
+#endif

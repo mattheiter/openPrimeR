@@ -8,8 +8,11 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
+#include <unordered_map>
 
 #include "core/coverage.hpp"
+#include "core/duplex_energy.hpp"
+#include "core/matching.hpp"
 
 namespace openprimer {
 
@@ -51,7 +54,9 @@ public:
                 match.mismatches,
                 hit,
                 false,
-                wrong_length};
+                wrong_length,
+                false,
+                std::nullopt};
     }
 
 private:
@@ -69,6 +74,36 @@ SearchRules site_rules(const OffTargetRules &rules, std::size_t mismatches) {
     result.max_template_n = rules.max_template_n;
     result.region = RegionRule::ignore;
     return result;
+}
+
+// positions that make up the 3' stretch, as required_3prime counts them
+std::uint64_t stretch_bits(std::size_t length) noexcept {
+    return length >= max_primer_length ? ~std::uint64_t{0}
+                                       : (std::uint64_t{1} << length) - 1;
+}
+
+bool has_stretch(const OffTargetRules &rules) noexcept {
+    return rules.energy && rules.energy->stretch_3prime > 0;
+}
+
+// The sites with more than `beyond` mismatches whose 3' stretch matches: the
+// search for few mismatches does not find them.
+std::vector<Match> stretch_sites(std::span<const Primer> primers,
+                                 const TemplateSet &templates,
+                                 const OffTargetRules &rules,
+                                 std::size_t beyond, std::size_t max_sites,
+                                 ThreadPool &pool, const Control &control,
+                                 const SiteFilter &found = {}) {
+    SearchRules search = site_rules(rules, max_primer_length);
+    search.required_3prime |=
+        stretch_bits(rules.energy ? rules.energy->stretch_3prime : 0);
+    const SiteFilter more = [&](unsigned worker, const Match &match) {
+        return static_cast<std::size_t>(std::popcount(match.mismatches)) >
+                   beyond &&
+               (!found || found(worker, match));
+    };
+    return find_sites(primers, templates, search, pool, Sites::all, max_sites,
+                      more, control, SearchMethod::automatic, false);
 }
 
 // All sites of one strand, counted as they are found. Returns false if they do
@@ -90,14 +125,36 @@ bool add_all_sites(std::span<const Primer> primers, const Placement &placement,
     };
     bool fits = true;
     std::vector<Match> matches;
-    try {
-        matches = find_sites(primers, templates,
-                             site_rules(rules, rules.max_mismatches), pool,
-                             Sites::all, rules.max_sites - report.sites.size(),
-                             count, control, SearchMethod::automatic, false);
-    } catch (const ResultTooLarge &) {
+    const std::size_t room = rules.max_sites - report.sites.size();
+    // both searches count all they find, even if it does not fit
+    const auto keep = [&](const auto &search) {
+        try {
+            const std::vector<Match> found = search();
+            matches.insert(matches.end(), found.begin(), found.end());
+        } catch (const ResultTooLarge &) {
+            if (!rules.summarize) {
+                throw;
+            }
+            fits = false;
+        }
+    };
+    keep([&] {
+        return find_sites(
+            primers, templates, site_rules(rules, rules.max_mismatches), pool,
+            Sites::all, room, count, control, SearchMethod::automatic, false);
+    });
+    if (has_stretch(rules)) {
+        keep([&] {
+            return stretch_sites(primers, templates, rules,
+                                 rules.max_mismatches, room, pool, control,
+                                 count);
+        });
+    }
+    if (matches.size() > room) {
         if (!rules.summarize) {
-            throw;
+            throw ResultTooLarge("there are " + std::to_string(matches.size()) +
+                                 " binding sites on one strand, but only " +
+                                 std::to_string(room) + " were allowed");
         }
         fits = false;
     }
@@ -129,6 +186,13 @@ void add_summary(std::span<const Primer> primers, const Placement &placement,
             site_rules(rules, std::min(rules.max_mismatches,
                                        rules.max_product_mismatches)),
             pool, Sites::all, room, {}, control);
+        if (has_stretch(rules)) {
+            const std::vector<Match> more = stretch_sites(
+                primers, templates, rules,
+                std::min(rules.max_mismatches, rules.max_product_mismatches),
+                room, pool, control);
+            kept.insert(kept.end(), more.begin(), more.end());
+        }
         for (const PlacedSite &best : find_best_by_region(
                  primers, templates, site_rules(rules, rules.max_mismatches),
                  rules.on_target, pool, rules.max_sites, {}, control)) {
@@ -188,8 +252,102 @@ void order_sites(std::size_t templates, ThreadPool &pool,
 
 // a strict order, so that the products that are kept do not depend on anything
 bool better(const Product &a, const Product &b) {
-    return std::tie(a.mismatches, a.length, a.plus_site, a.minus_site) <
-           std::tie(b.mismatches, b.length, b.plus_site, b.minus_site);
+    const double none = std::numeric_limits<double>::infinity();
+    const double first = a.free_energy.value_or(none);
+    const double second = b.free_energy.value_or(none);
+    return std::tie(first, a.mismatches, a.length, a.plus_site, a.minus_site) <
+           std::tie(second, b.mismatches, b.length, b.plus_site, b.minus_site);
+}
+
+// Says which sites bind, and with energy rules computes the free energy of the
+// candidates, once for equal pairs of primer and site.
+void judge_sites(std::span<const Primer> primers, const TemplateSet &plus,
+                 const TemplateSet &minus, const OffTargetRules &rules,
+                 ThreadPool &pool, const Control &control,
+                 std::vector<StrandSite> &sites) {
+    const auto few = [&](const StrandSite &site) {
+        return static_cast<std::size_t>(std::popcount(site.mismatches)) <=
+               rules.max_product_mismatches;
+    };
+    if (!rules.energy) {
+        for (StrandSite &site : sites) {
+            site.binds = few(site);
+        }
+        return;
+    }
+    const EnergyRules &energy = *rules.energy;
+    const auto candidate = [&](const StrandSite &site) {
+        const std::size_t length = primers[site.primer].length();
+        const auto matches = [&](std::uint64_t from_end) {
+            return (site.mismatches & required_positions(from_end, length)) ==
+                   0;
+        };
+        return matches(1) &&
+               (few(site) || (has_stretch(rules) &&
+                              matches(stretch_bits(energy.stretch_3prime))));
+    };
+    // a pair is the primer and the bases of the template as it reads them; the
+    // key starts with the primer
+    std::unordered_map<std::string, std::size_t> known;
+    std::vector<const std::string *> keys;
+    std::vector<std::uint32_t> primer_of;
+    std::vector<std::size_t> pair_of(sites.size(), 0);
+    std::string key;
+    for (std::size_t i = 0; i < sites.size(); ++i) {
+        const StrandSite &site = sites[i];
+        if (!candidate(site)) {
+            continue;
+        }
+        const Template &target =
+            (site.strand == Strand::plus ? plus : minus)[site.template_index];
+        const std::size_t length = site.end - site.begin;
+        const std::size_t start = site.strand == Strand::plus
+                                      ? site.begin
+                                      : target.length() - site.end;
+        key.assign(std::to_string(site.primer));
+        key.push_back(':');
+        for (std::size_t j = 0; j < length; ++j) {
+            key.push_back(static_cast<char>(target.at(start + j)));
+        }
+        const auto [at, added] = known.try_emplace(key, keys.size());
+        if (added) {
+            keys.push_back(&at->first);
+            primer_of.push_back(site.primer);
+        }
+        pair_of[i] = at->second;
+    }
+    ThermoConditions conditions = energy.conditions;
+    conditions.temperature = ThermoConditions{}.temperature;
+    std::vector<std::optional<double>> energies(keys.size());
+    pool.parallel_for(
+        keys.size(), 16,
+        [&](const Chunk &part) {
+            std::vector<BaseMask> primer;
+            std::vector<BaseMask> site;
+            for (std::size_t p = part.begin; p < part.end; ++p) {
+                const Primer &source = primers[primer_of[p]];
+                const std::size_t length = source.length();
+                primer.resize(length);
+                site.resize(length);
+                const std::string &pair = *keys[p];
+                for (std::size_t j = 0; j < length; ++j) {
+                    primer[j] = source.at(j);
+                    site[j] =
+                        static_cast<BaseMask>(pair[pair.size() - length + j]);
+                }
+                energies[p] = binding_energy(primer, site, conditions);
+            }
+        },
+        control);
+    for (std::size_t i = 0; i < sites.size(); ++i) {
+        StrandSite &site = sites[i];
+        if (candidate(site)) {
+            site.free_energy = energies[pair_of[i]];
+            site.binds = !site.free_energy ||
+                         *site.free_energy <= energy.max_free_energy;
+        }
+        site.wrong_length = site.wrong_length && site.binds;
+    }
 }
 
 // Counts the products of sites ordered by template and begin, marks their sites
@@ -200,12 +358,8 @@ void find_products(const OffTargetRules &rules, const Control &control,
     // a heap with the worst of the kept products on top
     std::vector<Product> &kept = report.products;
     std::size_t looked = 0;
-    const auto binds = [&](const StrandSite &site) {
-        return static_cast<std::size_t>(std::popcount(site.mismatches)) <=
-               rules.max_product_mismatches;
-    };
     for (std::size_t i = 0; i < sites.size(); ++i) {
-        if (sites[i].strand != Strand::plus || !binds(sites[i])) {
+        if (sites[i].strand != Strand::plus || !sites[i].binds) {
             continue;
         }
         const std::size_t limit = sites[i].begin + rules.max_product_length;
@@ -228,7 +382,7 @@ void find_products(const OffTargetRules &rules, const Control &control,
                 }
             }
             StrandSite &minus = sites[j];
-            if (minus.strand != Strand::minus || !binds(minus) ||
+            if (minus.strand != Strand::minus || !minus.binds ||
                 minus.begin < sites[i].end || minus.end > limit ||
                 (sites[i].on_target && minus.on_target)) {
                 continue;
@@ -236,11 +390,17 @@ void find_products(const OffTargetRules &rules, const Control &control,
             sites[i].in_product = true;
             minus.in_product = true;
             ++report.product_count;
-            const Product product{
+            Product product{
                 static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(j),
                 minus.end - sites[i].begin,
                 static_cast<std::uint32_t>(std::popcount(sites[i].mismatches) +
-                                           std::popcount(minus.mismatches))};
+                                           std::popcount(minus.mismatches)),
+                std::nullopt};
+            const std::optional<double> plus_energy = sites[i].free_energy;
+            if (plus_energy && minus.free_energy) {
+                product.free_energy =
+                    std::max(*plus_energy, *minus.free_energy);
+            }
             if (kept.size() < rules.max_products) {
                 kept.push_back(product);
                 std::push_heap(kept.begin(), kept.end(), better);
@@ -280,7 +440,10 @@ OffTargetReport check_off_targets(std::span<const Primer> primers,
                            std::not_equal_to<>()) == intended.end();
     OffTargetReport report;
     // more mismatches than a primer has positions cannot occur
-    report.count_width = std::min(rules.max_mismatches, max_primer_length) + 1;
+    report.count_width =
+        std::min(has_stretch(rules) ? max_primer_length : rules.max_mismatches,
+                 max_primer_length) +
+        1;
     report.counts.assign(primers.size() * report.count_width * 2, 0);
     const Placement forward(primers, intended, plus, Strand::plus,
                             rules.on_target);
@@ -300,6 +463,7 @@ OffTargetReport check_off_targets(std::span<const Primer> primers,
                     one_direction, report);
     }
     order_sites(plus.size(), pool, control, report.sites);
+    judge_sites(primers, plus, minus, rules, pool, control, report.sites);
     find_products(rules, control, report);
     return report;
 }
