@@ -105,6 +105,24 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' package; a message says which. A stored maximal degeneracy applies when
 #' \code{max.degen} is omitted.
 #'
+#' @param max.primers The largest number of primers per direction, 0 for no
+#' limit. The design then stops at the limit and reports the coverage it
+#' reached.
+#'
+#' In version 2 the design runs on the native core. Candidates are all
+#' substrings of the allowed binding regions with degenerate merges
+#' (\code{\link{get_initial_primers}}); primers that exceed a limit of the
+#' settings are rejected, and the others are penalized by their distance from
+#' the constraints in units of a tolerance (\code{\link{score_primers}}).
+#' Coverage counts a site if it meets the mismatch rules and binds with a free
+#' energy of at most -11 kcal/mol at 37 degrees Celsius (provisional). The
+#' selection is greedy, followed by a local search that drops redundant primers
+#' and swaps primers for better ones without losing coverage. No constraint is
+#' relaxed and no loop repeats until a target is met: if the target cannot be
+#' reached, the best set is returned with a report. \code{cur.results.loc},
+#' \code{init.algo}, \code{conservation} and \code{opti.algo} no longer change
+#' the result.
+#'
 #' @return \code{design_primers} returns a list with the following fields:
 #' \describe{
 #' \item{\code{opti}:}{A \code{Primers} object providing the designed primer set.}
@@ -115,8 +133,12 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' Each list entry corresponds to an optimal primer set for a given
 #' melting temperature.}
 #' \item{\code{all_used_constraints}:}{A list containing \code{DesignSettings} object for each optimized set in \code{all_results}.}
-#' \item{\code{filtered}:}{A list with data providing information on the results
-#' of the filtering procedure.}
+#' \item{\code{filtered}:}{The report of each direction (as \code{report}).}
+#' \item{\code{report}:}{For each direction: the number of candidates and of
+#' rejected candidates by limit, the size of the set and of the greedy set, a lower
+#' bound of the number of primers, the coverage by number of primers, the best
+#' subset of each smaller size, the templates that stay uncovered and why the
+#' selection stopped.}
 #' } 
 #' @export
 #' @examples
@@ -133,7 +155,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      opti.algo = c("Greedy", "ILP"),
      required.cvg = 1.0, timeout = Inf, max.degen = 16, conservation = 1.0,
      sample.name = NULL, cur.results.loc = NULL, 
-     primer.df = NULL, updateProgress = NULL) {
+     primer.df = NULL, updateProgress = NULL, max.primers = 0) {
   
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
@@ -191,173 +213,17 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         my.warning("AllowedRegionTooShort", "The allowed binding region was too short. Please adjust the binding region such that primers can be created for all templates.")
         return(NULL)
     }
-    if (length(primer.df) != 0) {
-        # skip the init/filtering steps
-        if (!is(primer.df, "Primers")) {
-            stop("primer.df is not a Primers objectc.")
-        } 
-        if (!"primer_coverage" %in% colnames(primer.df)) {
-            stop("primer.df does not have coverage entries.")
-        }
-        fw.primers <- primer.df[primer.df$Forward != "", ]
-        rev.primers <- primer.df[primer.df$Reverse != "", ]
-        if (mode.directionality == "fw") {
-            single.primers <- fw.primers
-        } else if (mode.directionality == "rev") {
-            single.primers <- rev.primers
-        } else {
-            if (nrow(fw.primers) == 0 || nrow(rev.primers) == 0) {
-                warning("'mode.directionality' is 'both', but only primers of one directionality were provided.") 
-            }
-            single.primers <- NULL
-        }
-    } else {
-        fw.primers <- NULL
-        rev.primers <- NULL
-        single.primers <- NULL
+    if (length(primer.df) != 0 && !is(primer.df, "Primers")) {
+        stop("primer.df is not a Primers object.")
     }
-    target.temps <- NULL
-    if (mode.directionality == "fw" || mode.directionality == "rev") {
-        optimal.primers.data <- design_primers.single(template.df, sample.name,
-            mode.directionality, settings, timeout, opti.algo, 
-            allowed.region.definition, init.algo, max.degen, 
-            conservation, target.temps, required.cvg, 
-            cur.results.loc = cur.results.loc, 
-            primer.df = single.primers, updateProgress = updateProgress)
-    } else {
-        # both directions are to be optimized
-        message("#####\n# (FW) Primer design for forward primers\n#####")
-        optimal.primer.data.fw <- design_primers.single(template.df, sample.name, "fw", 
-            settings, timeout, opti.algo, allowed.region.definition, init.algo, max.degen, 
-            conservation, target.temps, required.cvg, 
-            cur.results.loc = cur.results.loc,
-            primer.df = fw.primers, updateProgress = updateProgress)
-        if (is.function(updateProgress)) { # reset progress to 0 for rev opti
-            updateProgress(0, "", "set")
-        }
-        # exclude primer temperature-sets with 0 cvg
-        non.zero.cvg <- unlist(lapply(optimal.primer.data.fw$all_results, function(x) sum(x$primer_coverage) != 0))
-        optimal.primer.data.fw$all_results <- optimal.primer.data.fw$all_results[non.zero.cvg]
-        optimal.primer.data.fw$all_used_constraints <- optimal.primer.data.fw$all_used_constraints[non.zero.cvg]
-        if (length(optimal.primer.data.fw$all_results) == 0) {
-            warning("Could not construct a primer set for both directions with any coverage given the current settings.")
-            return(NULL)
-        }
-        # optimize reverse primers for the same target temperatures as the fw primers
-        if ("melting_temp_diff" %in% names(opti(settings))) {
-            target.temps <- unlist(sapply(seq_along(optimal.primer.data.fw$all_results), function(x) mean(optimal.primer.data.fw$all_results[[x]][,"melting_temp"], na.rm= TRUE)))
-            names(optimal.primer.data.fw$all_results) <- target.temps
-            if ("melting_temp_range" %in% names(filters(settings))) {
-                # adjust the melting_temp range here to save time later
-                delta <- unname(opti(settings)$melting_temp_diff["max"] / 2)
-                new.Tm.range <- c("min" = min(target.temps) - delta, "max" = max(target.temps) + delta)
-                new.Tm.limit <- c(new.Tm.range["min"] - delta, new.Tm.range["max"] + delta)
-                constraints(settings)$melting_temp_range <- new.Tm.range
-                constraintLimits(settings)$melting_temp_range <- new.Tm.limit
-            }
-        } else {
-            target.temps <- rep(NA, length(optimal.primer.data.fw$all_results))
-        }
-        # adjust the templates for rever design to include only templates that can be covered by both direction primers
-        opti.fw <- optimal.primer.data.fw$opti
-        cvg.idx <- unique(unlist(covered.seqs.to.idx(opti.fw$Covered_Seqs, template.df)))
-        required.nbr <- required.cvg * nrow(template.df) # required nbr of covered templates
-        rev.required.cvg <- min(length(cvg.idx) / required.nbr, 1) # update required cvg to the new value considering only the already-covered templates
-        rev.template.df <- template.df[cvg.idx[order(cvg.idx)],] # update template data frame to retain only the already covered templates
-        primers.fw <- optimal.primer.data.fw$all_results  # arg for cross dimerization considerations between fw/rev primers
-		message("#####\n# (REV) Primer design for reverse primers\n#####")
-        optimal.primer.data.rev <- design_primers.single(rev.template.df, sample.name, "rev", 
-            settings, timeout, opti.algo, allowed.region.definition, init.algo,
-            max.degen, conservation, target.temps, rev.required.cvg, 
-            cur.results.loc = cur.results.loc, primer.df = rev.primers, updateProgress = updateProgress)
-		message("#####\n# (BOTH) Aggregating results\n#####")
-        opti.fw <- optimal.primer.data.fw$all_results # base consideration of templates on the best set from the 'fw' run
-        opti.rev <- optimal.primer.data.rev$all_results
-
-        if ("melting_temp_diff" %in% names(opti(settings))) {
-            # ensure that fw/rev have the same Tm entries.
-            # if melting temp diff is not active, the names will be NA, so we don't care.
-            Tms <- intersect(names(opti.fw), names(opti.rev))
-            opti.fw <- opti.fw[Tms]
-            opti.rev <- opti.rev[Tms]
-        }
-        if ("melting_temp_diff" %in% names(constraints(settings))) {
-            # match fw and rev primers for melting temps if melting temp diff is active
-            # matching of sets should be improved ...?
-            allowed.diff.fw <- max(sapply(optimal.primer.data.fw$all_used_constraints, function(x) constraints(x)$melting_temp_diff))
-            allowed.diff.rev <- max(sapply(optimal.primer.data.fw$all_used_constraints, function(x) constraints(x)$melting_temp_diff))
-            allowed.diff <- max(c(allowed.diff.fw, allowed.diff.rev))
-            fw.tm <- as.numeric(names(opti.fw))
-            rev.tm <- as.numeric(names(opti.rev))
-            # create a matrix indicating whether the i-th forward set is compatible with the j-th reverse set
-            compatible <- do.call(rbind, lapply(fw.tm, function(x) abs(x - rev.tm) < allowed.diff))
-            compatible.df <- data.frame(which(compatible, arr.ind = TRUE))
-            colnames(compatible.df) <- c("fw_idx", "rev_idx")
-        } else {
-            # set all pairs of fw/rev sets as compatible
-            compatible.df <- data.frame(fw_idx = seq_along(opti.fw),
-                                        rev_idx = seq_along(opti.rev))
-        }
-        fw.rev.data <- evaluate.fw.rev.combinations(opti.fw, opti.rev, compatible.df, template.df)
-        sel.set <- select.best.primer.set(fw.rev.data$stats)
-        if (length(sel.set) == 0) {
-            warning("Could not select an optimal fw-rev combination of primers.")
-            optimal.primers <- NULL
-            used.settings.fw <- NULL
-            used.settings.rev <- NULL
-        } else {
-            optimal.primers <- fw.rev.data$sets[[sel.set]]
-            # get used settings for the output:
-            sel.idx.fw <- fw.rev.data$stats$fw_index[sel.set]
-            sel.idx.rev <- fw.rev.data$stats$rev_index[sel.set]
-            used.settings.fw <- optimal.primer.data.fw$all_used_constraints[[sel.idx.fw]]
-            used.settings.rev <- optimal.primer.data.rev$all_used_constraints[[sel.idx.rev]]
-        }
-        used.settings <- list("fw" = used.settings.fw, "rev" = used.settings.rev)
-        # update melting temp diff and cross dimerization to account for fw/rev primers
-        for (i in seq_along(fw.rev.data$sets)) {
-            cur.set <- fw.rev.data$sets[[i]]
-            cur.set <- update.opti.results(cur.set, settings, template.df)
-            fw.rev.data$sets[[i]] <- cur.set
-        }
-        cur.set <- optimal.primers
-        cur.set <- update.opti.results(cur.set, settings, template.df)
-        optimal.primers <- cur.set
-        # construct result: settings
-        # unify filtering stats from fw and rev primers
-        filter.data <- list()
-        for (i in seq_along(optimal.primer.data.fw$filtered)) {
-            field <- names(optimal.primer.data.fw$filtered)[i]
-            if (field != "used_settings") {
-                # constraints are dealt with in another way ..
-                filter.data[[field]] <- my_rbind(optimal.primer.data.fw$filtered[[i]], optimal.primer.data.rev$filtered[[i]])
-            }
-        }
-        # gather filtered primers: combine fw and rev filtered primers
-        optimal.primers.data <- list(opti = optimal.primers, all_results = fw.rev.data$sets, 
-            used_constraints = used.settings,
-            filtered = filter.data)
-        if (length(cur.results.loc) != 0 && length(sel.set) != 0) {
-            # store data
-            message("Storing results")
-            cur.results.loc <- file.path(cur.results.loc, "both")
-            dir.create(cur.results.loc, showWarnings = FALSE)
-            PCR.settings <- PCR(settings)
-            template.df <- update_template_cvg(template.df, optimal.primers)
-            write.out.primer.info(cur.results.loc, optimal.primers.data, 
-                mode.directionality, used.settings,
-                sample.name, template.df, max.degen)
-            plot.all.cvg.info(sample.name, cur.results.loc, optimal.primers, template.df, 
-                mode.directionality, "optimized", PCR.settings$primer_concentration,
-                PCR.settings$Na_concentration, PCR.settings$Mg_concentration, 
-                PCR.settings$K_concentration, PCR.settings$Tris_concentration, 
-                settings, required.cvg, used.settings)  # plot opti coverage info
-        }
+    if (length(cur.results.loc) != 0) {
+        message("'cur.results.loc' is no longer used: the design writes no ",
+            "diagnostic files; the report is part of the result.")
     }
-    opti.data <- optimal.primers.data$all_results
-    cvg <- unlist(lapply(opti.data, function(x) get_cvg_ratio(x, template.df, mode.directionality = mode.directionality, as.char = TRUE)))
-    message("Coverage of each designed set: ", paste(cvg, collapse = ", "))
-    return(optimal.primers.data)
+    # design on the core: hard limits, penalties, greedy selection with local
+    # search; no relaxation of constraints
+    design_primers_native(template.df, mode.directionality, settings,
+        required.cvg, timeout, max.degen, primer.df, sample.name, max.primers)
 }
 #' Selection of Best Primer Set.
 #' 

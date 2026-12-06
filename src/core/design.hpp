@@ -1,0 +1,68 @@
+#ifndef OPENPRIMER_CORE_DESIGN_HPP
+#define OPENPRIMER_CORE_DESIGN_HPP
+
+// One direction of a design on oriented templates: coverage of the candidates
+// by the matching rules and the free energy gate, greedy selection, local
+// search, and what a design can reach (roadmap section 4).
+//
+// The candidates are those that passed the hard limits; their penalty enters as
+// a cost. Forward and reverse primers use the same code, the reverse ones on
+// the reverse complements of the templates.
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include "core/binding_quality.hpp"
+#include "core/coverage.hpp"
+#include "core/execution.hpp"
+#include "core/feasibility.hpp"
+#include "core/gate.hpp"
+#include "core/greedy.hpp"
+#include "core/local_search.hpp"
+#include "core/search.hpp"
+#include "core/thermo.hpp"
+
+namespace openprimer {
+
+struct DesignOptions {
+    SearchRules rules;
+    GateRules gate;
+    ThermoConditions conditions;
+    QualityRules quality;
+    double beta = 0;             // weight of the binding quality
+    double required = 1.0;       // share of the templates to cover
+    std::size_t max_primers = 0; // 0 for no limit
+    LocalSearchOptions local;    // iterations 0 skips the search
+    SubsetOptions subsets;
+    std::size_t max_bytes = std::size_t{1} << 31;
+};
+
+struct DesignResult {
+    std::vector<std::size_t> set;   // candidates, in the order of picking
+    std::vector<std::size_t> curve; // covered templates after each greedy
+                                    // pick
+    std::size_t greedy_size = 0;    // before the local search
+    LocalSearchResult local;
+    std::vector<bool> covered; // per template, by the final set
+    std::size_t coverable = 0;
+    GreedyStop stop = GreedyStop::complete;
+    IndependentBound bound;            // lower bound for the covered templates
+    std::vector<SubsetResult> subsets; // best subsets of the final set
+    std::size_t gate_computed = 0;     // energies computed by thal
+};
+
+// `cost` has one value per candidate (lambda times its penalty, plus any other
+// cost); `filter` is an extra criterion of a site, for example the effect on
+// amino acids, or empty.
+DesignResult design_direction(std::span<const Primer> primers,
+                              const TemplateSet &templates,
+                              std::span<const double> cost,
+                              const SiteFilter &filter,
+                              const DesignOptions &options, ThreadPool &pool,
+                              const Control &control = {});
+
+} // namespace openprimer
+
+#endif

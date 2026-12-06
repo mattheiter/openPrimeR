@@ -4,8 +4,10 @@
 #include <Rcpp.h>
 
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,38 +15,9 @@
 #include "core/coding.hpp"
 #include "core/coverage.hpp"
 #include "core/execution.hpp"
+#include "core/gate.hpp"
 #include "core/sequence.hpp"
-
-namespace {
-
-// the coding of every template, or none if the vectors are empty
-std::vector<openprimer::Coding> codings(const Rcpp::IntegerVector &state,
-                                        const Rcpp::IntegerVector &begin,
-                                        const Rcpp::IntegerVector &phase,
-                                        R_xlen_t templates) {
-    if (state.size() == 0) {
-        return {};
-    }
-    if (state.size() != templates || begin.size() != templates ||
-        phase.size() != templates) {
-        Rcpp::stop("the coding has to be given for every template");
-    }
-    std::vector<openprimer::Coding> result(static_cast<std::size_t>(templates));
-    for (R_xlen_t t = 0; t < templates; ++t) {
-        if (state[t] < 0 || state[t] > 2 || begin[t] < 0 || phase[t] < 0 ||
-            phase[t] > 2) {
-            Rcpp::stop("invalid coding of template %d",
-                       static_cast<int>(t) + 1);
-        }
-        result[static_cast<std::size_t>(t)] = {
-            static_cast<openprimer::CodingState>(state[t]),
-            static_cast<std::size_t>(begin[t]),
-            static_cast<std::uint8_t>(phase[t])};
-    }
-    return result;
-}
-
-} // namespace
+#include "core/thermo.hpp"
 
 // The only reading frame, 0 to 2, in which a sequence has no stop codon; NA if
 // there is none or more than one.
@@ -103,7 +76,9 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
                               bool reverse, bool format_positions,
                               const Rcpp::IntegerVector &coding_state,
                               const Rcpp::IntegerVector &coding_begin,
-                              const Rcpp::IntegerVector &coding_phase) {
+                              const Rcpp::IntegerVector &coding_phase,
+                              double gate_cutoff,
+                              const Rcpp::NumericVector &concentrations) {
     if (max_mismatches < 0) {
         Rcpp::stop("the number of mismatches must not be negative");
     }
@@ -124,25 +99,10 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
     const openprimer::RegionRule definition =
         region_definition == "within" ? openprimer::RegionRule::within
                                       : openprimer::RegionRule::overlap;
-    const std::vector<openprimer::Coding> coding =
-        codings(coding_state, coding_begin, coding_phase, templates.size());
-    openprimer::SiteFilter filter;
-    if (!coding.empty()) {
-        // the product of a site outside the region is not the protein's concern
-        filter = [&](unsigned, const openprimer::Match &match) {
-            if (match.mismatches == 0) {
-                return true;
-            }
-            const openprimer::Template &target = set[match.template_index];
-            const openprimer::Primer &primer = encoded[match.primer];
-            const openprimer::Region starts = openprimer::start_range(
-                target.length(), target.allowed(), primer.length(), definition);
-            return match.start < starts.begin || match.start >= starts.end ||
-                   openprimer::keeps_amino_acids(target, primer, match,
-                                                 coding[match.template_index],
-                                                 reverse);
-        };
-    }
+    const std::vector<openprimer::Coding> coding = openprimer::r::codings(
+        coding_state, coding_begin, coding_phase, templates.size());
+    const openprimer::SiteFilter filter =
+        openprimer::r::coding_filter(encoded, set, coding, definition, reverse);
     const std::vector<openprimer::PlacedSite> sites =
         openprimer::find_best_by_region(encoded, set, rules, definition, pool,
                                         static_cast<std::size_t>(max_sites),

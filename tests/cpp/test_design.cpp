@@ -1,0 +1,144 @@
+// One direction of a design: coverage with the gate, selection, search, bound.
+
+#include <algorithm>
+#include <cstddef>
+#include <random>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "core/coverage.hpp"
+#include "core/design.hpp"
+#include "core/execution.hpp"
+#include "core/sequence.hpp"
+#include "doctest/doctest.h"
+
+using openprimer::DesignOptions;
+using openprimer::DesignResult;
+using openprimer::Primer;
+using openprimer::Template;
+
+namespace {
+
+struct Family {
+    std::vector<std::string> sequences;
+    std::vector<Primer> primers;
+};
+
+// templates that are variants of one 70-mer; the candidates are the distinct
+// windows of 20 of the first positions
+Family family(std::size_t count, unsigned seed) {
+    std::mt19937 rng(seed);
+    const std::string bases = "ACGT";
+    std::string root(70, 'A');
+    for (char &c : root) {
+        c = bases[rng() % 4];
+    }
+    Family out;
+    for (std::size_t i = 0; i < count; ++i) {
+        std::string s = root;
+        for (int k = 0; k < 4; ++k) {
+            s[rng() % s.size()] = bases[rng() % 4];
+        }
+        out.sequences.push_back(s);
+    }
+    std::set<std::string> windows;
+    for (const std::string &s : out.sequences) {
+        for (std::size_t at = 0; at + 20 <= 30; ++at) {
+            windows.insert(s.substr(at, 20));
+        }
+    }
+    for (const std::string &w : windows) {
+        out.primers.emplace_back(w, "p");
+    }
+    return out;
+}
+
+openprimer::TemplateSet make_set(const Family &f) {
+    std::vector<Template> templates;
+    templates.reserve(f.sequences.size());
+    for (const std::string &s : f.sequences) {
+        templates.emplace_back(s, "t", openprimer::Region{0, 40});
+    }
+    return openprimer::TemplateSet(std::move(templates));
+}
+
+DesignOptions options(double cutoff) {
+    DesignOptions o;
+    o.rules.max_mismatches = 1;
+    o.rules.required_3prime = 1;
+    o.gate.max_free_energy = cutoff;
+    o.quality.cutoff = cutoff;
+    o.quality.saturation = cutoff - 4;
+    return o;
+}
+
+} // namespace
+
+TEST_CASE("a design covers what the candidates cover and says what is left") {
+    const Family f = family(40, 3);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(f.primers.size(), 0.0);
+    const DesignResult result = openprimer::design_direction(
+        f.primers, set, cost, {}, options(-11), pool);
+    CHECK(result.stop == openprimer::GreedyStop::complete);
+    CHECK_FALSE(result.set.empty());
+    const auto covered = static_cast<std::size_t>(
+        std::count(result.covered.begin(), result.covered.end(), true));
+    CHECK(covered == result.coverable);
+    CHECK(result.bound.size <= result.set.size());
+    CHECK(result.greedy_size >= result.set.size());
+    REQUIRE(result.subsets.size() == result.set.size());
+    CHECK(result.subsets.back().covered == covered);
+    CHECK(result.curve.back() == covered);
+}
+
+TEST_CASE("a stricter free energy cutoff covers no more") {
+    const Family f = family(30, 5);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(f.primers.size(), 0.0);
+    const DesignResult loose = openprimer::design_direction(
+        f.primers, set, cost, {}, options(-9), pool);
+    const DesignResult strict = openprimer::design_direction(
+        f.primers, set, cost, {}, options(-40), pool);
+    CHECK(strict.coverable <= loose.coverable);
+    CHECK(strict.coverable == 0);
+    CHECK(strict.set.empty());
+}
+
+TEST_CASE("the result does not depend on the number of threads") {
+    const Family f = family(60, 9);
+    const auto set = make_set(f);
+    const std::vector<double> cost(f.primers.size(), 0.1);
+    DesignOptions o = options(-11);
+    o.beta = 0.1;
+    o.local.max_iterations = 20;
+    openprimer::ThreadPool one(1);
+    const DesignResult a =
+        openprimer::design_direction(f.primers, set, cost, {}, o, one);
+    openprimer::ThreadPool four(4);
+    const DesignResult b =
+        openprimer::design_direction(f.primers, set, cost, {}, o, four);
+    CHECK(a.set == b.set);
+    CHECK(a.covered == b.covered);
+}
+
+TEST_CASE("the limit and the target are reported") {
+    const Family f = family(50, 11);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(f.primers.size(), 0.0);
+    DesignOptions o = options(-11);
+    o.max_primers = 1;
+    const DesignResult one =
+        openprimer::design_direction(f.primers, set, cost, {}, o, pool);
+    CHECK(one.set.size() == 1);
+    CHECK(one.stop != openprimer::GreedyStop::interrupted);
+    DesignOptions half = options(-11);
+    half.required = 0.5;
+    const DesignResult target =
+        openprimer::design_direction(f.primers, set, cost, {}, half, pool);
+    CHECK(target.curve.back() * 2 >= 50);
+}

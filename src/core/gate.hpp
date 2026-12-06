@@ -53,6 +53,12 @@ public:
     // called from the threads of the pool, never two at once with one worker
     bool passes(unsigned worker, const Match &match);
 
+    // The free energy at 37 C of the site, for a quality weight: the energy of
+    // the simple structure if that is at or below `enough` (it is never below
+    // thal's, so thal is no stronger either), otherwise thal's. NaN if there is
+    // none. Same threads and rules as passes().
+    double energy(unsigned worker, const Match &match, double enough);
+
     // a filter that refers to this gate
     [[nodiscard]] SiteFilter filter() {
         return [this](unsigned worker, const Match &match) {

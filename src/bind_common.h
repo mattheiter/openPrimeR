@@ -9,8 +9,12 @@
 #include <string>
 #include <vector>
 
+#include "core/coding.hpp"
 #include "core/conditions.hpp"
+#include "core/coverage.hpp"
 #include "core/execution.hpp"
+#include "core/matching.hpp"
+#include "core/search.hpp"
 #include "core/sequence.hpp"
 
 namespace openprimer::r {
@@ -40,6 +44,20 @@ std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
                                 const Rcpp::IntegerVector &region_begin,
                                 const Rcpp::IntegerVector &region_end,
                                 ThreadPool &pool, bool reverse = false);
+
+// the coding of every template, or none if the vectors are empty
+std::vector<Coding> codings(const Rcpp::IntegerVector &state,
+                            const Rcpp::IntegerVector &begin,
+                            const Rcpp::IntegerVector &phase,
+                            R_xlen_t templates);
+
+// A mismatched site in the allowed region only counts if it keeps the amino
+// acids; the product of a site outside the region is not the protein's
+// concern. Empty if there is no coding. It refers to its arguments.
+SiteFilter coding_filter(const std::vector<Primer> &primers,
+                         const TemplateSet &templates,
+                         const std::vector<Coding> &coding,
+                         RegionRule definition, bool reverse);
 
 } // namespace openprimer::r
 

@@ -228,3 +228,27 @@ BindingGate::Counts BindingGate::counts() const {
 }
 
 } // namespace openprimer
+
+namespace openprimer {
+
+double BindingGate::energy(unsigned worker, const Match &match, double enough) {
+    Worker &own = workers_.at(worker);
+    const Primer &primer = primers_[match.primer];
+    const std::size_t length = primer.length();
+    const Template &target = (*templates_)[match.template_index];
+    own.primer.resize(length);
+    own.site.resize(length);
+    for (std::size_t i = 0; i < length; ++i) {
+        own.primer[i] = primer.at(i);
+        own.site[i] = target.at(match.start + i);
+    }
+    const double simple = bound_energy(own.primer, own.site, conditions_);
+    if (simple <= enough) {
+        return simple;
+    }
+    const std::optional<double> exact =
+        binding_energy(own.primer, own.site, conditions_);
+    return exact ? *exact : std::numeric_limits<double>::quiet_NaN();
+}
+
+} // namespace openprimer
