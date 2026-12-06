@@ -23,6 +23,11 @@
   annealing temperature, as the most stable variant of ambiguous primers. They no longer require ViennaRNA, which
   used RNA parameters: hairpins are weaker by about 2 kcal/mol at 37 degrees Celsius, so cutoffs of
   `secondary_structure` in own settings files need to be revised. Structures are in dot-bracket notation.
+- Self and cross dimers (`self_dimerization`, `cross_dimerization`) are computed natively with Primer3's thal, in about
+  a second for 150 primers. They no longer require OligoArrayAux, and they are free energies at 37 degrees Celsius
+  instead of at the annealing temperature, so cutoffs in own settings files need to be revised. Ambiguous primers
+  count by their most stable pair of variants, where version 1 also paired variants with mismatched partners. Dimer
+  structures are lines of text as before.
 - Length, GC clamp, GC ratio, runs and repeats are computed natively.
 - Fixed: dinucleotide repeats of reverse primers were reported as 0, so reverse primers were not filtered by `no_repeats`.
 - Sequences with symbols other than IUPAC codes are rejected by these constraints.

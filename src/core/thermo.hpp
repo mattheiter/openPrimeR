@@ -74,6 +74,19 @@ struct DrawnHairpin {
 std::optional<DrawnHairpin>
 hairpin_drawn(std::string_view strand, const ThermoConditions &conditions = {});
 
+// A duplex of two strands with a drawing of the structure in three lines
+// separated by line feeds: the first strand, bars between the paired bases and
+// the second strand, aligned by spaces, 5' to 3' above and 3' to 5' below.
+// Empty if the drawing cannot be read.
+struct DrawnDimer {
+    Structure structure;
+    std::string text;
+};
+
+std::optional<DrawnDimer> duplex_drawn(std::string_view first,
+                                       std::string_view second,
+                                       const ThermoConditions &conditions = {});
+
 } // namespace openprimer
 
 #endif

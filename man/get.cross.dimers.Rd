@@ -7,8 +7,8 @@
 get.cross.dimers(
   primers.1,
   primers.2,
-  ions,
-  annealing.temp,
+  pcr,
+  annealing.temp = NULL,
   check.idx = NULL,
   no.structures = FALSE,
   mode = c("symmetric", "asymmetric")
@@ -19,9 +19,9 @@ get.cross.dimers(
 
 \item{primers.2}{Input primers.}
 
-\item{ions}{Sodium-equivalent ionic concentration.}
+\item{pcr}{The PCR conditions as a list, see \code{\link{pcr_list}}.}
 
-\item{annealing.temp}{The PCR annealing temperature.}
+\item{annealing.temp}{Not used: dimers are computed at 37 degrees Celsius.}
 
 \item{check.idx}{indices of primers for checking cross-dimerization}
 

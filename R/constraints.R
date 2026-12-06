@@ -97,11 +97,6 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #'
 #' @return The \code{ConstraintSettings} constructor defines a new
 #' \code{ConstraintSettings} object.
-#' @note
-#' The following external programs are required for constraint computations:
-#' \describe{
-#' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
-#' }
 #' @export
 #' @examples
 #'

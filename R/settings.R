@@ -1612,7 +1612,8 @@ select.constraints <- function(active.constraints) {
     melting.constraints <- NULL # melting temp is now computed by empiric formula if melting is not present
     # this ensures we can also compute an annealing temperature (required for some constraints ..)
     vienna.constraints <- NULL # primer hairpins are computed natively
-    oligo.constraints <- c("primer_efficiency", "self_dimerization", "cross_dimerization", "coverage_model")
+    # dimers are computed natively; the others are those of version 1
+    oligo.constraints <- c("primer_efficiency", "coverage_model")
     if (!melting.available) {
         #message("Melting not available")
         rm.constraints <- c(rm.constraints, melting.constraints)

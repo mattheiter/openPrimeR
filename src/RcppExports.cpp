@@ -176,6 +176,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_dimer_energies
+Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector& first, const Rcpp::CharacterVector& second, const Rcpp::NumericVector& concentrations, double temperature, bool structures, int threads);
+RcppExport SEXP _openPrimeR_rcpp_dimer_energies(SEXP firstSEXP, SEXP secondSEXP, SEXP concentrationsSEXP, SEXP temperatureSEXP, SEXP structuresSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type first(firstSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type second(secondSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type concentrations(concentrationsSEXP);
+    Rcpp::traits::input_parameter< double >::type temperature(temperatureSEXP);
+    Rcpp::traits::input_parameter< bool >::type structures(structuresSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_dimer_energies(first, second, concentrations, temperature, structures, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reading_frames", (DL_FUNC) &_openPrimeR_rcpp_reading_frames, 2},
@@ -190,6 +205,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_binding_energies", (DL_FUNC) &_openPrimeR_rcpp_binding_energies, 5},
     {"_openPrimeR_rcpp_melting_temperatures", (DL_FUNC) &_openPrimeR_rcpp_melting_temperatures, 3},
     {"_openPrimeR_rcpp_primer_hairpins", (DL_FUNC) &_openPrimeR_rcpp_primer_hairpins, 5},
+    {"_openPrimeR_rcpp_dimer_energies", (DL_FUNC) &_openPrimeR_rcpp_dimer_energies, 6},
     {NULL, NULL, 0}
 };
 
