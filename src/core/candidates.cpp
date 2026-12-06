@@ -131,7 +131,7 @@ void windows_of(const CandidateTemplate &item,
                 continue;
             }
             last = std::min(last, item.region.end - length);
-        } else {
+        } else if (options.rule == RegionRule::overlap) {
             // the window [start, start + length) shares a base with the region
             if (item.region.end <= item.region.begin) {
                 continue;
