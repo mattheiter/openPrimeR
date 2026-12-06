@@ -6,6 +6,12 @@ Values to judge computations against without any external tool.
 
 `v1_igl_basic_coverage.csv`: binding events of openPrimeR v1 for a published IGL set (ticket E3-07).
 
+`v1_accessors.rds` (ticket E5-06): outputs of the plyr-based coverage statistics of the previous code
+(`prepare_mm_plot`, `get_cvg_stats`, `get_cvg_stats_primer`, `update_primer_cvg`, `get_template_cvg_data`,
+`get_cvg_ratio`) for Ippolito, the set `Cardona1995` of `data(Comparison)` and four synthetic sets of forward,
+reverse, paired and mixed primers on 70 Ippolito templates, with the evaluated inputs of the synthetic sets. The
+paired sets have no `get_cvg_stats_primer` output because the previous code failed on them.
+
 ## Thermodynamics
 
 Computed on 2026-12-06 with openPrimeR 1.30.1 and its external tools (ticket E4-02); tools are listed in

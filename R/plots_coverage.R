@@ -250,6 +250,127 @@ primer.binding.regions.data <- function(primer.df, template.df,
     return(location.df)
 }
 
+#' Integer Codes of Groups in the Order of plyr.
+#'
+#' @param x A vector.
+#' @return Integers that order the values as \code{plyr} orders groups: by the
+#' levels of a factor, else by the sorted values.
+#' @keywords internal
+group_codes <- function(x) {
+    if (is.factor(x)) {
+        return(as.integer(addNA(x, ifany = TRUE)))
+    }
+    match(x, sort(unique(x)))
+}
+
+#' Events Summarized per Combination of Keys.
+#'
+#' One row for every combination of the key columns, with the values that the
+#' events of the combination take, ordered by the keys. This is what
+#' \code{ddply(df, keys, summarize, Position = unique(...), ...)} returned.
+#'
+#' @param df A data frame of events as of \code{prepare_mm_plot}.
+#' @param keys Names of the key columns.
+#' @param values Names of the value columns.
+#' @return A data frame of the keys, \code{Position} and
+#' \code{Number_of_mismatches}.
+#' @keywords internal
+mm_summary <- function(df, keys, values = c("Position_3terminus",
+    "Number_of_mismatches")) {
+    combine <- function(codes) {
+        Reduce(function(a, b) a * (max(b, 0) + 1) + b, codes)
+    }
+    key.code <- combine(lapply(df[keys], group_codes))
+    value.code <- lapply(df[values], function(v) match(v, unique(v)))
+    first <- !duplicated(combine(c(list(key.code), value.code)))
+    out <- df[first, c(keys, values), drop = FALSE]
+    out <- out[order(key.code[first]), , drop = FALSE]
+    colnames(out)[colnames(out) == "Position_3terminus"] <- "Position"
+    rownames(out) <- NULL
+    out
+}
+
+#' Binding Events of the Mismatch Table.
+#'
+#' Builds the table of binding events with one row per mismatch position of a
+#' primer on a template, without a loop over primers or templates. The mismatch
+#' positions of forward and reverse primers are parsed once from their strings.
+#'
+#' @param primer.df A \code{Primers} object.
+#' @param template.df A \code{Templates} object.
+#' @param mm.cols Names of the columns with the mismatch positions of forward
+#' and reverse primers.
+#' @param cvd.idx For every primer the rows of the templates it covers.
+#' @param cvg.def The coverage definition, either "constrained" or "basic".
+#' @return A data frame of events as of \code{prepare_mm_plot} without the
+#' coverage criteria. The attribute \code{slot_values} is a function that
+#' spreads a comma-separated character column with one value per covered
+#' template to the events.
+#' @keywords internal
+mm_event_table <- function(primer.df, template.df, mm.cols, cvd.idx, cvg.def) {
+    n <- nrow(primer.df)
+    direction <- as.character(primer.df$Direction)
+    pattern <- "(?<=\\()(([0-9]+,*)*(?=\\)))"
+    # the slots of a part of the primers: one slot per covered template
+    part_slots <- function(column, sequences, used, part) {
+        strings <- as.character(primer.df[, column])
+        rows <- which(used)
+        found <- regmatches(strings[rows], gregexpr(pattern, strings[rows], perl = TRUE))
+        count <- lengths(found)
+        list(primer = rep.int(rows, count), part = rep.int(part, sum(count)),
+             y = sequence(count), content = unlist(found, use.names = FALSE),
+             sequence = sequences[rep.int(rows, count)])
+    }
+    fw <- part_slots(mm.cols[1], as.character(primer.df$Forward),
+                     direction %in% c("fw", "both"), 1L)
+    rev <- part_slots(mm.cols[2], as.character(primer.df$Reverse),
+                      direction %in% c("rev", "both"), 2L)
+    slots <- Map(c, fw, rev)
+    # order: primer, then forward before reverse, then template
+    o <- order(slots$primer, slots$part, slots$y)
+    slots <- lapply(slots, function(x) x[o])
+    n.slots <- length(slots$primer)
+    content <- slots$content
+    content[content == ""] <- NA_character_  # no mismatch
+    tokens <- strsplit(content, split = ",")
+    token.count <- lengths(tokens)
+    slot.of <- rep.int(seq_len(n.slots), token.count)
+    pos <- as.numeric(unlist(tokens, use.names = FALSE))
+    pos.3prime <- nchar(slots$sequence)[slot.of] - pos + 1
+    # the closest mismatch to the 3' end of every slot
+    ord <- order(slot.of, pos.3prime)
+    first <- !duplicated(slot.of[ord])
+    worst <- rep(NA_real_, n.slots)
+    worst[slot.of[ord][first]] <- pos.3prime[ord][first]
+    mismatches <- tabulate(slot.of[!is.na(pos)], nbins = n.slots)
+    # templates of the slots, in the order of the covered templates
+    covered <- lengths(cvd.idx)
+    offset <- c(0L, cumsum(covered))[seq_len(n)]
+    flat <- unlist(cvd.idx, use.names = FALSE)
+    position <- offset[slots$primer] + slots$y
+    template.row <- ifelse(slots$y <= covered[slots$primer], flat[position], NA_integer_)
+    df.dir <- ifelse(direction[slots$primer] == "both",
+                     c("fw", "rev")[slots$part], direction[slots$primer])
+    template.ids <- template.df$ID[template.row][slot.of]
+    df <- data.frame(Primer = as.character(primer.df$ID)[slots$primer][slot.of],
+                     Direction = df.dir[slot.of],
+                     Template = template.ids,
+                     Group = template.df$Group[template.row][slot.of],
+                     Position_3prime = pos.3prime,
+                     Position_3terminus = worst[slot.of],
+                     Number_of_mismatches = mismatches[slot.of],
+                     Coverage_Type = as.factor(rep(cvg.def, length(slot.of))))
+    attr(df, "slot_values") <- function(strings) {
+        values <- lapply(strsplit(strings, split = ","), as.numeric)
+        len <- lengths(values)
+        start <- c(0L, cumsum(len))[seq_len(n)]
+        flat.values <- unlist(values, use.names = FALSE)
+        got <- flat.values[start[slots$primer] + slots$y]
+        got[slots$y > len[slots$primer]] <- NA
+        got[slot.of]
+    }
+    df
+}
 #' Data Preparation for Mismatch Plot.
 #' @param primer.df A \code{Primers} object.
 #' @param template.df A \code{Templates} object.
@@ -289,93 +410,20 @@ prepare_mm_plot <- function(primer.df, template.df,
             # no data for selected coverage definition
             next
         }
-        abs.mm.pos.fw <- mismatch.string.to.list(primer.df[, mm.cols[1]])
-        abs.mm.pos.rev <- mismatch.string.to.list(primer.df[, mm.cols[2]])
-        # determine mismatch positions for forward and reverse primers
-        fw.idx <- which(primer.df$Direction == "fw")
-        rev.idx <- which(primer.df$Direction == "rev")
-        both.idx <- which(primer.df$Direction == "both")
-        # for primer pairs: consider for every coverage event the fw/rev primer with the higher nbr of mismatches
-        # new idea: for 'both' primers: add both entries
-        abs.mm.pos <- rep(NA, nrow(primer.df))
-        abs.mm.pos[fw.idx] <- abs.mm.pos.fw[fw.idx]
-        abs.mm.pos[rev.idx] <- abs.mm.pos.rev[rev.idx]
-        abs.mm.pos[both.idx] <- lapply(seq_along(both.idx), function(x) c(abs.mm.pos.fw[both.idx[x]], abs.mm.pos.rev[both.idx[x]]))
-        pos.3prime <- rep(NA, length(abs.mm.pos))
-        pos.3prime[fw.idx] <- lapply(seq_along(fw.idx), function(x) lapply(abs.mm.pos[[fw.idx[x]]], function(y) nchar(primer.df$Forward[x]) - y + 1))
-        pos.3prime[rev.idx] <- lapply(seq_along(rev.idx), function(x) lapply(abs.mm.pos[[rev.idx[x]]], function(y) nchar(primer.df$Reverse[x]) - y + 1))
-        pos.3prime[both.idx] <- lapply(both.idx, function(x) unlist(lapply(seq_along(abs.mm.pos[[x]]), function(y) lapply(seq_along(abs.mm.pos[[x]][[y]]),
-            function(z) {
-                if (y == 1) { # fw primers
-                    nchar(primer.df$Forward[x]) - abs.mm.pos[[x]][[y]][[z]] + 1
-                } else { # rev primers
-                    nchar(primer.df$Reverse[x]) - abs.mm.pos[[x]][[y]][[z]] + 1
-                }
-            }
-         )), recursive = FALSE))
-        pos.worst <- lapply(seq_along(abs.mm.pos), function(x) lapply(pos.3prime[[x]], function(y) rep(min(y), length(y))))
-        primer.ids <- lapply(seq_along(pos.3prime), function(x) rep(as.character(primer.df$ID[x]), length(unlist(pos.3prime[[x]]))))
-        directions <- lapply(seq_len(nrow(primer.df)), function(x) {
-            dir <- primer.df$Direction[x]
-            rep(dir, primer.df$primer_coverage[x])
-
-            if (dir == "both") {
-                c(rep("fw",  length(unlist(abs.mm.pos[[x]][[1]]))), 
-                  rep("rev", length(unlist(abs.mm.pos[[x]][[2]]))))
-            } else {
-                rep(dir, length(unlist(abs.mm.pos[[x]])))
-            }
-         })
         cvd.idx <- covered.seqs.to.idx(primer.df[, cvg.cols], template.df)
         if (length(unlist(cvd.idx)) == 0) {
             #warning("Nothing covered")
             next
         }
-        template.ids <- lapply(seq_len(nrow(primer.df)), function(x) {
-            dir <- primer.df$Direction[x]
-            if (dir == "both") {
-                # fw and rev
-                id1 <- unlist(lapply(seq_along(abs.mm.pos[[x]][[1]]), function(y) rep(template.df$ID[cvd.idx[[x]]][y], length(abs.mm.pos[[x]][[1]][[y]]))))
-                id2 <- unlist(lapply(seq_along(abs.mm.pos[[x]][[2]]), function(y) rep(template.df$ID[cvd.idx[[x]]][y], length(abs.mm.pos[[x]][[2]][[y]]))))
-                ids <- c(id1, id2)
-            } else {
-                ids <- unlist(lapply(seq_along(abs.mm.pos[[x]]), function(y) rep(template.df$ID[cvd.idx[[x]]][y], length(abs.mm.pos[[x]][[y]]))))
-            }
-            return(ids)
-         })
-        # count number of mismatches per primer-template pair
-        nbr.mismatches <- lapply(seq_along(pos.3prime), function(x) lapply(pos.3prime[[x]], function(y) rep(length(which(!is.na(y))), length(y))))
-        # annotate with group of templates
-        m <- match(unlist(template.ids), template.df$ID)
-        template.groups <- template.df$Group[m]
-		#print(primer.ids) # character on windows
-        df <- data.frame(Primer = as.character(unlist(primer.ids)), 
-                        Direction = unlist(directions),
-                        Template = unlist(template.ids),
-                        Group = template.groups,
-                        Position_3prime = unlist(pos.3prime),
-                        Position_3terminus = unlist(pos.worst),
-                        Number_of_mismatches = unlist(nbr.mismatches),
-                        Coverage_Type = as.factor(rep(cvg.def, length(template.groups))))
-		#print(df$Template)
+        df <- mm_event_table(primer.df, template.df, mm.cols, cvd.idx, cvg.def)
         # if coverage criteria are available, also include these
         for (z in seq_along(cvg.criteria)) {
             crit <- cvg.criteria[z]
             if (crit %in% colnames(primer.df) && any(!is.na(primer.df[, crit]))) {
-                val <- lapply(strsplit(primer.df[, crit], split = ","), as.numeric)
-                val <- lapply(seq_along(pos.3prime), function(x)  {
-                    dir <- primer.df$Direction[x]
-                    if (dir == "both") {
-                        val1 <- unlist(lapply(seq_along(abs.mm.pos[[x]][[1]]), function(y) rep(val[[x]][y], length(abs.mm.pos[[x]][[1]][[y]]))), recursive = FALSE)
-                        val2 <- unlist(lapply(seq_along(abs.mm.pos[[x]][[2]]), function(y) rep(val[[x]][y], length(abs.mm.pos[[x]][[2]][[y]]))), recursive = FALSE)
-                        c(val1, val2)
-                    } else {
-                        lapply(seq_along(pos.3prime[[x]]), function(y) rep(val[[x]][y], length(pos.3prime[[x]][[y]])))
-                    }
-                })
-                df[, crit] <- unlist(val)
+                df[, crit] <- attr(df, "slot_values")(primer.df[, crit])
             }
         }
+        attr(df, "slot_values") <- NULL
         ####
         # add coverage model position:
         #######
@@ -403,20 +451,19 @@ prepare_template_cvg_data <- function(df, mode.directionality) {
     # df: coverage for one coverage type
     # select individual binding mode per primer-template pair instead of the representation per individual mismatch
     #########
-    ddf <-  ddply(df, c("Primer", "Direction", "Template", "Group"), summarize,
-                            Position = unique(substitute(Position_3terminus)), 
-                            Number_of_mismatches = unique(substitute(Number_of_mismatches)))
-
+    ddf <- mm_summary(df, c("Primer", "Direction", "Template", "Group"))
     ##########################
     # take the minium number of mismatches binding mode per direction 
-    dff <- ddply(ddf, c("Template", "Direction"), function(x) arrange(x, 
-                                        substitute(Number_of_mismatches))[1, ])
+    codes <- list(group_codes(ddf$Template), group_codes(ddf$Direction))
+    o <- order(codes[[1]], codes[[2]], ddf$Number_of_mismatches)
+    dff <- ddf[o, , drop = FALSE]
+    dff <- dff[!duplicated(cbind(codes[[1]][o], codes[[2]][o])), , drop = FALSE]
     # if mode.directionality is "both" -> retain only templates where we have coverage from a fw AND a rev primer
     if (mode.directionality == "both") {
         # for individual primers, require coverage by fw & rev primers:
-        dir.count <- ddply(dff, "Template", summarize, DirectionCount = length(unique(substitute(Direction))))
+        dir.count <- tapply(dff$Direction, dff$Template, function(x) length(unique(x)))
         # remove all template coverage events where we don't have two primers covering the template
-        rm.template.id <- setdiff(dir.count$Template[dir.count$DirectionCount <= 1], dff$Template[dff$Direction == "both"])
+        rm.template.id <- setdiff(names(dir.count)[dir.count <= 1], dff$Template[dff$Direction == "both"])
         m <- which(dff$Template %in% rm.template.id)
         if (length(m) != 0) {
             dff <- dff[-m,]
@@ -424,8 +471,10 @@ prepare_template_cvg_data <- function(df, mode.directionality) {
     }
     # take the maximum number of mismatches per template over all directions
     # result is: max(min(fw), min(rev))
-    dff <- ddply(dff, c("Template"), function(x) arrange(x, 
-                                        -substitute(Number_of_mismatches))[1, ])
+    o <- order(group_codes(dff$Template), -dff$Number_of_mismatches)
+    dff <- dff[o, , drop = FALSE]
+    dff <- dff[!duplicated(dff$Template), , drop = FALSE]
+    rownames(dff) <- NULL
     return(dff)
 }
 #' Retrieval of Template Coverage Data.
@@ -494,9 +543,7 @@ get_cvg_stats_primer <- function(primer.df, template.df,
     full.df <- prepare_mm_plot(primer.df, template.df)
     # select only constrained cvg events
     full.df <- full.df[full.df$Coverage_Type == cvg.definition, ]
-    df <- ddply(full.df, c("Primer", "Template", "Group"), summarize,
-                            Position = unique(substitute(Position_3terminus)), 
-                            Number_of_mismatches = unique(substitute(Number_of_mismatches)))
+    df <- mm_summary(full.df, c("Primer", "Template", "Group"))
     if (length(df) == 0 || nrow(df) == 0) {
         # no stats available
         return(NULL)
@@ -504,13 +551,13 @@ get_cvg_stats_primer <- function(primer.df, template.df,
     mm.range <- seq(0, max(df$Number_of_mismatches))
     # create a matrix containing the coverage of every primer for every mismatch setting
     mm.stats <- matrix(rep(0, length(mm.range) * nrow(primer.df)), nrow = nrow(primer.df), ncol = length(mm.range))
+    primer.row <- match(as.character(df$Primer), as.character(primer.df$ID))
     for (i in seq_along(mm.range)) {
         mm <- mm.range[i]
-        sub.df <- df[df$Number_of_mismatches == mm,]
-        count.df <- ddply(sub.df, c("Primer"), summarize,
-                            Coverage = length(unique(substitute(Template))))
-        m <- match(count.df$Primer, primer.df$ID)
-        mm.stats[m,i] <- count.df$Coverage
+        sel <- df$Number_of_mismatches == mm
+        # number of different templates of every primer
+        pairs <- unique(cbind(primer.row[sel], match(df$Template[sel], df$Template)))
+        mm.stats[, i] <- tabulate(pairs[, 1], nbins = nrow(primer.df))
     }
     ####
     # annotate coverage counts per mismatch number with percentages
@@ -526,9 +573,13 @@ get_cvg_stats_primer <- function(primer.df, template.df,
     ########
     # determine number of templates covered from each group
     ########
-    count.df <- ddply(df, c("Primer", "Group"), summarize,
-                            Coverage = length(unique(substitute(Template))),
-                            CoverageRatio = length(unique(substitute(Template))))
+    pairs <- unique(df[, c("Primer", "Template", "Group")])
+    counts <- as.data.frame(table(Primer = pairs$Primer, Group = pairs$Group), stringsAsFactors = FALSE)
+    counts <- counts[counts$Freq > 0, , drop = FALSE]
+    counts$Primer <- factor(counts$Primer, levels(df$Primer))
+    count.df <- counts[order(as.integer(counts$Primer), group_codes(counts$Group)), , drop = FALSE]
+    count.df <- data.frame(Primer = count.df$Primer, Group = count.df$Group,
+                           Coverage = count.df$Freq, CoverageRatio = count.df$Freq)
     count.df$CoverageRatio <- count.df$CoverageRatio / unlist(lapply(count.df$Group, function(x) length(which(template.df$Group == x))))
     # create table entry: value + percentage
     count.df$TabEntry <- paste0(count.df$Coverage, " (", 

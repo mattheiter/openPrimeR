@@ -961,29 +961,29 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
     df <- mm.info[mm.info$Coverage_Type == cvg.definition & mm.info$Number_of_mismatches <= allowed.mismatches, ]
     ##################
     # just move from mismatch rep to coverage rep
-    ddf <-  ddply(df, c("Primer", "Direction", "Template", "Group"), summarize,
-                            Position = unique(substitute(Position_3terminus)), 
-                            Number_of_mismatches = unique(substitute(Number_of_mismatches)))
+    ddf <- mm_summary(df, c("Primer", "Direction", "Template", "Group"))
     #####
     if (mode.directionality == "both") {
         # remove individual binding events
         # for pairs of primers: presence of any other other direction is fine for cvg
-        dir.count.both <- ddply(ddf, c("Template", "Group"), summarize, DirectionCount = length(unique(substitute(Direction))))
-        rm.idx <- which(dir.count.both$DirectionCount <= 1)
-        if (length(rm.idx) != 0) {
-            m <- match(dir.count.both$Template[rm.idx], ddf$Template)
+        key <- paste(ddf$Template, ddf$Group, sep = "\r")
+        dir.count <- tapply(ddf$Direction, key, function(x) length(unique(x)))
+        rm.templates <- ddf$Template[match(names(dir.count)[dir.count <= 1], key)]
+        if (length(rm.templates) != 0) {
+            m <- match(rm.templates, ddf$Template)
             ddf <- ddf[-m,]
         }
     }
     # for primers of both directions: they were replicated (fw+both) earlier, need to select events were pairs are present and then select the individual primer once again
     both.sel <- which(primer.df$Direction[match(ddf$Primer, primer.df$ID)] == "both")
-    dff.both <- ddply(ddf[both.sel,], c("Primer", "Template"),
-        summarize, 
-        Group = unique(substitute(Group)))
+    dff.both <- mm_summary(ddf[both.sel, , drop = FALSE], c("Primer", "Template"), "Group")
     dff.single <- ddf[setdiff(seq_len(nrow(ddf)), both.sel), c("Primer", "Template", "Group")]
-    dff <- rbind(dff.both, dff.single)
+    dff <- rbind(dff.both[, c("Primer", "Template", "Group")], dff.single)
     ##########
-    cvd <- ddply(dff, "Primer", summarize, Covered_Seqs = paste(substitute(Template), collapse = ","))
+    covered <- split(as.character(dff$Template), dff$Primer, drop = TRUE)
+    cvd <- data.frame(Primer = names(covered),
+        Covered_Seqs = vapply(covered, paste, character(1), collapse = ","),
+        stringsAsFactors = FALSE)
     m <- match(cvd$Primer, primer.df$ID)
     new.df <- data.frame(ID = primer.df$ID, Covered_Seqs = "", primer_coverage = 0,
                          stringsAsFactors = FALSE)
