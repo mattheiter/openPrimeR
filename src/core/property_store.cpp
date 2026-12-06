@@ -21,7 +21,7 @@ namespace {
 constexpr double none = std::numeric_limits<double>::quiet_NaN();
 
 constexpr std::string_view names[property_count] = {
-    "length",         "gc_clamp",       "gc_ratio", "runs", "repeats",
+    "length",         "gc_clamp",        "gc_ratio", "runs",      "repeats",
     "melting_lowest", "melting_highest", "hairpin",  "self_dimer"};
 
 bool is_string_property(Property property) noexcept {
@@ -42,7 +42,8 @@ std::string key_of(Property property, const ThermoConditions &c) {
     char text[160];
     // the melting temperature does not depend on the temperature
     const double temperature = is_melting(property) ? 0 : c.temperature;
-    std::snprintf(text, sizeof text, "mono=%.9g div=%.9g dntp=%.9g oligo=%.9g T=%.9g",
+    std::snprintf(text, sizeof text,
+                  "mono=%.9g div=%.9g dntp=%.9g oligo=%.9g T=%.9g",
                   c.monovalent, c.divalent, c.dntp, c.oligo, temperature);
     return text;
 }
@@ -67,14 +68,39 @@ bool depends_on_conditions(Property property) noexcept {
 }
 
 PropertyStore::PropertyStore(std::vector<std::string> sequences) {
-    std::unordered_map<std::string, std::size_t> seen;
     row_.reserve(sequences.size());
     for (std::string &s : sequences) {
-        const auto [at, fresh] = seen.try_emplace(s, sequence_.size());
-        if (fresh) {
-            sequence_.push_back(std::move(s));
-        }
-        row_.push_back(at->second);
+        append(std::move(s), false);
+    }
+}
+
+std::size_t PropertyStore::append(std::string sequence, bool reuse) {
+    const auto [at, fresh] = index_.try_emplace(sequence, sequence_.size());
+    if (fresh) {
+        sequence_.push_back(std::move(sequence));
+        first_row_.push_back(row_.size());
+    } else if (reuse) {
+        return first_row_[at->second];
+    }
+    row_.push_back(at->second);
+    return row_.size() - 1;
+}
+
+std::vector<std::size_t>
+PropertyStore::add(std::vector<std::string> sequences) {
+    std::vector<std::size_t> rows;
+    rows.reserve(sequences.size());
+    for (std::string &s : sequences) {
+        rows.push_back(append(std::move(s), true));
+    }
+    return rows;
+}
+
+// Columns made before sequences were added get room for them.
+void PropertyStore::grow() {
+    for (auto &entry : columns_) {
+        entry.second.value.resize(sequence_.size(), none);
+        entry.second.done.resize(sequence_.size(), 0);
     }
 }
 
@@ -96,8 +122,8 @@ void PropertyStore::compute(Property property, const ThermoConditions &c,
     std::vector<std::vector<double>> found;
     std::vector<Property> filled_properties;
     if (is_string_property(property)) {
-        for (std::size_t p = 0; p <= static_cast<std::size_t>(Property::repeats);
-             ++p) {
+        for (std::size_t p = 0;
+             p <= static_cast<std::size_t>(Property::repeats); ++p) {
             filled_properties.push_back(static_cast<Property>(p));
         }
     } else if (is_melting(property)) {
@@ -179,6 +205,7 @@ std::vector<double> PropertyStore::values(Property property,
                                           std::span<const std::size_t> rows,
                                           ThreadPool &pool,
                                           const Control &control) {
+    grow();
     const std::string conditions_key = key_of(property, conditions);
     Column &own = column(property, conditions_key);
     std::vector<std::size_t> missing;
@@ -216,9 +243,9 @@ std::vector<double> PropertyStore::values(Property property,
 std::vector<ColumnInfo> PropertyStore::columns() const {
     std::vector<ColumnInfo> info;
     for (const auto &[key, column] : columns_) {
-        info.push_back({key.first, key.second, column.computed,
-                        column.value.size() * sizeof(double) +
-                            column.done.size()});
+        info.push_back(
+            {key.first, key.second, column.computed,
+             column.value.size() * sizeof(double) + column.done.size()});
     }
     return info;
 }

@@ -41,6 +41,10 @@ rcpp_store_new <- function(sequences) {
     .Call(`_openPrimeR_rcpp_store_new`, sequences)
 }
 
+rcpp_store_add <- function(pointer, sequences) {
+    .Call(`_openPrimeR_rcpp_store_add`, pointer, sequences)
+}
+
 rcpp_store_values <- function(pointer, property, concentrations, temperature, rows, threads, timeout) {
     .Call(`_openPrimeR_rcpp_store_values`, pointer, property, concentrations, temperature, rows, threads, timeout)
 }

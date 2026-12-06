@@ -66,6 +66,10 @@ public:
     // codes, 5' to 3'
     explicit PropertyStore(std::vector<std::string> sequences);
 
+    // Adds sequences that are not in the store yet, and returns the row of each
+    // sequence: the first row it has, or a new one. What is computed stays.
+    std::vector<std::size_t> add(std::vector<std::string> sequences);
+
     [[nodiscard]] std::size_t size() const noexcept { return row_.size(); }
     [[nodiscard]] std::size_t distinct() const noexcept {
         return sequence_.size();
@@ -114,8 +118,13 @@ private:
                  std::span<const std::size_t> missing, ThreadPool &pool,
                  const Control &control);
 
+    std::size_t append(std::string sequence, bool reuse);
+    void grow();
+
     std::vector<std::string> sequence_;
     std::vector<std::size_t> row_;
+    std::vector<std::size_t> first_row_;
+    std::unordered_map<std::string, std::size_t> index_;
     std::map<Key, Column> columns_;
     std::size_t computations_[property_count] = {};
 };

@@ -36,12 +36,26 @@ SEXP rcpp_store_new(const Rcpp::CharacterVector &sequences) {
         new Store(openprimer::r::strings(sequences, "primer")), true);
 }
 
+// Adds primers to a store and returns their rows (counted from 1): the row of
+// a primer that is in the store already, a new one otherwise.
+// [[Rcpp::export(rng = false)]]
+Rcpp::IntegerVector rcpp_store_add(SEXP pointer,
+                                   const Rcpp::CharacterVector &sequences) {
+    Store &store = store_of(pointer);
+    const std::vector<std::size_t> rows =
+        store.add(openprimer::r::strings(sequences, "primer"));
+    Rcpp::IntegerVector result(static_cast<R_xlen_t>(rows.size()));
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        result[static_cast<R_xlen_t>(i)] = static_cast<int>(rows[i] + 1);
+    }
+    return result;
+}
+
 // The values of a property for rows (counted from 1; all rows if empty), and
 // what they were computed under: the PCR concentrations of
 // rcpp_binding_energies and the temperature in K. NA where there is no value.
 // [[Rcpp::export(rng = false)]]
-Rcpp::NumericVector rcpp_store_values(SEXP pointer,
-                                      const std::string &property,
+Rcpp::NumericVector rcpp_store_values(SEXP pointer, const std::string &property,
                                       const Rcpp::NumericVector &concentrations,
                                       double temperature,
                                       const Rcpp::IntegerVector &rows,
@@ -120,7 +134,6 @@ Rcpp::List rcpp_store_info(SEXP pointer) {
         Rcpp::Named("columns") = Rcpp::DataFrame::create(
             Rcpp::Named("property") = property,
             Rcpp::Named("conditions") = conditions,
-            Rcpp::Named("computed") = computed,
-            Rcpp::Named("bytes") = bytes,
+            Rcpp::Named("computed") = computed, Rcpp::Named("bytes") = bytes,
             Rcpp::Named("stringsAsFactors") = false));
 }

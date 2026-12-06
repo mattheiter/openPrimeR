@@ -51,13 +51,12 @@ TEST_CASE("a value is computed once, whatever asks for it") {
     PropertyStore store(primers());
     openprimer::ThreadPool pool(2);
     const std::vector<std::size_t> first = {0, 1};
-    const auto a = store.values(Property::melting_lowest, conditions(), first,
-                                pool);
+    const auto a =
+        store.values(Property::melting_lowest, conditions(), first, pool);
     CHECK(store.computations(Property::melting_lowest) == 2);
     // the highest comes with the lowest
     CHECK(store.computations(Property::melting_highest) == 2);
-    const auto all =
-        store.values(Property::melting_lowest, conditions(), pool);
+    const auto all = store.values(Property::melting_lowest, conditions(), pool);
     // only the sequences that were not there are new
     CHECK(store.computations(Property::melting_lowest) == 3);
     CHECK(all[0] == a[0]);
@@ -163,4 +162,26 @@ TEST_CASE("memory grows with columns, not with repeated requests") {
     CHECK(after > empty);
     const auto info = store.columns();
     CHECK(info.size() == 2);
+}
+
+TEST_CASE("sequences can be added, and what was computed stays") {
+    PropertyStore store(primers());
+    openprimer::ThreadPool pool(2);
+    store.values(Property::melting_lowest, conditions(), pool);
+    CHECK(store.computations(Property::melting_lowest) == 3);
+    const auto rows = store.add({"GGGGGCCCCCAAAAATTTTT", "TTTTTTTTTTTTTTTTTTTT",
+                                 "TTTTTTTTTTTTTTTTTTTT"});
+    REQUIRE(rows.size() == 3);
+    // a known sequence has its first row, a new one gets a row
+    CHECK(rows[0] == 1);
+    CHECK(rows[1] == 4);
+    CHECK(rows[2] == 4);
+    CHECK(store.size() == 5);
+    CHECK(store.distinct() == 4);
+    const auto found =
+        store.values(Property::melting_lowest, conditions(), rows, pool);
+    // one value is new
+    CHECK(store.computations(Property::melting_lowest) == 4);
+    CHECK(found[1] == found[2]);
+    CHECK(store.columns().size() == 2);
 }

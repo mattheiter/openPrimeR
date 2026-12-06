@@ -135,6 +135,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_store_add
+Rcpp::IntegerVector rcpp_store_add(SEXP pointer, const Rcpp::CharacterVector& sequences);
+RcppExport SEXP _openPrimeR_rcpp_store_add(SEXP pointerSEXP, SEXP sequencesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type pointer(pointerSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type sequences(sequencesSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_store_add(pointer, sequences));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_store_values
 Rcpp::NumericVector rcpp_store_values(SEXP pointer, const std::string& property, const Rcpp::NumericVector& concentrations, double temperature, const Rcpp::IntegerVector& rows, int threads, double timeout);
 RcppExport SEXP _openPrimeR_rcpp_store_values(SEXP pointerSEXP, SEXP propertySEXP, SEXP concentrationsSEXP, SEXP temperatureSEXP, SEXP rowsSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
@@ -238,6 +249,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 14},
     {"_openPrimeR_rcpp_store_new", (DL_FUNC) &_openPrimeR_rcpp_store_new, 1},
+    {"_openPrimeR_rcpp_store_add", (DL_FUNC) &_openPrimeR_rcpp_store_add, 2},
     {"_openPrimeR_rcpp_store_values", (DL_FUNC) &_openPrimeR_rcpp_store_values, 7},
     {"_openPrimeR_rcpp_store_info", (DL_FUNC) &_openPrimeR_rcpp_store_info, 1},
     {"_openPrimeR_rcpp_string_properties", (DL_FUNC) &_openPrimeR_rcpp_string_properties, 2},

@@ -50,3 +50,43 @@ store_values <- function(store, property, pcr, temperature = 37, rows = NULL,
 store_info <- function(store) {
     rcpp_store_info(store$pointer)
 }
+
+# The store of the session: what evaluation, filtering and scoring compute for a
+# primer is kept here, so that it is computed once. It starts afresh when it
+# holds more than this many distinct primers.
+session_store_limit <- 2e6
+session_store_env <- new.env(parent = emptyenv())
+
+#' @return \code{session_store} returns the store of the session.
+#' @rdname property_store
+#' @keywords internal
+session_store <- function() {
+    store <- session_store_env$store
+    if (is.null(store) || store_info(store)$distinct > session_store_limit) {
+        store <- property_store(character(0))
+        session_store_env$store <- store
+    }
+    store
+}
+
+#' Discard everything the store of the session has computed.
+#' @rdname property_store
+#' @keywords internal
+reset_session_store <- function() {
+    session_store_env$store <- NULL
+    invisible(NULL)
+}
+
+#' @param sequences Primer sequences, 5' to 3'. Empty or missing sequences have
+#' the values of an empty primer.
+#' @return \code{primer_property} returns the values of a property for the
+#' sequences, from the store of the session.
+#' @rdname property_store
+#' @keywords internal
+primer_property <- function(sequences, property, pcr, temperature = 37) {
+    sequences <- core_sequences(sequences, "primer")
+    sequences[is.na(sequences)] <- ""
+    store <- session_store()
+    rows <- rcpp_store_add(store$pointer, sequences)
+    store_values(store, property, pcr, temperature, rows)
+}

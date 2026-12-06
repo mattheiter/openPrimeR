@@ -66,3 +66,21 @@ test_that("bad input is reported", {
     long <- openPrimeR:::property_store(strrep("A", 70))
     expect_true(is.na(openPrimeR:::store_values(long, "hairpin", pcr)))
 })
+
+test_that("the store of the session is shared", {
+    openPrimeR:::reset_session_store()
+    computations <- function(name) {
+        openPrimeR:::store_info(
+            openPrimeR:::session_store())$computations[[name]]
+    }
+    first <- openPrimeR:::primer_property(primers[1:2], "melting_lowest", pcr)
+    expect_equal(computations("melting_lowest"), 2)
+    # evaluation, filtering and scoring ask in their own ways
+    second <- openPrimeR:::primer_property(rev(primers), "melting_lowest", pcr)
+    expect_equal(computations("melting_lowest"), 4)
+    expect_equal(second[c(5, 4)], first)
+    openPrimeR:::primer_property(c(NA, ""), "length", pcr)
+    expect_equal(computations("length"), 1)
+    openPrimeR:::reset_session_store()
+    expect_equal(computations("melting_lowest"), 0)
+})
