@@ -33,8 +33,8 @@ the ungapped sequence, \code{NA} if there is no site), \code{site_start},
 \code{site_end}, \code{mismatches}, \code{sites} (the number of sites with
 the fewest mismatches) and \code{status}: \code{found}, \code{missing} or
 \code{ambiguous}, where there is more than one best site. The first best
-site is used. Pass the result to \code{assign_binding_regions} as \code{fw} or
-\code{rev}.
+site is used. Pass the result to \code{assign_binding_regions} as
+\code{fw} or \code{rev}.
 }
 \description{
 Finds a motif, or the site of an existing primer, in every template, for

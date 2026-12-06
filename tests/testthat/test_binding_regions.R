@@ -101,8 +101,8 @@ test_that("missing, short and outlying regions are reported", {
     templates$Allowed_Start_fw <- start
     templates$Allowed_End_fw <- end
     templates$Allowed_fw <- "x"
-    expect_warning(checked <- validate_binding_regions(templates, "fw",
-        min.length = 20), "missing")
+    run <- function() validate_binding_regions(templates, "fw", min.length = 20)
+    expect_warning(checked <- run(), "missing")
     expect_equal(checked$status,
         c("ok", "ok", "too short", "missing", "ok", "outlying"))
     expect_equal(checked$length[1], 30)

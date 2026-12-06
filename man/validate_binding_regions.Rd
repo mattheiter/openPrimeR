@@ -19,8 +19,8 @@ validate_binding_regions(
 \item{min.length}{The shortest wanted region, by default none.}
 
 \item{outliers}{The number of median absolute deviations from the median
-position (from the 5' end of the template for forward regions, from the 3' end
-for reverse ones) beyond which a region is an outlier.}
+position (from the 5' end of the template for forward regions, from the 3'
+end for reverse ones) beyond which a region is an outlier.}
 }
 \value{
 A data frame with a row per template: \code{template}, \code{start},

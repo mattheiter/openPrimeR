@@ -23,8 +23,8 @@
 #' \code{site_end}, \code{mismatches}, \code{sites} (the number of sites with
 #' the fewest mismatches) and \code{status}: \code{found}, \code{missing} or
 #' \code{ambiguous}, where there is more than one best site. The first best
-#' site is used. Pass the result to \code{assign_binding_regions} as \code{fw} or
-#' \code{rev}.
+#' site is used. Pass the result to \code{assign_binding_regions} as
+#' \code{fw} or \code{rev}.
 #' @export
 #' @examples
 #' data(Ippolito)
@@ -111,8 +111,8 @@ reference_columns <- function(template.df, reference, interval,
     }
     aligned <- strsplit(as.character(template.df$InputSequence[row]), "")[[1]]
     residue <- cumsum(aligned != gap.char)
-    if (length(interval) != 2 || interval[1] > interval[2] ||
-        interval[1] < 1 || interval[2] > max(residue)) {
+    outside <- interval[1] < 1 || interval[2] > max(residue)
+    if (length(interval) != 2 || interval[1] > interval[2] || outside) {
         stop("The interval has to lie within the reference, which has ",
             max(residue), " bases.")
     }
@@ -169,8 +169,8 @@ assign_binding_regions.data.frame <- function(template.df, fw, rev,
 #' @param direction \code{fw} or \code{rev}.
 #' @param min.length The shortest wanted region, by default none.
 #' @param outliers The number of median absolute deviations from the median
-#' position (from the 5' end of the template for forward regions, from the 3' end
-#' for reverse ones) beyond which a region is an outlier.
+#' position (from the 5' end of the template for forward regions, from the 3'
+#' end for reverse ones) beyond which a region is an outlier.
 #'
 #' @return A data frame with a row per template: \code{template}, \code{start},
 #' \code{end}, \code{length}, \code{region} (the sequence), and \code{status},
@@ -205,8 +205,8 @@ validate_binding_regions <- function(template.df, direction = c("fw", "rev"),
     result <- data.frame(template = template.df$ID, start = start, end = end,
         length = ifelse(missing, NA, length.of), region = region,
         status = status, stringsAsFactors = FALSE)
-    bad <- table(factor(status[status != "ok"],
-        levels = c("missing", "too short", "outlying")))
+    kinds <- c("missing", "too short", "outlying")
+    bad <- table(factor(status[status != "ok"], levels = kinds))
     if (any(bad > 0)) {
         warning("Binding regions (", direction, "): ", bad[["missing"]],
             " missing, ", bad[["too short"]], " too short, ",
