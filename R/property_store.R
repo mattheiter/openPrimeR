@@ -42,6 +42,30 @@ store_values <- function(store, property, pcr, temperature = 37, rows = NULL,
         temperature + 273.15, as.integer(rows), core_threads(), timeout)
 }
 
+#' @param limits A named list of limits: each element is a numeric vector
+#' \code{c(min, max)}, \code{NA} for no limit, named by the property.
+#' @return \code{store_tiered} returns a list: \code{failed}, for each row
+#' the name of the first limit it fails (\code{NA} if it passes all), and
+#' \code{evaluated}, the number of rows each property was computed for. The
+#' cheap properties are checked first, the expensive ones only for the rows that
+#' remain.
+#' @rdname property_store
+#' @keywords internal
+store_tiered <- function(store, limits, pcr, temperature = 37, rows = NULL,
+    timeout = Inf) {
+    properties <- names(limits)
+    lower <- vapply(limits, function(l) as.numeric(l[1]), numeric(1))
+    upper <- vapply(limits, function(l) as.numeric(l[2]), numeric(1))
+    found <- rcpp_store_tiered(store$pointer, as.integer(rows), properties,
+        unname(lower), unname(upper), pcr_concentrations(pcr),
+        temperature + 273.15, core_threads(), timeout)
+    # the limits are ordered by tier in the core: report the names in input order
+    failed <- ifelse(is.na(found$failed), NA_character_,
+        properties[found$failed])
+    list(failed = failed, evaluated = stats::setNames(found$evaluated,
+        properties))
+}
+
 #' @return \code{store_info} returns a list with the number of rows and of
 #' distinct sequences, the memory in bytes, the number of values computed for
 #' each property and a data frame of the columns.

@@ -53,6 +53,10 @@ rcpp_store_info <- function(pointer) {
     .Call(`_openPrimeR_rcpp_store_info`, pointer)
 }
 
+rcpp_store_tiered <- function(pointer, rows, properties, minimum, maximum, concentrations, temperature, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_store_tiered`, pointer, rows, properties, minimum, maximum, concentrations, temperature, threads, timeout)
+}
+
 rcpp_string_properties <- function(sequences, threads) {
     .Call(`_openPrimeR_rcpp_string_properties`, sequences, threads)
 }

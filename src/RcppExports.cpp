@@ -172,6 +172,24 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_store_tiered
+Rcpp::List rcpp_store_tiered(SEXP pointer, const Rcpp::IntegerVector& rows, const Rcpp::CharacterVector& properties, const Rcpp::NumericVector& minimum, const Rcpp::NumericVector& maximum, const Rcpp::NumericVector& concentrations, double temperature, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_store_tiered(SEXP pointerSEXP, SEXP rowsSEXP, SEXP propertiesSEXP, SEXP minimumSEXP, SEXP maximumSEXP, SEXP concentrationsSEXP, SEXP temperatureSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type pointer(pointerSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type rows(rowsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type properties(propertiesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type minimum(minimumSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type maximum(maximumSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type concentrations(concentrationsSEXP);
+    Rcpp::traits::input_parameter< double >::type temperature(temperatureSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_store_tiered(pointer, rows, properties, minimum, maximum, concentrations, temperature, threads, timeout));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_string_properties
 Rcpp::List rcpp_string_properties(const Rcpp::CharacterVector& sequences, int threads);
 RcppExport SEXP _openPrimeR_rcpp_string_properties(SEXP sequencesSEXP, SEXP threadsSEXP) {
@@ -252,6 +270,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_store_add", (DL_FUNC) &_openPrimeR_rcpp_store_add, 2},
     {"_openPrimeR_rcpp_store_values", (DL_FUNC) &_openPrimeR_rcpp_store_values, 7},
     {"_openPrimeR_rcpp_store_info", (DL_FUNC) &_openPrimeR_rcpp_store_info, 1},
+    {"_openPrimeR_rcpp_store_tiered", (DL_FUNC) &_openPrimeR_rcpp_store_tiered, 9},
     {"_openPrimeR_rcpp_string_properties", (DL_FUNC) &_openPrimeR_rcpp_string_properties, 2},
     {"_openPrimeR_rcpp_binding_energies", (DL_FUNC) &_openPrimeR_rcpp_binding_energies, 5},
     {"_openPrimeR_rcpp_melting_temperatures", (DL_FUNC) &_openPrimeR_rcpp_melting_temperatures, 3},
