@@ -17,14 +17,15 @@ test_that("the accessors agree with the previous results", {
         expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
             out("mm"))
         expect_equal(get_cvg_stats(primers, templates), out("stats"))
-        expect_equal(get_cvg_stats(primers, templates, for.viewing = TRUE,
-            total.percentages = TRUE), out("stats_view"))
+        viewed <- get_cvg_stats(primers, templates, for.viewing = TRUE,
+            total.percentages = TRUE)
+        expect_equal(viewed, out("stats_view"))
         expect_equal(get_cvg_stats(primers, templates, allowed.mismatches = 2),
             out("stats_mm2"))
         expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
             out("upd"))
-        expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 5,
-            "basic"), out("upd_basic"))
+        basic <- openPrimeR:::update_primer_cvg(primers, templates, 5, "basic")
+        expect_equal(basic, out("upd_basic"))
         expect_equal(openPrimeR:::get_template_cvg_data(primers, templates),
             out("tcd"))
         expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
@@ -87,10 +88,13 @@ test_that("counts grow with the number of templates", {
     many$Identifier <- seq_len(nrow(many))
     many <- Templates(many)
     primers <- ref$inputs$primers$fw
-    once <- suppressWarnings(suppressMessages(check_constraints(primers,
-        ref$inputs$templates, settings, active.constraints = "primer_coverage")))
-    again <- suppressWarnings(suppressMessages(check_constraints(primers,
-        many, settings, active.constraints = "primer_coverage")))
+    evaluate <- function(templates) {
+        active <- "primer_coverage"
+        found <- check_constraints(primers, templates, settings, active)
+        found
+    }
+    once <- suppressWarnings(suppressMessages(evaluate(ref$inputs$templates)))
+    again <- suppressWarnings(suppressMessages(evaluate(many)))
     expect_equal(again$primer_coverage, once$primer_coverage * n)
     updated <- openPrimeR:::update_primer_cvg(again, many, 4)
     expect_equal(updated$primer_coverage, again$primer_coverage)
