@@ -1701,18 +1701,18 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
                                         C, "]", sep = "")),
         melting_temp_diff = expression(paste("T"[m], " deviation [", degree * 
                                         C, "]", sep = "")),
-        self_dimerization = expression(paste("Self dimer ", Delta, " G [kcal/mol]", sep = "")),
-        cross_dimerization = expression(paste("Cross dimer ", Delta, " G [kcal/mol]", sep = "")),
-        secondary_structure = expression(paste("Structure ", Delta, " G [kcal/mol]", sep = "")),
-        annealing_DeltaG = expression(paste("Annealing ", Delta, " G [kcal/mol]", sep = ""))
+        self_dimerization = expression(paste("Self dimer ", Delta, " G (37 ", degree * C, ") [kcal/mol]", sep = "")),
+        cross_dimerization = expression(paste("Cross dimer ", Delta, " G (37 ", degree * C, ") [kcal/mol]", sep = "")),
+        secondary_structure = expression(paste("Structure ", Delta, " G (37 ", degree * C, ") [kcal/mol]", sep = "")),
+        annealing_DeltaG = expression(paste("Annealing ", Delta, " G (37 ", degree * C, ") [kcal/mol]", sep = ""))
         )
     unit.mapping.report <- list(
         melting_temp_range = "T\\textsubscript{m} range [\\textdegree C]",
         melting_temp_diff = "T\\textsubscript{m}  deviation [\\textdegree C]",
-        self_dimerization = "Self dimer $\\Delta$G[$\\frac{\\text{kcal}}{\\text{mol}}$]",
-        cross_dimerization = "Cross dimer $\\Delta$G[$\\frac{\\text{kcal}}{\\text{mol}}$]",
-        secondary_structure = "Structure $\\Delta$G[$\\frac{\\text{kcal}}{\\text{mol}}$]",
-        annealing_DeltaG = "Annealing $\\Delta$G[$\\frac{\\text{kcal}}{\\text{mol}}$]",
+        self_dimerization = "Self dimer $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
+        cross_dimerization = "Cross dimer $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
+        secondary_structure = "Structure $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
+        annealing_DeltaG = "Annealing $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
         # PCR conditions
         Na_concentration = "[Na\\textsuperscript{+}] [M]",
         Mg_concentration = "[Mg\\textsuperscript{2+}] [M]",
@@ -1726,10 +1726,10 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
     unit.mapping.html <- list(
         melting_temp_range = "T<sub>m</sub> range [&#x2103;]",
         melting_temp_diff = "T<sub>m</sub> deviation [&#x2103;]",
-        self_dimerization = "Self dimer &Delta;G[<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        cross_dimerization = "Cross dimer &Delta;G[<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        secondary_structure = "Structure &Delta;G[<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        annealing_DeltaG = "Annealing &Delta;G[<sup>kcal</sup>&frasl;<sub>mol</sub>]",
+        self_dimerization = "Self dimer &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
+        cross_dimerization = "Cross dimer &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
+        secondary_structure = "Structure &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
+        annealing_DeltaG = "Annealing &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
         # PCR conditions
         Na_concentration = "[Na<sup>+</sup>] [M]",
         Mg_concentration = "[Mg<sup>2+</sup> [M]",
