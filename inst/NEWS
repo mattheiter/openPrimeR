@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- New suggest_binding_regions() ranks intervals of the allowed binding regions without an alignment: for each interval
+  (shifted by up to `extend` bases around the allowed region, so that it also shows what a shift or an extension would
+  change) it reports the size of a greedy cover of the templates, a lower bound and the coverage that a set of a
+  given size reaches. It never proposes regions elsewhere than around the given ones.
 - get_initial_primers() (and design_primers()) create the candidates natively and with one workflow: all distinct
   substrings of the allowed binding regions at the allowed lengths, and degenerate primers merged from similar
   substrings (within `cluster.mismatches` mismatches, default 2; -1 gives plain substrings only) where the merge

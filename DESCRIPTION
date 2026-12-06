@@ -118,6 +118,7 @@ Collate:
     'constraints.R'
     'candidates.R'
     'config.R'
+    'region_ranking.R'
     'constraints_eval.R'
     'core.R'
     'coverage_core.R'
