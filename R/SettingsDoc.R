@@ -82,16 +82,15 @@
 #'                           interaction of a primer with itself. The identification
 #'                            of self dimers requires the software \emph{OligoArrayAux} (see notes).}
 #' \item{melting_temp_range:}{The desired melting temperature (Celsius) of primers.
-#'                           The accurate computation of melting temperatures requires the software \emph{MELTING} (see notes).}
+#'                           Melting temperatures are computed with Primer3's nearest-neighbor model.}
 #' \item{melting_temp_diff:}{The maximal allowed difference between the melting temperatures (Celsius)
-#'                           of primers contained in the same set. The accurate computation of melting temperatures
-#'                           requires the software \emph{MELTING} (see notes).}
+#'                           of primers contained in the same set.}
 #' \item{cross_dimerization:}{The lowest acceptable free energy [kcal/mol] for the
 #'                            interaction of a primer with another primer. The identification
 #'                            of cross dimers requires the software \emph{OligoArrayAux} (see notes).}
 #' \item{secondary_structure:}{The lowest acceptable free energy [kcal/mol] for the
-#'                             formation of primer secondary structures. Secondary structures are determined
-#'                             using the software \emph{ViennaRNA} (see notes).}
+#'                             formation of primer secondary structures. The free energy is that of the
+#'                             most stable hairpin at the annealing temperature, with the DNA parameters of Primer3's thal.}
 #' }
 #' 
 #' For \code{PCR_Conditions}, a named list with PCR conditions.

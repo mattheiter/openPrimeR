@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace openprimer {
@@ -62,6 +63,16 @@ std::optional<Structure> duplex(std::string_view first, std::string_view second,
 // the best hairpin of one strand, or nothing if it forms none
 std::optional<Structure> hairpin(std::string_view strand,
                                  const ThermoConditions &conditions = {});
+
+// A hairpin with its structure in dot-bracket notation: "(" and ")" are paired
+// bases, "." unpaired ones. All dots if thal's drawing cannot be read.
+struct DrawnHairpin {
+    Structure structure;
+    std::string pairs;
+};
+
+std::optional<DrawnHairpin>
+hairpin_drawn(std::string_view strand, const ThermoConditions &conditions = {});
 
 } // namespace openprimer
 

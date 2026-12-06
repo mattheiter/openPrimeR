@@ -12,6 +12,7 @@
 #include "core/conditions.hpp"
 #include "core/duplex_energy.hpp"
 #include "core/execution.hpp"
+#include "core/hairpin.hpp"
 #include "core/melting.hpp"
 
 // The free energy of primers on binding sites, in kcal/mol at `temperature`
@@ -88,4 +89,48 @@ rcpp_melting_temperatures(const Rcpp::CharacterVector &primers,
     return Rcpp::DataFrame::create(
         Rcpp::Named("lowest") = lowest, Rcpp::Named("highest") = highest,
         Rcpp::Named("enthalpy") = enthalpy, Rcpp::Named("entropy") = entropy);
+}
+
+// The hairpins of primers, in kcal/mol (0 where nothing folds) at the
+// temperature of every primer in K, with the structure in dot-bracket
+// notation if `structures`. NA for empty primers and for primers with more than
+// 60 bases or too many variants. The concentrations are those of
+// rcpp_binding_energies.
+// [[Rcpp::export(rng = false)]]
+Rcpp::DataFrame rcpp_primer_hairpins(const Rcpp::CharacterVector &primers,
+                                     const Rcpp::NumericVector &temperatures,
+                                     const Rcpp::NumericVector &concentrations,
+                                     bool structures, int threads) {
+    if (primers.size() != temperatures.size()) {
+        Rcpp::stop("every primer needs a temperature");
+    }
+    const std::vector<std::string> sequence =
+        openprimer::r::strings(primers, "primer");
+    std::vector<openprimer::HairpinQuery> queries(sequence.size());
+    for (std::size_t i = 0; i < queries.size(); ++i) {
+        queries[i] = {sequence[i], temperatures[static_cast<R_xlen_t>(i)]};
+    }
+    const openprimer::ThermoConditions conditions =
+        openprimer::thermo_conditions(
+            openprimer::r::pcr_conditions(concentrations), 310.15);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    const auto found =
+        openprimer::primer_hairpins(queries, conditions, structures, pool,
+                                    openprimer::r::control(R_PosInf));
+    const R_xlen_t size = static_cast<R_xlen_t>(found.size());
+    Rcpp::NumericVector energy(size, NA_REAL);
+    Rcpp::CharacterVector structure(size, NA_STRING);
+    for (R_xlen_t i = 0; i < size; ++i) {
+        const auto &one = found[static_cast<std::size_t>(i)];
+        if (one) {
+            energy[i] = one->free_energy;
+            if (structures) {
+                structure[i] = one->pairs;
+            }
+        }
+    }
+    return Rcpp::DataFrame::create(Rcpp::Named("free_energy") = energy,
+                                   Rcpp::Named("structure") = structure,
+                                   Rcpp::Named("stringsAsFactors") = false);
 }

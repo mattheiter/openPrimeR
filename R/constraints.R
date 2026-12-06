@@ -92,16 +92,16 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' When a primer exhibits secondary structure, this may prevent it from
 #' binding to the templates. To prevent this, 
 #' primers with low free energies of secondary structure formation
-#' can be excluded.
+#' can be excluded. The free energy is that of the most stable hairpin at
+#' the annealing temperature, computed with Primer3's thal.
 #'
 #' @return The \code{ConstraintSettings} constructor defines a new
 #' \code{ConstraintSettings} object.
 #' @note
 #' The following external programs are required for constraint computations:
 #' \describe{
-#' \item{MELTING (http://www.ebi.ac.uk/biomodels/tools/melting/):}{Thermodynamic computations (optional) for determining melting temperatures for the constraints \code{melting_temp_diff} and \code{melting_temp_range}}
 #' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
-#' \item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions used for the constraint \code{secondary_structure}}
+#' \item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions of templates in \code{assign_binding_regions}}
 #' }
 #' @export
 #' @examples

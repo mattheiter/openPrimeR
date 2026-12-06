@@ -248,16 +248,15 @@ The list may contain the following fields:
                           interaction of a primer with itself. The identification
                            of self dimers requires the software \emph{OligoArrayAux} (see notes).}
 \item{melting_temp_range:}{The desired melting temperature (Celsius) of primers.
-                          The accurate computation of melting temperatures requires the software \emph{MELTING} (see notes).}
+                          Melting temperatures are computed with Primer3's nearest-neighbor model.}
 \item{melting_temp_diff:}{The maximal allowed difference between the melting temperatures (Celsius)
-                          of primers contained in the same set. The accurate computation of melting temperatures
-                          requires the software \emph{MELTING} (see notes).}
+                          of primers contained in the same set.}
 \item{cross_dimerization:}{The lowest acceptable free energy [kcal/mol] for the
                            interaction of a primer with another primer. The identification
                            of cross dimers requires the software \emph{OligoArrayAux} (see notes).}
 \item{secondary_structure:}{The lowest acceptable free energy [kcal/mol] for the
-                            formation of primer secondary structures. Secondary structures are determined
-                            using the software \emph{ViennaRNA} (see notes).}
+                            formation of primer secondary structures. The free energy is that of the
+                            most stable hairpin at the annealing temperature, with the DNA parameters of Primer3's thal.}
 }
 
 For \code{PCR_Conditions}, a named list with PCR conditions.
@@ -339,9 +338,8 @@ hexamer complementarity does not guarantee template coverage.}
 \note{
 The following external programs are required for constraint computations:
 \describe{
-\item{MELTING (http://www.ebi.ac.uk/biomodels/tools/melting/):}{Thermodynamic computations (optional) for determining melting temperatures for the constraints \code{melting_temp_diff} and \code{melting_temp_range}}
 \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
-\item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions used for the constraint \code{secondary_structure}}
+\item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions of templates in \code{assign_binding_regions}}
 }
 
 The following external programs are required for computing the coverage constraints:
@@ -445,7 +443,8 @@ exhibiting small free energies of cross dimerization.
 When a primer exhibits secondary structure, this may prevent it from
 binding to the templates. To prevent this, 
 primers with low free energies of secondary structure formation
-can be excluded.
+can be excluded. The free energy is that of the most stable hairpin at
+the annealing temperature, computed with Primer3's thal.
 }
 
 \examples{

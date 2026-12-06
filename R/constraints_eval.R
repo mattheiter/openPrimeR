@@ -453,7 +453,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "secondary structure"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        structs <- compute.secondary.structures(primer.df, mode.directionality, annealing.temp)
+        structs <- compute.secondary.structures(primer.df, mode.directionality,
+            annealing.temp, PCR(settings))
         if (length(constraint.values) == 0) {
             constraint.values <- structs
         } else {

@@ -10,6 +10,8 @@
 #include <limits>
 #include <new>
 #include <string>
+#include <string_view>
+#include <vector>
 
 extern "C" {
 #include "primer3/thal.h"
@@ -56,7 +58,8 @@ void check(const ThermoConditions &conditions) {
 std::optional<Structure> run(const std::string &first,
                              const std::string &second,
                              const ThermoConditions &conditions,
-                             thal_alignment_type type) {
+                             thal_alignment_type type,
+                             std::string *drawing = nullptr) {
     check(conditions);
     // every member listed: the enum has no zero, and compilers warn otherwise
     thal_args arguments{thal_any, 0, 0, 0, 0, 0, 0, 0};
@@ -74,8 +77,12 @@ std::optional<Structure> run(const std::string &first,
     const auto bytes = [](const std::string &strand) {
         return reinterpret_cast<const unsigned char *>(strand.c_str());
     };
-    thal(bytes(first), bytes(second), &arguments, THL_FAST, &result);
+    thal(bytes(first), bytes(second), &arguments,
+         drawing != nullptr ? THL_STRUCT : THL_FAST, &result);
     const int error = errno;
+    if (drawing != nullptr && result.sec_struct != nullptr) {
+        *drawing = result.sec_struct;
+    }
     std::free(result.sec_struct);
     if (result.temp == THAL_ERROR_SCORE) {
         if (error == ENOMEM) {
@@ -87,6 +94,90 @@ std::optional<Structure> run(const std::string &first,
         return std::nullopt;
     }
     return Structure{result.dg, result.dh, result.ds, result.temp};
+}
+
+// thal draws a hairpin as text, with the lines separated by a backslash and n:
+//   5' GGGGCCCCAAU+2510
+//      ||||||||  U+2502
+//   3' CCCCGGGGAAU+2518
+// The first strand is read from left to right, the last bases of the sequence
+// from the left on the lower line, and a bar joins paired bases. Empty if the
+// drawing is not as expected.
+std::string dot_bracket(const std::string &drawing, const std::string &strand) {
+    std::vector<std::string> lines;
+    std::string line;
+    for (std::size_t i = 0; i < drawing.size(); ++i) {
+        if (drawing[i] == '\n' ||
+            (drawing[i] == '\\' && i + 1 < drawing.size() &&
+             drawing[i + 1] == 'n')) {
+            lines.push_back(line);
+            line.clear();
+            i += drawing[i] == '\\' ? 1 : 0;
+        } else {
+            line += drawing[i];
+        }
+    }
+    lines.push_back(line);
+    const auto bases = [](const std::string &text, std::size_t from) {
+        // the column of every base, which are the letters from `from`
+        std::vector<std::size_t> columns;
+        for (std::size_t c = from; c < text.size(); ++c) {
+            if (std::string_view("ACGT").find(text[c]) !=
+                std::string_view::npos) {
+                columns.push_back(c);
+            } else if (text[c] != ' ' && text[c] != '-') { // '-': a gap
+                break;
+            }
+        }
+        return columns;
+    };
+    std::vector<std::size_t> top;
+    std::vector<std::size_t> bottom;
+    std::string bar;
+    for (const std::string &text : lines) {
+        const std::size_t five = text.find("5' ");
+        const std::size_t three = text.find("3' ");
+        if (five != std::string::npos && top.empty()) {
+            top = bases(text, five + 3);
+        } else if (three != std::string::npos && bottom.empty()) {
+            bottom = bases(text, three + 3);
+        } else if (text.find('|') != std::string::npos && bar.empty()) {
+            bar = text;
+        }
+    }
+    const std::size_t n = strand.size();
+    if (top.empty() || bottom.empty() || top.size() + bottom.size() > n) {
+        return {};
+    }
+    const auto ordinal = [](const std::vector<std::size_t> &columns,
+                            std::size_t column) {
+        const auto found = std::find(columns.begin(), columns.end(), column);
+        return found == columns.end()
+                   ? columns.size()
+                   : static_cast<std::size_t>(found - columns.begin());
+    };
+    const auto complement = [](char a, char b) {
+        return (a == 'A' && b == 'T') || (a == 'T' && b == 'A') ||
+               (a == 'C' && b == 'G') || (a == 'G' && b == 'C');
+    };
+    std::string result(n, '.');
+    for (std::size_t column = 0; column < bar.size(); ++column) {
+        if (bar[column] != '|') {
+            continue;
+        }
+        const std::size_t up = ordinal(top, column);
+        const std::size_t down = ordinal(bottom, column);
+        if (up >= top.size() || down >= bottom.size()) {
+            return {};
+        }
+        const std::size_t other = n - 1 - down;
+        if (up >= other || !complement(strand[up], strand[other])) {
+            return {};
+        }
+        result[up] = '(';
+        result[other] = ')';
+    }
+    return result;
 }
 
 } // namespace
@@ -119,6 +210,26 @@ std::optional<Structure> hairpin(std::string_view strand,
                                     " bases");
     }
     return run(one, one, conditions, thal_hairpin);
+}
+
+std::optional<DrawnHairpin> hairpin_drawn(std::string_view strand,
+                                          const ThermoConditions &conditions) {
+    const std::string one = checked_strand(strand);
+    if (one.size() > max_structure_length) {
+        throw std::invalid_argument("a folded strand may have at most " +
+                                    std::to_string(max_structure_length) +
+                                    " bases");
+    }
+    std::string drawing;
+    const auto found = run(one, one, conditions, thal_hairpin, &drawing);
+    if (!found) {
+        return std::nullopt;
+    }
+    std::string pairs = dot_bracket(drawing, one);
+    if (pairs.empty()) {
+        pairs = std::string(one.size(), '.');
+    }
+    return DrawnHairpin{*found, std::move(pairs)};
 }
 
 } // namespace openprimer
