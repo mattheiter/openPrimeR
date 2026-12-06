@@ -37,6 +37,22 @@ rcpp_off_targets <- function(primers, reverse, strands, region_definition, max_m
     .Call(`_openPrimeR_rcpp_off_targets`, primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, max_free_energy, stretch_3prime, concentrations, threads)
 }
 
+rcpp_store_new <- function(sequences) {
+    .Call(`_openPrimeR_rcpp_store_new`, sequences)
+}
+
+rcpp_store_add <- function(pointer, sequences) {
+    .Call(`_openPrimeR_rcpp_store_add`, pointer, sequences)
+}
+
+rcpp_store_values <- function(pointer, property, concentrations, temperature, rows, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_store_values`, pointer, property, concentrations, temperature, rows, threads, timeout)
+}
+
+rcpp_store_info <- function(pointer) {
+    .Call(`_openPrimeR_rcpp_store_info`, pointer)
+}
+
 rcpp_string_properties <- function(sequences, threads) {
     .Call(`_openPrimeR_rcpp_string_properties`, sequences, threads)
 }
