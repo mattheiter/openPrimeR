@@ -18,6 +18,7 @@ endif()
 set(CORE_SOURCES
     src/core/build_info.cpp
     src/core/coding.cpp
+    src/core/conditions.cpp
     src/core/coverage.cpp
     src/core/execution.cpp
     src/core/machine.cpp
@@ -29,6 +30,7 @@ set(CORE_SOURCES
     src/core/sequence.cpp
     src/core/string_properties.cpp
     src/core/thermo.cpp
+    src/core/variants.cpp
 )
 
 # Primer3, copied by tools/primer3/vendor.sh; keep in step with src/Makevars
@@ -78,6 +80,7 @@ set(TEST_SOURCES
     tests/cpp/test_sequence.cpp
     tests/cpp/test_string_properties.cpp
     tests/cpp/test_thermo.cpp
+    tests/cpp/test_variants.cpp
 )
 
 enable_testing()

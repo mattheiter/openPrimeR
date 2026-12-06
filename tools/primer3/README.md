@@ -10,6 +10,23 @@ installed Primer3 is used.
 - **Copyright:** Whitehead Institute for Biomedical Research, Steve Rozen, Helen Skaletsky and Andreas Untergasser.
 - **Not copied:** the rest of Primer3, among it the amplicon melting code with its own GPL 3 license.
 
+## Parameters
+
+The built-in tables are used, in `thal_default_params.h`. Their sources, from Primer3's manual:
+
+| Parameters | Source |
+|---|---|
+| Watson-Crick stacks | SantaLucia (1998), PNAS 95:1460 |
+| Internal single mismatches | Allawi and SantaLucia (1997, 1998), Peyret et al. (1999) |
+| Dangling ends | Bommarito, Peyret and SantaLucia (2000), Nucleic Acids Res 28:1929 |
+| Loops, triloops, tetraloops | SantaLucia and Hicks (2004), Annu Rev Biophys 33:415 |
+| Terminal mismatches | SantaLucia and Peyret (2001), patent WO 01/94611 |
+| Duplex initiation, terminal A-T penalty | SantaLucia (1998) |
+| Salt | entropy correction of SantaLucia (1998); magnesium as sodium by the formula of von Ahsen et al. |
+
+The manual lists where Primer3 deviates from the published values (some terminal mismatches are corrected or
+estimated).
+
 ## Our changes
 
 - `thal_trace.c` is replaced by [an empty version](thal_trace.c): the original writes static variables on every
