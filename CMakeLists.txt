@@ -39,6 +39,7 @@ set(CORE_SOURCES
     src/core/string_properties.cpp
     src/core/thermo.cpp
     src/core/variants.cpp
+    src/core/window_index.cpp
 )
 
 # Primer3, copied by tools/primer3/vendor.sh; keep in step with src/Makevars
@@ -97,6 +98,7 @@ set(TEST_SOURCES
     tests/cpp/test_string_properties.cpp
     tests/cpp/test_thermo.cpp
     tests/cpp/test_variants.cpp
+    tests/cpp/test_window_index.cpp
 )
 
 enable_testing()

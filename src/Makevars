@@ -10,7 +10,7 @@ CORE_OBJECTS = core/build_info.o core/candidates.o core/coding.o core/conditions
     core/gate.o core/hairpin.o core/machine.o core/matching.o core/melting.o \
     core/off_target.o core/property_store.o core/scan.o core/search.o \
     core/seed_index.o core/sequence.o core/string_properties.o core/thermo.o \
-    core/variants.o
+    core/variants.o core/window_index.o
 # Primer3, copied by tools/primer3/vendor.sh
 PRIMER3_OBJECTS = primer3/oligotm.o primer3/thal.o primer3/thal_draw.o \
     primer3/thal_params.o primer3/thal_trace.o primer3/thal_util.o
