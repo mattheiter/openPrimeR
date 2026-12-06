@@ -86,6 +86,7 @@ Collate:
     'Data.R'
     'templates.R'
     'primers.R'
+    'property_store.R'
     'IO.R'
     'IO_view.R'
     'Input.R'
