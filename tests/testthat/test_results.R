@@ -47,9 +47,10 @@ test_that("the tables are linked and say why a template is not covered", {
     expect_equal(sum(primers$unique),
         sum(templates$n_primers == 1 & templates$covered))
     expect_equal(sum(tables$set$uncovered), sum(!templates$covered))
-    expect_equal(tables$set$by_group$templates, as.integer(table(
-        templates$group))[match(tables$set$by_group$group,
-        names(table(templates$group)))])
+    counts <- table(templates$group)
+    by_group <- tables$set$by_group
+    expect_equal(by_group$templates,
+        as.integer(counts[by_group$group]))
 })
 
 test_that("a site that is not on target is a reason, not coverage", {
@@ -59,9 +60,9 @@ test_that("a site that is not on target is a reason, not coverage", {
     leader$Allowed_End_fw <- 57L
     tables <- result_tables(x$primers, leader, x$settings)
     expect_equal(tables$set$coverage, 0)
-    expect_true(all(tables$templates$reason %in%
-        c("binds outside the allowed region only",
-            "no site within the allowed mismatches")))
+    allowed <- c("binds outside the allowed region only",
+        "no site within the allowed mismatches")
+    expect_true(all(tables$templates$reason %in% allowed))
     expect_true(any(tables$events$status == "off target"))
 })
 
@@ -100,9 +101,10 @@ test_that("a pair covers the templates that both of its primers bind", {
     pair_one <- tables$primers[tables$primers$primer == "pair_one", ]
     expect_equal(pair_one$covered, 0)
     # the second pair binds forward only: this is stated per event, not hidden
-    one <- tables$events[tables$events$primer == "pair_one" &
-        tables$events$direction == "fw" &
-        tables$events$template == templates$ID[1], ]
+    events <- tables$events
+    first_fw <- events$primer == "pair_one" & events$direction == "fw" &
+        events$template == templates$ID[1]
+    one <- events[first_fw, ]
     expect_equal(one$status, "binds")
     expect_true(all(is.na(tables$templates$reason[tables$templates$covered])))
 })

@@ -47,8 +47,9 @@ binding_events <- function(primer.df, template.df, settings,
         rules$allowed.mismatches, rules$region, max.sites = max.sites,
         max.free.energy = rules$max.free.energy, pcr = PCR(settings))
     sites <- found$sites
-    sites <- sites[order(sites$primer, sites$direction, sites$template,
-        sites$start), , drop = FALSE]
+    ordered <- order(sites$primer, sites$direction, sites$template,
+        sites$start)
+    sites <- sites[ordered, , drop = FALSE]
     clear <- is.na(sites$mismatch_3prime) |
         sites$mismatch_3prime >= rules$min.mismatch.3prime
     weak <- !is.na(sites$free_energy) & !is.na(rules$max.free.energy) &
@@ -81,8 +82,9 @@ covering_matrix <- function(events, primer.df, template.df) {
         rows <- binds[binds$direction == direction, , drop = FALSE]
         result <- matrix(FALSE, n, nrow(template.df),
             dimnames = list(primer.df$ID, template.df$ID))
-        result[cbind(match(rows$primer, primer.df$ID),
-            match(rows$template, template.df$ID))] <- TRUE
+        at <- cbind(match(rows$primer, primer.df$ID),
+            match(rows$template, template.df$ID))
+        result[at] <- TRUE
         result
     }
     fw <- cover("fw")
@@ -103,22 +105,19 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
     reason <- rep.int("no site within the allowed mismatches",
         length(templates))
     # from the weakest to the strongest explanation
-    mark <- function(rows, text) {
-        reason[templates %in% rows$template] <<- text
-    }
-    mark(events[events$status == "off target", , drop = FALSE],
-        "binds outside the allowed region only")
-    mark(events[events$status == "rejected" &
-        events$reason == "binding too weak", , drop = FALSE],
-        "binding too weak")
-    mark(events[events$status == "rejected" &
-        events$reason == "mismatch at the 3' end", , drop = FALSE],
+    texts <- c("binds outside the allowed region only", "binding too weak",
         "mismatch at the 3' end")
+    why <- list(events$status == "off target",
+        events$status == "rejected" & events$reason == texts[2],
+        events$status == "rejected" & events$reason == texts[3])
+    for (k in seq_along(texts)) {
+        reason[templates %in% events$template[why[[k]]]] <- texts[k]
+    }
     # one sequence of a pair binds, the other does not
     pairs <- attr(cover, "pairs")
     if (length(pairs) > 0) {
-        binds <- events[events$status == "binds" &
-            events$primer %in% primer.df$ID[pairs], , drop = FALSE]
+        paired <- events$primer %in% primer.df$ID[pairs]
+        binds <- events[events$status == "binds" & paired, , drop = FALSE]
         both <- table(factor(binds$template, levels = templates),
             binds$direction)
         one <- rowSums(both > 0) == 1
@@ -198,18 +197,19 @@ result_tables <- function(primer.df, template.df, settings) {
     templates$primers <- lapply(seq_len(n_templates), function(j) {
         primer.df$ID[cover[, j]]
     })
-    templates <- templates[, c("template", "group", "covered", "n_primers",
-        "primers", "amplicon_length", "reason")]
+    shown <- c("template", "group", "covered", "n_primers", "primers",
+        "amplicon_length", "reason")
+    templates <- templates[, shown]
     unique_count <- vapply(seq_len(nrow(primer.df)), function(i) {
         sum(cover[i, ] & colSums(cover) == 1)
     }, numeric(1))
     direction <- ifelse(primer.df$Direction == "both", "both",
         as.character(primer.df$Direction))
     binding <- events[events$status == "binds", , drop = FALSE]
-    mismatches <- tapply(binding$mismatches, factor(binding$primer,
-        levels = primer.df$ID), mean)
-    off <- table(factor(events$primer[events$status == "off target"],
-        levels = primer.df$ID))
+    by_primer <- factor(binding$primer, levels = primer.df$ID)
+    mismatches <- tapply(binding$mismatches, by_primer, mean)
+    off_target <- events$primer[events$status == "off target"]
+    off <- table(factor(off_target, levels = primer.df$ID))
     primers <- data.frame(primer = primer.df$ID, direction = direction,
         covered = rowSums(cover), coverage = rowSums(cover) / n_templates,
         unique = unique_count, off_target = as.integer(off),
@@ -257,11 +257,13 @@ v1_columns <- function(tables, primer.df, template.df) {
     n <- nrow(primer.df)
     pasted <- function(direction, column) {
         rows <- binds[binds$direction == direction, , drop = FALSE]
-        rows <- rows[order(match(rows$primer, primer.df$ID),
-            match(rows$template, template.df$ID)), , drop = FALSE]
+        primer_row <- match(rows$primer, primer.df$ID)
+        template_row <- match(rows$template, template.df$ID)
+        rows <- rows[order(primer_row, template_row), , drop = FALSE]
+        primer_row <- match(rows$primer, primer.df$ID)
+        template_row <- match(rows$template, template.df$ID)
         # only the templates that the primer covers
-        keep <- cover[cbind(match(rows$primer, primer.df$ID),
-            match(rows$template, template.df$ID))]
+        keep <- cover[cbind(primer_row, template_row)]
         rows <- rows[keep, , drop = FALSE]
         parts <- split(as.character(rows[[column]]),
             factor(rows$primer, levels = primer.df$ID))
