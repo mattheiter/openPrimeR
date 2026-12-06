@@ -53,7 +53,7 @@ test_that("B3: removing redundant primers keeps coverage", {
     # primer 3 is redundant; primers 2 and 4 are needed
     cvg <- cbind(c(0, 0, 0), c(1, 1, 0), c(1, 0, 0), c(0, 0, 1))
     kept <- remove.redundant.cols(c(2, 3, 4), cvg)
-    known_bug("B3", expect_equal(covered(cvg, kept), 1:3))
+    expect_equal(covered(cvg, kept), 1:3)
 })
 
 test_that("B3: a redundant primer is removed when all are replaceable", {
@@ -61,7 +61,7 @@ test_that("B3: a redundant primer is removed when all are replaceable", {
     cvg <- cbind(matrix(0, 3, 5), c(1, 1, 0), c(0, 1, 1), c(1, 0, 1))
     kept <- remove.redundant.cols(c(6, 7, 8), cvg)
     expect_equal(covered(cvg, kept), 1:3)
-    known_bug("B3", expect_length(kept, 2))
+    expect_length(kept, 2)
 })
 
 test_that("B4: dinucleotide repeats are computed for reverse primers", {

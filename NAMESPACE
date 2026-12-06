@@ -84,7 +84,6 @@ exportMethods(constraints)
 exportMethods(cvg_constraints)
 exportMethods(rbind2)
 import(ggplot2)
-import(lpSolveAPI)
 import(methods)
 importFrom(BiocGenerics,
   end,

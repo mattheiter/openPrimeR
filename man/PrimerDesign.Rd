@@ -74,16 +74,15 @@ such that no progress is logged.}
 \item{settings}{A \code{DesignSettings} object specifying the constraint settings for designing primers.}
 
 \item{opti.algo}{The algorithm to be used for solving the primer set covering problem. 
-If \code{opti.algo} is "Greedy" a greedy algorithm is used to solve the 
-set cover problem. If \code{opti.algo} is "ILP" an integer linear 
-programming formulation is used. The default \code{opti.algo} is "Greedy".}
+A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
+and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".}
 
 \item{required.cvg}{The desired ratio of of covered template sequences. 
 If the target coverage ratio cannot be reached, the constraint settings
 are relaxed according to the the constraint limits in order to reach the target coverage. 
 The default \code{required.cvg} is set to 1, indicating that 100\% of the templates are to be covered.}
 
-\item{timeout}{Timeout in seconds. Only applicable when \code{opti.algo} is "ILP".
+\item{timeout}{Timeout in seconds. Has no effect at present.
 The default is \code{Inf}, which does not limit the runtime.}
 
 \item{sample.name}{An identifier for the primer design task. The default setting is
@@ -157,11 +156,8 @@ If melting temperature differences are a constraint,
 the optimization procedure automatically samples ranges of melting
 temperatures to find optimal sets for all possible temperatures.
 You can select the used optimization algorithm via \code{optia.algo}, where
-you can set "Greedy" for a greedy algorithm or "ILP for 
-an integer linear program formulation (ILP).
-While the worst-case runtime of the
-greedy algorithm is shorter than the worst-case runtime of the ILP, 
-the greedy solution may yield larger primer sets than the ILP solution.
+you can set "Greedy"; "ILP" is deprecated and also uses the greedy
+algorithm, since the integer linear programs were removed.
 
 If \code{settings} is omitted, the configuration stored by
 \code{\link{setup_wizard}} is used, or else the settings shipped with the
@@ -198,7 +194,7 @@ optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings, in
 \dontrun{
 out.dir <- tempdir()
 optimal.primers.tree <- design_primers(template.df[1:2,], "both", settings,
-                         init.algo = "tree", opti.algo = "ILP",
+                         init.algo = "tree",
                          max.degen = 16,
                          cur.results.loc = out.dir)
 }

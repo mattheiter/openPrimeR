@@ -188,9 +188,9 @@ test_that("full_design_function", {
     constraints(settings)$no_runs <- c("min" = 2, "max" = 2)
     constraints(settings)$no_repeats <- c("min" = 2, "max" = 2)
     constraints(settings)$gc_clamp <- c("min" = 1, "max" = 1)
-    # test with ILP
-    optimal.primers.ILP <- design_primers(template.df, "both", settings,
-                              required.cvg = 0.2, opti.algo = "ILP")
+    # "ILP" is deprecated and uses the greedy optimizer
+    expect_warning(optimal.primers.ILP <- design_primers(template.df, "both",
+        settings, required.cvg = 0.2, opti.algo = "ILP"), "deprecated")
     opti.set <- optimal.primers.ILP$opti
     expect_gte(as.numeric(get_cvg_ratio(opti.set, template.df)), 0.2)
 })
