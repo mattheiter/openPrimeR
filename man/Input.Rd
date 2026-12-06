@@ -228,6 +228,25 @@ forward and reverse primers, respectively.}
 }
 }
 
+\section{Thermodynamic columns}{
+
+Free energies are in kcal/mol, computed with Primer3's thermodynamics code
+at the salt and primer concentrations of the settings:
+\describe{
+\item{\code{Tm_C_<fw|rev>}, \code{DeltaH_<fw|rev>}, \code{DeltaS_<fw|rev>}}{
+The melting temperature in degrees Celsius (for an ambiguous primer, of the
+variant with the lowest one), and the enthalpy and entropy of the duplex.}
+\item{\code{melting_temp}, \code{melting_temp_diff}}{The lowest melting
+temperature in the set and the largest difference between melting temperatures.}
+\item{\code{Structure_deltaG}, \code{Structure_deltaG_<fw|rev>}}{The free
+energy of the most stable hairpin at 37 degrees Celsius (0 if there is none).}
+\item{\code{Self_Dimer_DeltaG}, \code{Cross_Dimer_DeltaG}}{The free energy
+of the most stable self dimer and cross dimer at 37 degrees Celsius.}
+\item{\code{annealing_DeltaG}}{The free energies of binding to the
+templates at 37 degrees Celsius, one for each covered template.}
+}
+}
+
 \section{Coverage-related columns}{
 
 The following columns are only available in an object of

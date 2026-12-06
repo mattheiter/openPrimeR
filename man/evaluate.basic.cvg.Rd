@@ -11,7 +11,8 @@ evaluate.basic.cvg(
   allowed.mismatches,
   allowed.other.binding.ratio,
   allowed.region.definition = c("within", "any"),
-  updateProgress = NULL
+  updateProgress = NULL,
+  amino.acid.rule = TRUE
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ If \code{allowed.region.definition} is \code{any}, primers have to overlap with 
 The default is that primers have to bind within the target binding region.}
 
 \item{updateProgress}{Progress callback function for shiny.}
+
+\item{amino.acid.rule}{Whether a binding event with mismatches in an
+expressed region has to keep the amino acids (the \code{amino_acid_rule} option).}
 }
 \value{
 Primer data frame with information on the covered template sequences.

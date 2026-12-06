@@ -9,7 +9,8 @@ direction_binding_sites(
   template.df,
   direction = c("fw", "rev"),
   allowed.mismatches,
-  allowed.region.definition
+  allowed.region.definition,
+  amino.acid.rule = TRUE
 )
 }
 \arguments{
@@ -22,6 +23,10 @@ direction_binding_sites(
 \item{allowed.mismatches}{Number of mismatches up to which a primer binds.}
 
 \item{allowed.region.definition}{\code{within} or \code{any}.}
+
+\item{amino.acid.rule}{Whether a mismatched site in an expressed region
+only counts if it keeps the amino acids. \code{FALSE} gives the counting of
+version 1: every site up to the allowed mismatches counts.}
 }
 \value{
 A data frame of sites as of \code{\link{core_binding_sites}}, with

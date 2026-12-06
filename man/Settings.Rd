@@ -256,7 +256,7 @@ The list may contain the following fields:
                            of the most stable dimer at 37 degrees Celsius, computed with Primer3's thal.}
 \item{secondary_structure:}{The lowest acceptable free energy [kcal/mol] for the
                             formation of primer secondary structures. The free energy is that of the
-                            most stable hairpin at the annealing temperature, with the DNA parameters of Primer3's thal.}
+                            most stable hairpin at 37 degrees Celsius, with the DNA parameters of Primer3's thal.}
 }
 
 For \code{PCR_Conditions}, a named list with PCR conditions.
@@ -315,6 +315,11 @@ The following fields are permissible:
 a primer and a template sequence. If the number of mismatches of a primer
 with a template exceeds the specified value, the primer is not considered
 to cover the corresponding template when the coverage is being computed.}
+\item{amino_acid_rule (optional):}{\code{1}, if absent, or \code{0}. With \code{1}, a binding
+event with mismatches in an expressed binding region counts only if it changes no
+amino acid (see \code{assign_binding_regions}). \code{0} switches the rule off for all
+templates, so that every event up to \code{allowed_mismatches} counts, as in version 1. Use it to
+reproduce results of version 1.}
 \item{allowed_other_binding_ratio:}{Ratio of allowed binding events
 outside the target binding ratio. This value should be in the interval
 [0,1]. If the specified value is greater than zero, all coverage events
@@ -391,13 +396,44 @@ Dinucleotide repeats (e.g. the primer \emph{tatata} has 3 TA repeats)
 should be avoided for the same reason a long homopolymer runs.
 }
 
+\section{Thermodynamic values}{
+
+The free energies and melting temperatures are computed with the
+thermodynamics code of Primer3 (nearest neighbor model, DNA parameters) at
+the salt, dNTP and primer concentrations of the \code{PCR_Conditions}. They
+differ in the temperature they are stated at, which is why the cutoffs
+of different constraints are not interchangeable:
+\tabular{llll}{
+Constraint \tab Temperature \tab Strongly negative (problematic) \tab Typical\cr
+\code{annealing_DeltaG} \tab 37 degrees Celsius \tab \eqn{\le}{<=} -9 kcal/mol is binding \tab
+perfect 20-mer: -17 to -26\cr
+\code{self_dimerization}, \code{cross_dimerization} \tab 37 degrees Celsius \tab
+\eqn{\le}{<=} -9 kcal/mol \tab 1 in 400 random pairs of 20-mers is below -9\cr
+\code{secondary_structure} \tab 37 degrees Celsius \tab \eqn{\le}{<=} -3 kcal/mol \tab
+most primers are between 0 and -2\cr
+\code{melting_temp_range}, \code{melting_temp_diff} \tab - (a melting temperature) \tab -
+\tab 55 to 75 degrees Celsius
+}
+The cutoffs of the shipped settings files follow this table: a structure
+that is as stable as a binding event that counts as coverage (-9 kcal/mol at
+37 degrees Celsius) competes with the template for the primer. The
+free energies at the annealing temperature of the PCR are weaker (less
+negative) than at 37 degrees Celsius, by about 4 kcal/mol at 55 degrees
+Celsius. The melting temperature uses the primer concentration for the
+oligonucleotide concentration, which gives values about 6 degrees Celsius
+higher than programs that assume a different one, such as MELTING. Use
+the ranges of the shipped settings as a guide and do not carry cutoffs of
+other programs or of version 1 over without converting them.
+}
+
 \section{self_dimerization}{
 
 Self dimerization refers to a primer that binds to itself rather than
 to one of the templates. Primers exhibiting self dimers should
 be avoided as they may prevent the primer from amplifying the templates.
 Therefore primers with small free energies of dimerization should 
-be avoided.
+be avoided. The free energy of the most stable dimer is computed at 37
+degrees Celsius.
 }
 
 \section{melting_temp_range}{
@@ -406,7 +442,8 @@ The melting temperature is the temperature at which 50% of the primers
 are in duplex with templates and 50% are still present as random coils.
 Hence, primers exhibiting high melting temperatures have high affinities
 to the templates, while primers with small melting temperatures
-have small affinities. The melting temperatures of the primers
+have small affinities. The melting temperature is computed at the primer concentration
+of the PCR conditions. The melting temperatures of the primers
 determine the annealing temperature of the PCR, which is why
 the melting temperatures of the primers should not deviate too much (see
 \code{melting_temp_diff}).
@@ -429,7 +466,8 @@ to the templates, this is called cross dimerization.
 Cross dimerization should be prevent at all costs because
 such primers cannot effectively amplify their target templates.
 Cross dimerizing primers can be excluding primers
-exhibiting small free energies of cross dimerization.
+exhibiting small free energies of cross dimerization, which are
+computed at 37 degrees Celsius.
 }
 
 \section{secondary_structure}{
@@ -438,7 +476,7 @@ When a primer exhibits secondary structure, this may prevent it from
 binding to the templates. To prevent this, 
 primers with low free energies of secondary structure formation
 can be excluded. The free energy is that of the most stable hairpin at
-the annealing temperature, computed with Primer3's thal.
+37 degrees Celsius, computed with Primer3's thal.
 }
 
 \examples{

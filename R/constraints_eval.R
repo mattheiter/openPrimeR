@@ -243,9 +243,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         }
     }
     # determine annealing temp if required but not available
-    annealing.required <- any(active.constraints %in% c("secondary_structure", "primer_efficiency", 
-                                                        "off_primer_efficiency",
-                                                        "self_dimerization", "cross_dimerization"))
+    annealing.required <- any(active.constraints %in% c("primer_efficiency", 
+                                                        "off_primer_efficiency"))
     if (length(annealing.temp) == 0 && annealing.required) {
         annealing.temp <- compute_annealing_temp(primer.df, mode.directionality, 
                   template.df, na_salt_conc, mg_salt_conc, k_salt_conc, 
@@ -453,8 +452,9 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "secondary structure"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
+        # hairpins, like dimers, are stated at 37 degrees Celsius
         structs <- compute.secondary.structures(primer.df, mode.directionality,
-            annealing.temp, PCR(settings))
+            37, PCR(settings))
         if (length(constraint.values) == 0) {
             constraint.values <- structs
         } else {
