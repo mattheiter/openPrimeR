@@ -886,6 +886,14 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' and specifying the reverse interval to (1,30) indicates that the last
 #' 30 bases should be used for reverse primer binding.
 #'
+#' Binding regions can also be defined relative to an anchor found in every
+#' template: \code{fw} or \code{rev} may be the result of
+#' \code{\link{locate_anchor}} for a motif or an existing primer, with the
+#' flanks that make the region. Intervals of a reference template are translated
+#' to alignment columns with \code{\link{reference_columns}}, and
+#' \code{\link{validate_binding_regions}} reports missing, short and outlying
+#' regions.
+#'
 #' The binding regions are no longer optimized for secondary structures of the
 #' templates: \code{optimize.region = TRUE} is an error.
 #'
@@ -932,6 +940,16 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
     if (!missing(primer.length)) {
         deprecate_v2("The use of 'primer.length'",
             "Binding regions are no longer optimized.")
+    }
+    if (is.data.frame(fw) || is.data.frame(rev)) {
+        # regions that were located in the templates
+        if (!is(template.df, "Templates")) {
+            stop("Please supply a valid template data frame.")
+        }
+        return(assign_binding_regions.data.frame(template.df, fw, rev,
+            gap.char = gap.char, expressed.fw = expressed.fw,
+            expressed.rev = expressed.rev, reading.frame = reading.frame,
+            coding.start = coding.start))
     }
     if (is.null(fw) && !is.null(rev)) {
         fw <- eval(parse(text = paste(class(rev), "(0)", sep = "")))

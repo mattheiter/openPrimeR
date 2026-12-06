@@ -82,6 +82,7 @@ biocViews: Software, Technology, Coverage, MultipleComparison
 VignetteBuilder: knitr
 Collate: 
     'AnalysisStats.R'
+    'binding_regions.R'
     'Comparison.R'
     'Data.R'
     'templates.R'
