@@ -8,6 +8,7 @@
 \alias{session_store}
 \alias{reset_session_store}
 \alias{primer_property}
+\alias{primer_properties}
 \title{Store of Primer Properties}
 \usage{
 property_store(sequences)
@@ -30,6 +31,8 @@ session_store()
 reset_session_store()
 
 primer_property(sequences, property, pcr, temperature = 37)
+
+primer_properties(sequences, properties, pcr, temperature = 37)
 }
 \arguments{
 \item{sequences}{Primer sequences, 5' to 3'. Empty or missing sequences have
@@ -50,6 +53,8 @@ that are free energies.}
 
 \item{limits}{A named list of limits: each element is a numeric vector
 \code{c(min, max)}, \code{NA} for no limit, named by the property.}
+
+\item{properties}{Names of the properties.}
 }
 \value{
 \code{property_store} returns the store.
@@ -71,6 +76,9 @@ each property and a data frame of the columns.
 
 \code{primer_property} returns the values of a property for the
 sequences, from the store of the session.
+
+\code{primer_properties} returns a data frame with a column for each
+of several properties, from the store of the session.
 }
 \description{
 Holds the sequences of primers and, for each property and set of conditions,

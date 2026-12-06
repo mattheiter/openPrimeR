@@ -56,6 +56,10 @@
   free energy at 37 degrees Celsius, status and reason), the templates (covered by which primers, amplicon length,
   why not covered), the primers (coverage, unique coverage, off-target sites) and a report on the set. The
   comma-separated columns of version 1 are available as a view, `v1_columns()`, built only on request.
+- filter_primers applies the constraints from the cheapest to the most expensive, and those that compare a primer
+  with the rest of the set (melting_temp_diff, cross_dimerization) last, so that expensive values are computed only
+  for primers that are still in. The result carries the attributes `excluded` (each excluded primer with the
+  constraint in `Exclusion_Reason`) and `filter_stats`. It never relaxes constraints.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")

@@ -39,7 +39,14 @@ filter.comparison.primers <- function(primers, templates, active.constraints,
 #' @name PrimerEval
 #' @aliases filter_primers
 #' @return \code{filter_primers} returns a \code{Primers} object containing
-#' only those primers fulfilling all specified constraints.
+#' only those primers fulfilling all specified constraints. The constraints are
+#' applied from the cheapest to the most expensive to compute, and the ones that
+#' compare a primer with the rest of the set last; a primer that fails one is not
+#' evaluated for the others, and there is no relaxation of constraints. The
+#' attribute \code{excluded} is a data frame of the excluded primers with the
+#' constraint that excluded each in \code{Exclusion_Reason}, and the attribute
+#' \code{filter_stats} lists the number of primers remaining after each
+#' constraint.
 #' @export
 #' @examples
 #' 
@@ -63,12 +70,43 @@ filter_primers <- function(primer.df, template.df, settings,
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
+    # the cheap constraints first, so that the expensive ones only see what is
+    # left; constraints that depend on the set last
+    active.constraints <- order_by_cost(active.constraints)
     filter.result <- cascaded.filter.quick(primer.df, template.df, settings, 
         to.compute.constraints = active.constraints, 
         mode.directionality = get.analysis.mode(primer.df), 
         active.constraints = active.constraints, 
         updateProgress = NULL)
-    return(filter.result$data) # return remaining primers after filtering
+    if (is.null(filter.result)) {
+        return(primer.df)
+    }
+    result <- filter.result$data
+    # every exclusion with the constraint that caused it
+    attr(result, "excluded") <- filter.result$excluded
+    attr(result, "filter_stats") <- filter.result$stats
+    return(result) # remaining primers after filtering
+}
+#' Order Constraints by the Cost of Evaluating Them
+#'
+#' Sequence properties are cheapest, then hairpins, dimers, melting
+#' temperatures and coverage. Constraints that compare a primer with the others
+#' of the set (\code{melting_temp_diff}, \code{cross_dimerization}) come last,
+#' so that they only see primers that pass the constraints on single primers.
+#' The order is stable within a cost.
+#'
+#' @param constraints Names of constraints.
+#' @return The names in the order of evaluation.
+#' @keywords internal
+order_by_cost <- function(constraints) {
+    cost <- c(primer_length = 0, gc_clamp = 0, gc_ratio = 0, no_runs = 0,
+        no_repeats = 0, secondary_structure = 1, self_dimerization = 2,
+        melting_temp_range = 3, primer_coverage = 4, primer_specificity = 5,
+        melting_temp_diff = 6, cross_dimerization = 7)
+    rank <- unname(cost[constraints])
+    # unknown constraints, such as coverage conditions, go with coverage
+    rank[is.na(rank)] <- 4
+    constraints[order(rank)]
 }
 #' Filter By Constraints
 #' 
