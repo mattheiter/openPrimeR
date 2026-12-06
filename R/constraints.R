@@ -189,8 +189,11 @@ check_constraint_settings_validity <- function(object) {
         errors <- c(errors, msg)
     }
     # possible constraints should always stay the same:
-    if (length(names(object@status)) == 0 || 
-    any(names(ref.object@status) != names(object@status))) {
+    # objects of earlier versions lack the optional options added since
+    new.options <- setdiff(names(ref.object@status), names(object@status))
+    if (length(names(object@status)) == 0 ||
+    any(!names(object@status) %in% names(ref.object@status)) ||
+    any(ref.object@status[new.options])) {
         m <- match(names(object@status), names(ref.object@status))
         idx <- which(is.na(m))
         error <- paste0("'status' was modified from the default.",
@@ -206,7 +209,8 @@ check_constraint_settings_validity <- function(object) {
     }
     # if a constraint has a setting, it should be active
     setting.cons <- names(object@settings)
-    if (length(setting.cons) != 0 && any(!setting.cons %in% names(object@status))) {
+    if (length(setting.cons) != 0 &&
+        any(!setting.cons %in% names(ref.object@status))) {
         error <- "Constraint with setting wasnt' active."    
         errors <- c(errors, error)
     }
@@ -376,6 +380,7 @@ PCR_Conditions <- setClass("PCR_Conditions", contains="AbstractConstraintSetting
         option.status <- c("use_taq_polymerase" = TRUE, "annealing_temp" = FALSE,
                         "Na_concentration" = TRUE, "Mg_concentration" = TRUE,
                         "K_concentration" = TRUE, "Tris_concentration" = FALSE,
+                        "dNTP_concentration" = FALSE,
                         "primer_concentration" = TRUE, "template_concentration" = TRUE,
                         "cycles" = FALSE)
         option.status

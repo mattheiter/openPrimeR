@@ -2,6 +2,9 @@
 - The free energy of annealing is computed natively with the thermodynamics code of Primer3, which is included in the
   package. It no longer requires OligoArrayAux, and it is the energy at 37 degrees Celsius instead of at the
   annealing temperature, so cutoffs of `annealing_DeltaG` in own settings files need to be revised.
+- New optional PCR setting `dNTP_concentration` (0.8 mM, 0.2 mM of each, if a settings file does not have it). dNTPs
+  bind magnesium, so they weaken the binding in the free energy of annealing by about 0.5 kcal/mol. Settings of earlier
+  versions load as before.
 - Fixed: for primer pairs, the free energy of the reverse primer was the lowest over all templates instead of that
   of the same template.
 - Where a binding region is expressed, which is assumed by default, a binding event with mismatches counts only if

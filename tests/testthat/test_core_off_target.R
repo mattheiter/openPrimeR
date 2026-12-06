@@ -26,7 +26,7 @@ off_target_primers <- function() {
 test_that("the off-target check lists sites and likely products", {
     found <- openPrimeR:::core_off_targets(off_target_primers(),
         off_target_templates(), allowed.mismatches = 0,
-        max.product.length = 100)
+        max.product.length = 100, max.free.energy = NA)
     sites <- found$sites
     # acgtacgtac is not its own reverse complement, ggatccggat neither
     expect_identical(sites$template, c(1L, 1L, 1L, 1L, 2L))
@@ -52,7 +52,7 @@ test_that("a set with one direction marks sites for wrong product lengths", {
     primers <- off_target_primers()
     primers$Reverse <- ""
     found <- openPrimeR:::core_off_targets(primers, off_target_templates(),
-        allowed.mismatches = 0)
+        allowed.mismatches = 0, max.free.energy = NA)
     expect_identical(found$sites$start, c(3L, 53L, 31L))
     expect_identical(found$sites$on_target, c(TRUE, FALSE, FALSE))
     expect_identical(found$sites$wrong_length, c(FALSE, TRUE, TRUE))

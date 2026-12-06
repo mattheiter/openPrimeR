@@ -664,11 +664,30 @@ setReplaceMethod("constraints", c("DesignSettings", "list"),
 	}
 )
 
+#' Options Added Since an Object was Made
+#'
+#' Objects saved by earlier versions lack the optional options that were added
+#' since. They are added as inactive, so the objects stay valid.
+#'
+#' @param x An \code{AbstractConstraintSettings} object.
+#' @return The object, with all options of its class in the status.
+#' @keywords internal
+add_new_options <- function(x) {
+    known <- methods::new(class(x))@status
+    missing <- setdiff(names(known), names(x@status))
+    if (length(missing) != 0) {
+        x@status <- c(x@status, stats::setNames(rep(FALSE, length(missing)),
+            missing))[names(known)]
+    }
+    x
+}
+
 #' @rdname Settings
 #' @name Settings
 #' @aliases constraints<-,AbstractConstraintSettings,list-method
 setReplaceMethod("constraints", c("AbstractConstraintSettings", "list"),
     function(x, value) {
+        x <- add_new_options(x)
         m <- match(names(value), names(x@status))
         if (any(is.na(m))) {
             warning("The following constraints were ignored due to invalidity: ",
@@ -962,6 +981,11 @@ convert.PCR.units <- function(pcr.settings, to.mol = TRUE) {
             # convert from molar to mM
             pcr.settings[[ions[i]]] <- pcr.settings[[ions[i]]] / 1e-3
         }
+    }
+    # dNTPs are in mM as well, and optional
+    if ("dNTP_concentration" %in% names(pcr.settings)) {
+        pcr.settings$dNTP_concentration <- pcr.settings$dNTP_concentration *
+            if (to.mol) 1e-3 else 1e3
     }
     # Primer/template concentrations are in nM in XML
     other <- c("primer_concentration", "template_concentration")
@@ -1652,6 +1676,7 @@ format.constraints <- function(constraints) {
         "Mg_concentration" = "[Mg]",
         "K_concentration" = "[K]",
         "Tris_concentration" = "[Tris]",
+        "dNTP_concentration" = "[dNTP]",
         "primer_concentration" = "[Primer]",
         "template_concentration" = "[Template]",
         "cycles" = "PCR cycles",
@@ -1711,6 +1736,7 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
         Mg_concentration = "[Mg\\textsuperscript{2+}] [M]",
         K_concentration = "[K\\textsuperscript{+}] [M]",
         Tris_concentration = "[Tris buffer] [M]",
+        dNTP_concentration = "[dNTP] [M]",
         primer_concentration = "[Primer] [M]",
         template_concentration = "[Template] [M]",
         annealing_temp = "Annealing temperature [\\textdegree C]"
@@ -1727,6 +1753,7 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
         Mg_concentration = "[Mg<sup>2+</sup> [M]",
         K_concentration = "[K<sup>+</sup>] [M]",
         Tris_concentration = "[Tris buffer] [M]",
+        dNTP_concentration = "[dNTP] [M]",
         primer_concentration = "[Primer] [M]",
         template_concentration = "[Template] [M]",
         annealing_temp = "Annealing temperature [&#x2103;]"

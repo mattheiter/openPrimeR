@@ -15,7 +15,7 @@
 // The free energy of primers on binding sites, in kcal/mol at `temperature`
 // (K). `sites` is the template as each primer reads it. The concentrations are
 // those of the PCR conditions in mol/l, in the order sodium, magnesium,
-// potassium, Tris, primer and template. NA where there is no energy.
+// potassium, Tris, dNTPs, primer and template. NA where there is no energy.
 // [[Rcpp::export(rng = false)]]
 Rcpp::NumericVector
 rcpp_binding_energies(const Rcpp::CharacterVector &primers,

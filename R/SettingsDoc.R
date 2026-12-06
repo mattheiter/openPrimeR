@@ -106,6 +106,8 @@
 #' \item{\code{Mg_concentration}:}{The molar concentration of divalent magnesium ions.}
 #' \item{\code{K_concentration}:}{The molar concentration of monovalent potassium ions.}
 #' \item{\code{Tris_concentration}:}{The molar concentration of the Tris(hydroxymethyl)-aminomethan buffer.}
+#' \item{\code{dNTP_concentration} (optional):}{The molar concentration of all dNTPs together, which bind magnesium
+#' and so lower its effect on the free energies. Without it, 0.0008 (0.2 mM of each) is assumed. It is 0.8 in the XML, which has mM.}
 #' \item{\code{primer_concentration}:}{The molar concentration of the PCR primers.}
 #' \item{\code{template_concentration}:}{The molar concentration of the PCR templates.}
 #' }

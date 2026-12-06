@@ -10,8 +10,9 @@ pcr_concentrations(pcr)
 \item{pcr}{The PCR conditions of a \code{DesignSettings} object.}
 }
 \value{
-Sodium, magnesium, potassium, Tris, primer and template in mol/l, as
-the core takes them; 0 for what is not given.
+Sodium, magnesium, potassium, Tris, dNTPs, primer and template in
+mol/l, as the core takes them; 0 for what is not given, except dNTPs, which
+are 0.8 mM then, as in the default settings.
 }
 \description{
 Concentrations of the PCR Conditions
