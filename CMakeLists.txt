@@ -17,6 +17,7 @@ endif()
 
 set(CORE_SOURCES
     src/core/build_info.cpp
+    src/core/candidates.cpp
     src/core/coding.cpp
     src/core/conditions.cpp
     src/core/coverage.cpp
@@ -76,6 +77,7 @@ endif()
 set(TEST_SOURCES
     tests/cpp/main.cpp
     tests/cpp/test_build_info.cpp
+    tests/cpp/test_candidates.cpp
     tests/cpp/test_coverage.cpp
     tests/cpp/test_dimer.cpp
     tests/cpp/test_duplex_energy.cpp

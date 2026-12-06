@@ -116,6 +116,7 @@ Collate:
     'con_runs.R'
     'deprecated.R'
     'constraints.R'
+    'candidates.R'
     'config.R'
     'constraints_eval.R'
     'core.R'
