@@ -36,6 +36,9 @@ struct GreedyOptions {
     std::size_t max_primers = 0; // 0 for no limit
     // evaluate every candidate at every step: the reference of the tests
     bool exhaustive = false;
+    // templates that are covered already (one bit each, as in a row of the
+    // coverage); empty for none. The selection adds to them.
+    std::span<const std::uint64_t> already;
 };
 
 enum class GreedyStop : std::uint8_t {
@@ -49,7 +52,8 @@ struct GreedyPick {
     std::size_t primer = 0;
     double gain = 0;
     std::size_t new_templates = 0;
-    std::size_t covered = 0; // templates covered after this pick
+    std::size_t covered = 0; // templates covered after this pick, including
+                             // those covered already
 };
 
 struct GreedyResult {
