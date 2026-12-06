@@ -72,7 +72,7 @@ WindowIndex::WindowIndex(const CandidateSet &windows, std::size_t length,
         segments_[s].length = length / parts + (s < length % parts ? 1 : 0);
         begin += segments_[s].length;
     }
-    std::vector<std::uint32_t> ids;
+    std::vector<std::uint32_t> &ids = ids_;
     for (std::size_t i = 0; i < windows.size(); ++i) {
         if (windows.length(i) == length) {
             ids.push_back(static_cast<std::uint32_t>(i));
@@ -139,7 +139,8 @@ WindowIndex::WindowIndex(const CandidateSet &windows, std::size_t length,
 }
 
 std::size_t WindowIndex::memory() const noexcept {
-    std::size_t bytes = always_.capacity() * sizeof(std::uint32_t);
+    std::size_t bytes =
+        (always_.capacity() + ids_.capacity()) * sizeof(std::uint32_t);
     for (const Segment &segment : segments_) {
         bytes += segment.entries.capacity() * sizeof(Entry);
     }

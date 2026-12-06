@@ -5,7 +5,7 @@ PKG_CPPFLAGS = -I.
 PKG_CXXFLAGS = -pthread
 PKG_LIBS = -pthread
 
-CORE_OBJECTS = core/build_info.o core/candidates.o core/coding.o core/conditions.o \
+CORE_OBJECTS = core/build_info.o core/candidates.o core/clusters.o core/coding.o core/conditions.o \
     core/coverage.o core/dimer.o core/duplex_energy.o core/evaluation.o core/execution.o \
     core/gate.o core/hairpin.o core/machine.o core/matching.o core/melting.o \
     core/off_target.o core/property_store.o core/scan.o core/search.o \
