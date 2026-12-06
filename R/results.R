@@ -1,0 +1,285 @@
+# Result tables of an evaluation (ticket E5-03): typed tables that are linked by
+# primer and template IDs, and a view with the columns of version 1.
+
+# The rules that decide whether a binding event counts as coverage. Taken from
+# the coverage constraints of the settings when they are active; without them
+# there is no rule on the 3' end and none on the free energy (kcal/mol at
+# 37 C).
+coverage_rules <- function(settings) {
+    cvg <- cvg_constraints(settings)
+    min_3prime <- 1
+    if ("terminal_mismatch_pos" %in% names(cvg)) {
+        min_3prime <- as.numeric(cvg$terminal_mismatch_pos["min"])
+    }
+    cutoff <- NA_real_
+    if ("annealing_DeltaG" %in% names(cvg)) {
+        cutoff <- as.numeric(cvg$annealing_DeltaG["max"])
+    }
+    options <- conOptions(settings)
+    list(allowed.mismatches = options$allowed_mismatches,
+        region = options$allowed_region_definition,
+        min.mismatch.3prime = min_3prime, max.free.energy = cutoff)
+}
+
+#' Binding Events
+#'
+#' One row per primer sequence, template and site: where the sequence binds,
+#' how many mismatches it has, how strongly it binds and whether this counts as
+#' coverage, and if not why not.
+#'
+#' @param primer.df Primer data frame.
+#' @param template.df Template data frame.
+#' @param settings A \code{DesignSettings} object.
+#' @param max.sites The largest number of sites to examine.
+#'
+#' @return A data frame with the columns \code{primer} and \code{template}
+#' (IDs), \code{direction}, \code{strand}, \code{start} and \code{end} (on the
+#' forward strand), \code{mismatches}, \code{mismatch_3prime} (the mismatch
+#' closest to the 3' end, 1 for the last position), \code{free_energy} (kcal/mol
+#' at 37 C, \code{NA} if not computed), \code{on_target}, \code{status}
+#' (\code{binds}, \code{rejected} or \code{off target}) and \code{reason}. The
+#' rules that were applied are in the attribute \code{rules}.
+#' @keywords internal
+binding_events <- function(primer.df, template.df, settings,
+    max.sites = 1e6) {
+    rules <- coverage_rules(settings)
+    found <- core_off_targets(primer.df, template.df,
+        rules$allowed.mismatches, rules$region, max.sites = max.sites,
+        max.free.energy = rules$max.free.energy, pcr = PCR(settings))
+    sites <- found$sites
+    ordered <- order(sites$primer, sites$direction, sites$template,
+        sites$start)
+    sites <- sites[ordered, , drop = FALSE]
+    clear <- is.na(sites$mismatch_3prime) |
+        sites$mismatch_3prime >= rules$min.mismatch.3prime
+    weak <- !is.na(sites$free_energy) & !is.na(rules$max.free.energy) &
+        sites$free_energy > rules$max.free.energy
+    status <- ifelse(!sites$on_target, "off target",
+        ifelse(!clear | weak, "rejected", "binds"))
+    reason <- rep.int(NA_character_, nrow(sites))
+    reason[!sites$on_target] <- "outside the allowed region"
+    reason[sites$on_target & weak] <- "binding too weak"
+    reason[sites$on_target & !clear] <- "mismatch at the 3' end"
+    events <- data.frame(primer = primer.df$ID[sites$primer],
+        template = template.df$ID[sites$template],
+        direction = sites$direction, strand = sites$strand,
+        start = sites$start, end = sites$end, mismatches = sites$mismatches,
+        mismatch_3prime = sites$mismatch_3prime,
+        free_energy = sites$free_energy, on_target = sites$on_target,
+        status = status, reason = reason, stringsAsFactors = FALSE)
+    attr(events, "rules") <- rules
+    attr(events, "summarized") <- found$summarized
+    events
+}
+
+# Which primer covers which template: a logical matrix, rows primers and columns
+# templates, from the events that bind. A pair covers the templates that both
+# of its sequences bind.
+covering_matrix <- function(events, primer.df, template.df) {
+    binds <- events[events$status == "binds", , drop = FALSE]
+    n <- nrow(primer.df)
+    cover <- function(direction) {
+        rows <- binds[binds$direction == direction, , drop = FALSE]
+        result <- matrix(FALSE, n, nrow(template.df),
+            dimnames = list(primer.df$ID, template.df$ID))
+        at <- cbind(match(rows$primer, primer.df$ID),
+            match(rows$template, template.df$ID))
+        result[at] <- TRUE
+        result
+    }
+    fw <- cover("fw")
+    rev <- cover("rev")
+    result <- fw | rev
+    has <- function(column) {
+        !is.na(primer.df[[column]]) & primer.df[[column]] != ""
+    }
+    pairs <- which(has("Forward") & has("Reverse"))
+    result[pairs, ] <- fw[pairs, , drop = FALSE] & rev[pairs, , drop = FALSE]
+    attr(result, "pairs") <- pairs
+    result
+}
+
+# Why a template is not covered, the first of these that applies.
+uncovered_reasons <- function(events, primer.df, template.df, cover) {
+    templates <- template.df$ID
+    reason <- rep.int("no site within the allowed mismatches",
+        length(templates))
+    # from the weakest to the strongest explanation
+    texts <- c("binds outside the allowed region only", "binding too weak",
+        "mismatch at the 3' end")
+    why <- list(events$status == "off target",
+        events$status == "rejected" & events$reason == texts[2],
+        events$status == "rejected" & events$reason == texts[3])
+    for (k in seq_along(texts)) {
+        reason[templates %in% events$template[why[[k]]]] <- texts[k]
+    }
+    # one sequence of a pair binds, the other does not
+    pairs <- attr(cover, "pairs")
+    if (length(pairs) > 0) {
+        paired <- events$primer %in% primer.df$ID[pairs]
+        binds <- events[events$status == "binds" & paired, , drop = FALSE]
+        both <- table(factor(binds$template, levels = templates),
+            binds$direction)
+        one <- rowSums(both > 0) == 1
+        reason[one] <- "only one primer of a pair binds"
+    }
+    reason[colSums(cover) > 0] <- NA_character_
+    reason
+}
+
+#' Result Tables of an Evaluation
+#'
+#' Evaluates a primer set and returns linked tables that replace the
+#' comma-separated columns of a primer data frame: the binding events, the
+#' templates with the reason why they are not covered, the primers with their
+#' coverage, and a report on the set. The tables are linked by the IDs of
+#' primers and templates.
+#'
+#' @param primer.df Primer data frame.
+#' @param template.df Template data frame.
+#' @param settings A \code{DesignSettings} object. The allowed mismatches, the
+#' region definition, the 3' rule and the free energy cutoff (at 37 C) are taken
+#' from it.
+#'
+#' @return A list with the data frames \code{events} (see
+#' \code{binding_events}), \code{templates} (\code{template}, \code{group},
+#' \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
+#' primers that cover it, \code{amplicon_length}, for the first covering pair,
+#' and \code{reason}), \code{primers} (\code{primer}, \code{direction},
+#' \code{covered}, \code{coverage}, \code{unique}, the number of templates that
+#' only this primer covers, \code{off_target}, the number of sites outside the
+#' allowed region, and \code{mean_mismatches} of the sites that bind) and
+#' \code{set}, a list with the \code{coverage} of the set, \code{by_group}, the
+#' coverage of each group of templates, \code{uncovered}, the number of
+#' templates for each reason and \code{rules}, the rules applied.
+#' @export
+#' @examples
+#' data(Ippolito)
+#' tables <- result_tables(primer.df, template.df, settings)
+#' tables$set$coverage
+#' head(tables$templates)
+result_tables <- function(primer.df, template.df, settings) {
+    events <- binding_events(primer.df, template.df, settings)
+    cover <- covering_matrix(events, primer.df, template.df)
+    reason <- uncovered_reasons(events, primer.df, template.df, cover)
+    n_templates <- nrow(template.df)
+    covered <- colSums(cover) > 0
+    # amplicon length of the first pair that covers a template
+    length_of <- rep.int(NA_integer_, n_templates)
+    pairs <- attr(cover, "pairs")
+    if (length(pairs) > 0) {
+        binds <- events[events$status == "binds", , drop = FALSE]
+        start <- tapply(binds$start[binds$direction == "fw"],
+            list(binds$primer[binds$direction == "fw"],
+                binds$template[binds$direction == "fw"]), min)
+        end <- tapply(binds$end[binds$direction == "rev"],
+            list(binds$primer[binds$direction == "rev"],
+                binds$template[binds$direction == "rev"]), max)
+        for (p in rev(pairs)) {
+            id <- primer.df$ID[p]
+            hit <- which(cover[p, ])
+            if (id %in% rownames(start) && id %in% rownames(end)) {
+                width <- end[id, template.df$ID[hit]] -
+                    start[id, template.df$ID[hit]] + 1L
+                length_of[hit] <- as.integer(width)
+            }
+        }
+    }
+    group <- if ("Group" %in% names(template.df)) {
+        as.character(template.df$Group)
+    } else {
+        rep.int(NA_character_, n_templates)
+    }
+    templates <- data.frame(template = template.df$ID, group = group,
+        covered = covered, n_primers = colSums(cover),
+        amplicon_length = length_of, reason = reason,
+        stringsAsFactors = FALSE)
+    templates$primers <- lapply(seq_len(n_templates), function(j) {
+        primer.df$ID[cover[, j]]
+    })
+    shown <- c("template", "group", "covered", "n_primers", "primers",
+        "amplicon_length", "reason")
+    templates <- templates[, shown]
+    unique_count <- vapply(seq_len(nrow(primer.df)), function(i) {
+        sum(cover[i, ] & colSums(cover) == 1)
+    }, numeric(1))
+    direction <- ifelse(primer.df$Direction == "both", "both",
+        as.character(primer.df$Direction))
+    binding <- events[events$status == "binds", , drop = FALSE]
+    by_primer <- factor(binding$primer, levels = primer.df$ID)
+    mismatches <- tapply(binding$mismatches, by_primer, mean)
+    off_target <- events$primer[events$status == "off target"]
+    off <- table(factor(off_target, levels = primer.df$ID))
+    primers <- data.frame(primer = primer.df$ID, direction = direction,
+        covered = rowSums(cover), coverage = rowSums(cover) / n_templates,
+        unique = unique_count, off_target = as.integer(off),
+        mean_mismatches = as.numeric(mismatches), stringsAsFactors = FALSE)
+    rownames(primers) <- NULL
+    by_group <- NULL
+    if (!all(is.na(group))) {
+        by_group <- data.frame(group = names(tapply(covered, group, mean)),
+            templates = as.integer(table(group)[
+                names(tapply(covered, group, mean))]),
+            coverage = as.numeric(tapply(covered, group, mean)),
+            stringsAsFactors = FALSE)
+    }
+    uncovered <- table(reason[!covered])
+    set <- list(coverage = mean(covered), primers = nrow(primer.df),
+        templates = n_templates, by_group = by_group,
+        uncovered = uncovered, rules = attr(events, "rules"))
+    list(events = events, templates = templates, primers = primers, set = set)
+}
+
+#' Version 1 Columns from Result Tables
+#'
+#' The comma-separated columns of a primer data frame that version 1 reports
+#' on binding, derived from the binding events. Only built when requested, one
+#' string per primer.
+#'
+#' @param tables Result of \code{\link{result_tables}}.
+#' @param primer.df Primer data frame.
+#' @param template.df Template data frame.
+#'
+#' @return A data frame with a row per primer and the columns
+#' \code{primer_coverage}, \code{Coverage_Ratio}, \code{Covered_Seqs},
+#' \code{Binding_Position_Start_fw}, \code{Binding_Position_End_fw},
+#' \code{Binding_Position_Start_rev}, \code{Binding_Position_End_rev} and
+#' \code{Nbr_of_mismatches_fw} and \code{_rev}, in the order of the templates.
+#' @export
+#' @examples
+#' data(Ippolito)
+#' tables <- result_tables(primer.df, template.df, settings)
+#' head(v1_columns(tables, primer.df, template.df)$Covered_Seqs)
+v1_columns <- function(tables, primer.df, template.df) {
+    events <- tables$events
+    binds <- events[events$status == "binds", , drop = FALSE]
+    cover <- covering_matrix(events, primer.df, template.df)
+    n <- nrow(primer.df)
+    pasted <- function(direction, column) {
+        rows <- binds[binds$direction == direction, , drop = FALSE]
+        primer_row <- match(rows$primer, primer.df$ID)
+        template_row <- match(rows$template, template.df$ID)
+        rows <- rows[order(primer_row, template_row), , drop = FALSE]
+        primer_row <- match(rows$primer, primer.df$ID)
+        template_row <- match(rows$template, template.df$ID)
+        # only the templates that the primer covers
+        keep <- cover[cbind(primer_row, template_row)]
+        rows <- rows[keep, , drop = FALSE]
+        parts <- split(as.character(rows[[column]]),
+            factor(rows$primer, levels = primer.df$ID))
+        vapply(parts, paste, character(1), collapse = ",", USE.NAMES = FALSE)
+    }
+    covered_ids <- vapply(seq_len(n), function(i) {
+        paste(template.df$Identifier[cover[i, ]], collapse = ",")
+    }, character(1))
+    data.frame(primer_coverage = rowSums(cover),
+        Coverage_Ratio = rowSums(cover) / nrow(template.df),
+        Covered_Seqs = covered_ids,
+        Binding_Position_Start_fw = pasted("fw", "start"),
+        Binding_Position_End_fw = pasted("fw", "end"),
+        Binding_Position_Start_rev = pasted("rev", "start"),
+        Binding_Position_End_rev = pasted("rev", "end"),
+        Nbr_of_mismatches_fw = pasted("fw", "mismatches"),
+        Nbr_of_mismatches_rev = pasted("rev", "mismatches"),
+        stringsAsFactors = FALSE)
+}
