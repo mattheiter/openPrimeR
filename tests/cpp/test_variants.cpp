@@ -57,7 +57,7 @@ TEST_CASE("PCR conditions become those of thal") {
     const auto defaults = openprimer::thermo_conditions({});
     CHECK(defaults.monovalent == doctest::Approx(50));
     CHECK(defaults.divalent == doctest::Approx(1.5));
-    CHECK(defaults.dntp == 0);
+    CHECK(defaults.dntp == doctest::Approx(0.8));
     CHECK(defaults.oligo == doctest::Approx(200));
     CHECK(defaults.temperature == doctest::Approx(310.15));
 
@@ -65,10 +65,12 @@ TEST_CASE("PCR conditions become those of thal") {
                                                          .magnesium = 0,
                                                          .potassium = 0.02,
                                                          .tris = 0.01,
+                                                         .dntp = 0.0002,
                                                          .primer = 5e-8},
                                                         330);
     CHECK(buffered.monovalent == doctest::Approx(35));
     CHECK(buffered.divalent == 0);
+    CHECK(buffered.dntp == doctest::Approx(0.2));
     CHECK(buffered.oligo == doctest::Approx(50));
     CHECK(buffered.temperature == 330);
     // magnesium alone will do

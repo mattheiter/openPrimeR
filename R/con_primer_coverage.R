@@ -661,17 +661,20 @@ native_duplex_energies <- function(primers, sites, pcr, temperature = 37) {
 #'
 #' @param pcr The PCR conditions of a \code{DesignSettings} object.
 #'
-#' @return Sodium, magnesium, potassium, Tris, primer and template in mol/l, as
-#' the core takes them; 0 for what is not given.
+#' @return Sodium, magnesium, potassium, Tris, dNTPs, primer and template in
+#' mol/l, as the core takes them; 0 for what is not given, except dNTPs, which
+#' are 0.8 mM then, as in the default settings.
 #' @keywords internal
 pcr_concentrations <- function(pcr) {
-    concentration <- function(name) {
+    concentration <- function(name, missing = 0) {
         value <- pcr[[name]]
-        if (length(value) == 0) 0 else as.numeric(value)
+        if (length(value) == 0) missing else as.numeric(value)
     }
-    concentrations <- vapply(c("Na_concentration", "Mg_concentration",
-        "K_concentration", "Tris_concentration", "primer_concentration",
-        "template_concentration"), concentration, numeric(1))
+    concentrations <- c(vapply(c("Na_concentration", "Mg_concentration",
+        "K_concentration", "Tris_concentration"), concentration, numeric(1)),
+        dNTP_concentration = concentration("dNTP_concentration", 8e-4),
+        vapply(c("primer_concentration", "template_concentration"),
+            concentration, numeric(1)))
     unname(concentrations)
 }
 #' Free Binding Energies as of Version 1

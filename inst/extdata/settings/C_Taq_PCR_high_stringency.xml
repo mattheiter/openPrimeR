@@ -139,6 +139,10 @@
 <values>0</values>
 </constraint>
 <constraint>
+<name>dNTP_concentration</name>
+<values>0.8</values>
+</constraint>
+<constraint>
 <name>primer_concentration</name>
 <values>200</values>
 </constraint>

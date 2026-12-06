@@ -19,17 +19,18 @@ struct PcrConditions {
     double magnesium = 0.0015;
     double potassium = 0.05;
     double tris = 0;
+    // all four together, 0.2 mM each, as in a usual Taq reaction
+    double dntp = 0.0008;
     double primer = 2e-7;
     // not used by any free energy
     double template_dna = 1.28e-11;
 };
 
 // Monovalent cations are sodium, potassium and half the Tris (about half of it
-// is protonated near pH 8). Magnesium is passed on as it is: thal converts it
-// to sodium with the formula of von Ahsen et al. The settings have no dNTPs,
-// which would bind magnesium, so none are assumed. The oligonucleotide
-// concentration, which only melting temperatures depend on, is that of the
-// primer.
+// is protonated near pH 8). Magnesium is passed on as it is: thal subtracts the
+// dNTPs, which bind it, and converts the rest to sodium with the formula of
+// von Ahsen et al. The oligonucleotide concentration, which only melting
+// temperatures depend on, is that of the primer.
 //
 // Throws std::invalid_argument for negative or infinite concentrations, no
 // primer, or neither monovalent cations nor magnesium.

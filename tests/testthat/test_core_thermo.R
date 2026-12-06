@@ -14,7 +14,7 @@ test_that("free energies agree with those of version 1", {
     conditions <- reference("v1_thermo_conditions.csv")
     pcr <- list(Na_concentration = conditions$na,
         Mg_concentration = conditions$mg, K_concentration = conditions$k,
-        Tris_concentration = conditions$tris,
+        Tris_concentration = conditions$tris, dNTP_concentration = 0,
         primer_concentration = conditions$primer,
         template_concentration = conditions$template)
     found <- openPrimeR:::native_duplex_energies(duplexes$primer, sites, pcr)

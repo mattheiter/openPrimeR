@@ -49,15 +49,16 @@ Control control(double timeout_seconds) {
 }
 
 PcrConditions pcr_conditions(const Rcpp::NumericVector &concentrations) {
-    if (concentrations.size() != 6) {
-        Rcpp::stop("six concentrations are needed");
+    if (concentrations.size() != 7) {
+        Rcpp::stop("seven concentrations are needed");
     }
     return {.sodium = concentrations[0],
             .magnesium = concentrations[1],
             .potassium = concentrations[2],
             .tris = concentrations[3],
-            .primer = concentrations[4],
-            .template_dna = concentrations[5]};
+            .dntp = concentrations[4],
+            .primer = concentrations[5],
+            .template_dna = concentrations[6]};
 }
 
 std::vector<Primer> primers(const Rcpp::CharacterVector &sequences) {

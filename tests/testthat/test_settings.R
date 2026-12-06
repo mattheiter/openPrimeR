@@ -64,3 +64,49 @@ test_that("Settings IO", {
         }
     }
 })
+
+test_that("dNTPs are an optional PCR setting", {
+    file <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
+        package = "openPrimeR")
+    settings <- read_settings(file)
+    expect_equal(PCR(settings)$dNTP_concentration, 8e-4)
+    # written in mM and read back
+    out <- tempfile(fileext = ".xml")
+    write_settings(settings, out)
+    expect_match(paste(readLines(out), collapse = ""),
+        "<name>dNTP_concentration</name><values>0.8</values>", fixed = TRUE)
+    expect_equal(PCR(read_settings(out))$dNTP_concentration, 8e-4)
+    # files without it still load, and the default is assumed
+    old <- sub("<constraint>\\s*<name>dNTP_concentration</name>\\s*<values>[^<]*</values>\\s*</constraint>", "",
+        paste(readLines(file), collapse = "\n"))
+    expect_false(grepl("dNTP", old))
+    plain <- tempfile(fileext = ".xml")
+    writeLines(old, plain)
+    without <- read_settings(plain)
+    expect_null(PCR(without)$dNTP_concentration)
+    expect_equal(openPrimeR:::pcr_concentrations(PCR(without)),
+        openPrimeR:::pcr_concentrations(PCR(settings)))
+})
+
+test_that("dNTPs weaken binding by binding magnesium", {
+    primer <- "CAGGTGCAGCTGGTGCAGTC"
+    pcr <- list(Mg_concentration = 0.0015, K_concentration = 0.05,
+        primer_concentration = 2e-7, template_concentration = 1e-11)
+    none <- openPrimeR:::native_duplex_energies(primer, primer,
+        c(pcr, dNTP_concentration = 0))
+    some <- openPrimeR:::native_duplex_energies(primer, primer,
+        c(pcr, dNTP_concentration = 8e-4))
+    expect_gt(some, none)
+    expect_equal(openPrimeR:::native_duplex_energies(primer, primer, pcr), some)
+})
+
+test_that("settings saved before dNTPs existed remain valid", {
+    data(Ippolito)
+    old <- settings
+    status <- old@PCR_conditions@status
+    old@PCR_conditions@status <- status[names(status) != "dNTP_concentration"]
+    expect_true(validObject(old))
+    PCR(old)$dNTP_concentration <- 4e-4
+    expect_equal(PCR(old)$dNTP_concentration, 4e-4)
+    expect_true(validObject(old))
+})

@@ -63,6 +63,8 @@ computes them:
 | Melting temperature, exact complement, °C | 70 | 6.06 | 6.09 | 7.69 | 9.08 | 0.987 |
 | Melting temperature, with mismatches, °C | 156 | 6.11 | 6.33 | 11.02 | 12.81 | 0.879 |
 
+- The values above are for no dNTPs. The default settings have 0.8 mM, which makes the free energy of a duplex about
+  0.5 kcal/mol weaker (ticket E4-03).
 - With v1's sodium equivalent (178 mM monovalent, no magnesium) the mean duplex difference of the unambiguous cases
   is -0.12 instead of -0.32; with 0.8 mM dNTPs it is 0.21. The salt formulas differ.
 - Melting temperatures differ by far more than the energies: MELTING and `thal` treat concentrations and salt
