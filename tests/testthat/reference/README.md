@@ -92,3 +92,6 @@ establish one. `feature.matrix` holds properties computed by v1.
 (2026-12-06): `N_primer*` of `get_cvg_stats` (counted from the first template of a group) and `update_primer_cvg`
 for sets of both directions (removed only the first event of a template that one direction covers). The tests
 compare the unchanged parts and test the fixed behaviour on its own.
+
+`v1_settings/` holds the three settings files shipped with version 1 (from `master`), to test that old files load and
+what `read_settings` says about them.

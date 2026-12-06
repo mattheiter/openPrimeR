@@ -53,6 +53,58 @@ check_deprecated_settings <- function(filename, con.setting) {
     invisible(NULL)
 }
 
+#' Says What Changed for Settings Files of Version 1.
+#'
+#' Settings files are read with their meaning in openPrimeR 2 whatever version
+#' wrote them. For files other than the ones shipped with the package, the
+#' message says which of their entries mean something different now. Entries that
+#' no longer exist are reported by \code{check_deprecated_settings}.
+#'
+#' @param filename Path of the settings file.
+#' @param con.setting The parsed settings, a list of named lists.
+#' @return The messages, invisibly; they are also signalled with
+#' \code{message}.
+#' @keywords internal
+note_changed_settings <- function(filename, con.setting) {
+    shipped <- system.file("extdata", "settings", package = "openPrimeR")
+    if (normalizePath(dirname(filename)) == normalizePath(shipped)) {
+        return(invisible(character(0)))
+    }
+    entries <- unlist(lapply(con.setting, names))
+    notes <- character(0)
+    energies <- intersect(c("annealing_DeltaG", "self_dimerization",
+        "cross_dimerization", "secondary_structure"), entries)
+    if (length(energies) != 0) {
+        notes <- c(notes, paste0("Free energy cutoffs (",
+            paste(energies, collapse = ", "), ") are read as free energies ",
+            "at 37 degrees Celsius in openPrimeR 2, not at the annealing ",
+            "temperature. Check that the values suit that temperature."))
+    }
+    melting <- intersect(c("melting_temp_range", "melting_temp_diff"), entries)
+    if (length(melting) != 0) {
+        notes <- c(notes, paste0("Melting temperatures (",
+            paste(melting, collapse = ", "), ") are computed natively with ",
+            "the primer concentration as the oligonucleotide concentration, ",
+            "about 6 degrees Celsius higher than with MELTING. Check the ",
+            "limits."))
+    }
+    if ("Input_Constraint_Boundaries" %in% names(con.setting) &&
+        length(con.setting$Input_Constraint_Boundaries) != 0) {
+        notes <- c(notes, paste0("Constraints are no longer relaxed. The ",
+            "limits of the constraint boundaries set the tolerance of the ",
+            "penalty of a primer."))
+    }
+    if (!"amino_acid_rule" %in% entries) {
+        notes <- c(notes, paste0("Binding events with mismatches count only ",
+            "if they change no amino acid of an expressed region (",
+            "'amino_acid_rule'); set it to 0 to count as in version 1."))
+    }
+    for (note in notes) {
+        message(note)
+    }
+    invisible(notes)
+}
+
 #' Deprecated Functions, Arguments and Settings.
 #'
 #' openPrimeR 2 is a rewrite of the computations of the package. The

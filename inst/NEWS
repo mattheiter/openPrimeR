@@ -74,6 +74,11 @@
   template of the group only; it counts the distinct primers over all templates of the group. For a set with
   forward and reverse primers, coverage statistics (`get_cvg_stats`, `get_cvg_ratio` with `allowed.mismatches`) no
   longer count templates that only one of the directions covers: only the first of their events was removed.
+- `read_settings` reads settings files of any version with their meaning in this version, and for files other than
+  the shipped ones says what that changes: free energy cutoffs are free energies at 37 degrees Celsius, melting
+  temperatures are higher than those of MELTING, constraints are no longer relaxed (the limits set the tolerance of
+  the penalty), and mismatched binding events count only if they keep the amino acids. Settings that no longer
+  exist are reported with a deprecation warning.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")

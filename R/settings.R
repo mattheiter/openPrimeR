@@ -934,6 +934,7 @@ read_settings <- function(filename = list.files(
         my.error("XML_Parsing_Error", msg)
     }
     check_deprecated_settings(filename, con.setting)
+    note_changed_settings(filename, con.setting)
     # convert active/inactive to boolean
     # for each slot, convert all 'active'/'inactive' annotations to TRUE/FALSE
     for (i in seq_along(con.setting)) {
