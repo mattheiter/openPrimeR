@@ -90,49 +90,6 @@ estimate.cvg <- function(lex.df, k = 18, mode.directionality, sample = "") {
     return(list("fw" = cvg.fw, "rev" = cvg.rev))
 }
 
-#' @rdname PrimerDesign
-#' @name PrimerDesign
-#' @aliases classify_design_problem
-#' @details
-#' \code{classify_design_problem} determines the difficulty of a primer design 
-#' task by estimating the distribution of coverage ratios per primer
-#' by performing exact string matching with 
-#' primers of length \code{primer.length}, which are constructed
-#' by extracting template subsequences. Next, a beta distribution
-#' is fitted to the estimated coverage distribution, which is
-#' then compare to reference distributions representing
-#' primer design problems of different difficulties via the
-#' total variance distance. The difficulty of the input primer design
-#' problem is found by selecting the class of the 
-#' reference distributions that has the smallest distance
-#' to the estimated coverage distribution.
-#' An estimate of the required number of primers to reach a given
-#' \code{required.cvg} can be computed by setting
-#' \code{primer.estimate} to \code{TRUE}. Since this estimate
-#' is based solely on perfect matching primers, the number of
-#' primers that would actually be required is typically less.
-#'
-#' @return \code{classify_design_problem} returns a list with the 
-#' following fields:
-#' \describe{
-#' \item{\code{Classification}}{The estimated difficulty of the primer design task.}
-#' \item{\code{Class-Distances}}{The total variance distance of the fitted
-#' beta distribution to the reference distribution.}
-#' \item{\code{Confidence}}{The confidence in the estimate of the
-#' design tasks' difficulty as based on the class distances.}
-#' \item{\code{Uncertain}}{Whether the classification is highly uncertain, that is
-#' low-confidence.}
-#' \item{\code{Nbr_primers_fw} and \code{Nbr_primers_rev}}{The respective number of 
-#' required forward and reverse primers if \code{primer.estimate} was set to \code{TRUE}.}
-#' }
-#' @export
-classify_design_problem <- function(template.df, 
-                                    mode.directionality = c("both", "fw", "rev"),
-                                    primer.length = 18, 
-                                    primer.estimate = FALSE,
-                                    required.cvg = 1) {
-    .Defunct("Unavailable due to removal of `distr` from CRAN")
-}
 greedy.primers <- function(binding.df, template.df, required.cvg = 1) {
     # lower bound on the number of required primers
     o <- order(binding.df$Coverage_Ratio, decreasing = TRUE)
