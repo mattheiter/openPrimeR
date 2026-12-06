@@ -7,7 +7,7 @@ PKG_LIBS = -pthread
 
 CORE_OBJECTS = core/build_info.o core/coding.o core/conditions.o \
     core/coverage.o core/duplex_energy.o core/execution.o core/gate.o core/machine.o \
-    core/matching.o core/off_target.o core/scan.o core/search.o \
+    core/matching.o core/melting.o core/off_target.o core/scan.o core/search.o \
     core/seed_index.o core/sequence.o core/string_properties.o core/thermo.o \
     core/variants.o
 # Primer3, copied by tools/primer3/vendor.sh

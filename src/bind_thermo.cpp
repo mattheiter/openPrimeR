@@ -5,12 +5,14 @@
 #include <cmath>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "bind_common.h"
 #include "core/conditions.hpp"
 #include "core/duplex_energy.hpp"
 #include "core/execution.hpp"
+#include "core/melting.hpp"
 
 // The free energy of primers on binding sites, in kcal/mol at `temperature`
 // (K). `sites` is the template as each primer reads it. The concentrations are
@@ -45,4 +47,45 @@ rcpp_binding_energies(const Rcpp::CharacterVector &primers,
             std::isnan(energies[i]) ? NA_REAL : energies[i];
     }
     return result;
+}
+
+// The melting temperatures of primers on their exact complements, in C, with
+// the enthalpy (cal/mol) and the entropy (cal/(mol K)) of the variant with the
+// lowest one. A data frame with the columns lowest, highest, enthalpy and
+// entropy; NA for empty primers and for those with too many variants. The
+// concentrations are those of rcpp_binding_energies.
+// [[Rcpp::export(rng = false)]]
+Rcpp::DataFrame
+rcpp_melting_temperatures(const Rcpp::CharacterVector &primers,
+                          const Rcpp::NumericVector &concentrations,
+                          int threads) {
+    const std::vector<std::string> sequence =
+        openprimer::r::strings(primers, "primer");
+    std::vector<std::string_view> views(sequence.begin(), sequence.end());
+    openprimer::ThermoConditions conditions = openprimer::thermo_conditions(
+        openprimer::r::pcr_conditions(concentrations), 310.15);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    const auto found = openprimer::melting_temperatures(
+        views, conditions, pool, openprimer::r::control(R_PosInf));
+    const R_xlen_t size = static_cast<R_xlen_t>(found.size());
+    Rcpp::NumericVector lowest(size, NA_REAL);
+    Rcpp::NumericVector highest(size, NA_REAL);
+    Rcpp::NumericVector enthalpy(size, NA_REAL);
+    Rcpp::NumericVector entropy(size, NA_REAL);
+    const auto value = [](double number) {
+        return std::isnan(number) ? static_cast<double>(NA_REAL) : number;
+    };
+    for (R_xlen_t i = 0; i < size; ++i) {
+        const auto &one = found[static_cast<std::size_t>(i)];
+        if (one) {
+            lowest[i] = one->lowest;
+            highest[i] = one->highest;
+            enthalpy[i] = value(one->enthalpy);
+            entropy[i] = value(one->entropy);
+        }
+    }
+    return Rcpp::DataFrame::create(
+        Rcpp::Named("lowest") = lowest, Rcpp::Named("highest") = highest,
+        Rcpp::Named("enthalpy") = enthalpy, Rcpp::Named("entropy") = entropy);
 }

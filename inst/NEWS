@@ -11,6 +11,12 @@
   it changes no amino acid. assign_binding_regions has new arguments expressed.fw, expressed.rev, reading.frame and
   coding.start; without a frame, the only one without a stop codon is used, and on templates where there is no such
   frame mismatched events do not count. The settings stop_codon and substitution no longer have an effect.
+- Melting temperatures of primers are computed natively with Primer3's model (SantaLucia 1998), for every distinct
+  primer once. They no longer require MELTING, and `melting_temp_range` and `melting_temp_diff` no longer fall back
+  to an empirical formula. The values are about 6 degrees Celsius higher than those of MELTING, because the
+  concentration of the primer is the oligonucleotide concentration, so limits of `melting_temp_range` in own settings
+  files need to be revised. For an ambiguous primer the variant with the lowest temperature counts; version 1 also
+  paired it with mismatched complements.
 - Length, GC clamp, GC ratio, runs and repeats are computed natively.
 - Fixed: dinucleotide repeats of reverse primers were reported as 0, so reverse primers were not filtered by `no_repeats`.
 - Sequences with symbols other than IUPAC codes are rejected by these constraints.

@@ -45,3 +45,7 @@ rcpp_binding_energies <- function(primers, sites, concentrations, temperature, t
     .Call(`_openPrimeR_rcpp_binding_energies`, primers, sites, concentrations, temperature, threads)
 }
 
+rcpp_melting_temperatures <- function(primers, concentrations, threads) {
+    .Call(`_openPrimeR_rcpp_melting_temperatures`, primers, concentrations, threads)
+}
+

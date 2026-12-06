@@ -194,6 +194,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
     mg_salt_conc <- PCR(settings)$Mg_concentration
     k_salt_conc <- PCR(settings)$K_concentration
     tris_salt_conc <- PCR(settings)$Tris_concentration
+    dntp_conc <- pcr_concentrations(PCR(settings))[5]
     annealing.temp <- PCR(settings)$annealing_temp
     if (length(annealing.temp) == 1) {
         # ensure that every primer has an individual annealing temperature
@@ -231,7 +232,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         # melting temperature T_m:
         melting.temps <- compute.melting.temps(primer.df, primer_conc, 
                 na_salt_conc, mg_salt_conc, k_salt_conc, 
-                tris_salt_conc, mode.directionality)
+                tris_salt_conc, mode.directionality, dntp_conc)
         # update melting temp
         primer.df$melting_temp <- melting.temps$melting_temp
         # prevent an error due to cbind with data frame is empty
@@ -248,7 +249,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
     if (length(annealing.temp) == 0 && annealing.required) {
         annealing.temp <- compute_annealing_temp(primer.df, mode.directionality, 
                   template.df, na_salt_conc, mg_salt_conc, k_salt_conc, 
-                  tris_salt_conc, primer_conc)
+                  tris_salt_conc, primer_conc, dntp_conc)
     }
     #print("Ta is:")
     #print(annealing.temp)

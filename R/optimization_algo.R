@@ -436,7 +436,8 @@ update.opti.results <- function(primer.df, settings, template.df) {
                                 PCR(settings)$Mg_concentration, 
                                 PCR(settings)$K_concentration, 
                                 PCR(settings)$Tris_concentration, 
-                                PCR(settings)$primer_concentration)
+                                PCR(settings)$primer_concentration,
+                                pcr_concentrations(PCR(settings))[5])
     if ("melting_temp_diff" %in% colnames(primer.df)) {
         temp.diff <- get.melting.temp.diff(primer.df$Tm_C_fw, primer.df$Tm_C_rev)
         primer.df[, "melting_temp_diff"] <- temp.diff
@@ -578,11 +579,11 @@ design_primers.single <- function(template.df, sample.name,
         updateProgress(1/3, detail, "inc")
     }
     # ensure that melting temperature is available if melting_temp_diff constraint is active:
-    if ("melting_temp_diff" %in% names(opti(used.settings)) && !"melting_temp" %in% colnames(filtered.df) && 
-        Sys.which("melting-batch") != "") {
+    if ("melting_temp_diff" %in% names(opti(used.settings)) && !"melting_temp" %in% colnames(filtered.df)) {
         # compute melting temperatures if they don't exist
         melting.temps <- compute.melting.temps(filtered.df, primer_conc, na_salt_conc, 
-            mg_salt_conc, k_salt_conc, tris_salt_conc, mode.directionality)
+            mg_salt_conc, k_salt_conc, tris_salt_conc, mode.directionality,
+            pcr_concentrations(PCR.settings)[5])
         filtered.df <- cbind(filtered.df, melting.temps)
     }
 	message("# Phase 3: Optimization of primers")
@@ -834,7 +835,8 @@ plot.all.cvg.info <- function(sample, results.loc, primers, template.df, mode.di
                                 PCR(settings)$Mg_concentration, 
                                 PCR(settings)$K_concentration, 
                                 PCR(settings)$Tris_concentration, 
-                                PCR(settings)$primer_concentration)
+                                PCR(settings)$primer_concentration,
+                                pcr_concentrations(PCR(settings))[5])
         if (!is.na(self.dimer.cutoff)) {
 
             # only plot if data were supposed to be computed
@@ -983,7 +985,8 @@ create.Tm.brackets <- function(primers, template.df, settings, target.temps = NU
                                 PCR(settings)$Mg_concentration, 
                                 PCR(settings)$K_concentration, 
                                 PCR(settings)$Tris_concentration, 
-                                PCR(settings)$primer_concentration)
+                                PCR(settings)$primer_concentration,
+                                pcr_concentrations(PCR(settings))[5])
         group.df[, "annealing_temp"] <- min(annealing.temp)
         # the melting temp range doesn't need to be computed in this case
         # no adjustment of groups necessary

@@ -2,7 +2,7 @@
 % Please edit documentation in R/con_melting_temperature.R
 \name{compute.melting.temps}
 \alias{compute.melting.temps}
-\title{Computation of Melting Temperatures.}
+\title{Melting Temperatures of the Primers of a Data Frame.}
 \usage{
 compute.melting.temps(
   primer.df,
@@ -11,7 +11,8 @@ compute.melting.temps(
   mg_salt_conc,
   k_salt_conc,
   tris_salt_conc,
-  mode.directionality = c("fw", "rev", "both")
+  mode.directionality = c("fw", "rev", "both"),
+  dntp_conc = 8e-04
 )
 }
 \arguments{
@@ -28,11 +29,17 @@ compute.melting.temps(
 \item{tris_salt_conc}{Tris buffer concentration.}
 
 \item{mode.directionality}{Direction of primers}
+
+\item{dntp_conc}{dNTP concentration, in mol/l.}
 }
 \value{
-Data frame with melting temperature info for the input primers.
+Data frame with melting temperature info for the input primers:
+enthalpy, entropy and melting temperature in C and K of the forward and the
+reverse primers, \code{melting_temp}, the lower of both, and
+\code{melting_temp_diff}. For ambiguous primers, the variant with the lowest
+melting temperature counts.
 }
 \description{
-Use nearest-neighbor thermodynamic computations to find melting temperatures.
+Melting Temperatures of the Primers of a Data Frame.
 }
 \keyword{internal}
