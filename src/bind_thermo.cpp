@@ -10,6 +10,7 @@
 
 #include "bind_common.h"
 #include "core/conditions.hpp"
+#include "core/dimer.hpp"
 #include "core/duplex_energy.hpp"
 #include "core/execution.hpp"
 #include "core/hairpin.hpp"
@@ -127,6 +128,51 @@ Rcpp::DataFrame rcpp_primer_hairpins(const Rcpp::CharacterVector &primers,
             energy[i] = one->free_energy;
             if (structures) {
                 structure[i] = one->pairs;
+            }
+        }
+    }
+    return Rcpp::DataFrame::create(Rcpp::Named("free_energy") = energy,
+                                   Rcpp::Named("structure") = structure,
+                                   Rcpp::Named("stringsAsFactors") = false);
+}
+
+// The dimers of pairs of primers, in kcal/mol at 37 C (0 where nothing pairs),
+// with the structure as three lines of text if `structures`. NA for empty
+// primers, primers with more than 60 bases and pairs with too many variants.
+// The concentrations are those of rcpp_binding_energies.
+// [[Rcpp::export(rng = false)]]
+Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector &first,
+                                    const Rcpp::CharacterVector &second,
+                                    const Rcpp::NumericVector &concentrations,
+                                    double temperature, bool structures,
+                                    int threads) {
+    if (first.size() != second.size()) {
+        Rcpp::stop("every primer needs a partner");
+    }
+    const std::vector<std::string> one =
+        openprimer::r::strings(first, "primer");
+    const std::vector<std::string> two =
+        openprimer::r::strings(second, "primer");
+    std::vector<openprimer::DimerQuery> queries(one.size());
+    for (std::size_t i = 0; i < queries.size(); ++i) {
+        queries[i] = {one[i], two[i]};
+    }
+    const openprimer::ThermoConditions conditions =
+        openprimer::thermo_conditions(
+            openprimer::r::pcr_conditions(concentrations), temperature);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    const auto found = openprimer::dimers(queries, conditions, structures, pool,
+                                          openprimer::r::control(R_PosInf));
+    const R_xlen_t size = static_cast<R_xlen_t>(found.size());
+    Rcpp::NumericVector energy(size, NA_REAL);
+    Rcpp::CharacterVector structure(size, NA_STRING);
+    for (R_xlen_t i = 0; i < size; ++i) {
+        const auto &pair = found[static_cast<std::size_t>(i)];
+        if (pair) {
+            energy[i] = pair->free_energy;
+            if (structures) {
+                structure[i] = pair->text;
             }
         }
     }

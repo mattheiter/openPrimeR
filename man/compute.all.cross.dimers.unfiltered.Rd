@@ -11,10 +11,11 @@ compute.all.cross.dimers.unfiltered(
   mg_salt_conc,
   k_salt_conc,
   tris_salt_conc,
-  annealing.temp,
+  annealing.temp = NULL,
   check.idx = NULL,
   for.shiny = FALSE,
-  no.structures = FALSE
+  no.structures = FALSE,
+  dntp_conc = 8e-04
 )
 }
 \arguments{
@@ -38,6 +39,8 @@ compute.all.cross.dimers.unfiltered(
 
 \item{no.structures}{Whether dimer structures shall not be determined.
 If \code{TRUE}, structures are not computed resulting in faster runtimes.}
+
+\item{dntp_conc}{dNTP concentration, in mol/l.}
 }
 \value{
 All cross dimers.

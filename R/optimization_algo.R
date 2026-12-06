@@ -449,7 +449,7 @@ update.opti.results <- function(primer.df, settings, template.df) {
         cross.dimer.df <- compute.all.cross.dimers.frontend(primer.df, PCR(settings)$primer_concentration, 
                     PCR(settings)$Na_concentration, PCR(settings)$Mg_concentration, 
                     PCR(settings)$K_concentration, PCR(settings)$Tris_concentration, 
-                    annealing.temp)
+                    annealing.temp, dntp_conc = pcr_concentrations(PCR(settings))[5])
     }
     if (length(cross.dimer.df) != 0) {
         # no entries in constraint.values when there's nothing to report ...
@@ -1150,8 +1150,8 @@ compute.Tm.sets <- function(primer.df, template.df, Tm.brackets, settings, mode.
             if (mode.directionality == "rev" && length(primers.fw) != 0 && 
                     "cross_dimerization" %in% names(cur.opti.constraints)) {
                 # consider cross-terms of fw and rev primers when optimizing both fw and rev primers
-                ions <- compute.sodium.equivalent.conc(na_salt_conc, mg_salt_conc, 
-                                           k_salt_conc, tris_salt_conc)
+                ions <- pcr_list(primer_conc, na_salt_conc, mg_salt_conc, 
+                                 k_salt_conc, tris_salt_conc)
                 G.df <- get.cross.dimers(Tm.set$Reverse, primers.fw[[i]]$Forward, 
                                 ions, annealing.temp, 
                                 no.structures = TRUE, mode = "asymmetric")

@@ -11,11 +11,12 @@ compute.all.cross.dimers(
   mg_salt_conc,
   k_salt_conc,
   tris_salt_conc,
-  annealing.temp,
+  annealing.temp = NULL,
   results = NULL,
   check.idx = NULL,
   for.shiny = FALSE,
-  no.structures = FALSE
+  no.structures = FALSE,
+  dntp_conc = 8e-04
 )
 }
 \arguments{
@@ -40,6 +41,8 @@ compute.all.cross.dimers(
 \item{for.shiny}{Whether the table is inteded for HTML display.}
 
 \item{no.structures}{Whether dimerization structures shall not be outputted.}
+
+\item{dntp_conc}{dNTP concentration, in mol/l.}
 }
 \value{
 Worst-case cross dimers.

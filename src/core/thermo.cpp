@@ -180,6 +180,60 @@ std::string dot_bracket(const std::string &drawing, const std::string &strand) {
     return result;
 }
 
+// The three lines of thal's drawing of a duplex, without its header and the
+// labels of the ends: the first strand, the bars of the pairs, the second
+// strand (read from its 3' end), aligned by spaces. Empty if the drawing has
+// another shape.
+std::string dimer_text(const std::string &drawing) {
+    std::vector<std::string> lines;
+    std::string line;
+    for (std::size_t i = 0; i < drawing.size(); ++i) {
+        if (drawing[i] == '\n' ||
+            (drawing[i] == '\\' && i + 1 < drawing.size() &&
+             drawing[i + 1] == 'n')) {
+            lines.push_back(line);
+            line.clear();
+            i += drawing[i] == '\\' ? 1 : 0;
+        } else {
+            line += drawing[i];
+        }
+    }
+    if (!line.empty()) {
+        lines.push_back(line);
+    }
+    // header, first strand, bars, second strand
+    if (lines.size() < 4) {
+        return {};
+    }
+    std::string top = lines[1];
+    std::string bars = lines[2];
+    std::string bottom = lines[3];
+    const auto erase_label = [](std::string &text, const char *label) {
+        const std::size_t at = text.find(label);
+        if (at != std::string::npos) {
+            text.replace(at, 3, "   ");
+        }
+    };
+    erase_label(top, "5' ");
+    erase_label(bottom, "3' ");
+    const auto trim_end = [](std::string &text, const char *label) {
+        const std::size_t at = text.rfind(label);
+        if (at != std::string::npos && at + 3 == text.size()) {
+            text.erase(at);
+        }
+    };
+    trim_end(top, " 3'");
+    trim_end(bottom, " 5'");
+    // the labels took three columns on each line
+    const auto cut = [](std::string &text) {
+        text.erase(0, std::min<std::size_t>(3, text.size()));
+    };
+    cut(top);
+    cut(bars);
+    cut(bottom);
+    return top + "\n" + bars + "\n" + bottom;
+}
+
 } // namespace
 
 std::optional<Structure> duplex(std::string_view first, std::string_view second,
@@ -230,6 +284,24 @@ std::optional<DrawnHairpin> hairpin_drawn(std::string_view strand,
         pairs = std::string(one.size(), '.');
     }
     return DrawnHairpin{*found, std::move(pairs)};
+}
+
+std::optional<DrawnDimer> duplex_drawn(std::string_view first,
+                                       std::string_view second,
+                                       const ThermoConditions &conditions) {
+    const std::string one = checked_strand(first);
+    const std::string two = checked_strand(second);
+    if (std::min(one.size(), two.size()) > max_structure_length) {
+        throw std::invalid_argument("one of two strands may have at most " +
+                                    std::to_string(max_structure_length) +
+                                    " bases");
+    }
+    std::string drawing;
+    const auto found = run(one, two, conditions, thal_any, &drawing);
+    if (!found) {
+        return std::nullopt;
+    }
+    return DrawnDimer{*found, dimer_text(drawing)};
 }
 
 } // namespace openprimer
