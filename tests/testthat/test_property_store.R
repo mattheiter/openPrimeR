@@ -84,3 +84,41 @@ test_that("the store of the session is shared", {
     openPrimeR:::reset_session_store()
     expect_equal(computations("melting_lowest"), 0)
 })
+
+test_that("tiered evaluation agrees with complete evaluation", {
+    set.seed(1)
+    many <- vapply(seq_len(150), function(i) {
+        paste(sample(c("A", "C", "G", "T"), 14 + i %% 12, replace = TRUE),
+            collapse = "")
+    }, character(1))
+    limits <- list(melting_lowest = c(45, 70), length = c(16, 24),
+        hairpin = c(-3, NA))
+    tiered <- openPrimeR:::property_store(many)
+    found <- openPrimeR:::store_tiered(tiered, limits, pcr)
+    complete <- openPrimeR:::property_store(many)
+    value <- function(name) {
+        openPrimeR:::store_values(complete, name, pcr)
+    }
+    within <- function(x, l) {
+        !is.na(x) & (is.na(l[1]) | x >= l[1]) & (is.na(l[2]) | x <= l[2])
+    }
+    pass <- Map(function(n, l) within(value(n), l), names(limits), limits)
+    ok <- Reduce(`&`, pass)
+    expect_equal(is.na(found$failed), ok)
+    expect_true(any(ok) && any(!ok))
+    # the expensive properties were computed for fewer primers
+    expect_equal(found$evaluated[["length"]], 150)
+    expect_lt(found$evaluated[["melting_lowest"]], 150)
+    info <- openPrimeR:::store_info(tiered)
+    expect_equal(info$computations[["melting_lowest"]],
+        found$evaluated[["melting_lowest"]])
+    # whatever was computed equals the complete values
+    some <- openPrimeR:::store_values(tiered, "melting_lowest", pcr)
+    expect_equal(some[!is.na(some)], value("melting_lowest")[!is.na(some)])
+})
+
+test_that("a limit needs a known property", {
+    store <- openPrimeR:::property_store(primers)
+    bad <- list(nonsense = c(0, 1))
+    expect_error(openPrimeR:::store_tiered(store, bad, pcr))
+})

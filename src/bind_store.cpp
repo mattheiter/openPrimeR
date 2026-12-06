@@ -12,6 +12,7 @@
 
 #include "bind_common.h"
 #include "core/conditions.hpp"
+#include "core/evaluation.hpp"
 #include "core/execution.hpp"
 #include "core/property_store.hpp"
 
@@ -136,4 +137,77 @@ Rcpp::List rcpp_store_info(SEXP pointer) {
             Rcpp::Named("conditions") = conditions,
             Rcpp::Named("computed") = computed, Rcpp::Named("bytes") = bytes,
             Rcpp::Named("stringsAsFactors") = false));
+}
+
+// Tiered evaluation of rows (counted from 1; all rows if empty) against limits:
+// properties by name with their minimum and maximum (NA for none). Returns for
+// each row the number of the first limit it fails in tier order (counted from
+// 1; NA if it passes all), and for each limit the number of rows it was looked
+// at. Conditions as for rcpp_store_values.
+// [[Rcpp::export(rng = false)]]
+Rcpp::List rcpp_store_tiered(SEXP pointer, const Rcpp::IntegerVector &rows,
+                             const Rcpp::CharacterVector &properties,
+                             const Rcpp::NumericVector &minimum,
+                             const Rcpp::NumericVector &maximum,
+                             const Rcpp::NumericVector &concentrations,
+                             double temperature, int threads, double timeout) {
+    Store &store = store_of(pointer);
+    if (minimum.size() != properties.size() ||
+        maximum.size() != properties.size()) {
+        Rcpp::stop("every limit needs a minimum and a maximum");
+    }
+    try {
+        std::vector<openprimer::Limit> limits(
+            static_cast<std::size_t>(properties.size()));
+        for (R_xlen_t k = 0; k < properties.size(); ++k) {
+            auto &limit = limits[static_cast<std::size_t>(k)];
+            limit.property = openprimer::property_from_name(
+                Rcpp::as<std::string>(properties[k]));
+            if (!Rcpp::NumericVector::is_na(minimum[k])) {
+                limit.min = minimum[k];
+            }
+            if (!Rcpp::NumericVector::is_na(maximum[k])) {
+                limit.max = maximum[k];
+            }
+        }
+        const openprimer::ThermoConditions conditions =
+            openprimer::thermo_conditions(
+                openprimer::r::pcr_conditions(concentrations), temperature);
+        openprimer::ThreadPool pool(
+            static_cast<unsigned>(threads > 0 ? threads : 1));
+        std::vector<std::size_t> index;
+        if (rows.size() == 0) {
+            index.resize(store.size());
+            for (std::size_t i = 0; i < index.size(); ++i) {
+                index[i] = i;
+            }
+        } else {
+            index.reserve(static_cast<std::size_t>(rows.size()));
+            for (const int row : rows) {
+                if (row == NA_INTEGER || row < 1 ||
+                    static_cast<std::size_t>(row) > store.size()) {
+                    Rcpp::stop("a row of the property store does not exist");
+                }
+                index.push_back(static_cast<std::size_t>(row - 1));
+            }
+        }
+        const openprimer::TieredResult found = openprimer::tiered_evaluation(
+            store, conditions, index, limits, pool,
+            openprimer::r::control(timeout));
+        Rcpp::IntegerVector failed(static_cast<R_xlen_t>(found.failed.size()));
+        for (std::size_t i = 0; i < found.failed.size(); ++i) {
+            failed[static_cast<R_xlen_t>(i)] =
+                found.failed[i] < 0 ? NA_INTEGER : found.failed[i] + 1;
+        }
+        Rcpp::NumericVector evaluated(
+            static_cast<R_xlen_t>(found.evaluated.size()));
+        for (std::size_t k = 0; k < found.evaluated.size(); ++k) {
+            evaluated[static_cast<R_xlen_t>(k)] =
+                static_cast<double>(found.evaluated[k]);
+        }
+        return Rcpp::List::create(Rcpp::Named("failed") = failed,
+                                  Rcpp::Named("evaluated") = evaluated);
+    } catch (const std::invalid_argument &error) {
+        Rcpp::stop(error.what());
+    }
 }
