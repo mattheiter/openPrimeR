@@ -132,6 +132,14 @@ to (1,30) indicates that the first 30 bases should be used for forward primers
 and specifying the reverse interval to (1,30) indicates that the last
 30 bases should be used for reverse primer binding.
 
+Binding regions can also be defined relative to an anchor found in every
+template: \code{fw} or \code{rev} may be the result of
+\code{\link{locate_anchor}} for a motif or an existing primer, with the
+flanks that make the region. Intervals of a reference template are translated
+to alignment columns with \code{\link{reference_columns}}, and
+\code{\link{validate_binding_regions}} reports missing, short and outlying
+regions.
+
 The binding regions are no longer optimized for secondary structures of the
 templates: \code{optimize.region = TRUE} is an error.
 

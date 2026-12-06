@@ -66,6 +66,10 @@
   Results are unchanged.
 - Fixed: get_cvg_stats_primer stopped with an error for sets with primer pairs. A template that the forward and the
   reverse primer of a pair bind with different numbers of mismatches is counted for both numbers.
+- Binding regions can be defined relative to an anchor: `locate_anchor()` finds a motif or an existing primer in
+  every template (with mismatches and flanks) and its result is passed to `assign_binding_regions()` as `fw` or
+  `rev`. `reference_columns()` translates an interval of a reference template to alignment columns, and
+  `validate_binding_regions()` reports missing, short and outlying regions per template.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")
