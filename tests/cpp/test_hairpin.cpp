@@ -149,8 +149,8 @@ TEST_CASE("distinct queries are computed once and results keep order") {
         own.temperature = queries[i].temperature;
         const auto single =
             openprimer::primer_hairpin(queries[i].primer, own, true);
-        const auto here = found[i];
-        const auto there = again[i];
+        const std::optional<PrimerHairpin> &here = found[i];
+        const std::optional<PrimerHairpin> &there = again[i];
         REQUIRE(here.has_value() == single.has_value());
         REQUIRE(there.has_value() == single.has_value());
         if (single && here && there) {
@@ -159,12 +159,16 @@ TEST_CASE("distinct queries are computed once and results keep order") {
             CHECK(there->free_energy == single->free_energy);
         }
     }
-    CHECK(found[0]->free_energy > found[2]->free_energy);
+    REQUIRE(found[0].has_value());
+    REQUIRE(found[2].has_value());
+    const PrimerHairpin warm = must(found[0]);
+    const PrimerHairpin cold = must(found[2]);
+    CHECK(warm.free_energy > cold.free_energy);
 }
 
 TEST_CASE("the structure of random primers is always read") {
     const auto c = conditions(37);
-    std::mt19937 random(7);
+    std::mt19937 random(7); // NOLINT(bugprone-random-generator-seed)
     std::size_t folded = 0;
     for (int i = 0; i < 600; ++i) {
         std::string primer(18 + random() % 13, 'A');

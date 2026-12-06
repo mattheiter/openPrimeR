@@ -23,8 +23,9 @@ test_that("hairpin energies differ from the RNA energies of version 1", {
     # limits are those measured (reference/README.md)
     expect_gt(mean(difference), 1)
     expect_lt(mean(difference), 3.5)
-    expect_gt(stats::cor(found$deltaG[unambiguous],
-        oligos$hairpin[unambiguous]), 0.6)
+    ours <- found$deltaG[unambiguous]
+    theirs <- oligos$hairpin[unambiguous]
+    expect_gt(stats::cor(ours, theirs), 0.6)
     # a hairpin has brackets exactly where it has an energy
     expect_equal(grepl("(", found$Structure, fixed = TRUE), found$deltaG < 0)
 })
@@ -55,10 +56,12 @@ test_that("primer data frames get the columns of version 1", {
     primers$Reverse <- c("", "TTGGTGCCTGGGCTACAA")
     found <- openPrimeR:::compute.secondary.structures(primers, "both", 55,
         reference_pcr(8e-4), structures = TRUE)
-    expect_equal(colnames(found), c("Structure_fw", "Structure_rev",
-        "Structure_deltaG_fw", "Structure_deltaG_rev", "Structure_deltaG"))
+    expected <- c("Structure_fw", "Structure_rev", "Structure_deltaG_fw",
+        "Structure_deltaG_rev", "Structure_deltaG")
+    expect_equal(colnames(found), expected)
     expect_true(is.na(found$Structure_deltaG_rev[1]))
     expect_lt(found$Structure_deltaG[1], -3)
-    expect_equal(found$Structure_deltaG, pmin(found$Structure_deltaG_fw,
-        found$Structure_deltaG_rev, na.rm = TRUE))
+    lower <- pmin(found$Structure_deltaG_fw, found$Structure_deltaG_rev,
+        na.rm = TRUE)
+    expect_equal(found$Structure_deltaG, lower)
 })
