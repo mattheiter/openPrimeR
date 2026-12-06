@@ -1,0 +1,73 @@
+--- a/thal_draw.c
++++ b/thal_draw.c
+@@ -63,10 +63,8 @@
+    int i, j, k, numSS1, numSS2;
+    char* duplex[4];
+ 
+-   if (mode != THL_STRUCT) {
+-      printf("Calculated thermodynamical parameters for dimer:\tdS = %g\tdH = %g\tdG = %g\tt = %g\n",
+-            (double) o->ds, (double) o->dh, (double) o->dg, (double) o->temp);
+-   } else {
++   /* openPrimeR: nothing is printed, R packages must not write to stdout */
++   if (mode == THL_STRUCT) {
+       snprintf(ret_para, 400, "Tm: %.1f&deg;C  dG: %.0f cal/mol  dH: %.0f cal/mol  dS: %.0f cal/mol*K\\n",
+                (double) o->temp, (double) o->dg, (double) o->dh, (double) o->ds);
+    }
+@@ -140,16 +138,7 @@
+            strcatc(duplex[3], '-');
+         }
+    }
+-   if (mode == THL_GENERAL) {
+-     printf("SEQ\t");
+-     printf("%s\n", duplex[0]);
+-     printf("SEQ\t");
+-     printf("%s\n", duplex[1]);
+-     printf("STR\t");
+-     printf("%s\n", duplex[2]);
+-     printf("STR\t");
+-     printf("%s\n", duplex[3]);
+-   }
++   /* openPrimeR: nothing is printed, R packages must not write to stdout */
+    if (mode == THL_STRUCT) {
+      ret_str[3] = NULL;
+      ret_str[0] = (char*) safe_malloc(oligo1_len + oligo2_len + 10, _jmp_buf, o);
+@@ -280,12 +269,7 @@
+    double mg, t;
+    if (!isFinite(ms) || !isFinite(mh)) {
+       if((mode != THL_FAST) && (mode != THL_DEBUG_F)) {
+-        if (mode != THL_STRUCT) {
+-          printf("0\tdS = %g\tdH = %g\tinf\tinf\n", (double) ms,(double) mh);
+-#ifdef DEBUG
+-          fputs("No temperature could be calculated\n",stderr);
+-#endif
+-        }
++        /* openPrimeR: nothing is printed, R packages must not write to stdout */
+       } else {
+          o->temp = 0.0; /* lets use generalization here */
+          strcpy(o->msg, "No predicted sec struc for given seq\n");
+@@ -299,10 +283,8 @@
+       o->dh = mh;
+       o->temp = (double) t;
+       if((mode != THL_FAST) && (mode != THL_DEBUG_F)) {
+-         if (mode != THL_STRUCT) {
+-           printf("Calculated thermodynamical parameters for hairpin:\tdS = %g\tdH = %g\tdG = %g\tt = %g\n",
+-                  (double) ms, (double) mh, (double) mg, (double) t);
+-         } else {
++         /* openPrimeR: nothing is printed, R packages must not write to stdout */
++         if (mode == THL_STRUCT) {
+            snprintf(ret_para, 400, "Tm: %.1f&deg;C  dG: %.0f cal/mol  dH: %.0f cal/mol  dS: %.0f cal/mol*K\\n",
+                    (double) t, (double) mg, (double) mh, (double) ms);
+          }
+@@ -325,11 +307,7 @@
+          }
+       }
+    }
+-   if ((mode == THL_GENERAL) || (mode == THL_DEBUG)) {
+-     printf("SEQ\t");
+-     for(i = 0; i < oligo1_len; ++i) printf("%c",asciiRow[i]);
+-     printf("\nSTR\t%s\n", oligo1);
+-   }
++   /* openPrimeR: nothing is printed, R packages must not write to stdout */
+    if (mode == THL_STRUCT) {
+      ret_str = NULL;
+ 

@@ -902,6 +902,11 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' the columns \code{Expressed_fw}, \code{Expressed_rev}, \code{Reading_Frame}
 #' and \code{Coding_Start}, and can be set without assigning regions.
 #'
+#' @param expressed.fw,expressed.rev Whether the forward or reverse binding
+#' region is expressed.
+#' @param reading.frame The first position of the first complete codon, 1, 2 or
+#' 3.
+#' @param coding.start The position at which the coding sequence starts.
 #' @return \code{assign_binding_regions} returns an object of class \code{Templates} with newly assigned binding regions.
 #' @export
 #' @note \code{assign_binding_regions} requires the program ViennaRNA

@@ -67,6 +67,14 @@ adjusting the primer binding regions when \code{optimize.region} is \code{TRUE}.
 
 \item{gap.char}{The character in the input file representing gaps.}
 
+\item{expressed.fw, expressed.rev}{Whether the forward or reverse binding
+region is expressed.}
+
+\item{reading.frame}{The first position of the first complete codon, 1, 2 or
+3.}
+
+\item{coding.start}{The position at which the coding sequence starts.}
+
 \item{win.len}{The extent of the desired primer binding region.
 This should be smaller than the \code{allowed.region}. The default is 30.}
 

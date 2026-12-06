@@ -1,0 +1,161 @@
+// The wrapper around Primer3's thal against values printed by the unchanged
+// ntthal of the vendored commit, and calls from several threads.
+
+#include <cstddef>
+#include <optional>
+#include <random>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "core/execution.hpp"
+#include "core/thermo.hpp"
+#include "doctest/doctest.h"
+
+using openprimer::Alignment;
+using openprimer::Structure;
+using openprimer::ThermoConditions;
+
+namespace {
+
+// ntthal prints six digits
+void check_values(const std::optional<Structure> &found, double entropy,
+                  double enthalpy, double free_energy, double melting) {
+    REQUIRE(found.has_value());
+    const auto close = [](double value) {
+        return doctest::Approx(value).epsilon(1e-5);
+    };
+    const Structure values = found.value_or(Structure{});
+    CHECK(values.entropy == close(entropy));
+    CHECK(values.enthalpy == close(enthalpy));
+    CHECK(values.free_energy == close(free_energy));
+    CHECK(values.melting == close(melting));
+}
+
+constexpr std::string_view forward = "CAGGTGCAGCTGGTGCAG";
+constexpr std::string_view complement = "CTGCACCAGCTGCACCTG";
+
+} // namespace
+
+TEST_CASE("duplexes have the values of ntthal") {
+    check_values(
+        openprimer::duplex("ACGTAGCTAGCATCGATCGA", "TCGATCGATGCTAGCTACGT"),
+        -437.547, -157100, -21394.6, 58.4903);
+    check_values(openprimer::duplex(forward, complement), -394.916, -144200,
+                 -21716.7, 61.3628);
+    // one mismatch inside
+    check_values(openprimer::duplex(forward, "CTGCACCAGCTACACCTG"), -342.951,
+                 -123200, -16833.9, 51.8225);
+    // a mismatch at the 3' end of the first strand, which has to pair
+    check_values(openprimer::duplex(forward, "ATGCACCAGCTGCACCTG", {},
+                                    Alignment::first_end),
+                 -319.209, -112500, -13497.3, 43.4235);
+    // a primer on a longer strand, in lower case
+    check_values(openprimer::duplex("acgtacgtgg",
+                                    "TTTTCCACGTACGTTTTTCCACGAACGTTTTTTTTTTTTT"
+                                    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"),
+                 -213.091, -77200, -11109.9, 36.5799);
+    // with a bulge
+    check_values(openprimer::duplex("GGGGACGTAGCTAGCATCGATC",
+                                    "GATCGATGCTAGCTACGGGACGTCCCC"),
+                 -460.719, -163300, -20408.1, 55.5026);
+}
+
+TEST_CASE("salt, concentrations and temperature are passed on") {
+    check_values(
+        openprimer::duplex(
+            forward, complement,
+            {.monovalent = 100, .divalent = 0, .dntp = 0, .oligo = 250}),
+        -398.005, -144200, -20758.8, 61.4475);
+    check_values(openprimer::duplex(forward, complement,
+                                    {.monovalent = 50,
+                                     .divalent = 3,
+                                     .dntp = 0.2,
+                                     .temperature = 333.15}),
+                 -392.253, -144200, -13521, 63.4425);
+}
+
+TEST_CASE("the end that has to pair can be that of either strand") {
+    const std::string leader = "ATGGACTGGACCTGGAG";
+    check_values(openprimer::duplex(leader, leader, {}, Alignment::first_end),
+                 -144.018, -45700, -1032.73, -19.5102);
+    check_values(openprimer::duplex(leader, "CCTCCAGAGGTTTCCAT", {},
+                                    Alignment::second_end),
+                 -242.684, -80100, -4831.6, 14.1091);
+}
+
+TEST_CASE("hairpins have the values of ntthal") {
+    check_values(openprimer::hairpin("GGGGCCCCAAAAGGGGCCCC"), -171.73, -61600,
+                 -8338.06, 85.5534);
+    check_values(openprimer::hairpin("CCGCAGTAAGCTGCGG"), -145.908, -50600,
+                 -5346.54, 73.6432);
+    check_values(
+        openprimer::hairpin("CCGCAGTAAGCTGCGG", {.monovalent = 50,
+                                                 .divalent = 0,
+                                                 .dntp = 0.8,
+                                                 .temperature = 328.15}),
+        -148.092, -50600, -2003.56, 68.5292);
+}
+
+TEST_CASE("strands that cannot pair have no structure") {
+    CHECK(!openprimer::duplex("AAAAAAAA", "AAAAAAAA").has_value());
+    CHECK(!openprimer::duplex("AAAAAAAA", "CCCCCCCC", {}, Alignment::first_end)
+               .has_value());
+    CHECK(!openprimer::hairpin("AAAAAAAAAAAA").has_value());
+}
+
+TEST_CASE("bad strands and conditions are rejected") {
+    const std::string long_strand(61, 'A');
+    CHECK_THROWS_AS(openprimer::duplex("", "ACGT"), std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::duplex("ACGN", "ACGT"), std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::duplex(std::string("AC\0GT", 5), "ACGT"),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::duplex(long_strand, long_strand),
+                    std::invalid_argument);
+    CHECK_NOTHROW(openprimer::duplex(long_strand, "TTTT"));
+    CHECK_THROWS_AS(openprimer::duplex(std::string(10001, 'A'), "TTTT"),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::hairpin(long_strand), std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::duplex("ACGT", "ACGT", {.oligo = 0}),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::duplex("ACGT", "ACGT", {.divalent = -1}),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(
+        openprimer::duplex("ACGT", "ACGT",
+                           {.monovalent = 0, .divalent = 0.5, .dntp = 0.5}),
+        std::invalid_argument);
+}
+
+TEST_CASE("calls from several threads give the results of one") {
+    // a fixed seed, so that a failure can be repeated
+    std::mt19937_64 random(7); // NOLINT(bugprone-random-generator-seed)
+    const auto strand = [&] {
+        std::string result(15 + (random() % 20), 'A');
+        for (char &base : result) {
+            base = "ACGT"[random() % 4];
+        }
+        return result;
+    };
+    std::vector<std::pair<std::string, std::string>> pairs(600);
+    for (auto &pair : pairs) {
+        pair = {strand(), strand()};
+    }
+    // a duplex of two strands and a hairpin of the first, as free energies
+    const auto energies = [&](unsigned threads) {
+        std::vector<double> result(2 * pairs.size(), 0);
+        openprimer::ThreadPool pool(threads);
+        pool.parallel_for(pairs.size(), 1, [&](const openprimer::Chunk &chunk) {
+            for (std::size_t i = chunk.begin; i < chunk.end; ++i) {
+                const auto two =
+                    openprimer::duplex(pairs[i].first, pairs[i].second);
+                const auto one = openprimer::hairpin(pairs[i].first);
+                result[2 * i] = two ? two->free_energy : 0;
+                result[(2 * i) + 1] = one ? one->free_energy : 0;
+            }
+        });
+        return result;
+    };
+    CHECK(energies(8) == energies(1));
+}

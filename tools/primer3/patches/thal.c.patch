@@ -1,0 +1,11 @@
+--- a/thal.c
++++ b/thal.c
+@@ -291,8 +291,6 @@
+         traceback_monomer(bp, a->maxLoop, (const struct dpt_entry **) dpt, send5, hend5, RC, salt_S, numSeq1, oligo1_len, _jmp_buf, o);
+         /* traceback for unimolecular structure */
+         o->sec_struct=drawHairpin(bp, mh, ms, mode,a->temp, oligo1, oligo2, oligo1_len, oligo2_len, _jmp_buf, o); /* if mode=THL_FAST or THL_DEBUG_F then return after printing basic therm data */
+-      } else if((mode != THL_FAST) && (mode != THL_DEBUG_F) && (mode != THL_STRUCT)) {
+-        fputs("No secondary structure could be calculated\n",stderr);
+       }
+ 
+       if(o->temp==-_INFINITY && (!strcmp(o->msg, ""))) o->temp=0.0;

@@ -4,7 +4,7 @@
 #   ctest --test-dir cmake-build --output-on-failure
 # Sanitizer builds: -DOPENPRIMER_SANITIZE=address,undefined or =thread
 cmake_minimum_required(VERSION 3.20)
-project(openprimer_core LANGUAGES CXX)
+project(openprimer_core LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,17 @@ set(CORE_SOURCES
     src/core/seed_index.cpp
     src/core/sequence.cpp
     src/core/string_properties.cpp
+    src/core/thermo.cpp
+)
+
+# Primer3, copied by tools/primer3/vendor.sh; keep in step with src/Makevars
+set(PRIMER3_SOURCES
+    src/primer3/oligotm.c
+    src/primer3/thal.c
+    src/primer3/thal_draw.c
+    src/primer3/thal_params.c
+    src/primer3/thal_trace.c
+    src/primer3/thal_util.c
 )
 
 set(OPENPRIMER_SANITIZE "" CACHE STRING "sanitizers to build with")
@@ -39,8 +50,14 @@ endif()
 
 find_package(Threads REQUIRED)
 
+# without our warnings: the code is not ours
+add_library(primer3 STATIC ${PRIMER3_SOURCES})
+if(UNIX)
+    target_link_libraries(primer3 PUBLIC m)
+endif()
+
 add_library(openprimer_core STATIC ${CORE_SOURCES})
-target_link_libraries(openprimer_core PUBLIC Threads::Threads)
+target_link_libraries(openprimer_core PUBLIC Threads::Threads PRIVATE primer3)
 target_include_directories(openprimer_core PUBLIC src)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(openprimer_core
@@ -60,6 +77,7 @@ set(TEST_SOURCES
     tests/cpp/test_search.cpp
     tests/cpp/test_sequence.cpp
     tests/cpp/test_string_properties.cpp
+    tests/cpp/test_thermo.cpp
 )
 
 enable_testing()

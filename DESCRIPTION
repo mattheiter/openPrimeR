@@ -6,8 +6,19 @@ Authors@R: c(person("Matthias", "Döring",
                     role = c("aut", "cre")),
             person("Nico", "Pfeifer", 
                     email = "pfeifer@informatik.uni-tuebingen.de", 
-                    role = c("aut"))
+                    role = c("aut")),
+            person("Whitehead Institute for Biomedical Research",
+                    role = c("cph"),
+                    comment = "Primer3 code in src/primer3"),
+            person("Steve", "Rozen", role = c("ctb", "cph"),
+                    comment = "Primer3 code in src/primer3"),
+            person("Helen", "Skaletsky", role = c("ctb", "cph"),
+                    comment = "Primer3 code in src/primer3"),
+            person("Andreas", "Untergasser", role = c("ctb", "cph"),
+                    comment = "Primer3 code in src/primer3")
             )
+Copyright: src/primer3 is part of Primer3, see tools/primer3/README.md and
+    the headers of its files; the rest belongs to the authors
 Description: An implementation of methods for designing, evaluating,
     and comparing primer sets for multiplex PCR.
     Primers are designed by solving a set cover problem such that

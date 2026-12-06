@@ -57,4 +57,12 @@ Authors:
   \item Nico Pfeifer \email{pfeifer@informatik.uni-tuebingen.de}
 }
 
+Other contributors:
+\itemize{
+  \item Whitehead Institute for Biomedical Research (Primer3 code in src/primer3) [copyright holder]
+  \item Steve Rozen (Primer3 code in src/primer3) [contributor, copyright holder]
+  \item Helen Skaletsky (Primer3 code in src/primer3) [contributor, copyright holder]
+  \item Andreas Untergasser (Primer3 code in src/primer3) [contributor, copyright holder]
+}
+
 }

@@ -7,7 +7,11 @@ PKG_LIBS = -pthread
 
 CORE_OBJECTS = core/build_info.o core/coding.o core/coverage.o \
     core/execution.o core/machine.o core/matching.o core/off_target.o core/scan.o \
-    core/search.o core/seed_index.o core/sequence.o core/string_properties.o
+    core/search.o core/seed_index.o core/sequence.o core/string_properties.o \
+    core/thermo.o
+# Primer3, copied by tools/primer3/vendor.sh
+PRIMER3_OBJECTS = primer3/oligotm.o primer3/thal.o primer3/thal_draw.o \
+    primer3/thal_params.o primer3/thal_trace.o primer3/thal_util.o
 BINDING_OBJECTS = RcppExports.o bind_binding.o bind_build_info.o \
     bind_common.o bind_core.o bind_off_target.o bind_string_properties.o
-OBJECTS = $(CORE_OBJECTS) $(BINDING_OBJECTS)
+OBJECTS = $(CORE_OBJECTS) $(PRIMER3_OBJECTS) $(BINDING_OBJECTS)

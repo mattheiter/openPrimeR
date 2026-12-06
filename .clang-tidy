@@ -7,4 +7,5 @@ Checks: >
   performance-*,
   clang-analyzer-*
 WarningsAsErrors: ''
-HeaderFilterRegex: 'src/.*'
+# our headers, not those of src/primer3
+HeaderFilterRegex: 'src/(core/[^/]*|[^/]*)$'
