@@ -102,8 +102,8 @@ test_that("tiered evaluation agrees with complete evaluation", {
     within <- function(x, l) {
         !is.na(x) & (is.na(l[1]) | x >= l[1]) & (is.na(l[2]) | x <= l[2])
     }
-    ok <- Reduce(`&`, Map(function(n, l) within(value(n), l), names(limits),
-        limits))
+    pass <- Map(function(n, l) within(value(n), l), names(limits), limits)
+    ok <- Reduce(`&`, pass)
     expect_equal(is.na(found$failed), ok)
     expect_true(any(ok) && any(!ok))
     # the expensive properties were computed for fewer primers
@@ -119,6 +119,6 @@ test_that("tiered evaluation agrees with complete evaluation", {
 
 test_that("a limit needs a known property", {
     store <- openPrimeR:::property_store(primers)
-    expect_error(openPrimeR:::store_tiered(store, list(nonsense = c(0, 1)),
-        pcr))
+    bad <- list(nonsense = c(0, 1))
+    expect_error(openPrimeR:::store_tiered(store, bad, pcr))
 })

@@ -100,6 +100,7 @@ TEST_CASE(
             const auto result = openprimer::tiered_evaluation(
                 store, conditions(), all(store), own, pool);
             std::vector<bool> passed;
+            passed.reserve(result.failed.size());
             for (const auto failed : result.failed) {
                 passed.push_back(failed < 0);
             }

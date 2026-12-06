@@ -59,11 +59,11 @@ store_tiered <- function(store, limits, pcr, temperature = 37, rows = NULL,
     found <- rcpp_store_tiered(store$pointer, as.integer(rows), properties,
         unname(lower), unname(upper), pcr_concentrations(pcr),
         temperature + 273.15, core_threads(), timeout)
-    # the limits are ordered by tier in the core: report the names in input order
+    # the core reports the number of the limit in input order
     failed <- ifelse(is.na(found$failed), NA_character_,
         properties[found$failed])
-    list(failed = failed, evaluated = stats::setNames(found$evaluated,
-        properties))
+    evaluated <- stats::setNames(found$evaluated, properties)
+    list(failed = failed, evaluated = evaluated)
 }
 
 #' @return \code{store_info} returns a list with the number of rows and of
