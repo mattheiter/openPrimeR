@@ -30,8 +30,8 @@ directory \code{tools::R_user_dir("openPrimeR", "config")}.
 \details{
 Functions that take settings, such as \code{design_primers}, use the stored
 configuration when none is given, and say so. The precedence is: arguments of
-the call, then settings given by the user, then the stored configuration, then
-the settings shipped with the package.
+the call, then settings given by the user, then the stored configuration,
+then the settings shipped with the package.
 
 In a session that is not interactive nothing is asked and nothing is stored,
 unless \code{answers} is given.

@@ -293,8 +293,12 @@ its binding site. Typically, one would limit the maximally allowed free
 energy.}
 \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
 Where a binding region is expressed, which is the default, a binding event
-with mismatches counts only if it changes no amino acid. Declare a region as
-not expressed with \code{assign_binding_regions} to count such events.}
+with mismatches counts only if it changes no amino acid. A mismatch that
+creates a stop codon changes the amino acid and is therefore excluded as
+well, and no number of stop codons or substitutions can be allowed as
+in version 1. Declare a region as not expressed with
+\code{assign_binding_regions} (or set \code{amino_acid_rule} to 0) to
+count such events; then neither stop codons nor substitutions are checked.}
 \item{\code{terminal_mismatch_pos}:}{The position relative to 
 the primer 3' terminal end for which mismatch binding events should be allowed,
 where the last base in a primer is indicated by position \code{1}.
@@ -317,7 +321,7 @@ with a template exceeds the specified value, the primer is not considered
 to cover the corresponding template when the coverage is being computed.}
 \item{amino_acid_rule (optional):}{\code{1}, if absent, or \code{0}. With \code{1}, a binding
 event with mismatches in an expressed binding region counts only if it changes no
-amino acid (see \code{assign_binding_regions}). \code{0} switches the rule off for all
+amino acid, which includes a new stop codon (see \code{assign_binding_regions}). \code{0} switches the rule off for all
 templates, so that every event up to \code{allowed_mismatches} counts, as in version 1. Use it to
 reproduce results of version 1.}
 \item{allowed_other_binding_ratio:}{Ratio of allowed binding events
