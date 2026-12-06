@@ -45,6 +45,10 @@ public:
     }
     // how many windows are indexed
     [[nodiscard]] std::size_t size() const noexcept { return indexed_; }
+    // the indices into the set of the indexed windows, in increasing order
+    [[nodiscard]] const std::vector<std::uint32_t> &windows() const noexcept {
+        return ids_;
+    }
     // bytes of the tables
     [[nodiscard]] std::size_t memory() const noexcept;
 
@@ -71,6 +75,7 @@ private:
     std::size_t length_;
     std::size_t max_mismatches_;
     std::size_t indexed_ = 0;
+    std::vector<std::uint32_t> ids_;
     std::vector<Segment> segments_;
     std::vector<std::uint32_t> always_;
 };
