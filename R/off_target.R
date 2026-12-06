@@ -156,7 +156,9 @@ core_off_targets <- function(primer.df, template.df, allowed.mismatches = 3,
 #' missing.
 #' @keywords internal
 on_target_difference <- function(sites) {
-    key <- paste(sites$primer, sites$direction, sites$template)
+    # one number for a sequence on a template, much faster than pasting
+    key <- (sites$primer * 2 + (sites$direction == "rev")) *
+        (max(sites$template, 0) + 1) + sites$template
     on <- sites$on_target & !is.na(sites$free_energy)
     # in this order the first one of a key is its strongest
     chosen <- which(on)[order(sites$free_energy[on])]
