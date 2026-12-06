@@ -296,6 +296,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_binding_quality
+Rcpp::NumericVector rcpp_binding_quality(const Rcpp::NumericVector& free_energy, const Rcpp::IntegerVector& mismatches, double cutoff, double saturation, double mismatch_factor);
+RcppExport SEXP _openPrimeR_rcpp_binding_quality(SEXP free_energySEXP, SEXP mismatchesSEXP, SEXP cutoffSEXP, SEXP saturationSEXP, SEXP mismatch_factorSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type free_energy(free_energySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type mismatches(mismatchesSEXP);
+    Rcpp::traits::input_parameter< double >::type cutoff(cutoffSEXP);
+    Rcpp::traits::input_parameter< double >::type saturation(saturationSEXP);
+    Rcpp::traits::input_parameter< double >::type mismatch_factor(mismatch_factorSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_binding_quality(free_energy, mismatches, cutoff, saturation, mismatch_factor));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reading_frames", (DL_FUNC) &_openPrimeR_rcpp_reading_frames, 2},
@@ -318,6 +332,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_melting_temperatures", (DL_FUNC) &_openPrimeR_rcpp_melting_temperatures, 3},
     {"_openPrimeR_rcpp_primer_hairpins", (DL_FUNC) &_openPrimeR_rcpp_primer_hairpins, 5},
     {"_openPrimeR_rcpp_dimer_energies", (DL_FUNC) &_openPrimeR_rcpp_dimer_energies, 6},
+    {"_openPrimeR_rcpp_binding_quality", (DL_FUNC) &_openPrimeR_rcpp_binding_quality, 5},
     {NULL, NULL, 0}
 };
 

@@ -85,3 +85,7 @@ rcpp_dimer_energies <- function(first, second, concentrations, temperature, stru
     .Call(`_openPrimeR_rcpp_dimer_energies`, first, second, concentrations, temperature, structures, threads)
 }
 
+rcpp_binding_quality <- function(free_energy, mismatches, cutoff, saturation, mismatch_factor) {
+    .Call(`_openPrimeR_rcpp_binding_quality`, free_energy, mismatches, cutoff, saturation, mismatch_factor)
+}
+

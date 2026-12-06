@@ -4,11 +4,13 @@
 
 #include <cmath>
 #include <cstddef>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "bind_common.h"
+#include "core/binding_quality.hpp"
 #include "core/conditions.hpp"
 #include "core/dimer.hpp"
 #include "core/duplex_energy.hpp"
@@ -179,4 +181,35 @@ Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector &first,
     return Rcpp::DataFrame::create(Rcpp::Named("free_energy") = energy,
                                    Rcpp::Named("structure") = structure,
                                    Rcpp::Named("stringsAsFactors") = false);
+}
+
+// The quality weight of binding events by free energy (kcal/mol at 37 C) and
+// number of mismatches, see core/binding_quality.hpp.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector rcpp_binding_quality(const Rcpp::NumericVector &free_energy,
+                                         const Rcpp::IntegerVector &mismatches,
+                                         double cutoff, double saturation,
+                                         double mismatch_factor) {
+    if (free_energy.size() != mismatches.size()) {
+        Rcpp::stop("every free energy needs a number of mismatches");
+    }
+    openprimer::QualityRules rules;
+    rules.cutoff = cutoff;
+    rules.saturation = saturation;
+    rules.mismatch_factor = mismatch_factor;
+    try {
+        rules.check();
+    } catch (const std::invalid_argument &problem) {
+        Rcpp::stop(problem.what());
+    }
+    Rcpp::NumericVector result(free_energy.size());
+    for (R_xlen_t i = 0; i < free_energy.size(); ++i) {
+        const int count = mismatches[i];
+        if (count == NA_INTEGER || count < 0) {
+            Rcpp::stop("the number of mismatches must not be negative or NA");
+        }
+        result[i] = openprimer::binding_quality(
+            free_energy[i], static_cast<unsigned>(count), rules);
+    }
+    return result;
 }

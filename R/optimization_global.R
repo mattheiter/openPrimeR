@@ -26,8 +26,15 @@ penalize_primer <- function(deviations, alpha = 0.5) {
 #' considered and when \code{alpha} is 0 the sum of all absolute 
 #' deviations is computed.
 #'
+#' In version 2 the deviations are measured in units of a tolerance: the
+#' distance between a constraint and its limit, or a fixed value where they are
+#' equal. A degenerate primer is judged on its worst variant, and degeneracy in
+#' the last 3 bases and N positions add a deviation each. A primer with a
+#' forward and a reverse sequence has the larger penalty of the two.
+#'
 #' @return \code{score_primers} returns a data frame containing
-#' scores for individual primers.
+#' scores for individual primers: the \code{Penalty}, the summed
+#' \code{Deviation} and a column with the deviation of each scored property.
 #' @export
 #' @examples
 #'
@@ -38,14 +45,22 @@ score_primers <- function(primer.df, settings, active.constraints = names(constr
     if (!is(primer.df, "Primers")) {
         stop("Please input a 'Primers' object as 'primer.df'.")
     }
-    my_penalty <- function(deviation) {
-        # local function where 'alpha' doesn't need to be supplied for ddply
-        penalize_primer(deviation, alpha = alpha)
+    active <- intersect(active.constraints, names(penalty_properties))
+    worst <- NULL
+    for (column in c("Forward", "Reverse")) {
+        sequences <- as.character(primer.df[[column]])
+        if (length(sequences) == 0) {
+            next
+        }
+        d <- primer_deviations(sequences, settings, active)
+        d[sequences == "" | is.na(sequences), ] <- 0
+        worst <- if (is.null(worst)) d else pmax(worst, d)
     }
-    constraint.settings <- constraints(settings)[active.constraints]
-    deviations <- get_constraint_deviation_data(primer.df, constraint.settings)
-    penalty.df <- ddply(deviations, c("ID"), 
-                              here(summarize), Penalty = my_penalty(substitute(Deviation)), Deviation = sum(abs(substitute(Deviation))))
-    return(penalty.df)
+    if (is.null(worst)) {
+        worst <- matrix(0, 0, 0)
+    }
+    penalty <- penalty_from_deviations(worst, alpha)
+    data.frame(ID = primer.df$ID, Penalty = penalty,
+        Deviation = rowSums(worst), worst, check.names = FALSE,
+        stringsAsFactors = FALSE)
 }
-

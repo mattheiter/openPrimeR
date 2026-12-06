@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- score_primers() measures deviations in units of a tolerance (the distance between a constraint and its limit, or a
+  fixed value where they are equal) instead of a share of the bound, judges degenerate primers on their worst variant
+  and adds a deviation for degeneracy in the last 3 bases and for N. Its data frame has a column per scored property,
+  so that a penalty can be explained. A primer with a forward and a reverse sequence gets the larger penalty.
 - New suggest_binding_regions() ranks intervals of the allowed binding regions without an alignment: for each interval
   (shifted by up to `extend` bases around the allowed region, so that it also shows what a shift or an extension would
   change) it reports the size of a greedy cover of the templates, a lower bound and the coverage that a set of a

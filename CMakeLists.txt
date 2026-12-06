@@ -79,6 +79,7 @@ endif()
 
 set(TEST_SOURCES
     tests/cpp/main.cpp
+    tests/cpp/test_binding_quality.cpp
     tests/cpp/test_build_info.cpp
     tests/cpp/test_clusters.cpp
     tests/cpp/test_candidates.cpp
