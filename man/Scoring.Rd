@@ -61,7 +61,8 @@ object gives the alignment corresponding to one group of template sequences.
 that are represented by \code{seq}.
 
 \code{score_primers} returns a data frame containing
-scores for individual primers.
+scores for individual primers: the \code{Penalty}, the summed
+\code{Deviation} and a column with the deviation of each scored property.
 }
 \description{
 \describe{
@@ -97,6 +98,12 @@ dominates giving rise to a global penalty
 When \code{alpha} is 1 only the most extreme absolute deviation is
 considered and when \code{alpha} is 0 the sum of all absolute 
 deviations is computed.
+
+In version 2 the deviations are measured in units of a tolerance: the
+distance between a constraint and its limit, or a fixed value where they are
+equal. A degenerate primer is judged on its worst variant, and degeneracy in
+the last 3 bases and N positions add a deviation each. A primer with a
+forward and a reverse sequence has the larger penalty of the two.
 }
 \note{
 \code{score_conservation} requires the MAFFT software 
