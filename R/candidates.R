@@ -86,3 +86,84 @@ enumerate_candidates <- function(
     attr(out, "distinct") <- result$distinct
     out
 }
+
+#' Initial candidates: windows and merged consensus candidates
+#'
+#' The distinct windows of the allowed binding regions (see
+#' \code{enumerate_candidates}) and the consensus candidates that merge
+#' similar windows (ticket E6-08). Per primer length, windows within
+#' \code{mismatches} mismatches form leader clusters; the consensus of a
+#' cluster has every base with a share of at least 10 percent of the
+#' templates of the cluster at its position, no degeneracy at the last base and
+#' at most \code{max.degen} variants. A consensus is kept only if it covers more
+#' templates than the window that leads its cluster, with the same mismatches
+#' and the last base required to match.
+#'
+#' @param template.df A \code{Templates} object with allowed regions.
+#' @param direction \code{"fw"} or \code{"rev"}.
+#' @param primer.lengths The smallest and the largest primer length.
+#' @param allowed.region.definition \code{"within"} or \code{"any"}.
+#' @param max.degen The largest degeneracy of a candidate.
+#' @param mismatches Mismatches of the clustering; \code{-1} gives the windows
+#' only.
+#' @param timeout Time limit in seconds.
+#' @return A data frame in the order windows first, then merged candidates:
+#' \code{Sequence}, \code{Template} and \code{Position} of the first
+#' occurrence (of the leading window for merged ones), \code{Templates} (the
+#' templates with the window, the templates covered by a merged candidate),
+#' \code{Kind} (\code{"window"} or \code{"merged"}) and \code{Members}
+#' (windows in the cluster, 1 for a window). A merged candidate whose sequence
+#' is a window is not repeated.
+#' @keywords internal
+initial_candidates <- function(
+    template.df, direction = c("fw", "rev"), primer.lengths = c(18, 25),
+    allowed.region.definition = c("within", "any"), max.degen = 16,
+    mismatches = 2, timeout = Inf) {
+    direction <- match.arg(direction)
+    rule <- match.arg(allowed.region.definition)
+    if (!methods::is(template.df, "Templates")) {
+        stop("Please supply a valid template data frame.")
+    }
+    sequences <- as.character(template.df$Sequence)
+    size <- nchar(sequences)
+    if (direction == "fw") {
+        first <- template.df$Allowed_Start_fw
+        last <- template.df$Allowed_End_fw
+    } else {
+        sequences <- core_reverse_complement(sequences)
+        first <- size - template.df$Allowed_End_rev + 1
+        last <- size - template.df$Allowed_Start_rev + 1
+    }
+    first[is.na(first)] <- 1
+    last[is.na(last)] <- size[is.na(last)]
+    names(sequences) <- NULL
+    result <- rcpp_initial_candidates(
+        sequences, as.integer(first - 1), as.integer(last),
+        as.integer(primer.lengths[1]), as.integer(primer.lengths[2]),
+        rule == "any", as.numeric(max.degen), as.integer(mismatches), 0.1, 1L,
+        core_threads(), as.numeric(timeout)
+    )
+    windows <- data.frame(
+        Sequence = result$windows$sequence,
+        Template = result$windows$template,
+        Position = result$windows$position,
+        Templates = result$windows$template_count,
+        Kind = rep("window", length(result$windows$sequence)),
+        Members = rep(1L, length(result$windows$sequence)),
+        stringsAsFactors = FALSE
+    )
+    merged <- data.frame(
+        Sequence = result$merged$sequence,
+        Template = result$merged$template,
+        Position = result$merged$position,
+        Templates = result$merged$covered,
+        Kind = rep("merged", length(result$merged$sequence)),
+        Members = result$merged$members,
+        stringsAsFactors = FALSE
+    )
+    merged <- merged[!merged$Sequence %in% windows$Sequence, , drop = FALSE]
+    merged <- merged[!duplicated(merged$Sequence), , drop = FALSE]
+    out <- rbind(windows, merged)
+    rownames(out) <- NULL
+    out
+}

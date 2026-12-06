@@ -85,11 +85,14 @@ check.init.primer.length.single <- function(allowed,
 #' @param conservation Required conservation of primers.
 #' The value of \code{conservation} should be in the range[0,1].
 #' @param updateProgress Shiny progress object.
+#' @param cluster.mismatches Mismatches within which windows are merged into
+#' degenerate candidates; \code{-1} creates plain windows only.
 #' @return An initialized data frame of candidate primers.
 #' @keywords internal
 create.initial.primer.set <- function(template.df, primer.lengths, mode.directionality = c("fw", "rev"), 
     sample, allowed.region.definition = c("within", "any"), 
-    init.algo = c("naive", "tree"), max.degen, conservation, updateProgress = NULL) {
+    init.algo = c("naive", "tree"), max.degen, conservation, updateProgress = NULL,
+    cluster.mismatches = 2) {
 
     if (length(init.algo) == 0) {
         stop("Please supply the 'init.algo' arg.")
@@ -141,18 +144,50 @@ create.initial.primer.set <- function(template.df, primer.lengths, mode.directio
 
         }
     }
+    if (length(primer.lengths) == 0) {
+        return(NULL)
+    }
+    if (init.algo == "tree") {
+        message("init.algo = 'tree' is no longer a separate mode: ",
+            "primers are created by the single workflow of the 'naive' ",
+            "algorithm, which also merges similar windows into degenerate ",
+            "primers. MAFFT is not used.")
+    }
     # change group IDs to be unique
     group.tags <- uniqtag::uniqtag(unique(template.df$Group), 3)
     seq.groups <- group.tags[match(template.df$Group, unique(template.df$Group))]
     seq.IDs <- uniqtag::uniqtag(template.df$ID, 5)
-    if (init.algo == "naive") {
-        primers <- create.primers.naive(seqs, seq.IDs, seq.groups, l.s, e.s, primer.lengths, 
-            allowed.region.definition, max.degen, sample, mode.directionality, updateProgress)
-    } else {
-        primers <- create.primers.tree(seqs, seq.IDs, seq.groups, l.s, e.s, primer.lengths, 
-            allowed.region.definition, max.degen, conservation, sample, mode.directionality, 
-            updateProgress)
+    candidates <- initial_candidates(template.df, mode.directionality,
+        range(primer.lengths), allowed.region.definition, max.degen,
+        cluster.mismatches)
+    if (is.function(updateProgress)) {
+        updateProgress(1/2, mode.directionality, "inc")
     }
+    if (nrow(candidates) == 0) {
+        return(NULL)
+    }
+    # use group identifiers for primers if there are several groups, else
+    # the identifier of the template of the first occurrence
+    use.ids <- seq.IDs[candidates$Template]
+    if (length(unique(seq.groups)) > 1) {
+        use.ids <- seq.groups[candidates$Template]
+    }
+    short <- vapply(unique(use.ids), function(id) abbreviate(id, 5), "")
+    short <- short[match(use.ids, unique(use.ids))]
+    ends <- candidates$Position + nchar(candidates$Sequence) - 1
+    # windows keep the case of their template, as in version 1; a merged
+    # candidate follows the case of the template of its leading window
+    primers <- substring(seqs[candidates$Template], candidates$Position, ends)
+    merged <- candidates$Kind == "merged"
+    lower <- primers == tolower(primers) & primers != toupper(primers)
+    primers[merged] <- ifelse(lower[merged], tolower(candidates$Sequence[merged]),
+        candidates$Sequence[merged])
+    # a merged candidate sits at the origin of its leading window: it gets the
+    # next number there, so that identifiers stay unique
+    place <- paste(candidates$Template, candidates$Position, ends)
+    number <- ave(seq_along(place), place, FUN = seq_along)
+    names(primers) <- paste0(candidates$Template, "-", number, "|", short, "|",
+        candidates$Position, ":", ends, "|_", mode.directionality)
     return(primers)
 }
 #' Primer Identifier Creation.
@@ -176,77 +211,6 @@ get.primer.identifier.string <- function(sample, seq.IDs, seq.identifier, all.st
                         identifier, sep = "")
     return(seq.names.short)
 }
-#' Naive Initialization of Primers.
-#'
-#' Initialize primers by extracting substrings from all templates.
-#'
-#' @param seqs The template sequence strings.
-#' @param seq.IDs The identifiers of the templates.
-#' @param seq.groups The group identifiers of the templates.
-#' @param l.s The positions where the allowed region starts for each template.
-#' @param e.s The positions where the allowed reigon ends for each template.
-#' @param primer.lengths Vector of desired primer lengths.
-#' @param allowed.region.definition Definition of the allowed region.
-#' @param max.degen Maximum allowed degeneracy of primers.
-#' @param sample Template sample identifier.
-#' @param updatProgress Shiny progress object.
-#' @return Data frame with initialized primer candidates.
-#' @keywords internal
-create.primers.naive <- function(seqs, seq.IDs, seq.groups, l.s, e.s, primer.lengths, allowed.region.definition, 
-    max.degen, sample = "", identifier = "", updateProgress = NULL) {
-    if (length(seqs) == 0) {
-        return(NULL)
-    }
-    seq.idx <- NULL
-    # use group identifier for primers?
-    use.group.identifier <- TRUE
-    if (length(unique(seq.groups)) <= 1) {
-        use.group.identifier <- FALSE
-    }
-    all.primer.seqs <- foreach(seq.idx = seq_along(seqs), .combine = c) %dopar% {
-        if (is.function(updateProgress)) {
-            detail <- identifier
-            updateProgress(1/length(seqs), detail, "inc")
-        }
-        # create possible primer start positions:
-        if (allowed.region.definition == "within") {
-            primer.starts <- l.s[seq.idx]:(max(1, e.s[seq.idx] - min(primer.lengths)))
-        } else {
-            # any overlap:
-            primer.starts <- (max(1, l.s[seq.idx] - max(primer.lengths))):(e.s[seq.idx])
-        }
-        # create allowed primer intervals
-        all.starts <- unlist(lapply(primer.starts, function(x) rep(x, length(primer.lengths))))
-        all.ends <- unlist(lapply(seq_along(primer.starts), function(x) primer.starts[x] + primer.lengths - 1))
-        if (allowed.region.definition == "within") {
-            # remove primers that extend over the target region
-            rm.idx <- which(all.ends > e.s[seq.idx])
-        } else {
-            # remove primers that would exceed the template length
-            rm.idx <- which(all.ends > nchar(seqs[seq.idx]))
-        }
-        if (length(rm.idx) != 0) {
-            all.starts <- all.starts[-rm.idx]
-            all.ends <- all.ends[-rm.idx]
-        }
-        seq.primers <- substring(seqs[seq.idx], all.starts, all.ends)
-        # identify primers: 
-        if (use.group.identifier) {
-            # use group identifiers 
-            use.ids <- seq.groups[seq.idx]
-        } else {
-            # use the first sequence identifier
-            use.ids <- seq.IDs[seq.idx]
-        }
-        names(seq.primers) <- get.primer.identifier.string(sample, abbreviate(use.ids, 5),  
-                                    seq.idx, all.starts, all.ends, identifier, seq.primers)
-        seq.primers
-    }
-    all.primer.seqs <- all.primer.seqs[!duplicated(all.primer.seqs)]
-    degen <- score_degen(strsplit(all.primer.seqs, split = ""))
-    all.primer.seqs <- all.primer.seqs[degen <= max.degen]
-    return(all.primer.seqs)
-}
 #' @rdname PrimerDesign
 #' @name PrimerDesign
 #' @aliases get_initial_primers
@@ -266,7 +230,8 @@ create.primers.naive <- function(seqs, seq.IDs, seq.groups, l.s, e.s, primer.len
 #' }
 get_initial_primers <- function(sample, template.df, primer.lengths, 
     mode.directionality = c("fw", "rev"), allowed.region.definition = c("within", "any"), 
-    init.algo = c("naive", "tree"), max.degen = 16, conservation = 1.0, updateProgress = NULL) {
+    init.algo = c("naive", "tree"), max.degen = 16, conservation = 1.0, updateProgress = NULL,
+    cluster.mismatches = 2) {
 
     if (length(init.algo) == 0) {
         stop("Please supply the 'init.algo' arg.")
@@ -300,8 +265,13 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
         detail <- "Creating primers"
         updateProgress(1/2, detail, "inc")
     }
+    if (length(cluster.mismatches) != 1 || is.na(cluster.mismatches) ||
+        cluster.mismatches < -1 || cluster.mismatches > 4) {
+        stop("'cluster.mismatches' has to be -1 (no merging) or between 0 and 4.")
+    }
     primer.set <- create.initial.primer.set(template.df, primer.lengths, mode.directionality, 
-        sample, allowed.region.definition, init.algo, max.degen, conservation, updateProgress)
+        sample, allowed.region.definition, init.algo, max.degen, conservation, updateProgress,
+        cluster.mismatches)
     if (is.function(updateProgress)) {
         detail <- "Structuring"
         updateProgress(1/2, detail, "inc")

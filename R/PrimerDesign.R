@@ -23,9 +23,10 @@
 #' is "both".
 #' @param settings A \code{DesignSettings} object specifying the constraint settings for designing primers.
 #' @param init.algo The algorithm to be used for initializing primers.
-#' If \code{init.algo} is "naive", then primers are constructed from substrings of the input template sequences.
-#' If \code{init.algo} is "tree", phylogenetic trees are used to form degenerate primers whose degeneracy is bounded by \code{max.degen}.
-#' This option requires an installation of MAFFT (see notes). The default \code{init.algo} is "naive".
+#' There is one workflow, whatever the value: primers are the substrings of the allowed binding regions of the
+#' input template sequences, and degenerate primers (at most \code{max.degen} variants) are merged from
+#' similar substrings where that covers more templates. \code{"naive"} and \code{"tree"} are accepted
+#' for compatibility; \code{"tree"} gives a message and does not use MAFFT.
 #' @param opti.algo The algorithm to be used for solving the primer set covering problem. 
 #' A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
 #' and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".
@@ -35,12 +36,13 @@
 #' The default \code{required.cvg} is set to 1, indicating that 100\% of the templates are to be covered.
 #' @param timeout Timeout in seconds. Has no effect at present.
 #' The default is \code{Inf}, which does not limit the runtime.
-#' @param max.degen The maximal degeneracy of primer candidates. This setting is particularly
-#' relevant when \code{init.algo} is set to "tree". The default setting is \code{16}, which means
+#' @param max.degen The maximal degeneracy of primer candidates, that is the number of
+#' variants of an ambiguous primer. The default setting is \code{16}, which means
 #' that at most 4 maximally degenerate positions are allowed per primer.
-#' @param conservation Restrict the percentile of considered regions according to their conservation.
-#' Only applicable for the tree-based primer initialization. At the 
-#' default of 1, all available binding regions are considered.
+#' @param conservation No longer used; kept for compatibility.
+#' @param cluster.mismatches Windows of the binding regions within this many mismatches of each
+#' other are merged into degenerate candidates (0 to 4, default \code{2}); \code{-1} gives the plain
+#' windows only. The merged primer has no degenerate last base.
 #' @param sample.name An identifier for the primer design task. The default setting is
 #' \code{NULL}, which means that the run identifier provided in \code{template.df} is used.
 #' @param cur.results.loc Directory for storing the results of the primer design procedure.
@@ -66,7 +68,4 @@
 #' 
 #' @note Some constraints can only be computed if additional software is installed,
 #' please see the documentation of \code{\link{DesignSettings}} for more information.
-#' The usage of \code{init.algo = "tree"} requires an installation of
-#' the multiple alignment program MAFFT 
-#' (http://mafft.cbrc.jp/alignment/software/).
 NULL

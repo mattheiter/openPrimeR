@@ -45,14 +45,11 @@ If \code{allowed.region.definition} is "any", primers have to overlap with the a
 The default is that primers have to bind within the target binding region.}
 
 \item{init.algo}{The algorithm to be used for initializing primers.
-If \code{init.algo} is \code{naive}, then primers are constructed from substrings of the input template sequences.
-If \code{init.algo} is \code{tree}, phylogenetic trees are used to form degenerate primers whose degeneracy is
-bounded by \code{max.degen}.}
+Both values run the same workflow (see \code{\link{get_initial_primers}}); \code{tree} gives a message.}
 
 \item{max.degen}{Maximal degeneracy of merged primers.}
 
-\item{conservation}{When using the tree-based primer initialization, consider only the \code{conservation}
-percentile of regions with the highest conservation.}
+\item{conservation}{No longer used; kept for compatibility.}
 
 \item{target.temps}{Target melting temperatures for optimized primer sets in Celsius.
 Only required when optimizing primers for both strand directions and one optimization was already performed.}
