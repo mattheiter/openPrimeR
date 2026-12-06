@@ -52,6 +52,10 @@
 - Fixed: a binding site counted as lying in the allowed region if it fit the region of any template, not only that
   of its own.
 - `parallel_setup` also sets the number of threads of the native computations.
+- New `result_tables(primer.df, template.df, settings)`: linked tables of the binding events (position, mismatches,
+  free energy at 37 degrees Celsius, status and reason), the templates (covered by which primers, amplicon length,
+  why not covered), the primers (coverage, unique coverage, off-target sites) and a report on the set. The
+  comma-separated columns of version 1 are available as a view, `v1_columns()`, built only on request.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")

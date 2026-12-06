@@ -1,0 +1,108 @@
+# Result tables and the view with the columns of version 1 (ticket E5-03).
+
+context("Result tables")
+
+example_set <- function() {
+    env <- new.env()
+    data(Ippolito, envir = env)
+    settings <- env$settings
+    conOptions(settings)$allowed_other_binding_ratio <- 0
+    conOptions(settings)$amino_acid_rule <- 0
+    templates <- env$template.df
+    # the whole template is allowed, so that the primers bind
+    templates$Allowed_Start_fw <- 1L
+    templates$Allowed_End_fw <- templates$Sequence_Length
+    templates$Allowed_Start_rev <- 1L
+    templates$Allowed_End_rev <- templates$Sequence_Length
+    list(primers = env$primer.df, templates = templates, settings = settings)
+}
+
+test_that("the view with the columns of version 1 agrees with the v1 columns", {
+    x <- example_set()
+    tables <- result_tables(x$primers, x$templates, x$settings)
+    view <- v1_columns(tables, x$primers, x$templates)
+    reference <- suppressWarnings(openPrimeR:::evaluate.basic.cvg(
+        x$templates, x$primers, "fw", 5, 0, "within", amino.acid.rule = FALSE))
+    for (name in names(view)) {
+        expect_identical(as.character(view[[name]]),
+            as.character(reference[[name]]), info = name)
+    }
+})
+
+test_that("the tables are linked and say why a template is not covered", {
+    x <- example_set()
+    tables <- result_tables(x$primers, x$templates, x$settings)
+    events <- tables$events
+    expect_true(all(events$primer %in% x$primers$ID))
+    expect_true(all(events$template %in% x$templates$ID))
+    covered <- unique(events$template[events$status == "binds"])
+    templates <- tables$templates
+    expect_setequal(templates$template[templates$covered], covered)
+    expect_true(all(is.na(templates$reason[templates$covered])))
+    expect_false(anyNA(templates$reason[!templates$covered]))
+    expect_equal(templates$n_primers, lengths(templates$primers))
+    expect_equal(tables$set$coverage, mean(templates$covered))
+    # a primer's unique coverage is what no other primer covers
+    primers <- tables$primers
+    expect_equal(sum(primers$unique),
+        sum(templates$n_primers == 1 & templates$covered))
+    expect_equal(sum(tables$set$uncovered), sum(!templates$covered))
+    expect_equal(tables$set$by_group$templates, as.integer(table(
+        templates$group))[match(tables$set$by_group$group,
+        names(table(templates$group)))])
+})
+
+test_that("a site that is not on target is a reason, not coverage", {
+    x <- example_set()
+    # primers bind the exons, but only the leaders are allowed
+    leader <- x$templates
+    leader$Allowed_End_fw <- 57L
+    tables <- result_tables(x$primers, leader, x$settings)
+    expect_equal(tables$set$coverage, 0)
+    expect_true(all(tables$templates$reason %in%
+        c("binds outside the allowed region only",
+            "no site within the allowed mismatches")))
+    expect_true(any(tables$events$status == "off target"))
+})
+
+test_that("a rule on the 3' end rejects events with a reason", {
+    x <- example_set()
+    plain <- result_tables(x$primers, x$templates, x$settings)
+    strict <- x$settings
+    cvg_constraints(strict)$terminal_mismatch_pos <- c(min = 6)
+    tables <- result_tables(x$primers, x$templates, strict)
+    rejected <- tables$events[tables$events$status == "rejected", ]
+    expect_true(nrow(rejected) > 0)
+    expect_true(all(rejected$reason == "mismatch at the 3' end"))
+    expect_true(all(rejected$mismatch_3prime < 6))
+    expect_lt(tables$set$coverage, plain$set$coverage)
+    expect_true("mismatch at the 3' end" %in% names(tables$set$uncovered))
+})
+
+test_that("a pair covers the templates that both of its primers bind", {
+    x <- example_set()
+    sequence <- as.character(x$templates$Sequence[1])
+    forward <- substr(sequence, 100, 121)
+    reverse <- as.character(Biostrings::reverseComplement(
+        Biostrings::DNAString(substr(sequence, 180, 201))))
+    primers <- data.frame(ID = c("pair_ok", "pair_one"), Direction = "both",
+        Forward = c(forward, forward),
+        Reverse = c(reverse, "ACGTACGTACGTACGTACGTACGT"),
+        stringsAsFactors = FALSE)
+    templates <- x$templates[1:3, ]
+    settings <- x$settings
+    conOptions(settings)$allowed_mismatches <- 0
+    tables <- result_tables(primers, templates, settings)
+    first <- tables$templates[tables$templates$template == templates$ID[1], ]
+    expect_true(first$covered)
+    expect_equal(first$amplicon_length, 180 - 100 + 22)
+    expect_equal(first$primers[[1]], "pair_ok")
+    pair_one <- tables$primers[tables$primers$primer == "pair_one", ]
+    expect_equal(pair_one$covered, 0)
+    # the second pair binds forward only: this is stated per event, not hidden
+    one <- tables$events[tables$events$primer == "pair_one" &
+        tables$events$direction == "fw" &
+        tables$events$template == templates$ID[1], ]
+    expect_equal(one$status, "binds")
+    expect_true(all(is.na(tables$templates$reason[tables$templates$covered])))
+})

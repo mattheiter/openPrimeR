@@ -125,6 +125,7 @@ Collate:
     'initialize_primers.R'
     'initialize_primers_tree.R'
     'off_target.R'
+    'results.R'
     'openPrimeR.R'
     'optimization_ILP.R'
     'optimization_algo.R'
