@@ -63,3 +63,22 @@ test_that("diagnostic files are no longer written", {
         design_primers(template.df[1:5, ], "fw", settings,
             cur.results.loc = tempfile()), "no longer used")
 })
+
+test_that("melting windows have the width of the allowed spread", {
+    data(Ippolito)
+    sub <- template.df[1:30, ]
+    lengths <- filters(settings)$primer_length
+    region <- conOptions(settings)$allowed_region_definition
+    initial <- function() {
+        get_initial_primers("t", sub, lengths, "fw", region, max.degen = 1,
+            cluster.mismatches = 2)
+    }
+    candidates <- suppressMessages(initial())
+    prep <- design_prepare(sub, "fw", candidates, settings)
+    windows <- design_windows(list(prep), settings)
+    spread <- unname(opti(settings)$melting_temp_diff["max"])
+    if (!is.null(windows)) {
+        expect_equal(windows$to - windows$from, rep(spread, nrow(windows)))
+    }
+    expect_true(is.null(windows) || nrow(windows) >= 1)
+})
