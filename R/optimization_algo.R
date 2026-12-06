@@ -79,13 +79,10 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' @details
 #' The primer design algorithm used by \code{design_primers} consists
 #' of three steps: primer initialization, filtering, and optimization.
-#' The method for initializing a set of candidate primers is determined
-#' via \code{init.algo}. If \code{init.algo} is set to \emph{naive}, primers
-#' are created by extracting substrings from all input template sequences.
-#' If \code{init.algo} is set to \emph{tree}, degenerate primers are created by
-#' merging similar subsequences by forming their consensus sequence up to
-#' a degeneracy of at most \code{max.degen}. The tree-based initialization
-#' is recommended for related sequences.
+#' The candidates are the substrings of the allowed binding regions of all
+#' input templates, and degenerate primers merged from similar substrings
+#' (at most \code{max.degen} variants) where that covers more templates. There
+#' is one workflow; \code{init.algo} is kept for compatibility.
 #'
 #' The candidate primer set is filtered according to the constraints
 #' specified in the \code{settings} object. In some cases, it is necessary
@@ -131,14 +128,6 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
 #' # Design only forward primers using a greedy algorithm
 #' optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings, init.algo = "naive")
-#' # Usage of the tree-based initialization strategy (requires MAFFT)
-#' \dontrun{
-#' out.dir <- tempdir()
-#' optimal.primers.tree <- design_primers(template.df[1:2,], "both", settings,
-#'                          init.algo = "tree",
-#'                          max.degen = 16,
-#'                          cur.results.loc = out.dir)
-#' }
 design_primers <- function(template.df, mode.directionality = c("both", "fw", "rev"),
      settings = NULL, init.algo =  c("naive", "tree"),
      opti.algo = c("Greedy", "ILP"),
@@ -148,9 +137,6 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
   
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
-    if (init.algo == "tree" && !check.tool.function()["MAFFT"]) {
-        stop("If you would like to use the tree-based primer initialization strategy, please install MAFFT (http://mafft.cbrc.jp/alignment/software/) first.")
-    }
 
     # settings: argument, else stored configuration, else shipped (E5-11)
     resolved <- resolve_settings(settings)
@@ -489,12 +475,9 @@ update.opti.results <- function(primer.df, settings, template.df) {
 #' If \code{allowed.region.definition} is "any", primers have to overlap with the allowed binding region.
 #' The default is that primers have to bind within the target binding region.
 #' @param init.algo The algorithm to be used for initializing primers.
-#' If \code{init.algo} is \code{naive}, then primers are constructed from substrings of the input template sequences.
-#' If \code{init.algo} is \code{tree}, phylogenetic trees are used to form degenerate primers whose degeneracy is
-#' bounded by \code{max.degen}. 
+#' Both values run the same workflow (see \code{\link{get_initial_primers}}); \code{tree} gives a message.
 #' @param max.degen Maximal degeneracy of merged primers.
-#' @param conservation When using the tree-based primer initialization, consider only the \code{conservation}
-#' percentile of regions with the highest conservation.
+#' @param conservation No longer used; kept for compatibility.
 #' @param target.temps Target melting temperatures for optimized primer sets in Celsius.
 #' Only required when optimizing primers for both strand directions and one optimization was already performed.
 #' @param required.cvg The target ratio of covered template sequences. 

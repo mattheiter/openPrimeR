@@ -48,7 +48,7 @@ test_that("primer_initialization_naive", {
     primer.lengths <- 18:20
     primers <- create.initial.primer.set(template.df, primer.lengths, 
                 mode.directionality = "fw", "test", allowed.region.definition = "within",
-                init.algo = "naive", 16, 1)
+                init.algo = "naive", 16, 1, cluster.mismatches = -1)
     # ensure that all primers are unique
     expect_equal(length(unique(primers)), length(primers))
     # ensure that primer identifiers are unique
@@ -73,7 +73,7 @@ test_that("primer_initialization_naive", {
     # check for "any" positions
     primers <- create.initial.primer.set(template.df, primer.lengths, 
                 mode.directionality = "fw", "test", allowed.region.definition = "any",
-                init.algo = "naive", 16, 1)
+                init.algo = "naive", 16, 1, cluster.mismatches = -1)
     min.pos.s <- 1000
     max.pos.e <- -1
     for (i in seq_along(primers)) {
@@ -102,7 +102,7 @@ test_that("primer_initialization_naive", {
     # naive rev
     primers <- create.initial.primer.set(template.df, primer.lengths, 
                 mode.directionality = "rev", "test", allowed.region.definition = "within",
-                init.algo = "naive", 16, 1)
+                init.algo = "naive", 16, 1, cluster.mismatches = -1)
     for (i in seq_along(primers)) {
         x <- primers[i] 
         hits <- regexpr(x, rev.comp.sequence(template.df$Sequence))

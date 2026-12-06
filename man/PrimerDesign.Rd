@@ -16,7 +16,8 @@ get_initial_primers(
   init.algo = c("naive", "tree"),
   max.degen = 16,
   conservation = 1,
-  updateProgress = NULL
+  updateProgress = NULL,
+  cluster.mismatches = 2
 )
 
 design_primers(
@@ -56,20 +57,23 @@ If \code{allowed.region.definition} is "any", primers overlap with the allowed b
 The default is "within".}
 
 \item{init.algo}{The algorithm to be used for initializing primers.
-If \code{init.algo} is "naive", then primers are constructed from substrings of the input template sequences.
-If \code{init.algo} is "tree", phylogenetic trees are used to form degenerate primers whose degeneracy is bounded by \code{max.degen}.
-This option requires an installation of MAFFT (see notes). The default \code{init.algo} is "naive".}
+There is one workflow, whatever the value: primers are the substrings of the allowed binding regions of the
+input template sequences, and degenerate primers (at most \code{max.degen} variants) are merged from
+similar substrings where that covers more templates. \code{"naive"} and \code{"tree"} are accepted
+for compatibility; \code{"tree"} gives a message and does not use MAFFT.}
 
-\item{max.degen}{The maximal degeneracy of primer candidates. This setting is particularly
-relevant when \code{init.algo} is set to "tree". The default setting is \code{16}, which means
+\item{max.degen}{The maximal degeneracy of primer candidates, that is the number of
+variants of an ambiguous primer. The default setting is \code{16}, which means
 that at most 4 maximally degenerate positions are allowed per primer.}
 
-\item{conservation}{Restrict the percentile of considered regions according to their conservation.
-Only applicable for the tree-based primer initialization. At the 
-default of 1, all available binding regions are considered.}
+\item{conservation}{No longer used; kept for compatibility.}
 
 \item{updateProgress}{Shiny progress callback function. The default is \code{NULL}
 such that no progress is logged.}
+
+\item{cluster.mismatches}{Windows of the binding regions within this many mismatches of each
+other are merged into degenerate candidates (0 to 4, default \code{2}); \code{-1} gives the plain
+windows only. The merged primer has no degenerate last base.}
 
 \item{settings}{A \code{DesignSettings} object specifying the constraint settings for designing primers.}
 
@@ -135,13 +139,10 @@ be used to create custom primer design algorithms.}
 \details{
 The primer design algorithm used by \code{design_primers} consists
 of three steps: primer initialization, filtering, and optimization.
-The method for initializing a set of candidate primers is determined
-via \code{init.algo}. If \code{init.algo} is set to \emph{naive}, primers
-are created by extracting substrings from all input template sequences.
-If \code{init.algo} is set to \emph{tree}, degenerate primers are created by
-merging similar subsequences by forming their consensus sequence up to
-a degeneracy of at most \code{max.degen}. The tree-based initialization
-is recommended for related sequences.
+The candidates are the substrings of the allowed binding regions of all
+input templates, and degenerate primers merged from similar substrings
+(at most \code{max.degen} variants) where that covers more templates. There
+is one workflow; \code{init.algo} is kept for compatibility.
 
 The candidate primer set is filtered according to the constraints
 specified in the \code{settings} object. In some cases, it is necessary
@@ -167,9 +168,6 @@ package; a message says which. A stored maximal degeneracy applies when
 \note{
 Some constraints can only be computed if additional software is installed,
 please see the documentation of \code{\link{DesignSettings}} for more information.
-The usage of \code{init.algo = "tree"} requires an installation of
-the multiple alignment program MAFFT 
-(http://mafft.cbrc.jp/alignment/software/).
 }
 \examples{
 
@@ -190,12 +188,4 @@ constraints(settings)$primer_length <- c("min" = 18, "max" = 18)
 constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
 # Design only forward primers using a greedy algorithm
 optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings, init.algo = "naive")
-# Usage of the tree-based initialization strategy (requires MAFFT)
-\dontrun{
-out.dir <- tempdir()
-optimal.primers.tree <- design_primers(template.df[1:2,], "both", settings,
-                         init.algo = "tree",
-                         max.degen = 16,
-                         cur.results.loc = out.dir)
-}
 }

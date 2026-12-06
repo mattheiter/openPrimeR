@@ -1,13 +1,46 @@
 context("Candidate enumeration")
 
+# The naive initialization of version 1 (create.primers.naive and the
+# orientation in create.initial.primer.set), kept here as the reference.
 candidates_v1 <- function(
     template.df, direction, rule, lengths = c(18, 22), max.degen = 16) {
-    primers <- suppressWarnings(suppressMessages(get_initial_primers(
-        "test", template.df, lengths, direction,
-        allowed.region.definition = rule, init.algo = "naive",
-        max.degen = max.degen
-    )))
-    toupper(unique(if (direction == "fw") primers$Forward else primers$Reverse))
+    seqs <- template.df$Sequence
+    if (direction == "fw") {
+        l.s <- template.df$Allowed_Start_fw
+        e.s <- template.df$Allowed_End_fw
+    } else {
+        size <- nchar(template.df$Sequence)
+        l.s <- size - template.df$Allowed_End_rev + 1
+        e.s <- size - template.df$Allowed_Start_rev + 1
+        seqs <- rev.comp.sequence(seqs)
+    }
+    l.s[is.na(l.s)] <- 1
+    e.s[is.na(e.s)] <- nchar(seqs)[is.na(e.s)]
+    lens <- lengths[1]:lengths[2]
+    found <- character()
+    for (i in seq_along(seqs)) {
+        if (rule == "within") {
+            starts <- l.s[i]:(max(1, e.s[i] - min(lens)))
+        } else {
+            starts <- (max(1, l.s[i] - max(lens))):(e.s[i])
+        }
+        all.starts <- unlist(lapply(starts, function(x) rep(x, length(lens))))
+        end.of <- function(x) starts[x] + lens - 1
+        all.ends <- unlist(lapply(seq_along(starts), end.of))
+        if (rule == "within") {
+            drop <- which(all.ends > e.s[i])
+        } else {
+            drop <- which(all.ends > nchar(seqs[i]))
+        }
+        if (length(drop) != 0) {
+            all.starts <- all.starts[-drop]
+            all.ends <- all.ends[-drop]
+        }
+        found <- c(found, substring(seqs[i], all.starts, all.ends))
+    }
+    found <- found[!duplicated(found)]
+    degen <- score_degen(strsplit(found, split = ""))
+    toupper(found[degen <= max.degen])
 }
 
 test_that("the within candidates equal those of version 1, both directions", {

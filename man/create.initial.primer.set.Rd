@@ -13,7 +13,8 @@ create.initial.primer.set(
   init.algo = c("naive", "tree"),
   max.degen,
   conservation,
-  updateProgress = NULL
+  updateProgress = NULL,
+  cluster.mismatches = 2
 )
 }
 \arguments{
@@ -35,6 +36,9 @@ create.initial.primer.set(
 The value of \code{conservation} should be in the range[0,1].}
 
 \item{updateProgress}{Shiny progress object.}
+
+\item{cluster.mismatches}{Mismatches within which windows are merged into
+degenerate candidates; \code{-1} creates plain windows only.}
 }
 \value{
 An initialized data frame of candidate primers.

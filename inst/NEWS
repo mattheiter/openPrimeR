@@ -1,4 +1,12 @@
 ## Version 1.99.0
+- get_initial_primers() (and design_primers()) create the candidates natively and with one workflow: all distinct
+  substrings of the allowed binding regions at the allowed lengths, and degenerate primers merged from similar
+  substrings (within `cluster.mismatches` mismatches, default 2; -1 gives plain substrings only) where the merge
+  covers more templates than the substring that leads its cluster. Merged primers have at most `max.degen` variants
+  and no degenerate last base. No alignment and no MAFFT are needed: `init.algo = "tree"` is accepted, gives a message
+  and runs the same workflow, and `conservation` has no effect. The substrings of the shortest length that end on
+  the last base of an allowed region, which version 1 left out, are included. Candidates of 5,000 templates take
+  about 12 s (length 18 to 25, four cores).
 - The integer linear programs are removed, and so is the dependency lpSolveAPI. opti.algo = "ILP" of design_primers is
   deprecated and uses the greedy optimizer. subset_primer_set computes the subsets with an exact search that stops after
   a fixed number of steps; where it stops, the subset is the best found and has the attribute exact = FALSE.

@@ -116,24 +116,9 @@ test_that("B6: the allowed region is checked against the event's template", {
     expect_equal(result$Off_Covered_Seqs, "11")
 })
 
-test_that("B7: tree initialization passes IDs and groups in order", {
-    # static check of the call inside create.primers.tree
-    calls <- list()
-    walk <- function(e) {
-        if (is.call(e)) {
-            if (identical(e[[1]], as.name("create.primers.naive"))) {
-                calls[[length(calls) + 1]] <<- e
-            }
-            for (i in seq_along(e)) {
-                if (!identical(e[[i]], quote(expr = ))) walk(e[[i]])
-            }
-        }
-    }
-    walk(body(create.primers.tree))
-    expect_length(calls, 1)
-    args <- match.call(create.primers.naive, calls[[1]])
-    known_bug("B7",
-        expect_match(paste(deparse(args$seq.IDs), collapse = ""), "seq.IDs"))
+test_that("B7: the tree initialization is gone with its swapped arguments", {
+    # fixed by the single workflow (E6-08): create.primers.tree does not exist
+    expect_false(exists("create.primers.tree"))
 })
 
 test_that("B9: cross dimers are reduced to the strongest one per pair", {

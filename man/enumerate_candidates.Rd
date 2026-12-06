@@ -43,8 +43,8 @@ candidates before \code{limits}.
 \description{
 Enumerates the distinct windows of the allowed binding regions at the
 allowed lengths on the core. Templates are oriented first: the reverse
-direction is enumerated on the reverse complements, with the regions mirrored,
-so that both directions take the same path.
+direction is enumerated on the reverse complements, with the regions
+mirrored, so that both directions take the same path.
 }
 \details{
 IUPAC codes of the templates stay in the candidates. A window with a

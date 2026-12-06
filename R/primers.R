@@ -1520,19 +1520,23 @@ read_primers.internal <- function(primer.seqs, headers, fw.id, rev.id, merge.amb
     h <- sub(">", "", h)
     p.df$ID <- h
     # check that every sample has non-duplicate fw/rev primer
-    unique.directions <- ddply(p.df, "ID", summarize, duplicate = any(duplicated(substitute(Direction))))
-    if (any(unique.directions$duplicate)) {
+    key <- paste(p.df$ID, p.df$Direction, sep = "\r")
+    duplicated.ids <- sort(unique(p.df$ID[duplicated(key)]))
+    if (length(duplicated.ids) != 0) {
         # duplicated directions found
-        idx <- which(unique.directions$duplicate)
         warn <- paste("Found primers with duplicate directions! The following primers were affected:\n", 
-            paste(unique.directions$ID[idx], collapse = "\n", sep = ""))
+            paste(duplicated.ids, collapse = "\n", sep = ""))
         my.error("PrimersDuplicateDirections", warn)
     }
-    # n.b.: dcast changes variable order -> change back again
-    ori.order <- p.df$ID
-    p.df <- dcast(p.df, ID ~ Direction, value.var = "Sequence")  # wide-format :-)
-    m <- match(p.df$ID, ori.order)
-    p.df <- p.df[order(m),]
+    # wide format, one row per identifier in the order of the input, one column
+    # per direction (Forward, Reverse), missing sequences NA
+    ids <- unique(p.df$ID)
+    wide <- data.frame(ID = ids, stringsAsFactors = FALSE)
+    for (direction in sort(unique(p.df$Direction))) {
+        wide[[direction]] <- p.df$Sequence[match(paste(ids, direction,
+            sep = "\r"), key)]
+    }
+    p.df <- wide
     # replace missing primers with ''
     p.df[is.na(p.df)] <- ""
     # if one direction is not present -> set it
