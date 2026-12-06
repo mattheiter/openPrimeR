@@ -108,3 +108,22 @@ test_that("a pair covers the templates that both of its primers bind", {
     expect_equal(one$status, "binds")
     expect_true(all(is.na(tables$templates$reason[tables$templates$covered])))
 })
+
+test_that("check_constraints computes each value once for a sequence", {
+    x <- example_set()
+    openPrimeR:::reset_session_store()
+    computations <- function() {
+        openPrimeR:::store_info(openPrimeR:::session_store())$computations
+    }
+    active <- c("gc_ratio", "no_runs", "melting_temp_range")
+    compute <- openPrimeR:::compute.constraints
+    inputs <- list(x$primers, "fw", x$templates, x$settings, active)
+    run <- function() {
+        suppressWarnings(do.call(compute, inputs))
+    }
+    run()
+    first <- computations()
+    expect_gt(first[["melting_lowest"]], 0)
+    run()
+    expect_equal(computations(), first)
+})

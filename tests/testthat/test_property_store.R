@@ -18,7 +18,8 @@ test_that("values agree with the native computations", {
     expect_equal(value("length"), strings$length)
     expect_equal(value("gc_ratio"), strings$gc_ratio)
     expect_equal(value("runs"), strings$runs)
-    melting <- openPrimeR:::native_melting_temperatures(primers, pcr)
+    melting <- openPrimeR:::rcpp_melting_temperatures(primers,
+        openPrimeR:::pcr_concentrations(pcr), 1L)
     expect_equal(value("melting_lowest"), melting$lowest)
     expect_equal(value("melting_highest"), melting$highest)
     hairpin <- openPrimeR:::native_hairpins(primers, 37, pcr)$deltaG
@@ -50,7 +51,8 @@ test_that("a value is computed once across calls", {
     info <- openPrimeR:::store_info(store)
     expect_equal(info$rows, 5)
     expect_equal(info$distinct, 4)
-    expect_equal(nrow(info$columns), 2 + 2)
+    # melting fills four columns for each condition
+    expect_equal(nrow(info$columns), 4 + 4)
 })
 
 test_that("bad input is reported", {

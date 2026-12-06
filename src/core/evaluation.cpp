@@ -20,6 +20,8 @@ int tier_of(Property property) noexcept {
         return 2;
     case Property::melting_lowest:
     case Property::melting_highest:
+    case Property::melting_enthalpy:
+    case Property::melting_entropy:
         return 3;
     }
     return 3;
