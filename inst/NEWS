@@ -70,6 +70,10 @@
   every template (with mismatches and flanks) and its result is passed to `assign_binding_regions()` as `fw` or
   `rev`. `reference_columns()` translates an interval of a reference template to alignment columns, and
   `validate_binding_regions()` reports missing, short and outlying regions per template.
+- Fixed: `get_cvg_stats` counted the primers of a group (`N_primer`, `N_primer_fw`, `N_primer_rev`) from the first
+  template of the group only; it counts the distinct primers over all templates of the group. For a set with
+  forward and reverse primers, coverage statistics (`get_cvg_stats`, `get_cvg_ratio` with `allowed.mismatches`) no
+  longer count templates that only one of the directions covers: only the first of their events was removed.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")
