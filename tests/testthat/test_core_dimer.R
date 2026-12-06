@@ -24,7 +24,7 @@ test_that("self dimers differ from those of version 1 as measured", {
     expect_lt(stats::median(abs(difference)), 1)
     expect_lt(stats::quantile(abs(difference), 0.95), 3.5)
     expect_gt(stats::cor(found$DeltaG[unambiguous],
-        oligos$self_dimer[unambiguous]), 0.88)
+            oligos$self_dimer[unambiguous]), 0.88)
 })
 
 test_that("cross dimers differ from those of version 1 as measured", {
@@ -38,7 +38,7 @@ test_that("cross dimers differ from those of version 1 as measured", {
     expect_lt(stats::median(abs(difference)), 0.5)
     expect_lt(max(abs(difference)), 1.6)
     expect_gt(stats::cor(found$DeltaG[unambiguous],
-        dimers$cross_dimer[unambiguous]), 0.94)
+            dimers$cross_dimer[unambiguous]), 0.94)
     # decisions at the cutoff of -7 kcal/mol
     same <- (found$DeltaG <= -7) == (dimers$cross_dimer <= -7)
     expect_gt(mean(same[unambiguous]), 0.95)
@@ -102,8 +102,8 @@ test_that("the dimers of a set are checked in interactive time", {
     primers <- vapply(seq_len(150), function(i) {
         paste(sample(c("A", "C", "G", "T"), 22, TRUE), collapse = "")
     }, character(1))
-    primer.df <- data.frame(Forward = primers, Reverse = "", ID = seq_along(primers),
-        stringsAsFactors = FALSE)
+    primer.df <- data.frame(Forward = primers, Reverse = "",
+        ID = seq_along(primers), stringsAsFactors = FALSE)
     pcr <- reference_pcr(8e-4)
     elapsed <- system.time(found <- openPrimeR:::compute.all.cross.dimers(
         primer.df, pcr$primer_concentration, pcr$Na_concentration,

@@ -83,9 +83,6 @@ TEST_CASE("the structure is shown in three lines") {
     const Dimer found = must(openprimer::dimer(forward, complement, c, true));
     CHECK(found.free_energy ==
           must(openprimer::dimer(forward, complement, c)).free_energy);
-    const std::string expected = "CAGGTGCAGCTGGTGGAGTC\n"
-                                 "||||||||||||||||||||\n"
-                                 "GTCCACGTCGACCACCTCAG";
     // the lines are aligned, with spaces in front
     std::vector<std::string> lines;
     std::string rest = found.text;
