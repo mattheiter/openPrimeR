@@ -1,0 +1,283 @@
+#include "core/greedy.hpp"
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <queue>
+#include <stdexcept>
+
+namespace openprimer {
+
+namespace {
+
+struct Entry {
+    double bound;
+    std::size_t index;
+};
+
+// the larger bound first, then the lower index
+struct Later {
+    bool operator()(const Entry &a, const Entry &b) const {
+        return a.bound < b.bound || (a.bound == b.bound && a.index > b.index);
+    }
+};
+
+bool wins(double gain, std::size_t index, const Entry &other) {
+    return gain > other.bound || (gain == other.bound && index < other.index);
+}
+
+// room for rounding in the bound of a gain made of weights up to 1 + beta
+constexpr double slack = 1 + 1e-12;
+
+class Selection {
+public:
+    Selection(const CoverageMatrix &coverage, std::span<const double> factor,
+              const QualityFn &quality, const GreedyOptions &options)
+        : coverage_(coverage), factor_(factor), quality_(quality),
+          options_(options),
+          covered_(coverage.words_per_row(), std::uint64_t{0}) {}
+
+    // the number of templates the candidate would newly cover
+    [[nodiscard]] std::size_t new_count(std::size_t primer) const {
+        const auto row = coverage_.row(primer);
+        std::size_t count = 0;
+        for (std::size_t w = 0; w < row.size(); ++w) {
+            count +=
+                static_cast<std::size_t>(std::popcount(row[w] & ~covered_[w]));
+        }
+        return count;
+    }
+
+    // what the count of new templates bounds the gain by
+    [[nodiscard]] double bound(std::size_t primer, std::size_t count) const {
+        const double weight = options_.beta > 0 ? 1 + options_.beta : 1;
+        return factor_[primer] * weight * static_cast<double>(count) * slack;
+    }
+
+    // the exact gain; the sum runs over the templates in index order
+    [[nodiscard]] double gain(std::size_t primer, std::size_t count) {
+        if (options_.beta <= 0) {
+            return factor_[primer] * static_cast<double>(count);
+        }
+        const auto row = coverage_.row(primer);
+        double sum = 0;
+        for (std::size_t w = 0; w < row.size(); ++w) {
+            for (std::uint64_t bits = row[w] & ~covered_[w]; bits != 0;
+                 bits &= bits - 1) {
+                const std::size_t tmpl =
+                    (w * 64) + static_cast<std::size_t>(std::countr_zero(bits));
+                sum += 1 + (options_.beta * quality_(primer, tmpl));
+            }
+        }
+        ++evaluations_;
+        return factor_[primer] * sum;
+    }
+
+    void cover(std::size_t primer) {
+        const auto row = coverage_.row(primer);
+        for (std::size_t w = 0; w < row.size(); ++w) {
+            covered_[w] |= row[w];
+        }
+    }
+
+    [[nodiscard]] std::size_t covered_count() const {
+        std::size_t count = 0;
+        for (const std::uint64_t word : covered_) {
+            count += static_cast<std::size_t>(std::popcount(word));
+        }
+        return count;
+    }
+
+    [[nodiscard]] const std::vector<std::uint64_t> &covered() const {
+        return covered_;
+    }
+    [[nodiscard]] std::size_t evaluations() const { return evaluations_; }
+
+private:
+    const CoverageMatrix &coverage_;
+    std::span<const double> factor_;
+    const QualityFn &quality_;
+    const GreedyOptions &options_;
+    std::vector<std::uint64_t> covered_;
+    std::size_t evaluations_ = 0;
+};
+
+// whether the caller wants the selection to stop
+bool interrupted(const Control &control) {
+    try {
+        if (control.cancel != nullptr && control.cancel->cancelled()) {
+            return true;
+        }
+        if (control.deadline && Clock::now() >= *control.deadline) {
+            return true;
+        }
+        if (control.poll) {
+            control.poll();
+        }
+    } catch (const Cancelled &) {
+        return true;
+    } catch (const TimedOut &) {
+        return true;
+    }
+    return false;
+}
+
+} // namespace
+
+GreedyResult greedy_select(const CoverageMatrix &coverage,
+                           std::span<const double> factor,
+                           std::span<const std::uint8_t> allowed,
+                           const QualityFn &quality,
+                           const GreedyOptions &options, ThreadPool &pool,
+                           const Control &control) {
+    const std::size_t primers = coverage.primers();
+    const std::size_t templates = coverage.templates();
+    if (factor.size() != primers) {
+        throw std::invalid_argument("every candidate needs a weight");
+    }
+    if (!allowed.empty() && allowed.size() != primers) {
+        throw std::invalid_argument("every candidate needs a gate decision");
+    }
+    if (options.beta > 0 && !quality) {
+        throw std::invalid_argument("a quality weight needs qualities");
+    }
+    if (!(options.required >= 0 && options.required <= 1)) {
+        throw std::invalid_argument("the required share must be in [0, 1]");
+    }
+    auto usable = [&](std::size_t p) {
+        return (allowed.empty() || allowed[p] != 0) && factor[p] > 0;
+    };
+
+    GreedyResult result;
+    Selection selection(coverage, factor, quality, options);
+
+    // the first bounds, and what the allowed candidates can cover at all
+    std::vector<std::size_t> count(primers, 0);
+    pool.parallel_for(
+        primers, 256,
+        [&](const Chunk &part) {
+            for (std::size_t p = part.begin; p < part.end; ++p) {
+                count[p] = usable(p) ? coverage.count(p) : 0;
+            }
+        },
+        control);
+    std::vector<std::uint64_t> reachable(coverage.words_per_row(), 0);
+    std::priority_queue<Entry, std::vector<Entry>, Later> queue;
+    std::vector<Entry> entries;
+    entries.reserve(primers);
+    for (std::size_t p = 0; p < primers; ++p) {
+        if (count[p] == 0) {
+            continue;
+        }
+        const auto row = coverage.row(p);
+        for (std::size_t w = 0; w < row.size(); ++w) {
+            reachable[w] |= row[w];
+        }
+        entries.push_back({selection.bound(p, count[p]), p});
+    }
+    queue = std::priority_queue<Entry, std::vector<Entry>, Later>(
+        Later{}, std::move(entries));
+    for (const std::uint64_t word : reachable) {
+        result.coverable += static_cast<std::size_t>(std::popcount(word));
+    }
+
+    const double wanted = options.required * static_cast<double>(templates);
+    std::size_t covered_total = 0;
+    result.stop = GreedyStop::complete;
+    auto finish = [&] {
+        result.covered.assign(templates, false);
+        for (std::size_t t = 0; t < templates; ++t) {
+            result.covered[t] =
+                ((selection.covered()[t / 64] >> (t % 64)) & 1U) != 0;
+        }
+        result.evaluations = selection.evaluations();
+    };
+
+    std::size_t steps = 0;
+    while (true) {
+        if (options.required < 1.0 && !result.picks.empty() &&
+            static_cast<double>(covered_total) >= wanted) {
+            result.stop = GreedyStop::target;
+            break;
+        }
+        if (options.required == 0.0) {
+            result.stop = GreedyStop::target;
+            break;
+        }
+        if (options.max_primers != 0 &&
+            result.picks.size() >= options.max_primers) {
+            result.stop = covered_total >= result.coverable
+                              ? GreedyStop::complete
+                              : GreedyStop::max_primers;
+            break;
+        }
+        if (++steps % 16 == 0 && interrupted(control)) {
+            result.stop = GreedyStop::interrupted;
+            break;
+        }
+
+        std::size_t best = 0;
+        double best_gain = 0;
+        std::size_t best_count = 0;
+        bool found = false;
+        if (options.exhaustive) {
+            std::vector<Entry> kept;
+            while (!queue.empty()) {
+                const Entry entry = queue.top();
+                queue.pop();
+                const std::size_t now = selection.new_count(entry.index);
+                if (now == 0) {
+                    continue;
+                }
+                kept.push_back(entry);
+                const double g = selection.gain(entry.index, now);
+                if (!found || g > best_gain ||
+                    (g == best_gain && entry.index < best)) {
+                    best = entry.index;
+                    best_gain = g;
+                    best_count = now;
+                    found = true;
+                }
+            }
+            for (const Entry &entry : kept) {
+                if (entry.index != best || !found) {
+                    queue.push(entry);
+                }
+            }
+        } else {
+            while (!queue.empty()) {
+                const Entry top = queue.top();
+                queue.pop();
+                const std::size_t now = selection.new_count(top.index);
+                if (now == 0) {
+                    continue;
+                }
+                const double cheap = selection.bound(top.index, now);
+                if (!queue.empty() && !wins(cheap, top.index, queue.top())) {
+                    queue.push({cheap, top.index});
+                    continue;
+                }
+                const double g = selection.gain(top.index, now);
+                if (queue.empty() || wins(g, top.index, queue.top())) {
+                    best = top.index;
+                    best_gain = g;
+                    best_count = now;
+                    found = true;
+                    break;
+                }
+                queue.push({g, top.index});
+            }
+        }
+        if (!found) {
+            result.stop = GreedyStop::complete;
+            break;
+        }
+        selection.cover(best);
+        covered_total = selection.covered_count();
+        result.picks.push_back({best, best_gain, best_count, covered_total});
+    }
+    finish();
+    return result;
+}
+
+} // namespace openprimer
