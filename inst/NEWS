@@ -60,6 +60,12 @@
   with the rest of the set (melting_temp_diff, cross_dimerization) last, so that expensive values are computed only
   for primers that are still in. The result carries the attributes `excluded` (each excluded primer with the
   constraint in `Exclusion_Reason`) and `filter_stats`. It never relaxes constraints.
+- Coverage statistics are much faster on large template sets: get_cvg_stats, get_cvg_stats_primer, get_cvg_ratio
+  (with allowed.mismatches), update_template_cvg and the functions that use them no longer loop over primers and
+  templates with plyr. With 4,998 templates and 96 primers they take 2 to 4 seconds instead of 30 to 120 seconds.
+  Results are unchanged.
+- Fixed: get_cvg_stats_primer stopped with an error for sets with primer pairs. A template that the forward and the
+  reverse primer of a pair bind with different numbers of mismatches is counted for both numbers.
 
 ## Version 1.37.2
 - openPrimeR 2, a rewrite of the computations, is in preparation. See help("openPrimeR-deprecated")

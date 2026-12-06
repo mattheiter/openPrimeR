@@ -1,0 +1,107 @@
+# Coverage statistics without per-event loops (ticket E5-06).
+
+context("Coverage statistics")
+
+reference <- function() {
+    readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+}
+
+# the accessors on the stored inputs give what the plyr-based code of the
+# previous version gave
+test_that("the accessors agree with the previous results", {
+    ref <- reference()
+    templates <- ref$inputs$templates
+    for (set in c("fw", "rev", "both", "mixed")) {
+        primers <- ref$inputs$primers[[set]]
+        out <- function(kind) ref$outputs[[paste0(kind, ".syn_", set)]]
+        expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
+            out("mm"))
+        expect_equal(get_cvg_stats(primers, templates), out("stats"))
+        viewed <- get_cvg_stats(primers, templates, for.viewing = TRUE,
+            total.percentages = TRUE)
+        expect_equal(viewed, out("stats_view"))
+        expect_equal(get_cvg_stats(primers, templates, allowed.mismatches = 2),
+            out("stats_mm2"))
+        expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
+            out("upd"))
+        basic <- openPrimeR:::update_primer_cvg(primers, templates, 5, "basic")
+        expect_equal(basic, out("upd_basic"))
+        expect_equal(openPrimeR:::get_template_cvg_data(primers, templates),
+            out("tcd"))
+        expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
+            out("ratio"))
+        # for pairs the previous code stopped with an error
+        if (!is.null(out("stats_primer"))) {
+            expect_equal(get_cvg_stats_primer(primers, templates),
+                out("stats_primer"))
+            expect_equal(get_cvg_stats_primer(primers, templates, "basic"),
+                out("stats_primer_basic"))
+        }
+    }
+})
+
+test_that("the accessors agree on published primer sets", {
+    ref <- reference()
+    data(Comparison, envir = environment())
+    primers <- primer.data[[3]]
+    templates <- template.data[[3]]
+    out <- function(kind) ref$outputs[[paste0(kind, ".Cardona1995")]]
+    expect_equal(get_cvg_stats_primer(primers, templates),
+        out("stats_primer"))
+    expect_equal(get_cvg_stats(primers, templates), out("stats"))
+    expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
+        out("upd"))
+    expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
+        out("ratio"))
+    data(Ippolito, envir = environment())
+    expect_equal(get_cvg_stats_primer(primer.df, template.df),
+        ref$outputs[["ippolito.stats_primer"]])
+    expect_equal(get_cvg_stats(primer.df, template.df),
+        ref$outputs[["ippolito.stats"]])
+})
+
+test_that("statistics of pairs are available and add up", {
+    ref <- reference()
+    primers <- ref$inputs$primers$both
+    templates <- ref$inputs$templates
+    stats <- get_cvg_stats_primer(primers, templates)
+    expect_equal(as.character(stats$cvg_per_group$Primer),
+        as.character(primers$ID))
+    # a primer covers each template of its groups once
+    first <- function(x) as.numeric(sub(" .*", "", x))
+    per.group <- stats$cvg_per_group[, -1, drop = FALSE]
+    covered <- rowSums(apply(per.group, 2, first))
+    expect_equal(unname(covered), unname(primers$primer_coverage))
+})
+
+# a result that is independent of how fast it is computed: repeating all
+# templates n times repeats every count n times
+test_that("counts grow with the number of templates", {
+    ref <- reference()
+    data(Ippolito, envir = environment())
+    settings <- settings
+    conOptions(settings)$allowed_mismatches <- 4
+    templates <- as.data.frame(ref$inputs$templates)
+    n <- 6
+    many <- templates[rep(seq_len(nrow(templates)), n), ]
+    many$ID <- paste0(many$ID, "_", seq_len(nrow(many)))
+    many$Identifier <- seq_len(nrow(many))
+    many <- Templates(many)
+    primers <- ref$inputs$primers$fw
+    evaluate <- function(templates) {
+        active <- "primer_coverage"
+        found <- check_constraints(primers, templates, settings, active)
+        found
+    }
+    once <- suppressWarnings(suppressMessages(evaluate(ref$inputs$templates)))
+    again <- suppressWarnings(suppressMessages(evaluate(many)))
+    expect_equal(again$primer_coverage, once$primer_coverage * n)
+    updated <- openPrimeR:::update_primer_cvg(again, many, 4)
+    expect_equal(updated$primer_coverage, again$primer_coverage)
+    stats <- get_cvg_stats_primer(again, many)
+    base <- get_cvg_stats_primer(once, ref$inputs$templates)
+    count <- function(x) as.numeric(sub(" .*", "", unlist(x[, -1])))
+    expect_equal(count(stats$cvg_per_group), count(base$cvg_per_group) * n)
+    expect_equal(count(stats$cvg_per_nbr_mismatches),
+        count(base$cvg_per_nbr_mismatches) * n)
+})

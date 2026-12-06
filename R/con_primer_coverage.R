@@ -89,10 +89,14 @@ covered.primers.to.ID.string <- function(covered.primers, primer.df) {
 get.covered.templates <- function(Tm.set, template.df) {
     # for each template, return the idx of covering primers Tm.set: primer data frame
     # template.df: template data frame
-    cvd.IDs <- strsplit(Tm.set$Covered_Seqs, split = ",")
-    cvd.idx <- covered.seqs.to.idx(Tm.set$Covered_Seqs, template.df)
-    template.coverage <- lapply(seq_along(template.df$Identifier), function(j) which(sapply(cvd.IDs, 
-        function(x) template.df$Identifier[j] %in% x)))
+    covered <- covered.seqs.to.idx(Tm.set$Covered_Seqs, template.df)
+    # invert once: (primer, template) pairs grouped by template
+    primer <- rep.int(seq_along(covered), lengths(covered))
+    template <- unlist(covered, use.names = FALSE)
+    keep <- !is.na(template)
+    by.template <- factor(template[keep], levels = seq_along(template.df$Identifier))
+    template.coverage <- split(primer[keep], by.template)
+    names(template.coverage) <- NULL
     return(template.coverage)
 }
 #' 3' Mismatch Check.
