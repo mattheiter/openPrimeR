@@ -6,7 +6,8 @@
 // Primer3's oligotm and thal (they agree). The oligonucleotide concentration of
 // the conditions is the primer concentration, the other strand is in no excess
 // (Primer3 convention), which gives 5 to 6 C higher values than MELTING of v1
-// with the same inputs (ticket E4-04).
+// with the same inputs (ticket E4-04). A primer with k variants is a mixture,
+// so each variant is at the concentration divided by k (ticket E6-07).
 
 #include <optional>
 #include <span>

@@ -27,7 +27,9 @@
   to an empirical formula. The values are about 6 degrees Celsius higher than those of MELTING, because the
   concentration of the primer is the oligonucleotide concentration, so limits of `melting_temp_range` in own settings
   files need to be revised. For an ambiguous primer the variant with the lowest temperature counts; version 1 also
-  paired it with mismatched complements.
+  paired it with mismatched complements. An ambiguous primer is a mixture, so each of its k variants is at the
+  concentration of the primer divided by k, which lowers the temperature by about 1.3 degrees Celsius for each
+  natural logarithm of k (4 degrees for k = 16).
 - assign_binding_regions no longer optimizes the binding regions for secondary structures of the templates
   (`optimize.region = TRUE` is an error), and ViennaRNA is no longer used for templates.
 - MELTING and ViennaRNA are no longer used or checked for; they are removed from `SystemRequirements`. The thermodynamic

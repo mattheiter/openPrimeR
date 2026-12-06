@@ -52,11 +52,14 @@ std::optional<Melting> melting(std::string_view primer,
     if (!listed) {
         return std::nullopt;
     }
+    // a primer with k variants is a mixture: each variant is at oligo / k
+    ThermoConditions diluted = conditions;
+    diluted.oligo /= static_cast<double>(listed->size());
     Melting result;
     result.lowest = std::numeric_limits<double>::infinity();
     result.highest = -std::numeric_limits<double>::infinity();
     for (const std::string &variant : *listed) {
-        const Single one = melt_variant(variant, conditions);
+        const Single one = melt_variant(variant, diluted);
         result.highest = std::max(result.highest, one.temperature);
         if (one.temperature < result.lowest) {
             result.lowest = one.temperature;

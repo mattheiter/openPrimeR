@@ -98,17 +98,20 @@ TEST_CASE(
 TEST_CASE("an ambiguous primer reports its lowest and highest variant") {
     const auto c = conditions();
     const auto found = must(openprimer::melting("GGCCTCTCCRCTTAAACCCAGG", c));
+    // the two variants are a mixture: each is at half the concentration
+    auto half = c;
+    half.oligo /= 2;
     const double with_a =
-        must(openprimer::melting("GGCCTCTCCACTTAAACCCAGG", c)).lowest;
+        must(openprimer::melting("GGCCTCTCCACTTAAACCCAGG", half)).lowest;
     const double with_g =
-        must(openprimer::melting("GGCCTCTCCGCTTAAACCCAGG", c)).lowest;
+        must(openprimer::melting("GGCCTCTCCGCTTAAACCCAGG", half)).lowest;
     CHECK(found.lowest == std::min(with_a, with_g));
     CHECK(found.highest == std::max(with_a, with_g));
     CHECK(found.lowest < found.highest);
     // the energies belong to the variant with the lowest temperature
     const auto weakest = must(openprimer::melting(
         with_a < with_g ? "GGCCTCTCCACTTAAACCCAGG" : "GGCCTCTCCGCTTAAACCCAGG",
-        c));
+        half));
     CHECK(found.enthalpy == weakest.enthalpy);
 }
 
