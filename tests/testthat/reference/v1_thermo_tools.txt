@@ -1,0 +1,4 @@
+openPrimeR 1.30.1
+MELTING /srv/primer_design/tools/MELTING/executable/melting-batch
+OligoArrayAux /srv/primer_design/tools/oligoarrayaux/bin/hybrid-min
+ViennaRNA /srv/primer_design/tools/ViennaRNA/bin/RNAfold

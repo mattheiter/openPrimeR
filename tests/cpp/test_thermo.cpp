@@ -1,6 +1,7 @@
 // The wrapper around Primer3's thal against values printed by the unchanged
 // ntthal of the vendored commit, and calls from several threads.
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <random>
@@ -11,6 +12,7 @@
 #include <vector>
 
 #include "core/execution.hpp"
+#include "core/sequence.hpp"
 #include "core/thermo.hpp"
 #include "doctest/doctest.h"
 
@@ -37,7 +39,86 @@ void check_values(const std::optional<Structure> &found, double entropy,
 constexpr std::string_view forward = "CAGGTGCAGCTGGTGCAG";
 constexpr std::string_view complement = "CTGCACCAGCTGCACCTG";
 
+// The free energy at 37 C and 1 M sodium, in cal/mol, of a fully paired duplex
+// summed from the published nearest-neighbor parameters: SantaLucia (1998),
+// PNAS 95:1460, with initiation and the terminal A-T penalty of SantaLucia and
+// Hicks (2004), Annu Rev Biophys 33:415. The strand starts and ends with a base
+// pair and is not its own reverse complement.
+double published_energy(const std::string &strand) {
+    struct Step {
+        std::string_view pair;
+        double enthalpy; // kcal/mol
+        double entropy;  // cal/(mol K)
+    };
+    constexpr std::array<Step, 10> steps{{{"AA", -7.9, -22.2},
+                                          {"AT", -7.2, -20.4},
+                                          {"TA", -7.2, -21.3},
+                                          {"CA", -8.5, -22.7},
+                                          {"GT", -8.4, -22.4},
+                                          {"CT", -7.8, -21.0},
+                                          {"GA", -8.2, -22.2},
+                                          {"CG", -10.6, -27.2},
+                                          {"GC", -9.8, -24.4},
+                                          {"GG", -8.0, -19.9}}};
+    double enthalpy = 0.2;
+    double entropy = -5.7;
+    for (const char end : {strand.front(), strand.back()}) {
+        if (end == 'A' || end == 'T') {
+            enthalpy += 2.2;
+            entropy += 6.9;
+        }
+    }
+    for (std::size_t i = 0; i + 1 < strand.size(); ++i) {
+        const std::string pair = strand.substr(i, 2);
+        // a step read on the other strand has the same values
+        const std::string other = openprimer::reverse_complement(pair, "step");
+        for (const Step &step : steps) {
+            if (step.pair == pair || step.pair == other) {
+                enthalpy += step.enthalpy;
+                entropy += step.entropy;
+                break;
+            }
+        }
+    }
+    return (1000 * enthalpy) - (310.15 * entropy);
+}
+
+const ThermoConditions molar_sodium{
+    .monovalent = 1000, .divalent = 0, .dntp = 0};
+
 } // namespace
+
+TEST_CASE("the worked example of the published parameters") {
+    // SantaLucia and Hicks (2004): CGTTGA with TCAACG, -5.35 kcal/mol; thal
+    // starts a duplex with an entropy of -5.6 instead of -5.7
+    const auto found = openprimer::duplex("CGTTGA", "TCAACG", molar_sodium);
+    CHECK(found.value_or(Structure{}).free_energy ==
+          doctest::Approx(-5350).epsilon(0.015));
+}
+
+TEST_CASE("paired duplexes have the sum of the published parameters") {
+    // a fixed seed, so that a failure can be repeated
+    std::mt19937_64 random(3); // NOLINT(bugprone-random-generator-seed)
+    for (int round = 0; round < 200; ++round) {
+        // G or C at the ends, so that no end frays
+        std::string strand(12 + (random() % 18), 'A');
+        for (char &base : strand) {
+            base = "ACGT"[random() % 4];
+        }
+        strand.front() = 'G';
+        strand.back() = 'C';
+        const std::string other =
+            openprimer::reverse_complement(strand, "strand");
+        if (strand == other) {
+            continue;
+        }
+        CAPTURE(strand);
+        const auto found = openprimer::duplex(strand, other, molar_sodium);
+        // 31 cal/mol from the entropy of initiation
+        CHECK(found.value_or(Structure{}).free_energy ==
+              doctest::Approx(published_energy(strand) - 31).epsilon(0.001));
+    }
+}
 
 TEST_CASE("duplexes have the values of ntthal") {
     check_values(
