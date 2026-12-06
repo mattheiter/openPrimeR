@@ -5,8 +5,8 @@ rcpp_reading_frames <- function(sequences, threads) {
     .Call(`_openPrimeR_rcpp_reading_frames`, sequences, threads)
 }
 
-rcpp_binding_sites <- function(primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase) {
-    .Call(`_openPrimeR_rcpp_binding_sites`, primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase)
+rcpp_binding_sites <- function(primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase, gate_cutoff, concentrations) {
+    .Call(`_openPrimeR_rcpp_binding_sites`, primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase, gate_cutoff, concentrations)
 }
 
 #' How the native core was compiled
@@ -39,6 +39,10 @@ rcpp_wait <- function(items, milliseconds, threads, timeout) {
 
 rcpp_greedy_select <- function(covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout) {
     .Call(`_openPrimeR_rcpp_greedy_select`, covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout)
+}
+
+rcpp_design_direction <- function(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, cost, beta, saturation, mismatch_factor, required, max_primers, local_iterations, seed, exact_limit, coding_state, coding_begin, coding_phase, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_direction`, primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, cost, beta, saturation, mismatch_factor, required, max_primers, local_iterations, seed, exact_limit, coding_state, coding_begin, coding_phase, threads, timeout)
 }
 
 rcpp_prepare_strands <- function(plus, plus_begin, plus_end, minus_begin, minus_end, threads) {

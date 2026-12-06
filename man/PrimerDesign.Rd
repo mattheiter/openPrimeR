@@ -33,7 +33,8 @@ design_primers(
   sample.name = NULL,
   cur.results.loc = NULL,
   primer.df = NULL,
-  updateProgress = NULL
+  updateProgress = NULL,
+  max.primers = 0
 )
 }
 \arguments{
@@ -100,6 +101,24 @@ the primer design procedure only optimizes \code{primer.df} and does not perform
 the initialization and filtering steps. The default is \code{NULL} such that
 primers are initialized and filtered from scratch.}
 
+\item{max.primers}{The largest number of primers per direction, 0 for no
+limit. The design then stops at the limit and reports the coverage it
+reached.
+
+In version 2 the design runs on the native core. Candidates are all
+substrings of the allowed binding regions with degenerate merges
+(\code{\link{get_initial_primers}}); primers that exceed a limit of the
+settings are rejected, and the others are penalized by their distance from
+the constraints in units of a tolerance (\code{\link{score_primers}}).
+Coverage counts a site if it meets the mismatch rules and binds with a free
+energy of at most -11 kcal/mol at 37 degrees Celsius (provisional). The
+selection is greedy, followed by a local search that drops redundant primers
+and swaps primers for better ones without losing coverage. No constraint is
+relaxed and no loop repeats until a target is met: if the target cannot be
+reached, the best set is returned with a report. \code{cur.results.loc},
+\code{init.algo}, \code{conservation} and \code{opti.algo} no longer change
+the result.}
+
 \item{primer.length}{A scalar numeric providing the 
 target length of the designed primers. The default length 
 of generated primers is set to \code{18}.}
@@ -120,8 +139,12 @@ for designing the optimal primers.}
 Each list entry corresponds to an optimal primer set for a given
 melting temperature.}
 \item{\code{all_used_constraints}:}{A list containing \code{DesignSettings} object for each optimized set in \code{all_results}.}
-\item{\code{filtered}:}{A list with data providing information on the results
-of the filtering procedure.}
+\item{\code{filtered}:}{The report of each direction (as \code{report}).}
+\item{\code{report}:}{For each direction: the number of candidates and of
+rejected candidates by limit, the size of the set and of the greedy set, a lower
+bound of the number of primers, the coverage by number of primers, the best
+subset of each smaller size, the templates that stay uncovered and why the
+selection stopped.}
 }
 }
 \description{

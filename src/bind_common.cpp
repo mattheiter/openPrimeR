@@ -123,4 +123,52 @@ std::vector<Template> templates(const Rcpp::CharacterVector &sequences,
     return result;
 }
 
+std::vector<Coding> codings(const Rcpp::IntegerVector &state,
+                            const Rcpp::IntegerVector &begin,
+                            const Rcpp::IntegerVector &phase,
+                            R_xlen_t templates) {
+    if (state.size() == 0) {
+        return {};
+    }
+    if (state.size() != templates || begin.size() != templates ||
+        phase.size() != templates) {
+        Rcpp::stop("the coding has to be given for every template");
+    }
+    std::vector<Coding> result(static_cast<std::size_t>(templates));
+    for (R_xlen_t t = 0; t < templates; ++t) {
+        if (state[t] < 0 || state[t] > 2 || begin[t] < 0 || phase[t] < 0 ||
+            phase[t] > 2) {
+            Rcpp::stop("invalid coding of template %d",
+                       static_cast<int>(t) + 1);
+        }
+        result[static_cast<std::size_t>(t)] = {
+            static_cast<CodingState>(state[t]),
+            static_cast<std::size_t>(begin[t]),
+            static_cast<std::uint8_t>(phase[t])};
+    }
+    return result;
+}
+
+SiteFilter coding_filter(const std::vector<Primer> &primers,
+                         const TemplateSet &templates,
+                         const std::vector<Coding> &coding,
+                         RegionRule definition, bool reverse) {
+    if (coding.empty()) {
+        return {};
+    }
+    return [&primers, &templates, &coding, definition,
+            reverse](unsigned, const Match &match) {
+        if (match.mismatches == 0) {
+            return true;
+        }
+        const Template &target = templates[match.template_index];
+        const Primer &primer = primers[match.primer];
+        const Region starts = start_range(target.length(), target.allowed(),
+                                          primer.length(), definition);
+        return match.start < starts.begin || match.start >= starts.end ||
+               keeps_amino_acids(target, primer, match,
+                                 coding[match.template_index], reverse);
+    };
+}
+
 } // namespace openprimer::r

@@ -14,7 +14,8 @@ core_binding_sites(
   allowed.region.definition = c("within", "any"),
   max.sites = 5e+07,
   format.positions = FALSE,
-  coding = NULL
+  coding = NULL,
+  gate = gate_state()
 )
 }
 \arguments{
@@ -41,6 +42,10 @@ each site as \code{(3,17)}, in a column \code{positions} of the sites.}
 \item{coding}{\code{NULL}, or the coding of the templates as of
 \code{\link{template_coding}}: a mismatched site in the allowed region then
 only counts if it keeps the amino acids.}
+
+\item{gate}{The free energy gate of \code{\link{gate_state}}: a site counts
+only if its free energy at 37 degrees Celsius is at most the cutoff, and its
+last base matches. No gate if the cutoff is \code{NA}.}
 }
 \value{
 A list with a data frame \code{sites} (primer and template indices,

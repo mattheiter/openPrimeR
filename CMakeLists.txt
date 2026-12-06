@@ -22,6 +22,7 @@ set(CORE_SOURCES
     src/core/coding.cpp
     src/core/conditions.cpp
     src/core/coverage.cpp
+    src/core/design.cpp
     src/core/dimer.cpp
     src/core/duplex_energy.cpp
     src/core/evaluation.cpp
@@ -88,6 +89,7 @@ set(TEST_SOURCES
     tests/cpp/test_candidates.cpp
     tests/cpp/test_coverage.cpp
     tests/cpp/test_degenerate_properties.cpp
+    tests/cpp/test_design.cpp
     tests/cpp/test_dimer.cpp
     tests/cpp/test_duplex_energy.cpp
     tests/cpp/test_evaluation.cpp

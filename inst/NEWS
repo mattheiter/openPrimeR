@@ -1,4 +1,10 @@
 ## Version 1.99.0
+- design_primers() runs on the native core and does not relax constraints: candidates that exceed a limit of the
+  settings are rejected, the others are penalized by their distance from the constraints, coverage counts sites that
+  meet the mismatch rules and bind with at most -11 kcal/mol at 37 degrees Celsius (provisional), and the set is chosen
+  greedily and improved by a local search that never loses coverage. It always ends; if the required coverage is out of
+  reach it returns the best set and a report (`result$report`: lower bound, coverage by set size, best smaller subsets,
+  uncovered templates). New argument max.primers. cur.results.loc no longer writes files.
 - score_primers() measures deviations in units of a tolerance (the distance between a constraint and its limit, or a
   fixed value where they are equal) instead of a share of the bound, judges degenerate primers on their worst variant
   and adds a deviation for degeneracy in the last 3 bases and for N. Its data frame has a column per scored property,
