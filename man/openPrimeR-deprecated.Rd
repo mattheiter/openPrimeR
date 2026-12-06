@@ -24,8 +24,8 @@ merges these plots into fewer views.
 \itemize{
 \item \code{opti.algo = "ILP"} of \code{design_primers}: use
 \code{"Greedy"}.
-\item \code{optimize.region} and \code{primer.length} of
-\code{assign_binding_regions}.
+\item \code{primer.length} of \code{assign_binding_regions}.
+\code{optimize.region = TRUE} is an error.
 \item \code{for.shiny} of \code{check_constraints}.
 \item \code{frontend} of \code{read_settings}.
 }

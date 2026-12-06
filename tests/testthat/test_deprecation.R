@@ -46,6 +46,14 @@ test_that("deprecated arguments warn", {
         c(1, 30), NULL)), 0)
 })
 
+test_that("binding regions are not optimized for template structures", {
+    data(Ippolito)
+    expect_error(assign_binding_regions(template.df[1:2], c(1, 30), NULL,
+        optimize.region = TRUE), "no longer supported")
+    expect_error(assign_binding_regions(template.df[1:2], c(1, 30), NULL,
+        optimize.region = TRUE, primer.length = 20), "no longer supported")
+})
+
 test_that("only settings files of the user are reported", {
     for (name in list.files(dirname(shipped("A_Taq_PCR_design.xml")),
             pattern = "xml$")) {

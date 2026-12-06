@@ -339,7 +339,6 @@ hexamer complementarity does not guarantee template coverage.}
 The following external programs are required for constraint computations:
 \describe{
 \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for computing \code{self_dimerization} and \code{cross_dimerization}.}
-\item{ViennaRNA (http://www.tbi.univie.ac.at/RNA/):}{Secondary structure predictions of templates in \code{assign_binding_regions}}
 }
 
 The following external programs are required for computing the coverage constraints:

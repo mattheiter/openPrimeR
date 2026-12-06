@@ -24,9 +24,9 @@
 
 \item{rev}{Binding region data for reverse primers.}
 
-\item{optimize.region}{Should the primer binding region be optimized using secondary structure prediction?}
+\item{optimize.region}{Not supported: must be \code{FALSE}.}
 
-\item{primer.length}{Probe length for optimizing template secondary structure.}
+\item{primer.length}{Not used.}
 
 \item{expressed.fw, expressed.rev}{\code{NULL} to leave the column as it is,
 or \code{TRUE} or \code{FALSE}, for all templates or one per template.}

@@ -26,13 +26,9 @@
 #' binding range relative to the template 3' end or the path to a FASTA file providing
 #' binding sequences for every template. If \code{rev} is missing,
 #' only \code{fw} is considered.
-#' @param optimize.region If \code{TRUE}, the binding regions
-#' specified via \code{fw} and \code{rev} are 
-#' adjusted such that binding regions that may form secondary structures are 
-#' avoided. This feature requires ViennaRNA (see notes). If \code{FALSE}
-#' (the default), the input binding regions are not modified.
-#' @param primer.length A numeric scalar providing the probe length that is used for
-#' adjusting the primer binding regions when \code{optimize.region} is \code{TRUE}.
+#' @param optimize.region Not supported: binding regions are not adjusted to
+#' secondary structures of the templates, and \code{TRUE} is an error.
+#' @param primer.length Not used.
 #' @param gap.char The character in the input file representing gaps. 
 #' @param primer.df An object of class \code{Primers} containing
 #' primers with annotated coverage that are to be used to update 
