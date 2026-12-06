@@ -21,8 +21,9 @@ namespace {
 constexpr double none = std::numeric_limits<double>::quiet_NaN();
 
 constexpr std::string_view names[property_count] = {
-    "length",         "gc_clamp",        "gc_ratio", "runs",      "repeats",
-    "melting_lowest", "melting_highest", "hairpin",  "self_dimer"};
+    "length",     "gc_clamp",         "gc_ratio",        "runs",
+    "repeats",    "melting_lowest",   "melting_highest", "hairpin",
+    "self_dimer", "melting_enthalpy", "melting_entropy"};
 
 bool is_string_property(Property property) noexcept {
     return static_cast<std::size_t>(property) <=
@@ -31,7 +32,9 @@ bool is_string_property(Property property) noexcept {
 
 bool is_melting(Property property) noexcept {
     return property == Property::melting_lowest ||
-           property == Property::melting_highest;
+           property == Property::melting_highest ||
+           property == Property::melting_enthalpy ||
+           property == Property::melting_entropy;
 }
 
 // The conditions that decide the value of a property, as text.
@@ -127,8 +130,9 @@ void PropertyStore::compute(Property property, const ThermoConditions &c,
             filled_properties.push_back(static_cast<Property>(p));
         }
     } else if (is_melting(property)) {
-        filled_properties = {Property::melting_lowest,
-                             Property::melting_highest};
+        filled_properties = {
+            Property::melting_lowest, Property::melting_highest,
+            Property::melting_enthalpy, Property::melting_entropy};
     } else {
         filled_properties = {property};
     }
@@ -161,6 +165,8 @@ void PropertyStore::compute(Property property, const ThermoConditions &c,
             if (const auto &one = result[i]; one.has_value()) {
                 found[0][i] = one.value().lowest;
                 found[1][i] = one.value().highest;
+                found[2][i] = one.value().enthalpy;
+                found[3][i] = one.value().entropy;
             }
         }
     } else if (property == Property::hairpin) {

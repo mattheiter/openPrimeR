@@ -56,6 +56,8 @@ TEST_CASE("a value is computed once, whatever asks for it") {
     CHECK(store.computations(Property::melting_lowest) == 2);
     // the highest comes with the lowest
     CHECK(store.computations(Property::melting_highest) == 2);
+    CHECK(store.computations(Property::melting_enthalpy) == 2);
+    CHECK(store.computations(Property::melting_entropy) == 2);
     const auto all = store.values(Property::melting_lowest, conditions(), pool);
     // only the sequences that were not there are new
     CHECK(store.computations(Property::melting_lowest) == 3);
@@ -157,12 +159,12 @@ TEST_CASE("memory grows with columns, not with repeated requests") {
     const std::size_t after = store.memory();
     store.values(Property::melting_lowest, conditions(), pool);
     CHECK(store.memory() == after);
-    // nine bytes for each distinct sequence and column
+    // nine bytes for each distinct sequence and column; melting fills four
     const std::size_t per_column = 9 * store.distinct();
-    CHECK(after - empty <= 2 * per_column);
+    CHECK(after - empty <= 4 * per_column);
     CHECK(after > empty);
     const auto info = store.columns();
-    CHECK(info.size() == 2);
+    CHECK(info.size() == 4);
 }
 
 TEST_CASE("sequences can be added, and what was computed stays") {
@@ -184,5 +186,5 @@ TEST_CASE("sequences can be added, and what was computed stays") {
     // one value is new
     CHECK(store.computations(Property::melting_lowest) == 4);
     CHECK(found[1] == found[2]);
-    CHECK(store.columns().size() == 2);
+    CHECK(store.columns().size() == 4);
 }

@@ -69,10 +69,11 @@ compute.Tm.baldino <- function(sequences, na_salt_conc, mg_salt_conc, k_salt_con
 #' temperature. The energies are \code{NA} beyond 60 bases.
 #' @keywords internal
 native_melting_temperatures <- function(sequences, pcr) {
-    sequences <- as.character(sequences)
-    sequences[is.na(sequences)] <- ""
-    rcpp_melting_temperatures(sequences, pcr_concentrations(pcr),
-        core_threads())
+    found <- primer_properties(as.character(sequences),
+        c("melting_lowest", "melting_highest", "melting_enthalpy",
+            "melting_entropy"), pcr)
+    names(found) <- c("lowest", "highest", "enthalpy", "entropy")
+    found
 }
 #' Melting Temperatures of the Primers of a Data Frame.
 #'

@@ -287,8 +287,11 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
                     no_repeats = "repeats", no_runs = "runs")
     properties <- properties[names(properties) %in% active.constraints]
     if (length(properties) != 0) {
-        values <- list(fw = core_string_properties(primer.df$Forward),
-                       rev = core_string_properties(primer.df$Reverse))
+        # from the store of the session: computed once for every sequence
+        wanted <- c("length", "gc_clamp", "gc_ratio", "runs", "repeats")
+        values <- list(
+            fw = primer_properties(primer.df$Forward, wanted, PCR(settings)),
+            rev = primer_properties(primer.df$Reverse, wanted, PCR(settings)))
         for (constraint in names(properties)) {
             if (is.function(updateProgress)) {
                 detail <- gsub("_", " ", constraint)

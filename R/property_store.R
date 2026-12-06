@@ -110,7 +110,32 @@ reset_session_store <- function() {
 primer_property <- function(sequences, property, pcr, temperature = 37) {
     sequences <- core_sequences(sequences, "primer")
     sequences[is.na(sequences)] <- ""
+    if (length(sequences) == 0) {
+        return(numeric(0))
+    }
     store <- session_store()
     rows <- rcpp_store_add(store$pointer, sequences)
     store_values(store, property, pcr, temperature, rows)
+}
+
+#' @param properties Names of the properties.
+#' @return \code{primer_properties} returns a data frame with a column for each
+#' of several properties, from the store of the session.
+#' @rdname property_store
+#' @keywords internal
+primer_properties <- function(sequences, properties, pcr, temperature = 37) {
+    sequences <- core_sequences(sequences, "primer")
+    sequences[is.na(sequences)] <- ""
+    if (length(sequences) == 0) {
+        # no rows would mean all rows of the store
+        empty <- rep(list(numeric(0)), length(properties))
+        return(as.data.frame(stats::setNames(empty, properties)))
+    }
+    store <- session_store()
+    rows <- rcpp_store_add(store$pointer, sequences)
+    values <- lapply(properties, function(property) {
+        store_values(store, property, pcr, temperature, rows)
+    })
+    names(values) <- properties
+    as.data.frame(values, stringsAsFactors = FALSE)
 }

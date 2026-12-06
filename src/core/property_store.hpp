@@ -37,11 +37,13 @@ enum class Property : std::uint8_t {
     repeats,
     melting_lowest,
     melting_highest,
-    hairpin,   // free energy of the most stable hairpin, at the temperature
-    self_dimer // free energy of the most stable self dimer
+    hairpin,    // free energy of the most stable hairpin, at the temperature
+    self_dimer, // free energy of the most stable self dimer
+    melting_enthalpy, // cal/mol, of the variant with the lowest temperature
+    melting_entropy   // cal/(mol K), NaN for very long primers
 };
 
-constexpr std::size_t property_count = 9;
+constexpr std::size_t property_count = 11;
 
 // the name used by the R layer
 std::string_view property_name(Property property) noexcept;
