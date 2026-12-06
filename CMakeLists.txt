@@ -83,6 +83,7 @@ set(TEST_SOURCES
     tests/cpp/test_clusters.cpp
     tests/cpp/test_candidates.cpp
     tests/cpp/test_coverage.cpp
+    tests/cpp/test_degenerate_properties.cpp
     tests/cpp/test_dimer.cpp
     tests/cpp/test_duplex_energy.cpp
     tests/cpp/test_evaluation.cpp
