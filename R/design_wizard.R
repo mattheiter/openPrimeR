@@ -202,8 +202,8 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
     lengths <- nchar(as.character(templates$Sequence))
     message(nrow(templates), " templates, ", min(lengths), " to ",
         max(lengths), " nt.")
-    direction <- ask(make_question("direction", "Directions", "fw", "choice",
-            c("fw", "rev", "both")))
+    direction <- ask(make_question("direction", "Directions", "both",
+            "choice", c("both", "fw", "rev")))
     wanted <- if (direction == "both") c("fw", "rev") else direction
     regions <- list()
     for (d in wanted) {

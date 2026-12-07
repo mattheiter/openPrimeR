@@ -37,6 +37,8 @@
   deprecated and uses the greedy optimizer. subset_primer_set uses the code of the design report: sets of up to 20 primers are
   searched completely, larger ones give the best subset found, marked with the attribute exact = FALSE.
   Redundant primers are removed with a greedy cover that keeps the coverage.
+- New design_wizard() asks what a design run needs and writes the settings, the templates and a script that repeats
+  the run. Like design_primers() it designs both directions unless asked otherwise.
 - New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding
   regions, maximal degeneracy, maximal number of primers, threads), shows the defaults, and stores the configuration
   in tools::R_user_dir("openPrimeR", "config") after confirmation. show_config() and reset_config() show and remove it.
