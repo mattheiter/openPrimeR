@@ -122,6 +122,19 @@ score_degen <- function(seq, gap.char = "-") {
     degen <- unlist(lapply(seq, function(x) prod(nchar(gapped.codemap[toupper(x)]))))
     return(degen)
 }
+# score_degen of whole sequences; those of A, C, G and T alone have one variant
+# and are not split into characters
+sequence_degeneracies <- function(sequences) {
+    if (length(sequences) == 0) {
+        return(score_degen(list()))
+    }
+    degeneracies <- rep(1, length(sequences))
+    odd <- !grepl("^[ACGTacgt]*$", sequences, perl = TRUE)
+    if (any(odd)) {
+        degeneracies[odd] <- score_degen(strsplit(sequences[odd], split = ""))
+    }
+    degeneracies
+}
 #' Tree Ancestry
 #'
 #' Checks whether \code{ancestor.node} is an ancestor to the nodes 

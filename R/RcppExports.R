@@ -41,8 +41,16 @@ rcpp_greedy_select <- function(covered, quality, templates, factor, allowed, bet
     .Call(`_openPrimeR_rcpp_greedy_select`, covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout)
 }
 
-rcpp_design_direction <- function(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, cost, beta, saturation, mismatch_factor, required, max_primers, local_iterations, seed, exact_limit, coding_state, coding_begin, coding_phase, targets, universe, search_best_only, threads, timeout) {
-    .Call(`_openPrimeR_rcpp_design_direction`, primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, cost, beta, saturation, mismatch_factor, required, max_primers, local_iterations, seed, exact_limit, coding_state, coding_begin, coding_phase, targets, universe, search_best_only, threads, timeout)
+rcpp_design_coverage <- function(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, saturation, mismatch_factor, coding_state, coding_begin, coding_phase, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_coverage`, primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, saturation, mismatch_factor, coding_state, coding_begin, coding_phase, threads, timeout)
+}
+
+rcpp_design_release <- function(pointer) {
+    invisible(.Call(`_openPrimeR_rcpp_design_release`, pointer))
+}
+
+rcpp_design_select <- function(pointer, cost, beta, required, max_primers, local_iterations, seed, exact_limit, targets, universe, search_best_only, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_select`, pointer, cost, beta, required, max_primers, local_iterations, seed, exact_limit, targets, universe, search_best_only, threads, timeout)
 }
 
 rcpp_best_subsets <- function(covered, templates, merit, exact_limit) {

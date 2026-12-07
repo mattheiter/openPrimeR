@@ -115,6 +115,8 @@ design_prepare <- function(template.df, direction, candidates, settings,
         sequences = sequences, allowed = which(allowed),
         n.candidates = nrow(candidates), settings = settings,
         failed = gated$failed,
+        # the coverage of the allowed candidates, found by the first run
+        cache = new.env(parent = emptyenv()),
         rejected = table(gated$failed[sequences != "" & !is.na(gated$failed)]))
     if (!any(allowed)) {
         return(prep)
@@ -156,6 +158,45 @@ design_windows <- function(preps, settings, step = 1) {
     data.frame(from = from, to = from + diff)
 }
 
+# The coverage of the allowed candidates of one direction in the core, found on
+# the first call and kept for the later ones.
+design_coverage <- function(prep, timeout, options) {
+    if (is.null(prep$cache$coverage)) {
+        prep$cache$coverage <- rcpp_design_coverage(
+            prep$sequences[prep$allowed], prep$templates$sequences,
+            prep$templates$begin, prep$templates$end, prep$direction == "rev",
+            prep$region, as.integer(prep$mismatches), 1, options$gate,
+            pcr_concentrations(PCR(prep$settings)), options$saturation,
+            options$mismatch.factor, as.integer(prep$coding$state),
+            as.integer(prep$coding$begin), as.integer(prep$coding$phase),
+            core_threads(), timeout)
+    }
+    prep$cache$coverage
+}
+
+# The factors of a candidate table have a level for every candidate. A set
+# keeps only its own: the others are carried into the result, and combining
+# such columns takes seconds with many candidates.
+drop_candidate_levels <- function(set) {
+    for (column in c("ID", "Identifier")) {
+        if (is.factor(set[[column]])) {
+            set[[column]] <- droplevels(set[[column]])
+        }
+    }
+    set
+}
+
+# frees the memory of the coverage of the preparations
+design_release <- function(preps) {
+    for (prep in preps) {
+        if (!is.null(prep$cache$coverage)) {
+            rcpp_design_release(prep$cache$coverage)
+            prep$cache$coverage <- NULL
+        }
+    }
+    invisible()
+}
+
 #' Runs of the Core for One Direction
 #'
 #' @param prep The result of \code{design_prepare}.
@@ -182,18 +223,13 @@ design_run <- function(prep, required.cvg, max.primers, timeout, options,
         }
         targets <- lapply(targets, function(x) x & !excluded)
     }
-    kept <- prep$sequences[prep$allowed]
-    found <- rcpp_design_direction(kept, prep$templates$sequences,
-        prep$templates$begin, prep$templates$end, prep$direction == "rev",
-        prep$region, as.integer(prep$mismatches), 1, options$gate,
-        pcr_concentrations(PCR(prep$settings)), prep$cost, options$beta,
-        options$saturation, options$mismatch.factor, required.cvg,
+    started <- proc.time()[["elapsed"]]
+    coverage <- design_coverage(prep, timeout, options)
+    left <- max(0, timeout - (proc.time()[["elapsed"]] - started))
+    rcpp_design_select(coverage, prep$cost, options$beta, required.cvg,
         max.primers, local.iterations, options$seed, options$exact.limit,
-        as.integer(prep$coding$state), as.integer(prep$coding$begin),
-        as.integer(prep$coding$phase), targets,
-        if (is.null(universe)) logical(0) else universe,
-        !is.null(windows), core_threads(), timeout)
-    found
+        targets, if (is.null(universe)) logical(0) else universe,
+        !is.null(windows), core_threads(), left)
 }
 
 # the window whose sets cover most templates, then use fewest primers, then
@@ -817,6 +853,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             why, call. = FALSE)
         return(NULL)
     }
+    # also on an error or an interrupt
+    on.exit(design_release(preps), add = TRUE)
     gate <- function(code) with_gate(options$gate, settings, code)
     run_gated <- function(p, windows, universe,
         iterations = options$local.iterations, excluded = NULL) {
@@ -862,6 +900,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     design_progress(progress, 0.1, "Cross dimers")
     state <- design_repair_dimers(state, run_gated, windows, options,
         PCR(settings))
+    # no more selections: free the coverage before the final checks
+    design_release(preps)
     if (state$dimers$before > 0) {
         message("#  Cross dimers: ", state$dimers$before, " pairs below ",
             options$cross.dimer, " kcal/mol, ", state$dimers$after,
@@ -879,7 +919,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             design_explain(prep, missing, template.df, options)
         }
         reports[[direction]]$explanation <- gate(explain())
-        chosen[[direction]] <- prep$candidates[prep$allowed[found$set], ]
+        chosen[[direction]] <- drop_candidate_levels(
+            prep$candidates[prep$allowed[found$set], ])
         if (length(found$set) > options$warn.size) {
             warning("The ", direction, " set has ", length(found$set),
                 " primers; sets of more than ", options$warn.size,

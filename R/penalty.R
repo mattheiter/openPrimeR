@@ -62,10 +62,15 @@ degeneracy_deviation <- function(sequences) {
     ambiguous <- function(text) {
         lengths(regmatches(text, gregexpr("[^ACGT]", text)))
     }
+    # most primers have no ambiguous base, and there are many of them
+    odd <- grepl("[^ACGT]", sequences, perl = TRUE)
+    out <- integer(length(sequences))
+    sequences <- sequences[odd]
     last <- substring(sequences, pmax(nchar(sequences) - 2L, 1L))
     end <- substring(sequences, pmax(nchar(sequences), 1L))
     gaps <- lengths(regmatches(sequences, gregexpr("N", sequences)))
-    ambiguous(last) + ambiguous(end) + gaps
+    out[odd] <- ambiguous(last) + ambiguous(end) + gaps
+    out
 }
 
 #' Deviations of Primers from their Desired Ranges

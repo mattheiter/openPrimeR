@@ -1563,8 +1563,8 @@ read_primers.internal <- function(primer.seqs, headers, fw.id, rev.id, merge.amb
         primer_length_fw = nchar(p.df$Forward), 
 		primer_length_rev = nchar(p.df$Reverse), 
         Direction = directions,
-		Degeneracy_fw =  score_degen(strsplit(p.df$Forward, split = "")),
-		Degeneracy_rev = score_degen(strsplit(p.df$Reverse, split = "")),
+		Degeneracy_fw = sequence_degeneracies(p.df$Forward),
+		Degeneracy_rev = sequence_degeneracies(p.df$Reverse),
         Run = sample.name,
         stringsAsFactors = FALSE)
     sel <- which(p.df$Direction == "fw") 

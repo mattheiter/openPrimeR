@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <unordered_map>
 #include <vector>
 
 #include "core/binding_quality.hpp"
@@ -41,7 +42,9 @@ struct DesignOptions {
     // for all. The others are treated as covered, and `required` is the share
     // of those that count.
     std::vector<std::uint64_t> universe;
-    // with several targets, the local search runs for the best one only
+    // With several targets, the local search runs for the best one only, and
+    // the others come without a lower bound and subsets: finding those costs
+    // more than the selection itself.
     bool search_best_only = false;
 };
 
@@ -64,6 +67,52 @@ struct DesignResult {
 // (empty for all).
 struct DesignTarget {
     std::vector<std::uint8_t> allowed;
+};
+
+// The coverage of the candidates of one direction and the binding qualities
+// asked for so far. Found once, it serves any number of selections: the melting
+// temperature windows, the final design and the repairs. The results are those
+// of a coverage found anew for each of them.
+class DesignCoverage {
+public:
+    // Finds the coverage, using the rules, gate, conditions, quality rules and
+    // max_bytes of the options. `primers` and `templates`, and what `filter`
+    // refers to, must outlive the object.
+    DesignCoverage(std::span<const Primer> primers,
+                   const TemplateSet &templates, SiteFilter filter,
+                   const DesignOptions &options, ThreadPool &pool,
+                   const Control &control = {});
+
+    // One result per target, in order. Of the options, those that are not
+    // named at the constructor are used; those that are, are the constructor's.
+    std::vector<DesignResult> select(std::span<const double> cost,
+                                     const DesignOptions &options,
+                                     std::span<const DesignTarget> targets,
+                                     ThreadPool &pool,
+                                     const Control &control = {});
+
+    [[nodiscard]] std::size_t candidates() const noexcept {
+        return primers_.size();
+    }
+    // how many candidates have their binding qualities computed
+    [[nodiscard]] std::size_t quality_rows() const noexcept {
+        return rows_.size();
+    }
+
+private:
+    double quality(std::size_t primer, std::size_t tmpl, ThreadPool &pool,
+                   const Control &control);
+
+    std::span<const Primer> primers_;
+    const TemplateSet &templates_;
+    SiteFilter filter_;
+    SearchRules rules_;
+    GateRules gate_;
+    ThermoConditions conditions_;
+    QualityRules quality_;
+    std::size_t gate_computed_ = 0;
+    CoverageMatrix coverage_;
+    std::unordered_map<std::size_t, std::vector<float>> rows_;
 };
 
 // `cost` has one value per candidate (lambda times its penalty, plus any other
