@@ -82,3 +82,28 @@ test_that("melting windows have the width of the allowed spread", {
     }
     expect_true(is.null(windows) || nrow(windows) >= 1)
 })
+
+test_that("a pair design reports amplicons and keeps pair coverage", {
+    data(Ippolito)
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:30, ], "both", settings)))
+    pairs <- result$report$pairs
+    expect_equal(nrow(pairs), 30)
+    expect_true(all(c("forward", "reverse", "amplicon_ok") %in% names(pairs)))
+    expect_true(all(c("fw", "rev") %in% names(result$report)))
+    # the reverse set was designed for what the forward set covers
+    expect_true(all(pairs$forward[pairs$reverse]))
+})
+
+test_that("the amplicon check uses the allowed lengths", {
+    data(Ippolito)
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:20, ], "both", settings)))
+    wide <- amplicon_report(result$opti, template.df[1:20, ], settings,
+        c(1, 1e6))
+    narrow <- amplicon_report(result$opti, template.df[1:20, ], settings,
+        c(1, 2))
+    both <- wide$forward & wide$reverse
+    expect_equal(wide$amplicon_ok[both], rep(TRUE, sum(both)))
+    expect_false(any(narrow$amplicon_ok))
+})
