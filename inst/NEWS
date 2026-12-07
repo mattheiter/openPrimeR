@@ -37,6 +37,9 @@
   deprecated and uses the greedy optimizer. subset_primer_set uses the code of the design report: sets of up to 20 primers are
   searched completely, larger ones give the best subset found, marked with the attribute exact = FALSE.
   Redundant primers are removed with a greedy cover that keeps the coverage.
+- design_primers() replaces primers whose binding outside the allowed regions of the provided templates can give
+  unintended products, where coverage, set size and cross dimers allow it; repair.off.target = FALSE only reports the
+  binding. The set score counts only such binding.
 - New design_wizard() asks what a design run needs and writes the settings, the templates and a script that repeats
   the run. Like design_primers() it designs both directions unless asked otherwise.
 - New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding

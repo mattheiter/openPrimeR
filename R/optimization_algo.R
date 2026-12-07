@@ -112,6 +112,10 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' are replaced where the coverage can be kept (default \code{TRUE}). The
 #' repair can take minutes for sets of hundreds of primers; \code{FALSE} skips
 #' it, and the pairs are reported either way.
+#' @param repair.off.target Whether primers whose binding outside the allowed
+#' regions of the templates can give unintended products are replaced where
+#' the coverage can be kept (default \code{TRUE}). Only the provided templates
+#' are checked; \code{FALSE} reports the binding without acting on it.
 #'
 #' In version 2 the design runs on the native core. Candidates are all
 #' substrings of the allowed binding regions with degenerate merges
@@ -160,7 +164,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      required.cvg = 1.0, timeout = Inf, max.degen = 16, conservation = 1.0,
      sample.name = NULL, cur.results.loc = NULL, 
      primer.df = NULL, updateProgress = NULL, max.primers = 0,
-     repair.dimers = TRUE) {
+     repair.dimers = TRUE, repair.off.target = TRUE) {
   
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
@@ -199,6 +203,9 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (!isTRUE(repair.dimers) && !isFALSE(repair.dimers)) {
         stop("'repair.dimers' should be TRUE or FALSE.")
     }
+    if (!isTRUE(repair.off.target) && !isFALSE(repair.off.target)) {
+        stop("'repair.off.target' should be TRUE or FALSE.")
+    }
     # check whether all required constraints are provided
     required.constraints <- c("primer_length", "primer_coverage")
     if (!all(required.constraints %in% names(constraints(settings)))) {
@@ -233,6 +240,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     # search; no relaxation of constraints
     options <- design_options()
     options$repair.dimers <- repair.dimers
+    options$repair.off.target <- repair.off.target
     design_primers_native(template.df, mode.directionality, settings,
         required.cvg, timeout, max.degen, primer.df, sample.name, max.primers,
         options = options, progress = updateProgress)

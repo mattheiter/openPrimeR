@@ -35,7 +35,8 @@ design_primers(
   primer.df = NULL,
   updateProgress = NULL,
   max.primers = 0,
-  repair.dimers = TRUE
+  repair.dimers = TRUE,
+  repair.off.target = TRUE
 )
 }
 \arguments{
@@ -111,7 +112,12 @@ reached.}
 \item{repair.dimers}{Whether primers of pairs that form strong cross dimers
 are replaced where the coverage can be kept (default \code{TRUE}). The
 repair can take minutes for sets of hundreds of primers; \code{FALSE} skips
-it, and the pairs are reported either way.
+it, and the pairs are reported either way.}
+
+\item{repair.off.target}{Whether primers whose binding outside the allowed
+regions of the templates can give unintended products are replaced where
+the coverage can be kept (default \code{TRUE}). Only the provided templates
+are checked; \code{FALSE} reports the binding without acting on it.
 
 In version 2 the design runs on the native core. Candidates are all
 substrings of the allowed binding regions with degenerate merges
