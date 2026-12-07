@@ -34,7 +34,9 @@
 #' If the target coverage ratio cannot be reached, the constraint settings
 #' are relaxed according to the the constraint limits in order to reach the target coverage. 
 #' The default \code{required.cvg} is set to 1, indicating that 100\% of the templates are to be covered.
-#' @param timeout Timeout in seconds. Has no effect at present.
+#' @param timeout Seconds after which \code{design_primers} stops with an error.
+#' It is checked between the steps and within the long computations of a step,
+#' so a call can end somewhat later.
 #' The default is \code{Inf}, which does not limit the runtime.
 #' @param max.degen The maximal degeneracy of primer candidates, that is the number of
 #' variants of an ambiguous primer. The default setting is \code{16}, which means

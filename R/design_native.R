@@ -15,7 +15,10 @@
 #' provisional. \code{cross.dimer} is the free energy (kcal/mol, 37
 #' degrees Celsius) below which a pair of primers of the set is repaired,
 #' \code{cross.dimer.outer} the one a swap may never introduce, and
-#' \code{repair.rounds} the largest number of swaps tried, and
+#' \code{repair.rounds} the largest number of swaps made. Each swap tried
+#' designs a direction again, which takes longer the larger the sets are, so
+#' at most \code{repair.budget} divided by the number of primers, and at least
+#' 3, are tried.
 #' \code{merge.delta} how much worse (in tolerance units of the penalty) a
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
@@ -31,8 +34,57 @@ design_options <- function() {
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
         cross.dimer = -11, cross.dimer.outer = -13, repair.rounds = 10L,
+        repair.budget = 2000L,
         merge.delta = 0.5, off.target = -9, weak = 0.25,
         lambda.set = 0.1, kappa = 0.25, gamma = 0.25)
+}
+
+# the largest number of templates the design is tested and timed with
+supported_templates <- 5000L
+
+# the largest coverage of one direction in bytes, as DesignOptions::max_bytes
+coverage_limit <- 2^31
+
+# a design beyond the tested size runs, but says so
+check_template_count <- function(n) {
+    if (n > supported_templates) {
+        warning("There are ", n, " templates: the design is tested up to ",
+            supported_templates, " and may need much more time and memory.",
+            call. = FALSE)
+    }
+    invisible()
+}
+
+# The coverage is one bit per candidate and template. Stops with what could be
+# changed if that is more than the core holds.
+check_coverage_size <- function(candidates, templates) {
+    needed <- candidates * ceiling(templates / 64) * 8
+    if (needed > coverage_limit) {
+        stop("The design is too large: the coverage of ", candidates,
+            " candidates on ", templates, " templates needs ",
+            round(needed / 2^30, 1), " GiB of at most ",
+            round(coverage_limit / 2^30, 1), ". Shorten the allowed binding ",
+            "regions, narrow the primer lengths, lower 'max.degen' or split ",
+            "the templates into groups.", call. = FALSE)
+    }
+    invisible(needed)
+}
+
+# One deadline for a whole design: returns a function that gives the seconds
+# left before a step, and stops with an error naming the step if there are none.
+design_deadline <- function(timeout) {
+    started <- proc.time()[["elapsed"]]
+    function(step) {
+        left <- timeout - (proc.time()[["elapsed"]] - started)
+        if (!is.finite(timeout)) {
+            return(Inf)
+        }
+        if (left <= 0) {
+            stop("The design did not finish within the timeout of ", timeout,
+                " seconds (stopped before: ", step, ").", call. = FALSE)
+        }
+        left
+    }
 }
 
 # the hard limits of the settings as the ranges of the store's properties
@@ -162,6 +214,8 @@ design_windows <- function(preps, settings, step = 1) {
 # the first call and kept for the later ones.
 design_coverage <- function(prep, timeout, options) {
     if (is.null(prep$cache$coverage)) {
+        check_coverage_size(length(prep$allowed),
+            length(prep$templates$sequences))
         prep$cache$coverage <- rcpp_design_coverage(
             prep$sequences[prep$allowed], prep$templates$sequences,
             prep$templates$begin, prep$templates$end, prep$direction == "rev",
@@ -339,6 +393,11 @@ dimer_pairs <- function(sequences, pcr) {
         stringsAsFactors = FALSE)
 }
 
+# How many swaps the dimer repair may try for sets of so many primers.
+repair_trials <- function(primers, options) {
+    max(3L, as.integer(options$repair.budget %/% max(primers, 1L)))
+}
+
 # Late repair of cross dimers (E7-05): take the primer of a bad pair out of the
 # candidates of its direction and design that direction again. A new set is
 # kept if it covers what the old set covered, has no more primers, has fewer
@@ -354,6 +413,9 @@ design_repair_dimers <- function(state, run_gated, windows, options, pcr) {
     excluded <- lapply(state$preps, function(p) rep(FALSE, length(p$allowed)))
     tried <- character(0)
     accepted <- 0L
+    size <- sum(vapply(state$founds, function(f) length(f$set), numeric(1)))
+    limit <- repair_trials(size, options)
+    limited <- FALSE
     for (round in seq_len(options$repair.rounds)) {
         bad <- pairs[!is.na(pairs$energy) & pairs$energy < cutoff, ,
             drop = FALSE]
@@ -370,6 +432,10 @@ design_repair_dimers <- function(state, run_gated, windows, options, pcr) {
                 id <- paste(direction, kept$allowed[
                     state$founds[[direction]]$set[position]])
                 if (id %in% tried) {
+                    next
+                }
+                if (length(tried) >= limit) {
+                    limited <- TRUE
                     next
                 }
                 tried <- c(tried, id)
@@ -414,6 +480,8 @@ design_repair_dimers <- function(state, run_gated, windows, options, pcr) {
         drop = FALSE]
     reason <- if (nrow(left) > 0 && accepted >= options$repair.rounds) {
         "round limit"
+    } else if (limited) {
+        "trial limit for sets of this size"
     } else {
         "no swap keeps the coverage and the size"
     }
@@ -441,6 +509,35 @@ merge_sequences <- function(first, second) {
     }
     union <- mapply(join, one, two, USE.NAMES = FALSE)
     paste(union, collapse = "")
+}
+
+# The pairs of sequences (columns of indices) that could merge into at most
+# `max.degen` variants: of equal length, and different at so few positions that
+# the variants can be that few (each such position at least doubles them).
+merge_candidates <- function(sequences, max.degen) {
+    none <- matrix(integer(0), 2, 0)
+    if (length(sequences) < 2 || max.degen < 2) {
+        return(none)
+    }
+    positions <- floor(log2(max.degen) + 1e-9)
+    by.length <- split(seq_along(sequences), nchar(sequences))
+    found <- lapply(by.length, function(members) {
+        if (length(members) < 2) {
+            return(none)
+        }
+        bases <- vapply(strsplit(toupper(sequences[members]), ""),
+            identity, character(nchar(sequences[members[1]])))
+        pairs <- lapply(seq_len(length(members) - 1), function(i) {
+            later <- (i + 1):length(members)
+            differ <- colSums(bases[, later, drop = FALSE] != bases[, i])
+            near <- later[differ <= positions]
+            rbind(rep(members[i], length(near)), members[near])
+        })
+        do.call(cbind, pairs)
+    })
+    pairs <- do.call(cbind, c(list(none), unname(found)))
+    # in the order of all pairs, which decides between equal merges
+    pairs[, order(pairs[1, ], pairs[2, ]), drop = FALSE]
 }
 
 sequence_degeneracy <- function(sequence) {
@@ -485,13 +582,7 @@ design_consolidate <- function(set, direction, template.df, settings,
         sum(energy < options$cross.dimer, na.rm = TRUE)
     }
     repeat {
-        n <- length(sequences)
-        if (n < 2) {
-            break
-        }
-        pairs <- utils::combn(n, 2)
-        same <- nchar(sequences[pairs[1, ]]) == nchar(sequences[pairs[2, ]])
-        pairs <- pairs[, same, drop = FALSE]
+        pairs <- merge_candidates(sequences, max.degen)
         merged <- character(ncol(pairs))
         degeneracy <- numeric(ncol(pairs))
         for (k in seq_len(ncol(pairs))) {
@@ -820,6 +911,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     required.cvg, timeout, max.degen, primer.df = NULL, sample.name = "",
     max.primers = 0, cluster.mismatches = 2, options = design_options(),
     progress = NULL) {
+    left <- design_deadline(timeout)
     directions <- if (mode.directionality == "both") c("fw", "rev") else
         mode.directionality
     lengths <- filters(settings)$primer_length
@@ -833,12 +925,19 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         } else {
             message("# Candidates for the ", direction, " primers")
             design_progress(progress, 0.1, paste("Candidates:", direction))
+            left("candidates")
             candidates <- get_initial_primers(sample.name, template.df, lengths,
                 direction, region, max.degen = max.degen,
                 cluster.mismatches = cluster.mismatches)
         }
         preps[[direction]] <- design_prepare(template.df, direction,
-            candidates, settings, timeout, options)
+            candidates, settings, left("limits of the candidates"), options)
+        message("#  ", nrow(candidates), " candidates, ",
+            length(preps[[direction]]$allowed), " within the limits, on ",
+            nrow(template.df), " templates")
+        # fail before the other direction is prepared
+        check_coverage_size(length(preps[[direction]]$allowed),
+            nrow(template.df))
     }
     usable <- vapply(preps, function(p) length(p$allowed) > 0, logical(1))
     if (!any(usable)) {
@@ -859,7 +958,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     run_gated <- function(p, windows, universe,
         iterations = options$local.iterations, excluded = NULL) {
         run <- function() {
-            design_run(p, required.cvg, max.primers, timeout, options,
+            design_run(p, required.cvg, max.primers, left("selection"), options,
                 windows, universe, iterations, excluded)
         }
         gate(run())
@@ -951,6 +1050,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         reports$fw$repaired <- TRUE
     }
     design_progress(progress, 0.1, "Final checks")
+    left("final checks")
     opti <- Reduce(my_rbind, chosen)
     opti <- gate(check_constraints(opti, template.df, settings))
     off_target <- function() {

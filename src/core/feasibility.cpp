@@ -179,29 +179,31 @@ private:
     std::size_t nodes_ = 0;
 };
 
-// the number of templates and the merit of a subset given by positions
-Best evaluate(const CoverageMatrix &coverage, std::span<const std::size_t> set,
-              std::span<const double> merit,
-              const std::vector<std::size_t> &positions) {
-    std::vector<std::uint64_t> bits(coverage.words_per_row(), 0);
-    double total = 0;
-    for (const std::size_t k : positions) {
-        const auto row = coverage.row(set[k]);
-        for (std::size_t w = 0; w < bits.size(); ++w) {
-            bits[w] |= row[w];
-        }
-        total += merit.empty() ? 0.0 : merit[k];
+using Bits = std::vector<std::uint64_t>;
+
+void add_row(Bits &bits, std::span<const std::uint64_t> row) {
+    for (std::size_t w = 0; w < bits.size(); ++w) {
+        bits[w] |= row[w];
     }
-    return {popcount(bits), total, positions, true};
 }
 
-// greedy by coverage then merit, followed by single swaps while they help
-Best heuristic(const CoverageMatrix &coverage, std::span<const std::size_t> set,
-               std::span<const double> merit, std::size_t size) {
-    std::vector<std::size_t> chosen;
-    std::vector<std::uint64_t> bits(coverage.words_per_row(), 0);
+std::size_t gain_of(const Bits &bits, std::span<const std::uint64_t> row) {
+    std::size_t gain = 0;
+    for (std::size_t w = 0; w < bits.size(); ++w) {
+        gain += static_cast<std::size_t>(std::popcount(row[w] & ~bits[w]));
+    }
+    return gain;
+}
+
+// the members of a set in the order of greedy selection by coverage, then
+// merit; the greedy subset of a size is the beginning of this order
+std::vector<std::size_t> greedy_order(const CoverageMatrix &coverage,
+                                      std::span<const std::size_t> set,
+                                      std::span<const double> merit) {
+    std::vector<std::size_t> order;
+    Bits bits(coverage.words_per_row(), 0);
     std::vector<bool> used(set.size(), false);
-    for (std::size_t step = 0; step < size; ++step) {
+    for (std::size_t step = 0; step < set.size(); ++step) {
         std::size_t pick = set.size();
         std::size_t pick_gain = 0;
         double pick_merit = 0;
@@ -209,12 +211,7 @@ Best heuristic(const CoverageMatrix &coverage, std::span<const std::size_t> set,
             if (used[k]) {
                 continue;
             }
-            const auto row = coverage.row(set[k]);
-            std::size_t gain = 0;
-            for (std::size_t w = 0; w < bits.size(); ++w) {
-                gain +=
-                    static_cast<std::size_t>(std::popcount(row[w] & ~bits[w]));
-            }
+            const std::size_t gain = gain_of(bits, coverage.row(set[k]));
             const double m = merit.empty() ? 0.0 : merit[k];
             if (pick == set.size() || gain > pick_gain ||
                 (gain == pick_gain && m > pick_merit)) {
@@ -224,45 +221,83 @@ Best heuristic(const CoverageMatrix &coverage, std::span<const std::size_t> set,
             }
         }
         used[pick] = true;
-        chosen.push_back(pick);
-        const auto row = coverage.row(set[pick]);
-        for (std::size_t w = 0; w < bits.size(); ++w) {
-            bits[w] |= row[w];
-        }
+        order.push_back(pick);
+        add_row(bits, coverage.row(set[pick]));
     }
-    Best best = evaluate(coverage, set, merit, chosen);
+    return order;
+}
+
+// the greedy subset of a size, followed by single swaps while they help
+Best heuristic(const CoverageMatrix &coverage, std::span<const std::size_t> set,
+               std::span<const double> merit,
+               std::span<const std::size_t> order, std::size_t size) {
+    std::vector<std::size_t> chosen(
+        order.begin(), order.begin() + static_cast<std::ptrdiff_t>(size));
+    std::vector<bool> used(set.size(), false);
+    Best best;
+    best.filled = true;
+    Bits bits(coverage.words_per_row(), 0);
+    for (const std::size_t k : chosen) {
+        used[k] = true;
+        add_row(bits, coverage.row(set[k]));
+        best.merit += merit.empty() ? 0.0 : merit[k];
+    }
+    best.covered = popcount(bits);
+    // the union of the members before each slot, and of all but the slot
+    std::vector<Bits> after(size + 1, Bits(coverage.words_per_row(), 0));
+    Bits before(coverage.words_per_row(), 0);
+    Bits others(coverage.words_per_row(), 0);
     bool changed = true;
     while (changed) {
         changed = false;
-        for (std::size_t slot = 0; slot < chosen.size(); ++slot) {
+        for (std::size_t slot = size; slot-- > 0;) {
+            after[slot] = after[slot + 1];
+            add_row(after[slot], coverage.row(set[chosen[slot]]));
+        }
+        std::fill(before.begin(), before.end(), 0);
+        for (std::size_t slot = 0; slot < size; ++slot) {
+            others = before;
+            add_row(others, after[slot + 1]);
+            const std::size_t base = popcount(others);
             for (std::size_t k = 0; k < set.size(); ++k) {
                 if (used[k]) {
                     continue;
                 }
-                std::vector<std::size_t> trial = chosen;
-                trial[slot] = k;
-                const Best now = evaluate(coverage, set, merit, trial);
-                if (improves(now.covered, now.merit, best)) {
+                const std::size_t covered =
+                    base + gain_of(others, coverage.row(set[k]));
+                // the sum of the merits is needed only if it can decide
+                if (covered < best.covered ||
+                    (covered == best.covered &&
+                     (merit.empty() || merit[k] <= merit[chosen[slot]]))) {
+                    continue;
+                }
+                double total = 0;
+                for (std::size_t m = 0; m < size && !merit.empty(); ++m) {
+                    total += merit[m == slot ? k : chosen[m]];
+                }
+                if (improves(covered, total, best)) {
                     used[chosen[slot]] = false;
                     used[k] = true;
-                    chosen = trial;
-                    best = now;
+                    chosen[slot] = k;
+                    best.covered = covered;
+                    best.merit = total;
                     changed = true;
                 }
             }
+            add_row(before, coverage.row(set[chosen[slot]]));
         }
     }
+    best.members = std::move(chosen);
     std::sort(best.members.begin(), best.members.end());
     return best;
 }
 
 } // namespace
 
-std::vector<SubsetResult> best_subsets(const CoverageMatrix &coverage,
-                                       std::span<const std::size_t> set,
-                                       std::span<const double> merit,
-                                       const SubsetOptions &options,
-                                       const Control &control) {
+std::vector<SubsetResult>
+best_subsets(const CoverageMatrix &coverage, std::span<const std::size_t> set,
+             std::span<const double> merit, const SubsetOptions &options,
+             const Control &control, ThreadPool *pool) {
     if (!merit.empty() && merit.size() != set.size()) {
         throw std::invalid_argument("every member of the set needs a merit");
     }
@@ -281,8 +316,18 @@ std::vector<SubsetResult> best_subsets(const CoverageMatrix &coverage,
         found = search.best();
     } else {
         found.resize(set.size() + 1);
-        for (std::size_t size = 1; size <= set.size(); ++size) {
-            found[size] = heuristic(coverage, set, merit, size);
+        const std::vector<std::size_t> order =
+            greedy_order(coverage, set, merit);
+        const auto body = [&](const Chunk &part) {
+            for (std::size_t i = part.begin; i < part.end; ++i) {
+                found[i + 1] = heuristic(coverage, set, merit, order, i + 1);
+            }
+        };
+        if (pool != nullptr) {
+            pool->parallel_for(set.size(), 1, body, control);
+        } else {
+            ThreadPool one(1);
+            one.parallel_for(set.size(), 1, body, control);
         }
     }
     for (std::size_t size = 1; size <= set.size(); ++size) {

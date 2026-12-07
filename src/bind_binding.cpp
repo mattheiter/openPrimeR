@@ -13,6 +13,7 @@
 
 #include "bind_common.h"
 #include "core/coding.hpp"
+#include "core/conditions.hpp"
 #include "core/coverage.hpp"
 #include "core/execution.hpp"
 #include "core/gate.hpp"
@@ -65,7 +66,8 @@ Rcpp::IntegerVector rcpp_reading_frames(const Rcpp::CharacterVector &sequences,
 // positions. The positions of all sites follow each other in mismatch_position,
 // count of them in `mismatches` for each site. With a coding of the templates
 // (see R/coding.R; empty vectors for none), a mismatched site in the region
-// only counts if it keeps the amino acids.
+// only counts if it keeps the amino acids. Unless the cutoff of the gate is NA,
+// a site also has to pass the free energy gate (core/gate.hpp).
 // [[Rcpp::export(rng = false)]]
 Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
                               const Rcpp::CharacterVector &templates,
@@ -103,10 +105,25 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
         coding_state, coding_begin, coding_phase, templates.size());
     const openprimer::SiteFilter filter =
         openprimer::r::coding_filter(encoded, set, coding, definition, reverse);
+    std::unique_ptr<openprimer::BindingGate> gate;
+    openprimer::SiteFilter combined = filter;
+    if (!std::isnan(gate_cutoff)) {
+        openprimer::GateRules gated;
+        gated.max_free_energy = gate_cutoff;
+        gate = std::make_unique<openprimer::BindingGate>(
+            encoded, set,
+            openprimer::thermo_conditions(
+                openprimer::r::pcr_conditions(concentrations), 310.15),
+            gated, pool.size());
+        combined = [&](unsigned worker, const openprimer::Match &match) {
+            return (!filter || filter(worker, match)) &&
+                   gate->passes(worker, match);
+        };
+    }
     const std::vector<openprimer::PlacedSite> sites =
         openprimer::find_best_by_region(encoded, set, rules, definition, pool,
                                         static_cast<std::size_t>(max_sites),
-                                        filter,
+                                        combined,
                                         openprimer::r::control(R_PosInf));
 
     const auto n = static_cast<R_xlen_t>(sites.size());

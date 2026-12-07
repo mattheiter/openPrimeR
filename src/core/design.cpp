@@ -41,14 +41,9 @@ DesignCoverage::DesignCoverage(std::span<const Primer> primers,
       coverage_(gated_coverage(primers, templates, filter_, options, pool,
                                control, gate_computed_)) {}
 
-// binding qualities of a candidate on every template it covers, computed when
-// first asked for
-double DesignCoverage::quality(std::size_t primer, std::size_t tmpl,
-                               ThreadPool &pool, const Control &control) {
-    auto found = rows_.find(primer);
-    if (found != rows_.end()) {
-        return found->second[tmpl];
-    }
+DesignCoverage::QualityRow
+DesignCoverage::compute_qualities(std::size_t primer, ThreadPool &pool,
+                                  const Control &control) {
     const Primer &one = primers_[primer];
     BindingGate gate(std::span<const Primer>(&one, 1), templates_, conditions_,
                      gate_, pool.size());
@@ -65,16 +60,56 @@ double DesignCoverage::quality(std::size_t primer, std::size_t tmpl,
     const std::vector<Match> sites =
         find_sites(std::span<const Primer>(&one, 1), templates_, rules_, pool,
                    Sites::best, std::size_t{1} << 26, filter, control);
-    std::vector<float> row(templates_.size(), 0.0F);
+    const auto bits = coverage_.row(primer);
+    QualityRow row;
+    row.before.resize(bits.size());
+    std::uint32_t total = 0;
+    for (std::size_t w = 0; w < bits.size(); ++w) {
+        row.before[w] = total;
+        total += static_cast<std::uint32_t>(std::popcount(bits[w]));
+    }
+    row.values.assign(total, 0.0F);
     // the sites are few; energies are computed one after another by the
     // calling thread, which is worker 0 of a gate made for the pool
     for (const Match &match : sites) {
+        const std::size_t t = match.template_index;
+        const std::uint64_t one_bit = std::uint64_t{1} << (t % 64);
+        if ((bits[t / 64] & one_bit) == 0) {
+            continue;
+        }
         const double energy = gate.energy(0, match, quality_.saturation);
-        row[match.template_index] = static_cast<float>(binding_quality(
-            energy, static_cast<unsigned>(std::popcount(match.mismatches)),
-            quality_));
+        row.values[row.before[t / 64] + static_cast<std::size_t>(std::popcount(
+                                            bits[t / 64] & (one_bit - 1)))] =
+            static_cast<float>(binding_quality(
+                energy, static_cast<unsigned>(std::popcount(match.mismatches)),
+                quality_));
     }
-    return rows_.emplace(primer, std::move(row)).first->second[tmpl];
+    return row;
+}
+
+// binding quality of a candidate on a template, computed for all its templates
+// when first asked for; 0 for a template it does not cover
+double DesignCoverage::quality(std::size_t primer, std::size_t tmpl,
+                               ThreadPool &pool, const Control &control) {
+    // callers ask for a primer's templates one after another
+    if (primer != last_) {
+        auto found = rows_.find(primer);
+        if (found == rows_.end()) {
+            found =
+                rows_.emplace(primer, compute_qualities(primer, pool, control))
+                    .first;
+        }
+        last_ = primer;
+        last_row_ = &found->second;
+    }
+    const std::uint64_t word = coverage_.row(primer)[tmpl / 64];
+    const std::uint64_t one_bit = std::uint64_t{1} << (tmpl % 64);
+    if ((word & one_bit) == 0) {
+        return 0;
+    }
+    return last_row_
+        ->values[last_row_->before[tmpl / 64] +
+                 static_cast<std::size_t>(std::popcount(word & (one_bit - 1)))];
 }
 
 std::vector<DesignResult>
@@ -151,7 +186,7 @@ DesignCoverage::select(std::span<const double> cost,
             merit[k] = -cost[result.set[k]];
         }
         result.subsets = best_subsets(coverage_, result.set, merit,
-                                      options.subsets, control);
+                                      options.subsets, control, &pool);
     };
     const bool may_search =
         options.local.max_iterations > 0 && options.required >= 1.0 &&
