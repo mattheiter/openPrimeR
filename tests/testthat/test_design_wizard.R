@@ -58,3 +58,16 @@ test_that("an interval, a motif and a suggestion define the regions", {
     suggested <- asked(c("suggest", "1"))
     expect_equal(nrow(suggested$templates), 20)
 })
+
+test_that("an empty answer designs both directions", {
+    data(Ippolito)
+    answers <- c("", "keep", "keep", "yes", "", "", "", "", tempfile("w"),
+        "yes")
+    run <- function() {
+        design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
+    }
+    made <- suppressMessages(suppressWarnings(run()))
+    script <- readLines(made$files[["script"]])
+    wanted <- "design_primers(templates, \"both\""
+    expect_true(any(grepl(wanted, script, fixed = TRUE)))
+})
