@@ -197,9 +197,9 @@ Replacements DesignCoverage::replacements(std::span<const std::size_t> set,
         throw std::invalid_argument("every candidate needs a cost");
     }
     const std::vector<std::uint64_t> alone = covered_alone(set, position);
+    const RequiredTemplates required(alone);
     Replacements out;
-    out.needed = std::any_of(alone.begin(), alone.end(),
-                             [](std::uint64_t w) { return w != 0; });
+    out.needed = !required.empty();
     if (!out.needed) {
         return out;
     }
@@ -213,11 +213,7 @@ Replacements DesignCoverage::replacements(std::span<const std::size_t> set,
             continue;
         }
         const auto row = coverage_.row(p);
-        std::size_t w = 0;
-        while (w < alone.size() && (alone[w] & ~row[w]) == 0) {
-            ++w;
-        }
-        if (w < alone.size()) {
+        if (!required.covered_by(row)) {
             continue;
         }
         for (const std::uint64_t word : row) {

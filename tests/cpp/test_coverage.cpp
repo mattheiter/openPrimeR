@@ -276,3 +276,15 @@ TEST_CASE("the filter is asked only about sites that could be the best") {
     CHECK(best->start == 2);
     CHECK(asked == std::vector<std::uint32_t>{1, 2, 4});
 }
+
+TEST_CASE("required templates are checked across the words of a row") {
+    std::vector<std::uint64_t> wanted(3, 0);
+    wanted[2] = 0b101;
+    const openprimer::RequiredTemplates required(wanted);
+    CHECK_FALSE(required.empty());
+    CHECK(required.covered_by(std::vector<std::uint64_t>{0, 0, 0b111}));
+    CHECK_FALSE(required.covered_by(std::vector<std::uint64_t>{~0ULL, 7, 4}));
+    const openprimer::RequiredTemplates none(std::vector<std::uint64_t>(3, 0));
+    CHECK(none.empty());
+    CHECK(none.covered_by(std::vector<std::uint64_t>(3, 0)));
+}

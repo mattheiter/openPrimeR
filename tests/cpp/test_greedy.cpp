@@ -83,6 +83,32 @@ TEST_CASE("lazy greedy picks what exhaustive greedy picks") {
     }
 }
 
+TEST_CASE("with templates covered already, lazy and exhaustive greedy agree") {
+    for (unsigned seed = 1; seed <= 12; ++seed) {
+        const Instance instance = random_instance(150, 130, 0.08, seed);
+        std::mt19937 rng(seed); // NOLINT(bugprone-random-generator-seed)
+        // most templates are covered, as in a step of the local search
+        std::vector<std::uint64_t> already(instance.coverage.words_per_row(),
+                                           0);
+        for (std::size_t t = 0; t < instance.templates; ++t) {
+            if (rng() % 10 != 0) {
+                already[t / 64] |= std::uint64_t{1} << (t % 64);
+            }
+        }
+        for (double beta : {0.0, 0.5}) {
+            GreedyOptions options;
+            options.beta = beta;
+            options.already = already;
+            const GreedyResult lazy = run(instance, options);
+            options.exhaustive = true;
+            const GreedyResult all = run(instance, options);
+            CHECK(picked(lazy) == picked(all));
+            CHECK(lazy.covered == all.covered);
+            CHECK(lazy.coverable == all.coverable);
+        }
+    }
+}
+
 TEST_CASE("lazy evaluation computes far fewer gains with a quality weight") {
     const Instance instance = random_instance(400, 300, 0.05, 7);
     GreedyOptions options;

@@ -180,6 +180,7 @@ public:
                     unique[t / 64] |= std::uint64_t{1} << (t % 64);
                 }
             });
+            const RequiredTemplates required(unique);
             std::vector<std::uint8_t> eligible(coverage_.primers(), 0);
             pool.parallel_for(
                 coverage_.primers(), 512,
@@ -189,13 +190,8 @@ public:
                             cost_[c] > cost_[current] + tolerance) {
                             continue;
                         }
-                        const auto row = coverage_.row(c);
-                        bool covers = true;
-                        for (std::size_t w = 0; covers && w < unique.size();
-                             ++w) {
-                            covers = (unique[w] & ~row[w]) == 0;
-                        }
-                        eligible[c] = covers ? 1 : 0;
+                        eligible[c] =
+                            required.covered_by(coverage_.row(c)) ? 1 : 0;
                     }
                 },
                 control);

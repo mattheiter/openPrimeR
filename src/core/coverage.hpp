@@ -71,6 +71,38 @@ private:
     std::vector<std::uint64_t> bits_;
 };
 
+// A choice of templates, to ask many primers whether they cover all of them. It
+// looks only at the words of a row that hold one of the templates: usually a
+// few of many.
+class RequiredTemplates {
+public:
+    // `bits` as a row of a CoverageMatrix
+    explicit RequiredTemplates(std::span<const std::uint64_t> bits) {
+        for (std::size_t w = 0; w < bits.size(); ++w) {
+            if (bits[w] != 0) {
+                words_.push_back({w, bits[w]});
+            }
+        }
+    }
+    [[nodiscard]] bool empty() const noexcept { return words_.empty(); }
+    [[nodiscard]] bool
+    covered_by(std::span<const std::uint64_t> row) const noexcept {
+        for (const Word &word : words_) {
+            if ((word.bits & ~row[word.index]) != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+private:
+    struct Word {
+        std::size_t index;
+        std::uint64_t bits;
+    };
+    std::vector<Word> words_;
+};
+
 // which templates each primer covers
 CoverageMatrix
 find_coverage(std::span<const Primer> primers, const TemplateSet &templates,
