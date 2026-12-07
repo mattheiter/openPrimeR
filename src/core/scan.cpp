@@ -312,17 +312,55 @@ ScanKernel best_scan_kernel() noexcept {
     return ScanKernel::words;
 }
 
+namespace {
+
+ScanKernel resolve(ScanKernel kernel) {
+    if (kernel == ScanKernel::automatic) {
+        return best_scan_kernel();
+    }
+    if (!scan_kernel_available(kernel)) {
+        throw std::invalid_argument(
+            "this processor cannot run the scan kernel");
+    }
+    return kernel;
+}
+
+} // namespace
+
+void scan_templates(const Primer &primer,
+                    std::span<const std::uint32_t> indices,
+                    const TemplateSet &templates, const SearchRules &rules,
+                    ThreadPool &pool, const MatchSink &sink,
+                    const Control &control, ScanKernel kernel) {
+    const Pattern pattern = prepare(primer, rules);
+    const PairScan scan_one = pair_scan(resolve(kernel), pattern.limit);
+    std::vector<std::vector<Match>> scratch(pool.size());
+    pool.parallel_for(
+        indices.size(), 16,
+        [&](const Chunk &part) {
+            std::vector<Match> &matches = scratch[part.worker];
+            for (std::size_t item = part.begin; item < part.end; ++item) {
+                if (part.stop.requested()) {
+                    return;
+                }
+                matches.clear();
+                const std::uint32_t t = indices[item];
+                scan_one(primer, pattern, templates, t, rules,
+                         Match{0, t, 0, 0}, matches);
+                if (!matches.empty()) {
+                    sink(part.worker, matches);
+                }
+            }
+        },
+        control);
+}
+
 void scan_selected(std::span<const Primer> primers,
                    std::span<const std::uint32_t> selected,
                    const TemplateSet &templates, const SearchRules &rules,
                    ThreadPool &pool, const MatchSink &sink,
                    const Control &control, ScanKernel kernel) {
-    if (kernel == ScanKernel::automatic) {
-        kernel = best_scan_kernel();
-    } else if (!scan_kernel_available(kernel)) {
-        throw std::invalid_argument(
-            "this processor cannot run the scan kernel");
-    }
+    kernel = resolve(kernel);
     std::vector<Pattern> patterns;
     patterns.reserve(selected.size());
     for (const std::uint32_t p : selected) {
