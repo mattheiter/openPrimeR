@@ -25,7 +25,10 @@ primer. \code{repair.dimers} is whether pairs are repaired at all.
 \code{merge.delta} how much worse (in tolerance units of the penalty) a
 degenerate merge of primers may be than the worst of them. \code{off.target}
 is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
-the allowed region counts as off-target binding, \code{weak} the binding
+the allowed region counts as off-target binding, \code{off.target.length}
+the longest product considered, \code{repair.off.target} whether primers are
+replaced for it, \code{off.target.candidates} the number of replacements
+tried for one primer, \code{weak} the binding
 quality below which a covered template counts as weakly covered, and
 \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
 score (\code{\link{score_primer_set}}).

@@ -120,6 +120,7 @@ Collate:
     'config.R'
     'design_wizard.R'
     'design_native.R'
+    'design_off_target.R'
     'design_greedy.R'
     'penalty.R'
     'region_ranking.R'

@@ -20,7 +20,10 @@
 #' \code{merge.delta} how much worse (in tolerance units of the penalty) a
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
-#' the allowed region counts as off-target binding, \code{weak} the binding
+#' the allowed region counts as off-target binding, \code{off.target.length}
+#' the longest product considered, \code{repair.off.target} whether primers are
+#' replaced for it, \code{off.target.candidates} the number of replacements
+#' tried for one primer, \code{weak} the binding
 #' quality below which a covered template counts as weakly covered, and
 #' \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
 #' score (\code{\link{score_primer_set}}).
@@ -33,7 +36,8 @@ design_options <- function() {
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
-        off.target = -9, weak = 0.25,
+        off.target = -9, off.target.length = 3000L, repair.off.target = TRUE,
+        off.target.candidates = 50L, weak = 0.25,
         lambda.set = 0.1, kappa = 0.25, gamma = 0.25)
 }
 
@@ -385,6 +389,29 @@ dimer_pairs <- function(sequences, pcr) {
         stringsAsFactors = FALSE)
 }
 
+# The pairs of a set after one of its primers was dropped: no energy changes,
+# only the numbers of the primers after it.
+drop_dimer_pairs <- function(pairs, direction, position) {
+    on.a <- pairs$owner_a == direction & pairs$position_a == position
+    on.b <- pairs$owner_b == direction & pairs$position_b == position
+    if (!any(on.a) && !any(on.b)) {
+        return(pairs)
+    }
+    index <- if (any(on.a)) pairs$a[which(on.a)[1]] else
+        pairs$b[which(on.b)[1]]
+    pairs <- pairs[!(on.a | on.b), , drop = FALSE]
+    for (side in c("a", "b")) {
+        owner <- pairs[[paste0("owner_", side)]]
+        name <- paste0("position_", side)
+        later <- owner == direction & pairs[[name]] > position
+        pairs[[name]][later] <- pairs[[name]][later] - 1L
+        later <- pairs[[side]] > index
+        pairs[[side]][later] <- pairs[[side]][later] - 1L
+    }
+    rownames(pairs) <- NULL
+    pairs
+}
+
 # the candidates of a direction within the chosen melting window
 design_in_window <- function(prep, window) {
     if (is.null(window)) {
@@ -393,6 +420,42 @@ design_in_window <- function(prep, window) {
     inside <- prep$melting$lowest >= window$from[1] &
         prep$melting$highest <= window$to[1]
     inside %in% TRUE
+}
+
+# The cross dimers that candidates would form in the place of one primer: the
+# rows of `pairs` of that primer, the new energies (one column per candidate),
+# and the numbers of pairs below both cutoffs for the primer and for each
+# candidate.
+swap_dimers <- function(state, direction, position, pairs, batch, pcr,
+    options) {
+    prep <- state$preps[[direction]]
+    on.a <- pairs$owner_a == direction & pairs$position_a == position
+    on.b <- pairs$owner_b == direction & pairs$position_b == position
+    mine <- which(on.a | on.b)
+    if (length(mine) == 0) {
+        none <- integer(length(batch))
+        return(list(pairs = mine, energy = matrix(numeric(0), 0, length(batch)),
+                before = 0, before.outer = 0, now = none, far = none))
+    }
+    # on which side of each of these pairs it stands
+    first <- on.a[mine]
+    sequences <- unlist(lapply(names(state$founds), function(d) {
+        design_sequences(state, d)
+    }))
+    rest <- sequences[ifelse(first, pairs$b[mine], pairs$a[mine])]
+    new <- rep(prep$sequences[prep$allowed[batch]], each = length(mine))
+    other <- rep(rest, times = length(batch))
+    left.side <- rep(first, times = length(batch))
+    energy <- native_dimer_data(ifelse(left.side, new, other),
+        ifelse(left.side, other, new), pcr, no.structures = TRUE)$DeltaG
+    count <- function(values, limit) {
+        colSums(matrix(!is.na(values) & values < limit, length(mine)))
+    }
+    list(pairs = mine, energy = matrix(energy, length(mine)),
+        before = count(pairs$energy[mine], options$cross.dimer),
+        before.outer = count(pairs$energy[mine], options$cross.dimer.outer),
+        now = count(energy, options$cross.dimer),
+        far = count(energy, options$cross.dimer.outer))
 }
 
 # A replacement for one primer of the set that forms fewer bad pairs: it covers
@@ -411,35 +474,17 @@ design_swap <- function(state, direction, position, pairs, window, options,
     if (!found$needed) {
         return(list(set = set[-position], energy = NULL))
     }
-    on.a <- pairs$owner_a == direction & pairs$position_a == position
-    on.b <- pairs$owner_b == direction & pairs$position_b == position
-    mine <- which(on.a | on.b)
-    # on which side of each of these pairs it stands
-    first <- on.a[mine]
-    sequences <- unlist(lapply(names(state$founds), function(d) {
-        design_sequences(state, d)
-    }))
-    rest <- sequences[ifelse(first, pairs$b[mine], pairs$a[mine])]
-    count <- function(energy, limit) {
-        colSums(matrix(!is.na(energy) & energy < limit, length(mine)))
-    }
-    before <- count(pairs$energy[mine], options$cross.dimer)
-    before.outer <- count(pairs$energy[mine], options$cross.dimer.outer)
     batches <- split(found$candidates,
         ceiling(seq_along(found$candidates) / 50))
     for (batch in batches) {
-        new <- rep(prep$sequences[prep$allowed[batch]], each = length(mine))
-        other <- rep(rest, times = length(batch))
-        left.side <- rep(first, times = length(batch))
-        energy <- native_dimer_data(ifelse(left.side, new, other),
-            ifelse(left.side, other, new), pcr, no.structures = TRUE)$DeltaG
-        now <- count(energy, options$cross.dimer)
-        far <- count(energy, options$cross.dimer.outer)
-        ok <- which(now < before & far <= before.outer)
+        dimers <- swap_dimers(state, direction, position, pairs, batch, pcr,
+            options)
+        ok <- which(dimers$now < dimers$before &
+                dimers$far <= dimers$before.outer)
         if (length(ok) == 0) {
             next
         }
-        ok <- ok[now[ok] == min(now[ok])]
+        ok <- ok[dimers$now[ok] == min(dimers$now[ok])]
         ok <- ok[prep$cost[batch[ok]] == min(prep$cost[batch[ok]])]
         if (length(ok) > 1) {
             quality <- rcpp_design_replacement_quality(coverage, set,
@@ -447,10 +492,26 @@ design_swap <- function(state, direction, position, pairs, window, options,
             ok <- ok[which.max(quality)]
         }
         set[position] <- batch[ok]
-        columns <- matrix(energy, length(mine))
-        return(list(set = set, energy = columns[, ok], pairs = mine))
+        return(list(set = set, energy = dimers$energy[, ok],
+                pairs = dimers$pairs))
     }
     NULL
+}
+
+# the coverage, bound and subsets of the sets that changed after the selection
+design_reassess <- function(state, changed, window, options, left) {
+    for (direction in changed) {
+        prep <- state$preps[[direction]]
+        timeout <- left("repair")
+        new <- rcpp_design_assess(design_coverage(prep, timeout, options),
+            state$founds[[direction]]$set, prep$cost,
+            design_in_window(prep, window), options$exact.limit,
+            core_threads(), timeout)
+        fields <- c("covered", "cost", "lower_bound", "subset_size",
+            "subset_covered", "subset_exact", "subset_members")
+        state$founds[[direction]][fields] <- new[fields]
+    }
+    state
 }
 
 # Late repair of cross dimers (E7-05, E8-01): replace single primers of bad
@@ -493,7 +554,7 @@ design_repair_dimers <- function(state, window, options, pcr, left) {
             }
             state$founds[[direction]]$set <- swap$set
             if (is.null(swap$energy)) {
-                pairs <- design_dimer_pairs(state, pcr)
+                pairs <- drop_dimer_pairs(pairs, direction, position)
             } else {
                 pairs$energy[swap$pairs] <- swap$energy
             }
@@ -509,18 +570,9 @@ design_repair_dimers <- function(state, window, options, pcr, left) {
             i <- i + 1L
         }
     }
-    # the coverage, bound and subsets of the sets that changed
-    for (direction in changed) {
-        prep <- state$preps[[direction]]
-        timeout <- left("cross dimers")
-        new <- rcpp_design_assess(design_coverage(prep, timeout, options),
-            state$founds[[direction]]$set, prep$cost,
-            design_in_window(prep, window), options$exact.limit,
-            core_threads(), timeout)
-        fields <- c("covered", "cost", "lower_bound", "subset_size",
-            "subset_covered", "subset_exact", "subset_members")
-        state$founds[[direction]][fields] <- new[fields]
-    }
+    state <- design_reassess(state, changed, window, options, left)
+    # for the off-target step that follows
+    state$pairs <- pairs
     attempts <- if (length(attempts) > 0) do.call(rbind, attempts) else
         data.frame(round = integer(0), tier = character(0),
             accepted = logical(0))
@@ -669,10 +721,12 @@ design_consolidate <- function(set, direction, template.df, settings,
 
 # Off-target binding of the final set: sites outside the allowed region that
 # bind at the cutoff, per primer, and the number of likely products.
-off_target_report <- function(opti, template.df, settings, cutoff) {
+off_target_report <- function(opti, template.df, settings, cutoff,
+    max.length = 3000) {
     rules <- coverage_rules(settings)
     found <- core_off_targets(opti, template.df, rules$allowed.mismatches,
-        rules$region, max.free.energy = cutoff, pcr = PCR(settings))
+        rules$region, max.product.length = max.length,
+        max.free.energy = cutoff, pcr = PCR(settings))
     sites <- found$sites
     off <- sites[!sites$on_target & sites$binds, , drop = FALSE]
     ids <- as.character(opti$ID)
@@ -685,10 +739,21 @@ off_target_report <- function(opti, template.df, settings, cutoff) {
         affected[i] <- length(unique(rows$template))
     }
     strongest[is.infinite(strongest)] <- NA_real_
+    # of these, what can give an unintended product
+    single <- length(unique(sites$direction)) == 1
+    counted <- off_target_by_primer(off_target_rows(off_target_table(sites),
+            single, max.length), nrow(template.df), cutoff)
+    column <- function(name, empty) {
+        values <- rep(empty, length(ids))
+        values[counted$slot] <- counted[[name]]
+        values
+    }
     list(cutoff = cutoff, sites = nrow(off), products = found$product_count,
         primers = data.frame(primer = ids, sites = count,
             strongest = strongest, templates = affected,
-            stringsAsFactors = FALSE))
+            product.templates = column("templates", 0L),
+            product.strongest = column("strongest", NA_real_),
+            penalty = column("penalty", 0), stringsAsFactors = FALSE))
 }
 
 # Binding of the covering events of a set: quality of the best event of every
@@ -732,8 +797,7 @@ design_score <- function(opti, template.df, settings, options, binding,
     if (is.finite(worst)) {
         extra[["dimer"]] <- max(0, options$cross.dimer - worst) / 2
     }
-    off <- off_target_penalty(off_target$primers$strongest,
-        off_target$primers$templates, nrow(template.df), options$off.target)
+    off <- off_target$primers$penalty
     extra[["off_target"]] <- if (length(off) > 0) max(off) else 0
     bound <- vapply(reports[intersect(names(reports), c("fw", "rev"))],
         function(r) r$lower_bound, numeric(1))
@@ -887,6 +951,12 @@ design_summary <- function(result, quiet = FALSE) {
         add("Off-target sites that bind at ", report$off_target$cutoff,
             " kcal/mol: ", report$off_target$sites, "; likely products: ",
             report$off_target$products)
+        repair <- report$off_target$repair
+        if (!is.null(repair) && repair$flagged.before > 0) {
+            add("Primers that can give unintended products: ",
+                repair$flagged.after, " (", repair$flagged.before,
+                " before ", repair$swaps, " swaps)")
+        }
     }
     if (!is.null(report$binding)) {
         binding <- report$binding
@@ -1043,6 +1113,19 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     design_progress(progress, 0.1, "Cross dimers")
     state <- design_repair_dimers(state, windows, options, PCR(settings),
         left)
+    design_progress(progress, 0.05, "Off-target binding")
+    state <- design_repair_off_target(state, template.df, settings, window,
+        options, left)
+    if (state$off.target$flagged.before > 0) {
+        changes <- if (options$repair.off.target) {
+            paste0(state$off.target$flagged.after, " after ",
+                state$off.target$swaps, " swaps")
+        } else {
+            "not repaired"
+        }
+        message("#  Off-target: ", state$off.target$flagged.before,
+            " primers can give unintended products, ", changes, ".")
+    }
     # no more selections: free the coverage before the final checks
     design_release(preps)
     if (state$dimers$before > 0) {
@@ -1102,9 +1185,11 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     opti <- Reduce(my_rbind, chosen)
     opti <- gate(check_constraints(opti, template.df, settings))
     off_target <- function() {
-        off_target_report(opti, template.df, settings, options$off.target)
+        off_target_report(opti, template.df, settings, options$off.target,
+            options$off.target.length)
     }
     reports$off_target <- gate(off_target())
+    reports$off_target$repair <- state$off.target
     if (reports$off_target$sites > 0) {
         message("#  Off-target sites that bind at ", options$off.target,
             " kcal/mol or stronger: ", reports$off_target$sites, ".")
