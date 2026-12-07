@@ -107,3 +107,27 @@ test_that("candidates at one place are numbered in their order", {
     expect_identical(number(a, b, c),
         stats::ave(seq_along(key), key, FUN = seq_along))
 })
+
+test_that("template tags are those of uniqtag", {
+    xs <- c("IGHV1-2*01", "IGHV1-2*02", "IGHV3-23", "IGHV3-23", "ab", "A b_c",
+        "IGKV1")
+    for (k in c(1, 3, 5)) {
+        expect_identical(openPrimeR:::unique_tags(xs, k),
+            uniqtag::uniqtag(xs, k))
+    }
+    expect_identical(openPrimeR:::unique_tags(unique(xs), 5),
+        uniqtag::uniqtag(unique(xs), 5))
+})
+
+test_that("reverse candidates are windows of the reverse complement", {
+    data(Ippolito)
+    templates <- template.df[1:3, ]
+    candidates <- openPrimeR:::get_initial_primers("s", templates, c(18, 18),
+        "rev", "within", "naive", 1, cluster.mismatches = -1)
+    flipped <- openPrimeR:::rev.comp.sequence(templates$Sequence)
+    found <- vapply(as.character(candidates$Reverse), function(x) {
+        any(grepl(x, flipped, fixed = TRUE))
+    }, logical(1))
+    expect_gt(length(found), 0)
+    expect_true(all(found))
+})

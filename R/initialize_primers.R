@@ -115,7 +115,8 @@ create.initial.primer.set <- function(template.df, primer.lengths, mode.directio
         # Start primer design start/end in reverse complement sequence
         l.s <- nchar(template.df$Sequence) - template.df$Allowed_End_rev + 1 # smaller number (e.g. 1)
         e.s <- nchar(template.df$Sequence) - template.df$Allowed_Start_rev + 1 # larger number (e.g. 30)
-        seqs <- rev.comp.sequence(seqs)
+        # in R, base by base, this takes seconds for genomes
+        seqs <- tolower(core_reverse_complement(seqs))
     }
     # if l.s/e.s is NA -> create primers for the full sequence
     l.s[is.na(l.s)] <- 1
@@ -154,9 +155,9 @@ create.initial.primer.set <- function(template.df, primer.lengths, mode.directio
             "primers. MAFFT is not used.")
     }
     # change group IDs to be unique
-    group.tags <- uniqtag::uniqtag(unique(template.df$Group), 3)
+    group.tags <- unique_tags(unique(template.df$Group), 3)
     seq.groups <- group.tags[match(template.df$Group, unique(template.df$Group))]
-    seq.IDs <- uniqtag::uniqtag(template.df$ID, 5)
+    seq.IDs <- unique_tags(template.df$ID, 5)
     candidates <- initial_candidates(template.df, mode.directionality,
         range(primer.lengths), allowed.region.definition, max.degen,
         cluster.mismatches)
@@ -278,6 +279,29 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
     }
     candidate_table(primer.set, match.arg(mode.directionality, c("fw", "rev")),
         sample)
+}
+
+# A short tag for each name: of its substrings of length k, the one that the
+# fewest names have, then the first in sort order. The same tags as
+# uniqtag::uniqtag(xs, k), whose search per name takes seconds for thousands of
+# templates.
+unique_tags <- function(xs, k) {
+    xs <- as.character(xs)
+    if (length(xs) == 0) {
+        return(stats::setNames(character(0), character(0)))
+    }
+    size <- nchar(xs)
+    count <- pmax(size - k + 1L, 1L)
+    owner <- rep.int(seq_along(xs), count)
+    start <- sequence(count)
+    kmer <- substr(xs[owner], start, start + k - 1L)
+    kmers <- sort(unique(kmer))
+    id <- match(kmer, kmers)
+    once <- !duplicated(owner * (length(kmers) + 1) + id)
+    shared <- tabulate(id[once], length(kmers))
+    best <- order(owner, shared[id], id, method = "radix")
+    tags <- kmers[id[best[!duplicated(owner[best])]]]
+    uniqtag::make_unique_all_or_none(stats::setNames(tags, xs), "-")
 }
 
 # For each element, how many up to and including it have the same three values.

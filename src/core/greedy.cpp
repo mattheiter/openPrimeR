@@ -160,13 +160,15 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
     GreedyResult result;
     Selection selection(coverage, factor, quality, options);
 
-    // the first bounds, and what the allowed candidates can cover at all
+    // The first bounds, and what the allowed candidates can cover at all. A
+    // candidate that adds nothing to what is covered already is never queued:
+    // when little is left to cover, as in the local search, most add nothing.
     std::vector<std::size_t> count(primers, 0);
     pool.parallel_for(
         primers, 256,
         [&](const Chunk &part) {
             for (std::size_t p = part.begin; p < part.end; ++p) {
-                count[p] = usable(p) ? coverage.count(p) : 0;
+                count[p] = usable(p) ? selection.new_count(p) : 0;
             }
         },
         control);
