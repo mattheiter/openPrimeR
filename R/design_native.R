@@ -13,7 +13,9 @@
 #' provisional until E7-11. \code{cross.dimer} is the free energy (kcal/mol, 37
 #' degrees Celsius) below which a pair of primers of the set is repaired,
 #' \code{cross.dimer.outer} the one a swap may never introduce, and
-#' \code{repair.rounds} the largest number of swaps tried.
+#' \code{repair.rounds} the largest number of swaps tried, and
+#' \code{merge.delta} how much worse (in tolerance units of the penalty) a
+#' degenerate merge of primers may be than the worst of them.
 #'
 #' @return A named list.
 #' @keywords internal
@@ -21,7 +23,8 @@ design_options <- function() {
     list(lambda = 0.3, beta = 0.1, alpha = 0.5, gate = -11, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
-        cross.dimer = -11, cross.dimer.outer = -13, repair.rounds = 10L)
+        cross.dimer = -11, cross.dimer.outer = -13, repair.rounds = 10L,
+        merge.delta = 0.5)
 }
 
 # the hard limits of the settings as the ranges of the store's properties
@@ -370,6 +373,99 @@ design_repair_dimers <- function(state, run_gated, windows, options, pcr) {
     state
 }
 
+# IUPAC code of the union of the bases of two positions, and the number of
+# bases a code stands for.
+iupac_sets <- c(A = "A", C = "C", G = "G", T = "T", R = "AG", Y = "CT",
+    S = "CG", W = "AT", K = "GT", M = "AC", B = "CGT", D = "AGT", H = "ACT",
+    V = "ACG", N = "ACGT")
+
+merge_sequences <- function(first, second) {
+    one <- strsplit(toupper(first), "")[[1]]
+    two <- strsplit(toupper(second), "")[[1]]
+    bases <- function(code) strsplit(iupac_sets[[code]], "")[[1]]
+    join <- function(x, y) {
+        both <- paste(sort(unique(c(bases(x), bases(y)))), collapse = "")
+        names(iupac_sets)[match(both, iupac_sets)]
+    }
+    union <- mapply(join, one, two, USE.NAMES = FALSE)
+    paste(union, collapse = "")
+}
+
+sequence_degeneracy <- function(sequence) {
+    letters <- strsplit(toupper(sequence), "")[[1]]
+    prod(nchar(iupac_sets[letters]))
+}
+
+# Which templates each sequence covers, judged as the design judges it.
+sequence_coverage <- function(sequences, template.df, settings, direction,
+    ids = paste0("s", seq_along(sequences))) {
+    empty <- rep("", length(sequences))
+    primers <- data.frame(ID = ids,
+        Forward = if (direction == "fw") sequences else empty,
+        Reverse = if (direction == "rev") sequences else empty,
+        stringsAsFactors = FALSE)
+    events <- binding_events(primers, template.df, settings)
+    covering_matrix(events, primers, template.df)
+}
+
+# Degenerate consolidation (E7-08): primers of one direction that differ at a
+# few positions are replaced by their degenerate merge if the merge is within
+# `max.degen` variants, covers every template that either covered, and its
+# penalty (worst variant, diluted) is at most the worst of both plus
+# `options$merge.delta`. Repeats until no pair can be merged.
+design_consolidate <- function(set, direction, template.df, settings,
+    max.degen, options) {
+    column <- if (direction == "fw") "Forward" else "Reverse"
+    sequences <- as.character(set[[column]])
+    merges <- list()
+    penalty <- function(x) {
+        penalty_from_deviations(primer_deviations(x, settings), options$alpha)
+    }
+    repeat {
+        n <- length(sequences)
+        if (n < 2) {
+            break
+        }
+        pairs <- utils::combn(n, 2)
+        same <- nchar(sequences[pairs[1, ]]) == nchar(sequences[pairs[2, ]])
+        pairs <- pairs[, same, drop = FALSE]
+        merged <- character(ncol(pairs))
+        degeneracy <- numeric(ncol(pairs))
+        for (k in seq_len(ncol(pairs))) {
+            merged[k] <- merge_sequences(sequences[pairs[1, k]],
+                sequences[pairs[2, k]])
+            degeneracy[k] <- sequence_degeneracy(merged[k])
+        }
+        likely <- which(degeneracy <= max.degen)
+        likely <- likely[order(degeneracy[likely], likely)]
+        done <- FALSE
+        for (k in likely) {
+            i <- pairs[1, k]
+            j <- pairs[2, k]
+            both <- c(sequences[i], sequences[j], merged[k])
+            cover <- sequence_coverage(both, template.df, settings, direction)
+            kept <- all(cover[3, ][cover[1, ] | cover[2, ]])
+            costs <- penalty(both)
+            allowed <- costs[3] <= max(costs[1:2]) + options$merge.delta
+            if (kept && allowed) {
+                merges[[length(merges) + 1]] <- data.frame(first = both[1],
+                    second = both[2], merged = both[3],
+                    degeneracy = degeneracy[k], stringsAsFactors = FALSE)
+                sequences[i] <- merged[k]
+                sequences <- sequences[-j]
+                set <- set[-j, ]
+                set[[column]][i] <- merged[k]
+                done <- TRUE
+                break
+            }
+        }
+        if (!done) {
+            break
+        }
+    }
+    list(set = set, merges = if (length(merges) > 0) do.call(rbind, merges))
+}
+
 # the better of two results: more templates, fewer primers, lower cost
 design_better <- function(a, b) {
     count <- function(x) sum(x$covered)
@@ -508,6 +604,19 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         }
     }
     reports$dimers <- state$dimers
+    for (direction in names(chosen)) {
+        consolidate <- function() {
+            design_consolidate(chosen[[direction]], direction, template.df,
+                settings, max.degen, options)
+        }
+        merging <- gate(consolidate())
+        reports[[direction]]$merged <- merging$merges
+        if (!is.null(merging$merges)) {
+            message("#  ", nrow(merging$merges), " ", direction,
+                " primers merged into degenerate primers.")
+        }
+        chosen[[direction]] <- merging$set
+    }
     if (isTRUE(state$repaired)) {
         reports$fw$repaired <- TRUE
     }
