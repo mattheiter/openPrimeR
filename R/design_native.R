@@ -174,6 +174,18 @@ design_coverage <- function(prep, timeout, options) {
     prep$cache$coverage
 }
 
+# The factors of a candidate table have a level for every candidate. A set
+# keeps only its own: the others are carried into the result, and combining
+# such columns takes seconds with many candidates.
+drop_candidate_levels <- function(set) {
+    for (column in c("ID", "Identifier")) {
+        if (is.factor(set[[column]])) {
+            set[[column]] <- droplevels(set[[column]])
+        }
+    }
+    set
+}
+
 # frees the memory of the coverage of the preparations
 design_release <- function(preps) {
     for (prep in preps) {
@@ -907,7 +919,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             design_explain(prep, missing, template.df, options)
         }
         reports[[direction]]$explanation <- gate(explain())
-        chosen[[direction]] <- prep$candidates[prep$allowed[found$set], ]
+        chosen[[direction]] <- drop_candidate_levels(
+            prep$candidates[prep$allowed[found$set], ])
         if (length(found$set) > options$warn.size) {
             warning("The ", direction, " set has ", length(found$set),
                 " primers; sets of more than ", options$warn.size,

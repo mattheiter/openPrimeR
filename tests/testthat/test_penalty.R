@@ -116,3 +116,10 @@ test_that("the set score falls with each component and accounts for its loss", {
     # without a lower bound or a quality the terms are left out
     expect_equal(score_primer_set(1, rep(0, 4))$score, 100)
 })
+
+test_that("the degeneracies of sequences are those of their characters", {
+    sequences <- c("ACGT", "", "acgt", "ACRN", "AC-T", "NNNN")
+    expect_identical(sequence_degeneracies(sequences),
+        score_degen(strsplit(sequences, split = "")))
+    expect_identical(sequence_degeneracies(character(0)), NA)
+})

@@ -287,3 +287,11 @@ test_that("the design summary names score, sizes, dimers and binding", {
     expect_true(any(grepl("^Binding: ", lines)))
     expect_output(design_summary(result), "Score")
 })
+
+test_that("a set keeps no factor levels of the other candidates", {
+    set <- data.frame(ID = factor("b", levels = c("a", "b")),
+        Identifier = factor("2fw", levels = c("1fw", "2fw")))
+    kept <- drop_candidate_levels(set)
+    expect_equal(levels(kept$ID), "b")
+    expect_equal(levels(kept$Identifier), "2fw")
+})
