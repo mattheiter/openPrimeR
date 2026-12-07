@@ -107,3 +107,43 @@ test_that("the amplicon check uses the allowed lengths", {
     expect_equal(wide$amplicon_ok[both], rep(TRUE, sum(both)))
     expect_false(any(narrow$amplicon_ok))
 })
+
+test_that("late repair removes bad cross dimers where a swap keeps coverage", {
+    data(Ippolito)
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:40, ], "both", settings)))
+    dimers <- result$report$dimers
+    shown <- c("before", "after", "swaps", "attempts", "remaining", "seconds")
+    expect_true(all(shown %in% names(dimers)))
+    expect_lte(dimers$after, dimers$before)
+    expect_equal(dimers$swaps, sum(dimers$attempts$accepted))
+    # what is left is reported with a reason
+    expect_equal(nrow(dimers$remaining), dimers$after)
+    # a swap never lowers the coverage of a set
+    expect_equal(result$report$fw$stop, "complete")
+})
+
+test_that("a stricter cutoff repairs more pairs without losing coverage", {
+    data(Ippolito)
+    sub <- template.df[1:40, ]
+    run <- function(cutoff) {
+        options <- design_options()
+        options$cross.dimer <- cutoff
+        options$cross.dimer.outer <- cutoff - 2
+        design <- function() {
+            design_primers_native(sub, "both", settings, 1, Inf, 1, NULL,
+                "t", 0, options = options)
+        }
+        suppressMessages(suppressWarnings(design()))
+    }
+    lenient <- run(-100)
+    strict <- run(-4)
+    expect_equal(lenient$report$dimers$swaps, 0)
+    d <- strict$report$dimers
+    expect_gt(d$before, 0)
+    expect_lte(d$after, d$before)
+    expect_equal(d$swaps, sum(d$attempts$accepted))
+    expect_lte(nrow(strict$opti), nrow(lenient$opti))
+    expect_equal(sum(strict$report$pairs$forward & strict$report$pairs$reverse),
+        sum(lenient$report$pairs$forward & lenient$report$pairs$reverse))
+})

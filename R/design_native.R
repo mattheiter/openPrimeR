@@ -10,14 +10,18 @@
 #' \code{gate} the free energy cutoff of the coverage in kcal/mol at 37 degrees
 #' Celsius, \code{saturation} the free energy from which the binding quality is
 #' 1. \code{amplicon} is the allowed length of the amplicon (bp). All are
-#' provisional until E7-11.
+#' provisional until E7-11. \code{cross.dimer} is the free energy (kcal/mol, 37
+#' degrees Celsius) below which a pair of primers of the set is repaired,
+#' \code{cross.dimer.outer} the one a swap may never introduce, and
+#' \code{repair.rounds} the largest number of swaps tried.
 #'
 #' @return A named list.
 #' @keywords internal
 design_options <- function() {
     list(lambda = 0.3, beta = 0.1, alpha = 0.5, gate = -11, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
-        exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L))
+        exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
+        cross.dimer = -11, cross.dimer.outer = -13, repair.rounds = 10L)
 }
 
 # the hard limits of the settings as the ranges of the store's properties
@@ -151,7 +155,7 @@ design_windows <- function(preps, settings, step = 1) {
 #' @keywords internal
 design_run <- function(prep, required.cvg, max.primers, timeout, options,
     windows = NULL, universe = NULL,
-    local.iterations = options$local.iterations) {
+    local.iterations = options$local.iterations, excluded = NULL) {
     targets <- list()
     if (!is.null(windows)) {
         for (i in seq_len(nrow(windows))) {
@@ -159,6 +163,12 @@ design_run <- function(prep, required.cvg, max.primers, timeout, options,
                 prep$melting$highest <= windows$to[i]
             targets[[i]][is.na(targets[[i]])] <- FALSE
         }
+    }
+    if (!is.null(excluded)) {
+        if (length(targets) == 0) {
+            targets <- list(rep(TRUE, length(prep$allowed)))
+        }
+        targets <- lapply(targets, function(x) x & !excluded)
     }
     kept <- prep$sequences[prep$allowed]
     found <- rcpp_design_direction(kept, prep$templates$sequences,
@@ -227,22 +237,137 @@ amplicon_report <- function(opti, template.df, settings, range) {
 # Templates that only one direction covers need no primers of that direction:
 # design the forward primers again for the templates the reverse set covers.
 # The new set is kept if it covers all of them with no more primers.
-design_repair_pairs <- function(preps, chosen, reports, run_gated, windows,
-    template.df) {
-    all <- seq_len(nrow(template.df))
-    fw_covered <- !(all %in% reports$fw$uncovered)
-    pair <- fw_covered & !(all %in% reports$rev$uncovered)
+design_repair_pairs <- function(state, run_gated, windows) {
+    fw_covered <- state$founds$fw$covered
+    pair <- fw_covered & state$founds$rev$covered
     if (identical(pair, fw_covered) || !any(pair)) {
-        return(list(chosen = chosen, reports = reports))
+        return(state)
     }
-    again <- run_gated(preps$fw, windows, pair)[[1]]
-    if (all(again$covered[pair]) && length(again$set) <= nrow(chosen$fw)) {
-        chosen$fw <- preps$fw$candidates[preps$fw$allowed[again$set], ]
-        reports$fw <- design_report(preps$fw, again, template.df,
-            reports$fw$window)
-        reports$fw$repaired <- TRUE
+    again <- run_gated(state$preps$fw, windows, pair)[[1]]
+    smaller <- length(again$set) <= length(state$founds$fw$set)
+    if (all(again$covered[pair]) && smaller) {
+        state$founds$fw <- again
+        state$universes$fw <- pair
+        state$repaired <- TRUE
     }
-    list(chosen = chosen, reports = reports)
+    state
+}
+
+# The sequences of the set of one direction.
+design_sequences <- function(state, direction) {
+    prep <- state$preps[[direction]]
+    prep$sequences[prep$allowed[state$founds[[direction]]$set]]
+}
+
+# Free energies of all pairs of the sets.
+design_dimer_pairs <- function(state, pcr) {
+    directions <- names(state$founds)
+    sequences <- lapply(directions, function(d) design_sequences(state, d))
+    owner <- rep(directions, lengths(sequences))
+    position <- sequence(lengths(sequences))
+    sequences <- unlist(sequences)
+    if (length(sequences) < 2) {
+        none <- integer(0)
+        empty <- character(0)
+        columns <- list(a = none, b = none, energy = numeric(0), tier = empty,
+            owner_a = empty, owner_b = empty, position_a = none,
+            position_b = none)
+        return(as.data.frame(columns))
+    }
+    index <- utils::combn(length(sequences), 2)
+    energy <- native_dimer_data(sequences[index[1, ]], sequences[index[2, ]],
+        pcr, no.structures = TRUE)$DeltaG
+    data.frame(a = index[1, ], b = index[2, ], energy = energy,
+        tier = paste(owner[index[1, ]], owner[index[2, ]], sep = "-"),
+        owner_a = owner[index[1, ]], owner_b = owner[index[2, ]],
+        position_a = position[index[1, ]], position_b = position[index[2, ]],
+        stringsAsFactors = FALSE)
+}
+
+# Late repair of cross dimers (E7-05): take the primer of a bad pair out of the
+# candidates of its direction and design that direction again. A new set is
+# kept if it covers what the old set covered, has no more primers, has fewer
+# bad pairs and none beyond the outer cutoff that the old set did not have.
+design_repair_dimers <- function(state, run_gated, windows, options, pcr) {
+    cutoff <- options$cross.dimer
+    outer <- options$cross.dimer.outer
+    started <- proc.time()[["elapsed"]]
+    count <- function(pairs, limit) sum(pairs$energy < limit, na.rm = TRUE)
+    pairs <- design_dimer_pairs(state, pcr)
+    first <- count(pairs, cutoff)
+    attempts <- list()
+    excluded <- lapply(state$preps, function(p) rep(FALSE, length(p$allowed)))
+    tried <- character(0)
+    accepted <- 0L
+    for (round in seq_len(options$repair.rounds)) {
+        bad <- pairs[!is.na(pairs$energy) & pairs$energy < cutoff, ,
+            drop = FALSE]
+        bad <- bad[order(bad$energy), , drop = FALSE]
+        if (nrow(bad) == 0) {
+            break
+        }
+        improved <- FALSE
+        for (i in seq_len(nrow(bad))) {
+            for (side in c("a", "b")) {
+                direction <- bad[[paste0("owner_", side)]][i]
+                position <- bad[[paste0("position_", side)]][i]
+                kept <- state$preps[[direction]]
+                id <- paste(direction, kept$allowed[
+                    state$founds[[direction]]$set[position]])
+                if (id %in% tried) {
+                    next
+                }
+                tried <- c(tried, id)
+                blocked <- excluded[[direction]]
+                blocked[state$founds[[direction]]$set[position]] <- TRUE
+                universe <- state$universes[[direction]]
+                found <- run_gated(kept, windows, universe,
+                    excluded = blocked)[[1]]
+                old <- state$founds[[direction]]
+                trial <- state
+                trial$founds[[direction]] <- found
+                new_pairs <- design_dimer_pairs(trial, pcr)
+                keeps <- all(found$covered[old$covered])
+                fits <- length(found$set) <= length(old$set)
+                better <- count(new_pairs, cutoff) < count(pairs, cutoff) &&
+                    count(new_pairs, outer) <= count(pairs, outer)
+                ok <- keeps && fits && better
+                attempts[[length(attempts) + 1]] <- data.frame(round = round,
+                    tier = bad$tier[i], accepted = ok,
+                    stringsAsFactors = FALSE)
+                if (ok) {
+                    state <- trial
+                    pairs <- new_pairs
+                    excluded[[direction]] <- blocked
+                    accepted <- accepted + 1L
+                    improved <- TRUE
+                    break
+                }
+            }
+            if (improved) {
+                break
+            }
+        }
+        if (!improved) {
+            break
+        }
+    }
+    attempts <- if (length(attempts) > 0) do.call(rbind, attempts) else
+        data.frame(round = integer(0), tier = character(0),
+            accepted = logical(0))
+    left <- pairs[!is.na(pairs$energy) & pairs$energy < cutoff, ,
+        drop = FALSE]
+    reason <- if (nrow(left) > 0 && accepted >= options$repair.rounds) {
+        "round limit"
+    } else {
+        "no swap keeps the coverage and the size"
+    }
+    state$dimers <- list(cutoff = cutoff, outer = outer,
+        before = first, after = nrow(left), swaps = accepted,
+        attempts = attempts, remaining = if (nrow(left) > 0)
+            cbind(left, reason = reason) else left,
+        seconds = proc.time()[["elapsed"]] - started)
+    state
 }
 
 # the better of two results: more templates, fewer primers, lower cost
@@ -296,8 +421,7 @@ design_report <- function(prep, found, template.df, window = NULL) {
 #' @keywords internal
 design_primers_native <- function(template.df, mode.directionality, settings,
     required.cvg, timeout, max.degen, primer.df = NULL, sample.name = "",
-    max.primers = 0, cluster.mismatches = 2) {
-    options <- design_options()
+    max.primers = 0, cluster.mismatches = 2, options = design_options()) {
     directions <- if (mode.directionality == "both") c("fw", "rev") else
         mode.directionality
     lengths <- filters(settings)$primer_length
@@ -324,10 +448,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     gate <- function(code) with_gate(options$gate, settings, code)
     run_gated <- function(p, windows, universe,
-        iterations = options$local.iterations) {
+        iterations = options$local.iterations, excluded = NULL) {
         run <- function() {
             design_run(p, required.cvg, max.primers, timeout, options,
-                windows, universe, iterations)
+                windows, universe, iterations, excluded)
         }
         gate(run())
     }
@@ -343,38 +467,53 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         window <- windows[best, ]
         windows <- windows[best, , drop = FALSE]
     }
-    chosen <- list()
-    reports <- list()
+    state <- list(preps = list(), founds = list(), universes = list())
     universe <- NULL
     for (direction in directions[usable]) {
         message("# Design of the ", direction, " primers")
         prep <- preps[[direction]]
         found <- run_gated(prep, windows, universe)[[1]]
-        reports[[direction]] <- design_report(prep, found, template.df,
-            window)
-        chosen[[direction]] <- prep$candidates[prep$allowed[found$set], ]
+        state$preps[[direction]] <- prep
+        state$founds[[direction]] <- found
+        state$universes[direction] <- list(universe)
         if (mode.directionality == "both" && direction == "fw") {
             # the reverse primers serve the templates the forward ones cover
             universe <- found$covered
         }
         message("#  ", length(found$set), " primers, ", found$coverable,
             " of ", nrow(template.df), " templates can be covered.")
+    }
+    if (all(c("fw", "rev") %in% names(state$founds))) {
+        state <- design_repair_pairs(state, run_gated, windows)
+    }
+    state <- design_repair_dimers(state, run_gated, windows, options,
+        PCR(settings))
+    if (state$dimers$before > 0) {
+        message("#  Cross dimers: ", state$dimers$before, " pairs below ",
+            options$cross.dimer, " kcal/mol, ", state$dimers$after,
+            " after ", state$dimers$swaps, " swaps.")
+    }
+    chosen <- list()
+    reports <- list()
+    for (direction in names(state$founds)) {
+        prep <- state$preps[[direction]]
+        found <- state$founds[[direction]]
+        reports[[direction]] <- design_report(prep, found, template.df,
+            window)
+        chosen[[direction]] <- prep$candidates[prep$allowed[found$set], ]
         if (length(found$set) > options$warn.size) {
             warning("The ", direction, " set has ", length(found$set),
                 " primers; sets of more than ", options$warn.size,
                 " are hard to use in one multiplex reaction.", call. = FALSE)
         }
     }
-    pairs <- NULL
-    both_sets <- all(c("fw", "rev") %in% names(chosen))
-    if (mode.directionality == "both" && both_sets) {
-        repaired <- design_repair_pairs(preps, chosen, reports, run_gated,
-            windows, template.df)
-        chosen <- repaired$chosen
-        reports <- repaired$reports
+    reports$dimers <- state$dimers
+    if (isTRUE(state$repaired)) {
+        reports$fw$repaired <- TRUE
     }
     opti <- Reduce(my_rbind, chosen)
     opti <- gate(check_constraints(opti, template.df, settings))
+    pairs <- NULL
     if (!is.null(chosen$fw) && !is.null(chosen$rev)) {
         measure <- function() {
             amplicon_report(opti, template.df, settings, options$amplicon)
