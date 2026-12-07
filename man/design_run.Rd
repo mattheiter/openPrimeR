@@ -12,8 +12,7 @@ design_run(
   options,
   windows = NULL,
   universe = NULL,
-  local.iterations = options$local.iterations,
-  excluded = NULL
+  local.iterations = options$local.iterations
 )
 }
 \arguments{

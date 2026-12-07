@@ -184,6 +184,28 @@ DesignHandle &design_handle(SEXP pointer) {
     return *handle;
 }
 
+// candidates counted from 1 in R, from 0 in the core
+std::vector<std::size_t> indices(const Rcpp::IntegerVector &values) {
+    std::vector<std::size_t> out;
+    out.reserve(static_cast<std::size_t>(values.size()));
+    for (const int v : values) {
+        if (v == NA_INTEGER || v < 1) {
+            Rcpp::stop("candidates are counted from 1");
+        }
+        out.push_back(static_cast<std::size_t>(v) - 1);
+    }
+    return out;
+}
+
+std::vector<std::uint8_t> marks(const Rcpp::LogicalVector &values) {
+    std::vector<std::uint8_t> out;
+    out.reserve(static_cast<std::size_t>(values.size()));
+    for (const int v : values) {
+        out.push_back(v == TRUE ? 1 : 0);
+    }
+    return out;
+}
+
 } // namespace
 
 // The coverage of the candidates of one direction (core/design.hpp), kept for
@@ -324,6 +346,85 @@ Rcpp::List rcpp_design_select(SEXP pointer, const Rcpp::NumericVector &cost,
         out[static_cast<R_xlen_t>(r)] = design_result_list(results[r]);
     }
     return out;
+}
+
+// What could take the place of the primer at `position` (counted from 1) of a
+// set of candidates (counted from 1), among those `allowed` marks: whether it
+// covers templates no other covers, and the candidates that cover all of
+// those, cheapest first, at most `limit` (core/design.hpp).
+// [[Rcpp::export(rng = false)]]
+Rcpp::List
+rcpp_design_replacements(SEXP pointer, const Rcpp::IntegerVector &set,
+                         int position, const Rcpp::NumericVector &cost,
+                         const Rcpp::LogicalVector &allowed, int limit) {
+    const DesignHandle &handle = design_handle(pointer);
+    const std::vector<std::size_t> members = indices(set);
+    const std::vector<double> costs(cost.begin(), cost.end());
+    const std::vector<std::uint8_t> mask = marks(allowed);
+    openprimer::Replacements found;
+    try {
+        found = handle.coverage->replacements(
+            members, static_cast<std::size_t>(position) - 1, costs, mask,
+            limit > 0 ? static_cast<std::size_t>(limit) : 0);
+    } catch (const std::invalid_argument &problem) {
+        Rcpp::stop(problem.what());
+    }
+    Rcpp::IntegerVector candidates(
+        static_cast<R_xlen_t>(found.candidates.size()));
+    for (std::size_t i = 0; i < found.candidates.size(); ++i) {
+        candidates[static_cast<R_xlen_t>(i)] =
+            static_cast<int>(found.candidates[i]) + 1;
+    }
+    return Rcpp::List::create(Rcpp::Named("needed") = found.needed,
+                              Rcpp::Named("candidates") = candidates);
+}
+
+// The summed binding quality of each of `candidates` on the templates that only
+// the primer at `position` of the set covers.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector rcpp_design_replacement_quality(
+    SEXP pointer, const Rcpp::IntegerVector &set, int position,
+    const Rcpp::IntegerVector &candidates, int threads, double timeout) {
+    DesignHandle &handle = design_handle(pointer);
+    const std::vector<std::size_t> members = indices(set);
+    const std::vector<std::size_t> wanted = indices(candidates);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    std::vector<double> sums;
+    try {
+        sums = handle.coverage->replacement_quality(
+            members, static_cast<std::size_t>(position) - 1, wanted, pool,
+            openprimer::r::control(timeout));
+    } catch (const std::invalid_argument &problem) {
+        Rcpp::stop(problem.what());
+    }
+    return Rcpp::NumericVector(sums.begin(), sums.end());
+}
+
+// A set that was changed after its selection, with its coverage, cost, lower
+// bound and best subsets, in the form of a result of rcpp_design_select.
+// [[Rcpp::export(rng = false)]]
+Rcpp::List rcpp_design_assess(SEXP pointer, const Rcpp::IntegerVector &set,
+                              const Rcpp::NumericVector &cost,
+                              const Rcpp::LogicalVector &allowed,
+                              int exact_limit, int threads, double timeout) {
+    const DesignHandle &handle = design_handle(pointer);
+    const std::vector<std::size_t> members = indices(set);
+    const std::vector<double> costs(cost.begin(), cost.end());
+    const std::vector<std::uint8_t> mask = marks(allowed);
+    openprimer::SubsetOptions subsets;
+    subsets.exact_limit =
+        exact_limit > 0 ? static_cast<std::size_t>(exact_limit) : 0;
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    openprimer::DesignResult result;
+    try {
+        result = handle.coverage->assess(members, costs, subsets, mask, pool,
+                                         openprimer::r::control(timeout));
+    } catch (const std::invalid_argument &problem) {
+        Rcpp::stop(problem.what());
+    }
+    return design_result_list(result);
 }
 
 // The best subsets of every size of a set of primers (core/feasibility.hpp).

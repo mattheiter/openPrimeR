@@ -53,6 +53,18 @@ rcpp_design_select <- function(pointer, cost, beta, required, max_primers, local
     .Call(`_openPrimeR_rcpp_design_select`, pointer, cost, beta, required, max_primers, local_iterations, seed, exact_limit, targets, universe, search_best_only, threads, timeout)
 }
 
+rcpp_design_replacements <- function(pointer, set, position, cost, allowed, limit) {
+    .Call(`_openPrimeR_rcpp_design_replacements`, pointer, set, position, cost, allowed, limit)
+}
+
+rcpp_design_replacement_quality <- function(pointer, set, position, candidates, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_replacement_quality`, pointer, set, position, candidates, threads, timeout)
+}
+
+rcpp_design_assess <- function(pointer, set, cost, allowed, exact_limit, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_assess`, pointer, set, cost, allowed, exact_limit, threads, timeout)
+}
+
 rcpp_best_subsets <- function(covered, templates, merit, exact_limit) {
     .Call(`_openPrimeR_rcpp_best_subsets`, covered, templates, merit, exact_limit)
 }

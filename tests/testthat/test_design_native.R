@@ -123,6 +123,31 @@ test_that("late repair removes bad cross dimers where a swap keeps coverage", {
     expect_equal(result$report$fw$stop, "complete")
 })
 
+test_that("the repair can be switched off and the pairs are still reported", {
+    data(Ippolito)
+    run <- function(repair) {
+        options <- design_options()
+        options$cross.dimer <- -4
+        options$cross.dimer.outer <- -6
+        options$repair.dimers <- repair
+        design <- function() {
+            design_primers_native(template.df[1:40, ], "fw", settings, 1, Inf,
+                1, NULL, "t", 0, options = options)
+        }
+        suppressMessages(suppressWarnings(design()))
+    }
+    off <- run(FALSE)$report$dimers
+    expect_gt(off$before, 0)
+    expect_equal(off$swaps, 0)
+    expect_equal(off$after, off$before)
+    expect_equal(unique(off$remaining$reason), "repair switched off")
+    expect_lt(run(TRUE)$report$dimers$after, off$after)
+    invalid <- function() {
+        design_primers(template.df[1:2, ], "fw", settings, repair.dimers = NA)
+    }
+    expect_error(suppressMessages(invalid()), "TRUE or FALSE")
+})
+
 test_that("a stricter cutoff repairs more pairs without losing coverage", {
     data(Ippolito)
     sub <- template.df[1:40, ]
@@ -141,8 +166,18 @@ test_that("a stricter cutoff repairs more pairs without losing coverage", {
     expect_equal(lenient$report$dimers$swaps, 0)
     d <- strict$report$dimers
     expect_gt(d$before, 0)
-    expect_lte(d$after, d$before)
+    expect_gt(d$swaps, 0)
+    # every swap removes at least one bad pair
+    expect_lte(d$after, d$before - d$swaps)
     expect_equal(d$swaps, sum(d$attempts$accepted))
+    # the report is that of the changed sets
+    for (direction in c("fw", "rev")) {
+        report <- strict$report[[direction]]
+        subsets <- report$subsets
+        expect_equal(nrow(subsets), report$size)
+        expect_equal(subsets$covered[report$size],
+            nrow(template.df[1:40, ]) - length(report$uncovered))
+    }
     expect_lte(nrow(strict$opti), nrow(lenient$opti))
     expect_equal(sum(strict$report$pairs$forward & strict$report$pairs$reverse),
         sum(lenient$report$pairs$forward & lenient$report$pairs$reverse))
@@ -315,15 +350,6 @@ test_that("a design that exceeds its timeout stops and says where", {
     expect_error(suppressMessages(run()), "within the timeout")
     left <- design_deadline(Inf)
     expect_equal(left("any step"), Inf)
-})
-
-test_that("larger sets get fewer dimer repair trials, but some", {
-    options <- design_options()
-    expect_equal(repair_trials(0, options), 2000)
-    expect_equal(repair_trials(100, options), 20)
-    expect_equal(repair_trials(195, options), 10)
-    expect_equal(repair_trials(600, options), 3)
-    expect_equal(repair_trials(5000, options), 3)
 })
 
 test_that("only pairs that can merge within the limit are considered", {

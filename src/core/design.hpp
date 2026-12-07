@@ -69,6 +69,16 @@ struct DesignTarget {
     std::vector<std::uint8_t> allowed;
 };
 
+// What could take the place of one primer of a set without losing coverage.
+struct Replacements {
+    // whether it covers a template that no other primer of the set covers; if
+    // not, it can be dropped and there are no candidates
+    bool needed = false;
+    // candidates outside the set that cover all those templates: the cheapest
+    // first, among them those that cover most
+    std::vector<std::size_t> candidates;
+};
+
 // The coverage of the candidates of one direction and the binding qualities
 // asked for so far. Found once, it serves any number of selections: the melting
 // temperature windows, the final design and the repairs. The results are those
@@ -91,6 +101,29 @@ public:
                                      ThreadPool &pool,
                                      const Control &control = {});
 
+    // For the repair of a set: replacements for set[position] among the
+    // candidates in `allowed` (empty for all), at most `limit` of them.
+    [[nodiscard]] Replacements
+    replacements(std::span<const std::size_t> set, std::size_t position,
+                 std::span<const double> cost,
+                 std::span<const std::uint8_t> allowed,
+                 std::size_t limit) const;
+
+    // For each of the candidates, its summed binding quality on the templates
+    // that set[position] alone covers.
+    std::vector<double>
+    replacement_quality(std::span<const std::size_t> set, std::size_t position,
+                        std::span<const std::size_t> candidates,
+                        ThreadPool &pool, const Control &control = {});
+
+    // What a set that was changed afterwards covers and costs, its lower bound
+    // and its best subsets; the other fields of the result are left empty.
+    DesignResult assess(std::span<const std::size_t> set,
+                        std::span<const double> cost,
+                        const SubsetOptions &subsets,
+                        std::span<const std::uint8_t> allowed, ThreadPool &pool,
+                        const Control &control = {}) const;
+
     [[nodiscard]] std::size_t candidates() const noexcept {
         return primers_.size();
     }
@@ -108,6 +141,14 @@ private:
         std::vector<float> values;
     };
 
+    // the templates that set[position] covers and no other primer of the set
+    [[nodiscard]] std::vector<std::uint64_t>
+    covered_alone(std::span<const std::size_t> set, std::size_t position) const;
+    void measure(DesignResult &result, std::span<const double> cost) const;
+    void summarize(DesignResult &result, std::span<const double> cost,
+                   const SubsetOptions &subsets,
+                   std::span<const std::uint8_t> allowed, ThreadPool &pool,
+                   const Control &control) const;
     double quality(std::size_t primer, std::size_t tmpl, ThreadPool &pool,
                    const Control &control);
     QualityRow compute_qualities(std::size_t primer, ThreadPool &pool,

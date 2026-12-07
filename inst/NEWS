@@ -8,12 +8,12 @@
 - design_primers() warns above 5000 templates, the size it is tested with, says how many candidates it works on, and
   stops early with what could be changed if the coverage of the candidates would not fit into memory (2 GiB per
   direction). Its argument timeout now limits the whole design, which stops with an error that names the step.
-  The repair of cross dimers tries fewer swaps for large sets, and design is much faster for sets of hundreds of
-  primers.
+  Design is much faster for sets of hundreds of primers.
 - design_primers() with both directions designs the forward set first and the reverse set for the templates it covers,
   inside one melting temperature window (width melting_temp_diff), and repairs a forward set that covers templates the
   reverse set cannot. It reports amplicon lengths (70 to 1000 bp), cross dimers below -11 kcal/mol (late repair by
-  designing a direction again without a primer of a bad pair, only if coverage and size are kept), off-target sites
+  replacing single primers of bad pairs, with coverage and size kept; design_primers(repair.dimers = FALSE)
+  switches it off, for example to save time on large sets), off-target sites
   (-9 kcal/mol), merges of primers into degenerate primers (within max.degen, coverage kept), why templates stay
   uncovered and what could be changed, the binding strength of the covering events, and a score of the set with its
   components (`result$score`). New design_summary() writes this as text. The updateProgress callback is called.
