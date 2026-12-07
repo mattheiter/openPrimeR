@@ -178,14 +178,14 @@ create.initial.primer.set <- function(template.df, primer.lengths, mode.directio
     # windows keep the case of their template, as in version 1; a merged
     # candidate follows the case of the template of its leading window
     primers <- substring(seqs[candidates$Template], candidates$Position, ends)
-    merged <- candidates$Kind == "merged"
-    lower <- primers == tolower(primers) & primers != toupper(primers)
-    primers[merged] <- ifelse(lower[merged], tolower(candidates$Sequence[merged]),
+    merged <- which(candidates$Kind == "merged")
+    leading <- primers[merged]
+    lower <- leading == tolower(leading) & leading != toupper(leading)
+    primers[merged] <- ifelse(lower, tolower(candidates$Sequence[merged]),
         candidates$Sequence[merged])
     # a merged candidate sits at the origin of its leading window: it gets the
     # next number there, so that identifiers stay unique
-    place <- paste(candidates$Template, candidates$Position, ends)
-    number <- ave(seq_along(place), place, FUN = seq_along)
+    number <- occurrence_number(candidates$Template, candidates$Position, ends)
     names(primers) <- paste0(candidates$Template, "-", number, "|", short, "|",
         candidates$Position, ":", ends, "|_", mode.directionality)
     return(primers)
@@ -276,9 +276,51 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
         detail <- "Structuring"
         updateProgress(1/2, detail, "inc")
     }
-    primer.df <- read_primers.internal(primer.set, names(primer.set), "fw", "rev", 
-        merge.ambig = "none", max.degen, sample)
-    return(primer.df)
+    candidate_table(primer.set, match.arg(mode.directionality, c("fw", "rev")),
+        sample)
+}
+
+# For each element, how many up to and including it have the same three values.
+occurrence_number <- function(first, second, third) {
+    n <- length(first)
+    if (n == 0) {
+        return(integer(0))
+    }
+    sorted <- order(first, second, third, method = "radix")
+    differs <- function(x) diff(x[sorted]) != 0
+    starts <- c(TRUE, differs(first) | differs(second) | differs(third))
+    position <- seq_len(n)
+    number <- integer(n)
+    number[sorted] <- position - cummax(position * starts) + 1L
+    number
+}
+
+# The Primers object of the candidates of one direction, named by their unique
+# identifiers. read_primers.internal gives the same for such names, but parses
+# them to find the directions, which takes seconds for large candidate sets.
+candidate_table <- function(primers, direction, sample.name) {
+    if (length(primers) == 0) {
+        return(NULL)
+    }
+    ids <- sub(">", "", names(primers), fixed = TRUE)
+    sequences <- unname(primers)
+    none <- rep("", length(sequences))
+    forward <- if (direction == "fw") sequences else none
+    reverse <- if (direction == "rev") sequences else none
+    identifiers <- paste0(seq_along(sequences), direction)
+    degeneracy <- sequence_degeneracies(sequences)
+    # an empty sequence has the degeneracy 1
+    one <- rep(1, length(sequences))
+    table <- data.frame(Identifier = identifiers, ID = ids, Forward = forward,
+        Reverse = reverse, primer_length_fw = nchar(forward),
+        primer_length_rev = nchar(reverse), Direction = direction,
+        Degeneracy_fw = if (direction == "fw") degeneracy else one,
+        Degeneracy_rev = if (direction == "rev") degeneracy else one,
+        Run = sample.name,
+        stringsAsFactors = FALSE)
+    table$ID <- factor(table$ID, levels = table$ID)
+    table$Identifier <- factor(table$Identifier, levels = table$Identifier)
+    Primers(table)
 }
 #' Creation of Initial Primers
 #' 

@@ -78,3 +78,32 @@ test_that("primers are structured by identifier and direction", {
     expect_error(read(c("ACGT", "ACGA"), twice, "_fw", "_rev", "none", 16, "s"),
         "duplicate directions")
 })
+
+test_that("the candidate table is that of the primer import", {
+    data(Ippolito)
+    sub <- template.df[1:15, ]
+    for (direction in c("fw", "rev")) {
+        set <- openPrimeR:::create.initial.primer.set(sub, 18:20, direction,
+            "run", "within", "naive", 16, 1)
+        expect_gt(length(set), 0)
+        expect_false(anyDuplicated(names(set)) > 0)
+        direct <- openPrimeR:::candidate_table(set, direction, "run")
+        parsed <- openPrimeR:::read_primers.internal(set, names(set), "fw",
+            "rev", merge.ambig = "none", 16, "run")
+        expect_identical(direct, parsed)
+    }
+})
+
+test_that("candidates at one place are numbered in their order", {
+    number <- openPrimeR:::occurrence_number
+    got <- number(c(1, 2, 1, 1, 2), c(5, 5, 5, 6, 5), rep(9, 5))
+    expect_identical(got, c(1L, 1L, 2L, 1L, 2L))
+    expect_identical(number(integer(0), integer(0), integer(0)), integer(0))
+    set.seed(3)
+    a <- sample(3, 200, replace = TRUE)
+    b <- sample(3, 200, replace = TRUE)
+    c <- sample(3, 200, replace = TRUE)
+    key <- paste(a, b, c)
+    expect_identical(number(a, b, c),
+        stats::ave(seq_along(key), key, FUN = seq_along))
+})
