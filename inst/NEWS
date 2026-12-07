@@ -8,7 +8,7 @@
 - design_primers() warns above 5000 templates, the size it is tested with, says how many candidates it works on, and
   stops early with what could be changed if the coverage of the candidates would not fit into memory (2 GiB per
   direction). Its argument timeout now limits the whole design, which stops with an error that names the step.
-  Design is much faster for sets of hundreds of primers.
+  Design is much faster for sets of hundreds of primers, and candidates are created faster.
 - design_primers() with both directions designs the forward set first and the reverse set for the templates it covers,
   inside one melting temperature window (width melting_temp_diff), and repairs a forward set that covers templates the
   reverse set cannot. It reports amplicon lengths (70 to 1000 bp), cross dimers below -11 kcal/mol (late repair by
