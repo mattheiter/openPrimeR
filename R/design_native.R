@@ -9,14 +9,15 @@
 #' binding quality, \code{alpha} the weight of the worst deviation of a primer,
 #' \code{gate} the free energy cutoff of the coverage in kcal/mol at 37 degrees
 #' Celsius, \code{saturation} the free energy from which the binding quality is
-#' 1. All are provisional until E7-11.
+#' 1. \code{amplicon} is the allowed length of the amplicon (bp). All are
+#' provisional until E7-11.
 #'
 #' @return A named list.
 #' @keywords internal
 design_options <- function() {
     list(lambda = 0.3, beta = 0.1, alpha = 0.5, gate = -11, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
-        exact.limit = 20L, warn.size = 20L)
+        exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L))
 }
 
 # the hard limits of the settings as the ranges of the store's properties
@@ -199,6 +200,51 @@ design_best_window <- function(explored, n) {
     best
 }
 
+# Which templates have a forward and a reverse binding site that give an
+# amplicon within the allowed lengths. Returns a data frame with one row per
+# template: covered by a forward primer, by a reverse primer, and whether some
+# pair of sites gives an allowed length.
+amplicon_report <- function(opti, template.df, settings, range) {
+    events <- binding_events(opti, template.df, settings)
+    binds <- events[events$status == "binds", , drop = FALSE]
+    ids <- as.character(template.df$ID)
+    starts <- split(binds$start[binds$direction == "fw"],
+        factor(binds$template[binds$direction == "fw"], ids))
+    ends <- split(binds$end[binds$direction == "rev"],
+        factor(binds$template[binds$direction == "rev"], ids))
+    fits <- function(s, e) {
+        if (length(s) == 0 || length(e) == 0) {
+            return(FALSE)
+        }
+        width <- outer(e, s, "-") + 1
+        any(width >= range[1] & width <= range[2])
+    }
+    data.frame(template = ids,
+        forward = lengths(starts) > 0, reverse = lengths(ends) > 0,
+        amplicon_ok = mapply(fits, starts, ends), stringsAsFactors = FALSE)
+}
+
+# Templates that only one direction covers need no primers of that direction:
+# design the forward primers again for the templates the reverse set covers.
+# The new set is kept if it covers all of them with no more primers.
+design_repair_pairs <- function(preps, chosen, reports, run_gated, windows,
+    template.df) {
+    all <- seq_len(nrow(template.df))
+    fw_covered <- !(all %in% reports$fw$uncovered)
+    pair <- fw_covered & !(all %in% reports$rev$uncovered)
+    if (identical(pair, fw_covered) || !any(pair)) {
+        return(list(chosen = chosen, reports = reports))
+    }
+    again <- run_gated(preps$fw, windows, pair)[[1]]
+    if (all(again$covered[pair]) && length(again$set) <= nrow(chosen$fw)) {
+        chosen$fw <- preps$fw$candidates[preps$fw$allowed[again$set], ]
+        reports$fw <- design_report(preps$fw, again, template.df,
+            reports$fw$window)
+        reports$fw$repaired <- TRUE
+    }
+    list(chosen = chosen, reports = reports)
+}
+
 # the better of two results: more templates, fewer primers, lower cost
 design_better <- function(a, b) {
     count <- function(x) sum(x$covered)
@@ -319,8 +365,32 @@ design_primers_native <- function(template.df, mode.directionality, settings,
                 " are hard to use in one multiplex reaction.", call. = FALSE)
         }
     }
+    pairs <- NULL
+    both_sets <- all(c("fw", "rev") %in% names(chosen))
+    if (mode.directionality == "both" && both_sets) {
+        repaired <- design_repair_pairs(preps, chosen, reports, run_gated,
+            windows, template.df)
+        chosen <- repaired$chosen
+        reports <- repaired$reports
+    }
     opti <- Reduce(my_rbind, chosen)
     opti <- gate(check_constraints(opti, template.df, settings))
+    if (!is.null(chosen$fw) && !is.null(chosen$rev)) {
+        measure <- function() {
+            amplicon_report(opti, template.df, settings, options$amplicon)
+        }
+        pairs <- gate(measure())
+        both <- pairs$forward & pairs$reverse
+        message("#  ", sum(both), " templates are covered by both directions, ",
+            sum(both & pairs$amplicon_ok), " with an amplicon of ",
+            options$amplicon[1], " to ", options$amplicon[2], " bp.")
+        if (any(both & !pairs$amplicon_ok)) {
+            warning(sum(both & !pairs$amplicon_ok), " templates are covered ",
+                "by both directions but not within the allowed amplicon ",
+                "length.", call. = FALSE)
+        }
+        reports$pairs <- pairs
+    }
     opti <- update.opti.results(opti, settings, template.df)
     used <- stats::setNames(rep(list(settings), length(directions)),
         directions)
