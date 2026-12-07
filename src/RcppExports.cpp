@@ -149,9 +149,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// rcpp_design_direction
-Rcpp::List rcpp_design_direction(const Rcpp::CharacterVector& primers, const Rcpp::CharacterVector& templates, const Rcpp::IntegerVector& region_begin, const Rcpp::IntegerVector& region_end, bool reverse, const std::string& region_definition, int max_mismatches, double required_3prime, double max_free_energy, const Rcpp::NumericVector& concentrations, const Rcpp::NumericVector& cost, double beta, double saturation, double mismatch_factor, double required, double max_primers, int local_iterations, double seed, int exact_limit, const Rcpp::IntegerVector& coding_state, const Rcpp::IntegerVector& coding_begin, const Rcpp::IntegerVector& coding_phase, const Rcpp::List& targets, const Rcpp::LogicalVector& universe, bool search_best_only, int threads, double timeout);
-RcppExport SEXP _openPrimeR_rcpp_design_direction(SEXP primersSEXP, SEXP templatesSEXP, SEXP region_beginSEXP, SEXP region_endSEXP, SEXP reverseSEXP, SEXP region_definitionSEXP, SEXP max_mismatchesSEXP, SEXP required_3primeSEXP, SEXP max_free_energySEXP, SEXP concentrationsSEXP, SEXP costSEXP, SEXP betaSEXP, SEXP saturationSEXP, SEXP mismatch_factorSEXP, SEXP requiredSEXP, SEXP max_primersSEXP, SEXP local_iterationsSEXP, SEXP seedSEXP, SEXP exact_limitSEXP, SEXP coding_stateSEXP, SEXP coding_beginSEXP, SEXP coding_phaseSEXP, SEXP targetsSEXP, SEXP universeSEXP, SEXP search_best_onlySEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
+// rcpp_design_coverage
+SEXP rcpp_design_coverage(const Rcpp::CharacterVector& primers, const Rcpp::CharacterVector& templates, const Rcpp::IntegerVector& region_begin, const Rcpp::IntegerVector& region_end, bool reverse, const std::string& region_definition, int max_mismatches, double required_3prime, double max_free_energy, const Rcpp::NumericVector& concentrations, double saturation, double mismatch_factor, const Rcpp::IntegerVector& coding_state, const Rcpp::IntegerVector& coding_begin, const Rcpp::IntegerVector& coding_phase, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_design_coverage(SEXP primersSEXP, SEXP templatesSEXP, SEXP region_beginSEXP, SEXP region_endSEXP, SEXP reverseSEXP, SEXP region_definitionSEXP, SEXP max_mismatchesSEXP, SEXP required_3primeSEXP, SEXP max_free_energySEXP, SEXP concentrationsSEXP, SEXP saturationSEXP, SEXP mismatch_factorSEXP, SEXP coding_stateSEXP, SEXP coding_beginSEXP, SEXP coding_phaseSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type primers(primersSEXP);
@@ -164,24 +164,45 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type required_3prime(required_3primeSEXP);
     Rcpp::traits::input_parameter< double >::type max_free_energy(max_free_energySEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type concentrations(concentrationsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type cost(costSEXP);
-    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
     Rcpp::traits::input_parameter< double >::type saturation(saturationSEXP);
     Rcpp::traits::input_parameter< double >::type mismatch_factor(mismatch_factorSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type coding_state(coding_stateSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type coding_begin(coding_beginSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type coding_phase(coding_phaseSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_design_coverage(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, saturation, mismatch_factor, coding_state, coding_begin, coding_phase, threads, timeout));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_design_release
+void rcpp_design_release(SEXP pointer);
+RcppExport SEXP _openPrimeR_rcpp_design_release(SEXP pointerSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type pointer(pointerSEXP);
+    rcpp_design_release(pointer);
+    return R_NilValue;
+END_RCPP
+}
+// rcpp_design_select
+Rcpp::List rcpp_design_select(SEXP pointer, const Rcpp::NumericVector& cost, double beta, double required, double max_primers, int local_iterations, double seed, int exact_limit, const Rcpp::List& targets, const Rcpp::LogicalVector& universe, bool search_best_only, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_design_select(SEXP pointerSEXP, SEXP costSEXP, SEXP betaSEXP, SEXP requiredSEXP, SEXP max_primersSEXP, SEXP local_iterationsSEXP, SEXP seedSEXP, SEXP exact_limitSEXP, SEXP targetsSEXP, SEXP universeSEXP, SEXP search_best_onlySEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type pointer(pointerSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type cost(costSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
     Rcpp::traits::input_parameter< double >::type required(requiredSEXP);
     Rcpp::traits::input_parameter< double >::type max_primers(max_primersSEXP);
     Rcpp::traits::input_parameter< int >::type local_iterations(local_iterationsSEXP);
     Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< int >::type exact_limit(exact_limitSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type coding_state(coding_stateSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type coding_begin(coding_beginSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type coding_phase(coding_phaseSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type targets(targetsSEXP);
     Rcpp::traits::input_parameter< const Rcpp::LogicalVector& >::type universe(universeSEXP);
     Rcpp::traits::input_parameter< bool >::type search_best_only(search_best_onlySEXP);
     Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
     Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_design_direction(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, cost, beta, saturation, mismatch_factor, required, max_primers, local_iterations, seed, exact_limit, coding_state, coding_begin, coding_phase, targets, universe, search_best_only, threads, timeout));
+    rcpp_result_gen = Rcpp::wrap(rcpp_design_select(pointer, cost, beta, required, max_primers, local_iterations, seed, exact_limit, targets, universe, search_best_only, threads, timeout));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -392,7 +413,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_reverse_complement", (DL_FUNC) &_openPrimeR_rcpp_reverse_complement, 1},
     {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
     {"_openPrimeR_rcpp_greedy_select", (DL_FUNC) &_openPrimeR_rcpp_greedy_select, 11},
-    {"_openPrimeR_rcpp_design_direction", (DL_FUNC) &_openPrimeR_rcpp_design_direction, 27},
+    {"_openPrimeR_rcpp_design_coverage", (DL_FUNC) &_openPrimeR_rcpp_design_coverage, 17},
+    {"_openPrimeR_rcpp_design_release", (DL_FUNC) &_openPrimeR_rcpp_design_release, 1},
+    {"_openPrimeR_rcpp_design_select", (DL_FUNC) &_openPrimeR_rcpp_design_select, 13},
     {"_openPrimeR_rcpp_best_subsets", (DL_FUNC) &_openPrimeR_rcpp_best_subsets, 4},
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 14},

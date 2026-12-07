@@ -185,3 +185,46 @@ TEST_CASE("templates outside the universe are not needed") {
         CHECK((some.covered[t] || !all.covered[t]));
     }
 }
+
+TEST_CASE("a kept coverage gives the results of a fresh one") {
+    const Family f = family(80, 19);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(3);
+    const std::vector<double> cost(f.primers.size(), 0.1);
+    DesignOptions o = options(-11);
+    o.beta = 2;
+    o.local.max_iterations = 20;
+    openprimer::DesignCoverage kept(f.primers, set, {}, o, pool);
+    // the selections of a design: windows, the final one, a repair with a
+    // candidate left out, and the pair repair with a universe
+    std::vector<openprimer::DesignTarget> windows(2);
+    windows[0].allowed.assign(f.primers.size(), 0);
+    windows[1].allowed.assign(f.primers.size(), 1);
+    for (std::size_t p = 0; p < f.primers.size(); p += 2) {
+        windows[0].allowed[p] = 1;
+    }
+    DesignOptions restricted = o;
+    restricted.universe.assign(2, 0);
+    restricted.universe[0] = 0xFFFF;
+    std::vector<openprimer::DesignTarget> without(1, windows[1]);
+    const auto first = kept.select(cost, o, windows, pool);
+    without[0].allowed[first[1].set.front()] = 0;
+    const struct {
+        const DesignOptions &options;
+        const std::vector<openprimer::DesignTarget> &targets;
+    } runs[] = {{o, windows}, {o, without}, {restricted, windows}};
+    for (const auto &run : runs) {
+        const auto reused = kept.select(cost, run.options, run.targets, pool);
+        const auto fresh = openprimer::design_targets(
+            f.primers, set, cost, {}, run.options, run.targets, pool);
+        REQUIRE(reused.size() == fresh.size());
+        for (std::size_t k = 0; k < fresh.size(); ++k) {
+            CHECK(reused[k].set == fresh[k].set);
+            CHECK(reused[k].covered == fresh[k].covered);
+            CHECK(reused[k].curve == fresh[k].curve);
+            CHECK(reused[k].cost == fresh[k].cost);
+        }
+    }
+    CHECK(kept.quality_rows() > 0);
+    CHECK(kept.quality_rows() <= kept.candidates());
+}
