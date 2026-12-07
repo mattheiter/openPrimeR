@@ -228,3 +228,28 @@ TEST_CASE("a kept coverage gives the results of a fresh one") {
     CHECK(kept.quality_rows() > 0);
     CHECK(kept.quality_rows() <= kept.candidates());
 }
+
+TEST_CASE("the extra filter knows which candidate a quality is for") {
+    const std::string site = "GCATGCGTCAGGATCCGTAGCATG";
+    std::string mismatched = site;
+    mismatched[4] = 'A';
+    const std::vector<Primer> primers = {
+        Primer("TTTTTTTTTTTTTTTTTTTTTTTT", "none"),
+        Primer(mismatched, "mismatched"), Primer(site, "perfect")};
+    Family f;
+    f.sequences.assign(3, "AAAA" + site + "AAAAAAAAAAAA");
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(primers.size(), 0.0);
+    DesignOptions o = options(-11);
+    o.beta = 2;
+    // no site of the first candidate counts
+    const openprimer::SiteFilter filter = [](unsigned,
+                                             const openprimer::Match &match) {
+        return match.primer != 0;
+    };
+    const DesignResult result =
+        openprimer::design_direction(primers, set, cost, filter, o, pool);
+    REQUIRE(result.set.size() == 1);
+    CHECK(result.set.front() == 2);
+}

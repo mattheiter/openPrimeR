@@ -52,9 +52,15 @@ double DesignCoverage::quality(std::size_t primer, std::size_t tmpl,
     const Primer &one = primers_[primer];
     BindingGate gate(std::span<const Primer>(&one, 1), templates_, conditions_,
                      gate_, pool.size());
+    // the search numbers its only primer 0; the extra filter knows it by its
+    // place among the candidates
     const SiteFilter filter = [&](unsigned worker, const Match &match) {
-        return gate.passes(worker, match) &&
-               (!filter_ || filter_(worker, match));
+        if (!gate.passes(worker, match)) {
+            return false;
+        }
+        Match among = match;
+        among.primer = static_cast<std::uint32_t>(primer);
+        return !filter_ || filter_(worker, among);
     };
     const std::vector<Match> sites =
         find_sites(std::span<const Primer>(&one, 1), templates_, rules_, pool,
