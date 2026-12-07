@@ -253,3 +253,28 @@ TEST_CASE("the extra filter knows which candidate a quality is for") {
     REQUIRE(result.set.size() == 1);
     CHECK(result.set.front() == 2);
 }
+
+TEST_CASE("only the best target is summarized when the others are discarded") {
+    const Family f = family(40, 23);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const std::vector<double> cost(f.primers.size(), 0.0);
+    std::vector<openprimer::DesignTarget> targets(2);
+    targets[0].allowed.assign(f.primers.size(), 0);
+    targets[0].allowed[0] = 1;
+    DesignOptions o = options(-11);
+    const auto full =
+        openprimer::design_targets(f.primers, set, cost, {}, o, targets, pool);
+    o.search_best_only = true;
+    const auto few =
+        openprimer::design_targets(f.primers, set, cost, {}, o, targets, pool);
+    for (std::size_t k = 0; k < 2; ++k) {
+        CHECK(few[k].set == full[k].set);
+        CHECK(few[k].covered == full[k].covered);
+        CHECK(few[k].cost == full[k].cost);
+    }
+    // the second target may use every candidate and is the best
+    CHECK(few[0].subsets.empty());
+    CHECK(few[1].subsets.size() == full[1].subsets.size());
+    CHECK(few[1].bound.size == full[1].bound.size);
+}

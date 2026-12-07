@@ -116,9 +116,8 @@ DesignCoverage::select(std::span<const double> cost,
                 : ((total - inside) + (options.required * inside)) / total;
     }
 
-    // what a result says about its set
-    auto summarize = [&](DesignResult &result,
-                         std::span<const std::uint8_t> allowed) {
+    // what a set covers and costs
+    auto measure = [&](DesignResult &result) {
         std::vector<std::uint64_t> bits(words, 0);
         for (const std::size_t p : result.set) {
             const auto row = coverage_.row(p);
@@ -130,13 +129,26 @@ DesignCoverage::select(std::span<const double> cost,
         for (std::size_t t = 0; t < templates_.size(); ++t) {
             result.covered[t] = ((bits[t / 64] >> (t % 64)) & 1U) != 0;
         }
+        result.cost = 0;
+        for (const std::size_t p : result.set) {
+            result.cost += cost[p];
+        }
+    };
+    // what can be said about it beyond that; this is the expensive part
+    auto summarize = [&](DesignResult &result,
+                         std::span<const std::uint8_t> allowed) {
+        measure(result);
+        std::vector<std::uint64_t> bits(words, 0);
+        for (std::size_t t = 0; t < templates_.size(); ++t) {
+            if (result.covered[t]) {
+                bits[t / 64] |= std::uint64_t{1} << (t % 64);
+            }
+        }
         result.bound =
             independent_bound(coverage_, allowed, bits, pool, control);
         std::vector<double> merit(result.set.size());
-        result.cost = 0;
         for (std::size_t k = 0; k < merit.size(); ++k) {
             merit[k] = -cost[result.set[k]];
-            result.cost += cost[result.set[k]];
         }
         result.subsets = best_subsets(coverage_, result.set, merit,
                                       options.subsets, control);
@@ -177,11 +189,15 @@ DesignCoverage::select(std::span<const double> cost,
             picked.stop != GreedyStop::interrupted) {
             search(result, allowed);
         }
-        summarize(result, allowed);
+        if (options.search_best_only) {
+            measure(result);
+        } else {
+            summarize(result, allowed);
+        }
         results.push_back(std::move(result));
     }
-    if (may_search && options.search_best_only && !results.empty()) {
-        // the local search runs for the best target only
+    if (options.search_best_only && !results.empty()) {
+        // the local search, the bound and the subsets are for the best only
         std::size_t best = 0;
         auto count = [](const DesignResult &r) {
             return static_cast<std::size_t>(
@@ -198,11 +214,12 @@ DesignCoverage::select(std::span<const double> cost,
             }
         }
         DesignResult &chosen = results[best];
-        if (chosen.set.size() > 1 && chosen.stop != GreedyStop::interrupted) {
-            const std::span<const std::uint8_t> allowed(targets[best].allowed);
+        const std::span<const std::uint8_t> allowed(targets[best].allowed);
+        if (may_search && chosen.set.size() > 1 &&
+            chosen.stop != GreedyStop::interrupted) {
             search(chosen, allowed);
-            summarize(chosen, allowed);
         }
+        summarize(chosen, allowed);
     }
     return results;
 }

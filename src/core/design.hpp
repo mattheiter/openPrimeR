@@ -42,7 +42,9 @@ struct DesignOptions {
     // for all. The others are treated as covered, and `required` is the share
     // of those that count.
     std::vector<std::uint64_t> universe;
-    // with several targets, the local search runs for the best one only
+    // With several targets, the local search runs for the best one only, and
+    // the others come without a lower bound and subsets: finding those costs
+    // more than the selection itself.
     bool search_best_only = false;
 };
 
