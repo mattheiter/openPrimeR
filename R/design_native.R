@@ -428,14 +428,25 @@ sequence_coverage <- function(sequences, template.df, settings, direction,
 # few positions are replaced by their degenerate merge if the merge is within
 # `max.degen` variants, covers every template that either covered, and its
 # penalty (worst variant, diluted) is at most the worst of both plus
-# `options$merge.delta`. Repeats until no pair can be merged.
+# `options$merge.delta`, and it forms no more pairs below `options$cross.dimer`
+# with the other primers of the set (`others` are those of the other direction)
+# than its sources did. Repeats until no pair can be merged.
 design_consolidate <- function(set, direction, template.df, settings,
-    max.degen, options) {
+    max.degen, options, others = character(0)) {
     column <- if (direction == "fw") "Forward" else "Reverse"
     sequences <- as.character(set[[column]])
     merges <- list()
     penalty <- function(x) {
         penalty_from_deviations(primer_deviations(x, settings), options$alpha)
+    }
+    pcr <- PCR(settings)
+    bad_pairs <- function(x, rest) {
+        if (length(rest) == 0) {
+            return(0L)
+        }
+        energy <- native_dimer_data(rep(x, each = length(rest)),
+            rep(rest, times = length(x)), pcr, no.structures = TRUE)$DeltaG
+        sum(energy < options$cross.dimer, na.rm = TRUE)
     }
     repeat {
         n <- length(sequences)
@@ -463,7 +474,10 @@ design_consolidate <- function(set, direction, template.df, settings,
             kept <- all(cover[3, ][cover[1, ] | cover[2, ]])
             costs <- penalty(both)
             allowed <- costs[3] <= max(costs[1:2]) + options$merge.delta
-            if (kept && allowed) {
+            rest <- c(sequences[-c(i, j)], others)
+            quiet <- !kept || !allowed ||
+                bad_pairs(both[3], rest) <= bad_pairs(both[1:2], rest)
+            if (kept && allowed && quiet) {
                 merges[[length(merges) + 1]] <- data.frame(first = both[1],
                     second = both[2], merged = both[3],
                     degeneracy = degeneracy[k], stringsAsFactors = FALSE)
@@ -874,9 +888,15 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     reports$dimers <- state$dimers
     for (direction in names(chosen)) {
+        other <- setdiff(names(chosen), direction)
+        beside <- character(0)
+        if (length(other) == 1) {
+            column <- if (other == "fw") "Forward" else "Reverse"
+            beside <- as.character(chosen[[other]][[column]])
+        }
         consolidate <- function() {
             design_consolidate(chosen[[direction]], direction, template.df,
-                settings, max.degen, options)
+                settings, max.degen, options, beside)
         }
         merging <- gate(consolidate())
         reports[[direction]]$merged <- merging$merges

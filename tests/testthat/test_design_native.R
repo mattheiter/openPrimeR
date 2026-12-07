@@ -177,6 +177,32 @@ test_that("primers that differ at one position merge into a degenerate one", {
             options)
         nrow(merged$set)
     }
+    # a merge whose new variant pairs with another primer is refused: the
+    # variant with both changes is the complement of `others`
+    cross <- strsplit(one, "")[[1]]
+    other_base <- function(base) if (base == "A") "G" else "A"
+    cross[12] <- other_base(cross[12])
+    cross <- paste(cross, collapse = "")
+    both2 <- rbind(set, set)
+    second <- strsplit(cross, "")[[1]]
+    second[8] <- other_base(strsplit(one, "")[[1]][8])
+    both2$Forward <- c(one, paste(second, collapse = ""))
+    dna <- Biostrings::DNAString(cross)
+    complement <- as.character(Biostrings::reverseComplement(dna))
+    energy <- function(x) {
+        native_dimer_data(x, rep(complement, length(x)), PCR(settings),
+            no.structures = TRUE)$DeltaG
+    }
+    sources <- energy(as.character(both2$Forward))
+    variant <- energy(cross)
+    options$cross.dimer <- (variant + max(sources)) / 2
+    skip_if(!(variant < max(sources) - 1), "no clear gap in energies")
+    refused <- design_consolidate(both2, "fw", sub, settings, 4, options,
+        others = complement)
+    expect_equal(nrow(refused$set), 2)
+    free <- design_consolidate(both2, "fw", sub, settings, 4, options)
+    expect_equal(nrow(free$set), 1)
+    options$cross.dimer <- -11
     expect_equal(merged_size(4, -100), 2)
     expect_equal(merged_size(1, 100), 2)
 })
