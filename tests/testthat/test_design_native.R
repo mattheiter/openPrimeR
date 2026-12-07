@@ -147,3 +147,43 @@ test_that("a stricter cutoff repairs more pairs without losing coverage", {
     expect_equal(sum(strict$report$pairs$forward & strict$report$pairs$reverse),
         sum(lenient$report$pairs$forward & lenient$report$pairs$reverse))
 })
+
+test_that("primers that differ at one position merge into a degenerate one", {
+    data(Ippolito)
+    sub <- template.df[1:30, ]
+    design <- suppressMessages(suppressWarnings(
+        design_primers(sub, "fw", settings)))
+    set <- design$opti[1, ]
+    one <- as.character(set$Forward)
+    letters <- strsplit(one, "")[[1]]
+    at <- 8
+    letters[at] <- if (letters[at] == "A") "G" else "A"
+    two <- paste(letters, collapse = "")
+    both <- rbind(set, set)
+    both$Forward <- c(one, two)
+    options <- design_options()
+    options$merge.delta <- 100
+    result <- design_consolidate(both, "fw", sub, settings, 4, options)
+    expect_equal(nrow(result$set), 1)
+    expect_equal(sequence_degeneracy(as.character(result$set$Forward)), 2)
+    before <- sequence_coverage(c(one, two), sub, settings, "fw")
+    after <- sequence_coverage(as.character(result$set$Forward), sub,
+        settings, "fw")
+    expect_true(all(after[1, ][colSums(before) > 0]))
+    # outside delta, or with too little degeneracy allowed: nothing merges
+    merged_size <- function(degeneracy, delta) {
+        options$merge.delta <- delta
+        merged <- design_consolidate(both, "fw", sub, settings, degeneracy,
+            options)
+        nrow(merged$set)
+    }
+    expect_equal(merged_size(4, -100), 2)
+    expect_equal(merged_size(1, 100), 2)
+})
+
+test_that("sequences merge to IUPAC codes", {
+    expect_equal(merge_sequences("ACGT", "ACTT"), "ACKT")
+    expect_equal(merge_sequences("ACGT", "ACGT"), "ACGT")
+    expect_equal(sequence_degeneracy("ACKT"), 2)
+    expect_equal(sequence_degeneracy("NNAC"), 16)
+})
