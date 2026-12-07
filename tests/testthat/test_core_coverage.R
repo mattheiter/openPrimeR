@@ -209,3 +209,19 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
     expect_equal(conOptions(settings)$amino_acid_rule, 0)
     expect_true(validObject(settings))
 })
+
+test_that("the free energy gate removes sites that bind too weakly", {
+    # three mismatches; thal gives -9.8 kcal/mol at 37 C for these conditions
+    primer <- "cctgaactgcagctacac"
+    template <- paste0("gggggg", "tcttaactgcagttacac", "gggggg")
+    found <- function(cutoff) {
+        gate <- list(cutoff = cutoff,
+            concentrations = c(0, 0.0015, 0.05, 0, 8e-4, 2e-7, 1.28e-11))
+        sites <- openPrimeR:::core_binding_sites(primer, template, 1,
+            nchar(template), "fw", 3L, gate = gate)$sites
+        nrow(sites)
+    }
+    expect_identical(found(NA_real_), 1L)
+    expect_identical(found(-9.5), 1L)
+    expect_identical(found(-11), 0L)
+})
