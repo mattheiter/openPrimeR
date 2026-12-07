@@ -185,6 +185,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_best_subsets
+Rcpp::List rcpp_best_subsets(const Rcpp::List& covered, int templates, const Rcpp::NumericVector& merit, int exact_limit);
+RcppExport SEXP _openPrimeR_rcpp_best_subsets(SEXP coveredSEXP, SEXP templatesSEXP, SEXP meritSEXP, SEXP exact_limitSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type covered(coveredSEXP);
+    Rcpp::traits::input_parameter< int >::type templates(templatesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type merit(meritSEXP);
+    Rcpp::traits::input_parameter< int >::type exact_limit(exact_limitSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_best_subsets(covered, templates, merit, exact_limit));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_prepare_strands
 SEXP rcpp_prepare_strands(const Rcpp::CharacterVector& plus, const Rcpp::IntegerVector& plus_begin, const Rcpp::IntegerVector& plus_end, const Rcpp::IntegerVector& minus_begin, const Rcpp::IntegerVector& minus_end, int threads);
 RcppExport SEXP _openPrimeR_rcpp_prepare_strands(SEXP plusSEXP, SEXP plus_beginSEXP, SEXP plus_endSEXP, SEXP minus_beginSEXP, SEXP minus_endSEXP, SEXP threadsSEXP) {
@@ -380,6 +393,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_wait", (DL_FUNC) &_openPrimeR_rcpp_wait, 4},
     {"_openPrimeR_rcpp_greedy_select", (DL_FUNC) &_openPrimeR_rcpp_greedy_select, 11},
     {"_openPrimeR_rcpp_design_direction", (DL_FUNC) &_openPrimeR_rcpp_design_direction, 27},
+    {"_openPrimeR_rcpp_best_subsets", (DL_FUNC) &_openPrimeR_rcpp_best_subsets, 4},
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 14},
     {"_openPrimeR_rcpp_store_new", (DL_FUNC) &_openPrimeR_rcpp_store_new, 1},

@@ -53,7 +53,7 @@ test_that("an impossible design ends with a report, not a loop", {
     run <- function() {
         suppressMessages(design_primers(template.df[1:10, ], "fw", settings))
     }
-    expect_warning(result <- run(), "No primers")
+    expect_warning(result <- run(), "rejected by: .*gc_ratio")
     expect_null(result)
 })
 
@@ -186,4 +186,78 @@ test_that("sequences merge to IUPAC codes", {
     expect_equal(merge_sequences("ACGT", "ACGT"), "ACGT")
     expect_equal(sequence_degeneracy("ACKT"), 2)
     expect_equal(sequence_degeneracy("NNAC"), 16)
+})
+
+test_that("the result carries a score, binding and off-target data", {
+    data(Ippolito)
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:40, ], "both", settings)))
+    score <- result$score
+    expect_gte(score$score, 0)
+    expect_lte(score$score, 100)
+    expect_equal(sum(score$lost), 100 - score$score)
+    expect_equal(names(score$components),
+        c("coverage", "penalty", "quality", "size"))
+    binding <- result$report$binding
+    expect_gte(binding$perfect, 0)
+    expect_lte(binding$perfect, 1)
+    expect_lt(binding$median_energy, -11 + 1e-9)
+    expect_gte(binding$weak, 0)
+    off <- result$report$off_target
+    expect_equal(sum(off$primers$sites), off$sites)
+    expect_equal(nrow(off$primers), nrow(result$opti))
+    expect_true(is.numeric(result$report$dimers$final))
+})
+
+test_that("progress is reported to the caller", {
+    data(Ippolito)
+    steps <- character(0)
+    callback <- function(amount, detail, mode) {
+        assign("steps", c(steps, detail), envir = parent.env(environment()))
+    }
+    sub <- template.df[1:20, ]
+    run <- function() {
+        design_primers(sub, "fw", settings, updateProgress = callback)
+    }
+    suppressMessages(suppressWarnings(run()))
+    expect_true(length(steps) >= 3)
+    expect_true("Final checks" %in% steps)
+})
+
+test_that("uncovered templates come with a reason and advice", {
+    data(Ippolito)
+    sub <- template.df[1:30, ]
+    # primers from other templates cannot bind within the allowed mismatches
+    other <- template.df[100:140, ]
+    lengths <- filters(settings)$primer_length
+    region <- conOptions(settings)$allowed_region_definition
+    initial <- function() {
+        get_initial_primers("t", other, lengths, "fw", region, max.degen = 1,
+            cluster.mismatches = 2)
+    }
+    candidates <- suppressMessages(initial())
+    options <- design_options()
+    prep <- design_prepare(sub, "fw", candidates, settings, Inf, options)
+    explained <- with_gate(options$gate, settings,
+        design_explain(prep, 1:5, sub, options))
+    expect_equal(nrow(explained), 5)
+    known <- c("not selected", "rejected by a limit", "binding too weak",
+        "no candidate binds")
+    expect_true(all(explained$reason %in% known))
+    expect_true(all(nzchar(explained$advice)))
+    expect_null(design_explain(prep, integer(0), sub, options))
+})
+
+test_that("the design summary names score, sizes, dimers and binding", {
+    data(Ippolito)
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:30, ], "both", settings)))
+    lines <- design_summary(result, quiet = TRUE)
+    expect_match(lines[1], "^Score ")
+    expect_true(any(grepl("^Forward primers: ", lines)))
+    expect_true(any(grepl("^Reverse primers: ", lines)))
+    expect_true(any(grepl("^Cross dimers", lines)))
+    expect_true(any(grepl("^Off-target", lines)))
+    expect_true(any(grepl("^Binding: ", lines)))
+    expect_output(design_summary(result), "Score")
 })

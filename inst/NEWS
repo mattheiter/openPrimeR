@@ -5,6 +5,13 @@
   greedily and improved by a local search that never loses coverage. It always ends; if the required coverage is out of
   reach it returns the best set and a report (`result$report`: lower bound, coverage by set size, best smaller subsets,
   uncovered templates). New argument max.primers. cur.results.loc no longer writes files.
+- design_primers() with both directions designs the forward set first and the reverse set for the templates it covers,
+  inside one melting temperature window (width melting_temp_diff), and repairs a forward set that covers templates the
+  reverse set cannot. It reports amplicon lengths (70 to 1000 bp), cross dimers below -11 kcal/mol (late repair by
+  designing a direction again without a primer of a bad pair, only if coverage and size are kept), off-target sites
+  (-9 kcal/mol), merges of primers into degenerate primers (within max.degen, coverage kept), why templates stay
+  uncovered and what could be changed, the binding strength of the covering events, and a score of the set with its
+  components (`result$score`). New design_summary() writes this as text. The updateProgress callback is called.
 - score_primers() measures deviations in units of a tolerance (the distance between a constraint and its limit, or a
   fixed value where they are equal) instead of a share of the bound, judges degenerate primers on their worst variant
   and adds a deviation for degeneracy in the last 3 bases and for N. Its data frame has a column per scored property,
@@ -22,8 +29,8 @@
   the last base of an allowed region, which version 1 left out, are included. Candidates of 5,000 templates take
   about 12 s (length 18 to 25, four cores).
 - The integer linear programs are removed, and so is the dependency lpSolveAPI. opti.algo = "ILP" of design_primers is
-  deprecated and uses the greedy optimizer. subset_primer_set computes the subsets with an exact search that stops after
-  a fixed number of steps; where it stops, the subset is the best found and has the attribute exact = FALSE.
+  deprecated and uses the greedy optimizer. subset_primer_set uses the code of the design report: sets of up to 20 primers are
+  searched completely, larger ones give the best subset found, marked with the attribute exact = FALSE.
   Redundant primers are removed with a greedy cover that keeps the coverage.
 - New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding
   regions, maximal degeneracy, maximal number of primers, threads), shows the defaults, and stores the configuration
