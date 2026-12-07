@@ -136,6 +136,9 @@ parse_answer <- function(question, reply) {
         }
         return(question$choices[hit])
     }
+    if (question$type == "text") {
+        return(reply)
+    }
     number <- suppressWarnings(as.numeric(reply))
     lowest <- if (question$type == "integer") 1 else 0
     if (is.na(number) || number < lowest) {

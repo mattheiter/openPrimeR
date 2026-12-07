@@ -118,6 +118,7 @@ Collate:
     'constraints.R'
     'candidates.R'
     'config.R'
+    'design_wizard.R'
     'design_native.R'
     'design_greedy.R'
     'penalty.R'
