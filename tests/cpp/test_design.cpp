@@ -278,3 +278,62 @@ TEST_CASE("only the best target is summarized when the others are discarded") {
     CHECK(few[1].subsets.size() == full[1].subsets.size());
     CHECK(few[1].bound.size == full[1].bound.size);
 }
+
+TEST_CASE("replacements keep what only the replaced primer covers") {
+    const Family f = family(120, 29);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(2);
+    const DesignOptions o = options(-9);
+    openprimer::DesignCoverage coverage(f.primers, set, {}, o, pool);
+    std::vector<double> cost(f.primers.size());
+    for (std::size_t p = 0; p < cost.size(); ++p) {
+        cost[p] = static_cast<double>(p % 3);
+    }
+    const std::vector<openprimer::DesignTarget> all(1);
+    const DesignResult design = coverage.select(cost, o, all, pool).front();
+    REQUIRE(design.set.size() > 1);
+    const auto covered_by = [&](const std::vector<std::size_t> &members) {
+        return coverage.assess(members, cost, o.subsets, {}, pool).covered;
+    };
+    std::size_t tried = 0;
+    for (std::size_t k = 0; k < design.set.size(); ++k) {
+        const auto found =
+            coverage.replacements(design.set, k, cost, {}, f.primers.size());
+        CHECK(found.needed);
+        for (std::size_t i = 0; i < found.candidates.size(); ++i) {
+            const std::size_t p = found.candidates[i];
+            CHECK(std::count(design.set.begin(), design.set.end(), p) == 0);
+            if (i > 0) {
+                CHECK(cost[found.candidates[i - 1]] <= cost[p]);
+            }
+            std::vector<std::size_t> swapped = design.set;
+            swapped[k] = p;
+            const auto after = covered_by(swapped);
+            for (std::size_t t = 0; t < after.size(); ++t) {
+                CHECK((after[t] || !design.covered[t]));
+            }
+            ++tried;
+        }
+        const auto sums =
+            coverage.replacement_quality(design.set, k, found.candidates, pool);
+        REQUIRE(sums.size() == found.candidates.size());
+        for (const double sum : sums) {
+            CHECK(sum > 0);
+        }
+        CHECK(coverage.replacements(design.set, k, cost, {}, 1)
+                  .candidates.size() <= 1);
+    }
+    CHECK(tried > 0);
+    // a second copy of a primer covers nothing alone
+    std::vector<std::size_t> twice = design.set;
+    twice.push_back(design.set.front());
+    const auto none = coverage.replacements(twice, 0, cost, {}, 10);
+    CHECK_FALSE(none.needed);
+    CHECK(none.candidates.empty());
+    // an unchanged set is assessed as it was selected
+    const DesignResult again =
+        coverage.assess(design.set, cost, o.subsets, {}, pool);
+    CHECK(again.covered == design.covered);
+    CHECK(again.cost == design.cost);
+    CHECK(again.subsets.size() == design.subsets.size());
+}

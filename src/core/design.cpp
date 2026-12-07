@@ -112,6 +112,167 @@ double DesignCoverage::quality(std::size_t primer, std::size_t tmpl,
                  static_cast<std::size_t>(std::popcount(word & (one_bit - 1)))];
 }
 
+void DesignCoverage::measure(DesignResult &result,
+                             std::span<const double> cost) const {
+    const std::size_t words = coverage_.words_per_row();
+    std::vector<std::uint64_t> bits(words, 0);
+    for (const std::size_t p : result.set) {
+        const auto row = coverage_.row(p);
+        for (std::size_t w = 0; w < words; ++w) {
+            bits[w] |= row[w];
+        }
+    }
+    result.covered.assign(templates_.size(), false);
+    for (std::size_t t = 0; t < templates_.size(); ++t) {
+        result.covered[t] = ((bits[t / 64] >> (t % 64)) & 1U) != 0;
+    }
+    result.cost = 0;
+    for (const std::size_t p : result.set) {
+        result.cost += cost[p];
+    }
+}
+
+// what can be said about a set beyond that; this is the expensive part
+void DesignCoverage::summarize(DesignResult &result,
+                               std::span<const double> cost,
+                               const SubsetOptions &subsets,
+                               std::span<const std::uint8_t> allowed,
+                               ThreadPool &pool, const Control &control) const {
+    measure(result, cost);
+    std::vector<std::uint64_t> bits(coverage_.words_per_row(), 0);
+    for (std::size_t t = 0; t < templates_.size(); ++t) {
+        if (result.covered[t]) {
+            bits[t / 64] |= std::uint64_t{1} << (t % 64);
+        }
+    }
+    result.bound = independent_bound(coverage_, allowed, bits, pool, control);
+    std::vector<double> merit(result.set.size());
+    for (std::size_t k = 0; k < merit.size(); ++k) {
+        merit[k] = -cost[result.set[k]];
+    }
+    result.subsets =
+        best_subsets(coverage_, result.set, merit, subsets, control, &pool);
+}
+
+std::vector<std::uint64_t>
+DesignCoverage::covered_alone(std::span<const std::size_t> set,
+                              std::size_t position) const {
+    if (position >= set.size()) {
+        throw std::invalid_argument("the set has no such primer");
+    }
+    for (const std::size_t p : set) {
+        if (p >= primers_.size()) {
+            throw std::invalid_argument("the set has an unknown candidate");
+        }
+    }
+    const auto own = coverage_.row(set[position]);
+    std::vector<std::uint64_t> alone(own.begin(), own.end());
+    for (std::size_t k = 0; k < set.size(); ++k) {
+        if (k == position) {
+            continue;
+        }
+        const auto other = coverage_.row(set[k]);
+        for (std::size_t w = 0; w < alone.size(); ++w) {
+            alone[w] &= ~other[w];
+        }
+    }
+    return alone;
+}
+
+Replacements DesignCoverage::replacements(std::span<const std::size_t> set,
+                                          std::size_t position,
+                                          std::span<const double> cost,
+                                          std::span<const std::uint8_t> allowed,
+                                          std::size_t limit) const {
+    if (cost.size() != primers_.size() ||
+        (!allowed.empty() && allowed.size() != primers_.size())) {
+        throw std::invalid_argument("every candidate needs a cost");
+    }
+    const std::vector<std::uint64_t> alone = covered_alone(set, position);
+    Replacements out;
+    out.needed = std::any_of(alone.begin(), alone.end(),
+                             [](std::uint64_t w) { return w != 0; });
+    if (!out.needed) {
+        return out;
+    }
+    std::vector<std::uint8_t> member(primers_.size(), 0);
+    for (const std::size_t p : set) {
+        member[p] = 1;
+    }
+    std::vector<std::size_t> count(primers_.size(), 0);
+    for (std::size_t p = 0; p < primers_.size(); ++p) {
+        if (member[p] != 0 || (!allowed.empty() && allowed[p] == 0)) {
+            continue;
+        }
+        const auto row = coverage_.row(p);
+        std::size_t w = 0;
+        while (w < alone.size() && (alone[w] & ~row[w]) == 0) {
+            ++w;
+        }
+        if (w < alone.size()) {
+            continue;
+        }
+        for (const std::uint64_t word : row) {
+            count[p] += static_cast<std::size_t>(std::popcount(word));
+        }
+        out.candidates.push_back(p);
+    }
+    const std::size_t kept = std::min(limit, out.candidates.size());
+    std::partial_sort(
+        out.candidates.begin(),
+        out.candidates.begin() + static_cast<std::ptrdiff_t>(kept),
+        out.candidates.end(), [&](std::size_t a, std::size_t b) {
+            if (cost[a] != cost[b]) {
+                return cost[a] < cost[b];
+            }
+            return count[a] != count[b] ? count[a] > count[b] : a < b;
+        });
+    out.candidates.resize(kept);
+    return out;
+}
+
+std::vector<double>
+DesignCoverage::replacement_quality(std::span<const std::size_t> set,
+                                    std::size_t position,
+                                    std::span<const std::size_t> candidates,
+                                    ThreadPool &pool, const Control &control) {
+    const std::vector<std::uint64_t> alone = covered_alone(set, position);
+    std::vector<double> out;
+    out.reserve(candidates.size());
+    for (const std::size_t p : candidates) {
+        if (p >= primers_.size()) {
+            throw std::invalid_argument("an unknown candidate");
+        }
+        double sum = 0;
+        for (std::size_t w = 0; w < alone.size(); ++w) {
+            for (std::uint64_t left = alone[w]; left != 0; left &= left - 1) {
+                const std::size_t t =
+                    (w * 64) + static_cast<std::size_t>(std::countr_zero(left));
+                sum += quality(p, t, pool, control);
+            }
+        }
+        out.push_back(sum);
+    }
+    return out;
+}
+
+DesignResult DesignCoverage::assess(std::span<const std::size_t> set,
+                                    std::span<const double> cost,
+                                    const SubsetOptions &subsets,
+                                    std::span<const std::uint8_t> allowed,
+                                    ThreadPool &pool,
+                                    const Control &control) const {
+    if (cost.size() != primers_.size() ||
+        std::any_of(set.begin(), set.end(),
+                    [&](std::size_t p) { return p >= primers_.size(); })) {
+        throw std::invalid_argument("the set does not fit the candidates");
+    }
+    DesignResult result;
+    result.set.assign(set.begin(), set.end());
+    summarize(result, cost, subsets, allowed, pool, control);
+    return result;
+}
+
 std::vector<DesignResult>
 DesignCoverage::select(std::span<const double> cost,
                        const DesignOptions &options,
@@ -151,43 +312,6 @@ DesignCoverage::select(std::span<const double> cost,
                 : ((total - inside) + (options.required * inside)) / total;
     }
 
-    // what a set covers and costs
-    auto measure = [&](DesignResult &result) {
-        std::vector<std::uint64_t> bits(words, 0);
-        for (const std::size_t p : result.set) {
-            const auto row = coverage_.row(p);
-            for (std::size_t w = 0; w < words; ++w) {
-                bits[w] |= row[w];
-            }
-        }
-        result.covered.assign(templates_.size(), false);
-        for (std::size_t t = 0; t < templates_.size(); ++t) {
-            result.covered[t] = ((bits[t / 64] >> (t % 64)) & 1U) != 0;
-        }
-        result.cost = 0;
-        for (const std::size_t p : result.set) {
-            result.cost += cost[p];
-        }
-    };
-    // what can be said about it beyond that; this is the expensive part
-    auto summarize = [&](DesignResult &result,
-                         std::span<const std::uint8_t> allowed) {
-        measure(result);
-        std::vector<std::uint64_t> bits(words, 0);
-        for (std::size_t t = 0; t < templates_.size(); ++t) {
-            if (result.covered[t]) {
-                bits[t / 64] |= std::uint64_t{1} << (t % 64);
-            }
-        }
-        result.bound =
-            independent_bound(coverage_, allowed, bits, pool, control);
-        std::vector<double> merit(result.set.size());
-        for (std::size_t k = 0; k < merit.size(); ++k) {
-            merit[k] = -cost[result.set[k]];
-        }
-        result.subsets = best_subsets(coverage_, result.set, merit,
-                                      options.subsets, control, &pool);
-    };
     const bool may_search =
         options.local.max_iterations > 0 && options.required >= 1.0 &&
         options.max_primers == 0 && options.universe.empty();
@@ -225,9 +349,9 @@ DesignCoverage::select(std::span<const double> cost,
             search(result, allowed);
         }
         if (options.search_best_only) {
-            measure(result);
+            measure(result, cost);
         } else {
-            summarize(result, allowed);
+            summarize(result, cost, options.subsets, allowed, pool, control);
         }
         results.push_back(std::move(result));
     }
@@ -254,7 +378,7 @@ DesignCoverage::select(std::span<const double> cost,
             chosen.stop != GreedyStop::interrupted) {
             search(chosen, allowed);
         }
-        summarize(chosen, allowed);
+        summarize(chosen, cost, options.subsets, allowed, pool, control);
     }
     return results;
 }

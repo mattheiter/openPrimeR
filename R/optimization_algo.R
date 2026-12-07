@@ -108,6 +108,10 @@ write.out.primer.info <- function(opti.results.loc, optimal.primers.data,
 #' @param max.primers The largest number of primers per direction, 0 for no
 #' limit. The design then stops at the limit and reports the coverage it
 #' reached.
+#' @param repair.dimers Whether primers of pairs that form strong cross dimers
+#' are replaced where the coverage can be kept (default \code{TRUE}). The
+#' repair can take minutes for sets of hundreds of primers; \code{FALSE} skips
+#' it, and the pairs are reported either way.
 #'
 #' In version 2 the design runs on the native core. Candidates are all
 #' substrings of the allowed binding regions with degenerate merges
@@ -155,7 +159,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      opti.algo = c("Greedy", "ILP"),
      required.cvg = 1.0, timeout = Inf, max.degen = 16, conservation = 1.0,
      sample.name = NULL, cur.results.loc = NULL, 
-     primer.df = NULL, updateProgress = NULL, max.primers = 0) {
+     primer.df = NULL, updateProgress = NULL, max.primers = 0,
+     repair.dimers = TRUE) {
   
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
@@ -191,6 +196,9 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (conservation < 0 || conservation > 1) {
         stop("The top-conservation percentile should be in [0,1].")
     }
+    if (!isTRUE(repair.dimers) && !isFALSE(repair.dimers)) {
+        stop("'repair.dimers' should be TRUE or FALSE.")
+    }
     # check whether all required constraints are provided
     required.constraints <- c("primer_length", "primer_coverage")
     if (!all(required.constraints %in% names(constraints(settings)))) {
@@ -223,9 +231,11 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     }
     # design on the core: hard limits, penalties, greedy selection with local
     # search; no relaxation of constraints
+    options <- design_options()
+    options$repair.dimers <- repair.dimers
     design_primers_native(template.df, mode.directionality, settings,
         required.cvg, timeout, max.degen, primer.df, sample.name, max.primers,
-        progress = updateProgress)
+        options = options, progress = updateProgress)
 }
 #' Selection of Best Primer Set.
 #' 

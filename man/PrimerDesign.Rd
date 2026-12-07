@@ -34,7 +34,8 @@ design_primers(
   cur.results.loc = NULL,
   primer.df = NULL,
   updateProgress = NULL,
-  max.primers = 0
+  max.primers = 0,
+  repair.dimers = TRUE
 )
 }
 \arguments{
@@ -105,7 +106,12 @@ primers are initialized and filtered from scratch.}
 
 \item{max.primers}{The largest number of primers per direction, 0 for no
 limit. The design then stops at the limit and reports the coverage it
-reached.
+reached.}
+
+\item{repair.dimers}{Whether primers of pairs that form strong cross dimers
+are replaced where the coverage can be kept (default \code{TRUE}). The
+repair can take minutes for sets of hundreds of primers; \code{FALSE} skips
+it, and the pairs are reported either way.
 
 In version 2 the design runs on the native core. Candidates are all
 substrings of the allowed binding regions with degenerate merges

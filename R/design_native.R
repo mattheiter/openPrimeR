@@ -15,10 +15,8 @@
 #' provisional. \code{cross.dimer} is the free energy (kcal/mol, 37
 #' degrees Celsius) below which a pair of primers of the set is repaired,
 #' \code{cross.dimer.outer} the one a swap may never introduce, and
-#' \code{repair.rounds} the largest number of swaps made. Each swap tried
-#' designs a direction again, which takes longer the larger the sets are, so
-#' at most \code{repair.budget} divided by the number of primers, and at least
-#' 3, are tried.
+#' \code{repair.candidates} the largest number of replacements tried for one
+#' primer. \code{repair.dimers} is whether pairs are repaired at all.
 #' \code{merge.delta} how much worse (in tolerance units of the penalty) a
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
@@ -33,9 +31,9 @@ design_options <- function() {
     list(lambda = 0.3, beta = 2, alpha = 0.5, gate = -11, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
-        cross.dimer = -11, cross.dimer.outer = -13, repair.rounds = 10L,
-        repair.budget = 2000L,
-        merge.delta = 0.5, off.target = -9, weak = 0.25,
+        cross.dimer = -11, cross.dimer.outer = -13,
+        repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
+        off.target = -9, weak = 0.25,
         lambda.set = 0.1, kappa = 0.25, gamma = 0.25)
 }
 
@@ -262,7 +260,7 @@ design_release <- function(preps) {
 #' @keywords internal
 design_run <- function(prep, required.cvg, max.primers, timeout, options,
     windows = NULL, universe = NULL,
-    local.iterations = options$local.iterations, excluded = NULL) {
+    local.iterations = options$local.iterations) {
     targets <- list()
     if (!is.null(windows)) {
         for (i in seq_len(nrow(windows))) {
@@ -270,12 +268,6 @@ design_run <- function(prep, required.cvg, max.primers, timeout, options,
                 prep$melting$highest <= windows$to[i]
             targets[[i]][is.na(targets[[i]])] <- FALSE
         }
-    }
-    if (!is.null(excluded)) {
-        if (length(targets) == 0) {
-            targets <- list(rep(TRUE, length(prep$allowed)))
-        }
-        targets <- lapply(targets, function(x) x & !excluded)
     }
     started <- proc.time()[["elapsed"]]
     coverage <- design_coverage(prep, timeout, options)
@@ -393,102 +385,154 @@ dimer_pairs <- function(sequences, pcr) {
         stringsAsFactors = FALSE)
 }
 
-# How many swaps the dimer repair may try for sets of so many primers.
-repair_trials <- function(primers, options) {
-    max(3L, as.integer(options$repair.budget %/% max(primers, 1L)))
+# the candidates of a direction within the chosen melting window
+design_in_window <- function(prep, window) {
+    if (is.null(window)) {
+        return(rep(TRUE, length(prep$allowed)))
+    }
+    inside <- prep$melting$lowest >= window$from[1] &
+        prep$melting$highest <= window$to[1]
+    inside %in% TRUE
 }
 
-# Late repair of cross dimers (E7-05): take the primer of a bad pair out of the
-# candidates of its direction and design that direction again. A new set is
-# kept if it covers what the old set covered, has no more primers, has fewer
-# bad pairs and none beyond the outer cutoff that the old set did not have.
-design_repair_dimers <- function(state, run_gated, windows, options, pcr) {
+# A replacement for one primer of the set that forms fewer bad pairs: it covers
+# what only that primer covered, and forms no more pairs beyond the outer cutoff
+# than that primer did. Of the first batch that holds one, that with the fewest
+# bad pairs is taken, then the cheapest, then the one that binds best. Returns
+# NULL if there is none, and else the new set of the direction and, unless the
+# primer was dropped, the new energies of its pairs.
+design_swap <- function(state, direction, position, pairs, window, options,
+    pcr, timeout) {
+    prep <- state$preps[[direction]]
+    set <- state$founds[[direction]]$set
+    coverage <- design_coverage(prep, timeout, options)
+    found <- rcpp_design_replacements(coverage, set, position, prep$cost,
+        design_in_window(prep, window), options$repair.candidates)
+    if (!found$needed) {
+        return(list(set = set[-position], energy = NULL))
+    }
+    on.a <- pairs$owner_a == direction & pairs$position_a == position
+    on.b <- pairs$owner_b == direction & pairs$position_b == position
+    mine <- which(on.a | on.b)
+    # on which side of each of these pairs it stands
+    first <- on.a[mine]
+    sequences <- unlist(lapply(names(state$founds), function(d) {
+        design_sequences(state, d)
+    }))
+    rest <- sequences[ifelse(first, pairs$b[mine], pairs$a[mine])]
+    count <- function(energy, limit) {
+        colSums(matrix(!is.na(energy) & energy < limit, length(mine)))
+    }
+    before <- count(pairs$energy[mine], options$cross.dimer)
+    before.outer <- count(pairs$energy[mine], options$cross.dimer.outer)
+    batches <- split(found$candidates,
+        ceiling(seq_along(found$candidates) / 50))
+    for (batch in batches) {
+        new <- rep(prep$sequences[prep$allowed[batch]], each = length(mine))
+        other <- rep(rest, times = length(batch))
+        left.side <- rep(first, times = length(batch))
+        energy <- native_dimer_data(ifelse(left.side, new, other),
+            ifelse(left.side, other, new), pcr, no.structures = TRUE)$DeltaG
+        now <- count(energy, options$cross.dimer)
+        far <- count(energy, options$cross.dimer.outer)
+        ok <- which(now < before & far <= before.outer)
+        if (length(ok) == 0) {
+            next
+        }
+        ok <- ok[now[ok] == min(now[ok])]
+        ok <- ok[prep$cost[batch[ok]] == min(prep$cost[batch[ok]])]
+        if (length(ok) > 1) {
+            quality <- rcpp_design_replacement_quality(coverage, set,
+                position, batch[ok], core_threads(), timeout)
+            ok <- ok[which.max(quality)]
+        }
+        set[position] <- batch[ok]
+        columns <- matrix(energy, length(mine))
+        return(list(set = set, energy = columns[, ok], pairs = mine))
+    }
+    NULL
+}
+
+# Late repair of cross dimers (E7-05, E8-01): replace single primers of bad
+# pairs. Every swap lowers the number of bad pairs, so there are no more swaps
+# than bad pairs at the start, and every primer is tried once. `left` gives the
+# time that remains.
+design_repair_dimers <- function(state, window, options, pcr, left) {
     cutoff <- options$cross.dimer
-    outer <- options$cross.dimer.outer
     started <- proc.time()[["elapsed"]]
-    count <- function(pairs, limit) sum(pairs$energy < limit, na.rm = TRUE)
     pairs <- design_dimer_pairs(state, pcr)
-    first <- count(pairs, cutoff)
-    attempts <- list()
-    excluded <- lapply(state$preps, function(p) rep(FALSE, length(p$allowed)))
-    tried <- character(0)
-    accepted <- 0L
-    size <- sum(vapply(state$founds, function(f) length(f$set), numeric(1)))
-    limit <- repair_trials(size, options)
-    limited <- FALSE
-    for (round in seq_len(options$repair.rounds)) {
+    bad_pairs <- function() {
         bad <- pairs[!is.na(pairs$energy) & pairs$energy < cutoff, ,
             drop = FALSE]
-        bad <- bad[order(bad$energy), , drop = FALSE]
-        if (nrow(bad) == 0) {
-            break
-        }
+        bad[order(bad$energy), , drop = FALSE]
+    }
+    bad <- bad_pairs()
+    first <- nrow(bad)
+    attempts <- list()
+    tried <- character(0)
+    changed <- character(0)
+    swaps <- 0L
+    i <- 1L
+    while (options$repair.dimers && i <= nrow(bad)) {
         improved <- FALSE
-        for (i in seq_len(nrow(bad))) {
-            for (side in c("a", "b")) {
-                direction <- bad[[paste0("owner_", side)]][i]
-                position <- bad[[paste0("position_", side)]][i]
-                kept <- state$preps[[direction]]
-                id <- paste(direction, kept$allowed[
-                    state$founds[[direction]]$set[position]])
-                if (id %in% tried) {
-                    next
-                }
-                if (length(tried) >= limit) {
-                    limited <- TRUE
-                    next
-                }
-                tried <- c(tried, id)
-                blocked <- excluded[[direction]]
-                blocked[state$founds[[direction]]$set[position]] <- TRUE
-                universe <- state$universes[[direction]]
-                found <- run_gated(kept, windows, universe,
-                    excluded = blocked)[[1]]
-                old <- state$founds[[direction]]
-                trial <- state
-                trial$founds[[direction]] <- found
-                new_pairs <- design_dimer_pairs(trial, pcr)
-                keeps <- all(found$covered[old$covered])
-                fits <- length(found$set) <= length(old$set)
-                better <- count(new_pairs, cutoff) < count(pairs, cutoff) &&
-                    count(new_pairs, outer) <= count(pairs, outer)
-                ok <- keeps && fits && better
-                attempts[[length(attempts) + 1]] <- data.frame(round = round,
-                    tier = bad$tier[i], accepted = ok,
-                    stringsAsFactors = FALSE)
-                if (ok) {
-                    state <- trial
-                    pairs <- new_pairs
-                    excluded[[direction]] <- blocked
-                    accepted <- accepted + 1L
-                    improved <- TRUE
-                    break
-                }
+        for (side in c("a", "b")) {
+            direction <- bad[[paste0("owner_", side)]][i]
+            position <- bad[[paste0("position_", side)]][i]
+            id <- paste(direction, state$founds[[direction]]$set[position])
+            if (id %in% tried) {
+                next
             }
-            if (improved) {
-                break
+            tried <- c(tried, id)
+            swap <- design_swap(state, direction, position, pairs, window,
+                options, pcr, left("cross dimers"))
+            attempts[[length(attempts) + 1]] <- data.frame(
+                round = swaps + 1L, tier = bad$tier[i],
+                accepted = !is.null(swap), stringsAsFactors = FALSE)
+            if (is.null(swap)) {
+                next
             }
-        }
-        if (!improved) {
+            state$founds[[direction]]$set <- swap$set
+            if (is.null(swap$energy)) {
+                pairs <- design_dimer_pairs(state, pcr)
+            } else {
+                pairs$energy[swap$pairs] <- swap$energy
+            }
+            changed <- union(changed, direction)
+            swaps <- swaps + 1L
+            improved <- TRUE
             break
         }
+        if (improved) {
+            bad <- bad_pairs()
+            i <- 1L
+        } else {
+            i <- i + 1L
+        }
+    }
+    # the coverage, bound and subsets of the sets that changed
+    for (direction in changed) {
+        prep <- state$preps[[direction]]
+        timeout <- left("cross dimers")
+        new <- rcpp_design_assess(design_coverage(prep, timeout, options),
+            state$founds[[direction]]$set, prep$cost,
+            design_in_window(prep, window), options$exact.limit,
+            core_threads(), timeout)
+        fields <- c("covered", "cost", "lower_bound", "subset_size",
+            "subset_covered", "subset_exact", "subset_members")
+        state$founds[[direction]][fields] <- new[fields]
     }
     attempts <- if (length(attempts) > 0) do.call(rbind, attempts) else
         data.frame(round = integer(0), tier = character(0),
             accepted = logical(0))
-    left <- pairs[!is.na(pairs$energy) & pairs$energy < cutoff, ,
-        drop = FALSE]
-    reason <- if (nrow(left) > 0 && accepted >= options$repair.rounds) {
-        "round limit"
-    } else if (limited) {
-        "trial limit for sets of this size"
+    reason <- if (options$repair.dimers) {
+        "no replacement keeps the coverage"
     } else {
-        "no swap keeps the coverage and the size"
+        "repair switched off"
     }
-    state$dimers <- list(cutoff = cutoff, outer = outer,
-        before = first, after = nrow(left), swaps = accepted,
-        attempts = attempts, remaining = if (nrow(left) > 0)
-            cbind(left, reason = reason) else left,
+    state$dimers <- list(cutoff = cutoff, outer = options$cross.dimer.outer,
+        before = first, after = nrow(bad), swaps = swaps,
+        attempts = attempts, remaining = if (nrow(bad) > 0)
+            cbind(bad, reason = reason) else bad,
         seconds = proc.time()[["elapsed"]] - started)
     state
 }
@@ -956,10 +1000,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     on.exit(design_release(preps), add = TRUE)
     gate <- function(code) with_gate(options$gate, settings, code)
     run_gated <- function(p, windows, universe,
-        iterations = options$local.iterations, excluded = NULL) {
+        iterations = options$local.iterations) {
         run <- function() {
             design_run(p, required.cvg, max.primers, left("selection"), options,
-                windows, universe, iterations, excluded)
+                windows, universe, iterations)
         }
         gate(run())
     }
@@ -997,14 +1041,18 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         state <- design_repair_pairs(state, run_gated, windows)
     }
     design_progress(progress, 0.1, "Cross dimers")
-    state <- design_repair_dimers(state, run_gated, windows, options,
-        PCR(settings))
+    state <- design_repair_dimers(state, windows, options, PCR(settings),
+        left)
     # no more selections: free the coverage before the final checks
     design_release(preps)
     if (state$dimers$before > 0) {
+        repaired <- if (options$repair.dimers) {
+            paste0(state$dimers$after, " after ", state$dimers$swaps, " swaps")
+        } else {
+            "not repaired"
+        }
         message("#  Cross dimers: ", state$dimers$before, " pairs below ",
-            options$cross.dimer, " kcal/mol, ", state$dimers$after,
-            " after ", state$dimers$swaps, " swaps.")
+            options$cross.dimer, " kcal/mol, ", repaired, ".")
     }
     chosen <- list()
     reports <- list()

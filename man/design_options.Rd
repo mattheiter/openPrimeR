@@ -20,7 +20,8 @@ checked on other template sets; there is no lab data, so all are
 provisional. \code{cross.dimer} is the free energy (kcal/mol, 37
 degrees Celsius) below which a pair of primers of the set is repaired,
 \code{cross.dimer.outer} the one a swap may never introduce, and
-\code{repair.rounds} the largest number of swaps tried, and
+\code{repair.candidates} the largest number of replacements tried for one
+primer. \code{repair.dimers} is whether pairs are repaired at all.
 \code{merge.delta} how much worse (in tolerance units of the penalty) a
 degenerate merge of primers may be than the worst of them. \code{off.target}
 is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
