@@ -181,6 +181,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (!is(template.df, "Templates")) {
         stop("Please supply a valid template data frame.")
     }
+    check_template_count(nrow(template.df))
     if (required.cvg < 0 || required.cvg > 1) {
         stop("Required coverage should be in [0,1].")
     }

@@ -226,3 +226,112 @@ TEST_CASE("uncovered templates are explained by their reason") {
     CHECK(why.top_reason[4] == -1);
     CHECK(why.unlocked == std::vector<std::size_t>{2, 1});
 }
+
+namespace {
+
+struct Subset {
+    std::size_t covered = 0;
+    double merit = 0;
+    std::vector<std::size_t> members;
+};
+
+Subset measure(const CoverageMatrix &coverage, const std::vector<double> &merit,
+               const std::vector<std::size_t> &members) {
+    Subset out;
+    out.members = members;
+    for (std::size_t t = 0; t < coverage.templates(); ++t) {
+        bool any = false;
+        for (const std::size_t p : members) {
+            any = any || coverage.covers(p, t);
+        }
+        out.covered += any ? 1 : 0;
+    }
+    for (const std::size_t p : members) {
+        out.merit += merit[p];
+    }
+    return out;
+}
+
+bool better_subset(const Subset &a, const Subset &b) {
+    return a.covered > b.covered ||
+           (a.covered == b.covered && a.merit > b.merit + 1e-12);
+}
+
+// greedy selection and single swaps, written for clarity rather than speed
+Subset plain_heuristic(const CoverageMatrix &coverage,
+                       const std::vector<double> &merit, std::size_t size) {
+    std::vector<std::size_t> chosen;
+    std::vector<bool> used(coverage.primers(), false);
+    for (std::size_t step = 0; step < size; ++step) {
+        std::size_t pick = coverage.primers();
+        std::size_t most = 0;
+        for (std::size_t p = 0; p < coverage.primers(); ++p) {
+            if (used[p]) {
+                continue;
+            }
+            std::vector<std::size_t> trial = chosen;
+            trial.push_back(p);
+            const std::size_t covered = measure(coverage, merit, trial).covered;
+            if (pick == coverage.primers() || covered > most ||
+                (covered == most && merit[p] > merit[pick])) {
+                pick = p;
+                most = covered;
+            }
+        }
+        used[pick] = true;
+        chosen.push_back(pick);
+    }
+    Subset best = measure(coverage, merit, chosen);
+    bool changed = true;
+    while (changed) {
+        changed = false;
+        for (std::size_t slot = 0; slot < size; ++slot) {
+            for (std::size_t p = 0; p < coverage.primers(); ++p) {
+                if (used[p]) {
+                    continue;
+                }
+                std::vector<std::size_t> trial = chosen;
+                trial[slot] = p;
+                const Subset now = measure(coverage, merit, trial);
+                if (better_subset(now, best)) {
+                    used[chosen[slot]] = false;
+                    used[p] = true;
+                    chosen = trial;
+                    best = now;
+                    changed = true;
+                }
+            }
+        }
+    }
+    std::sort(best.members.begin(), best.members.end());
+    return best;
+}
+
+} // namespace
+
+TEST_CASE("the subsets of large sets are those of greedy and swaps") {
+    for (unsigned seed = 1; seed <= 40; ++seed) {
+        const CoverageMatrix coverage =
+            random_coverage(14, 90, 0.02 + (0.01 * (seed % 8)), seed);
+        std::mt19937 rng(seed + 100);
+        // few distinct merits, so that ties happen
+        std::vector<double> merit(coverage.primers());
+        for (double &m : merit) {
+            m = -0.1 * static_cast<double>(rng() % 4);
+        }
+        std::vector<std::size_t> set(coverage.primers());
+        for (std::size_t p = 0; p < set.size(); ++p) {
+            set[p] = p;
+        }
+        openprimer::SubsetOptions options;
+        options.exact_limit = 0;
+        const auto found =
+            openprimer::best_subsets(coverage, set, merit, options);
+        REQUIRE(found.size() == set.size());
+        for (std::size_t size = 1; size <= set.size(); ++size) {
+            const Subset plain = plain_heuristic(coverage, merit, size);
+            CHECK(found[size - 1].covered == plain.covered);
+            CHECK(found[size - 1].members == plain.members);
+        }
+    }
+}

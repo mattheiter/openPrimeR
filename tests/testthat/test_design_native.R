@@ -295,3 +295,60 @@ test_that("a set keeps no factor levels of the other candidates", {
     expect_equal(levels(kept$ID), "b")
     expect_equal(levels(kept$Identifier), "2fw")
 })
+
+test_that("a design beyond the tested size says so", {
+    expect_silent(check_template_count(5000))
+    expect_warning(check_template_count(5001), "tested up to 5000")
+})
+
+test_that("a design too large for the core stops with what to change", {
+    # 5,000 templates take 79 words of 8 bytes for each candidate
+    expect_equal(check_coverage_size(1000, 5000), 1000 * 79 * 8)
+    expect_error(check_coverage_size(4e6, 5000), "Shorten the allowed binding")
+})
+
+test_that("a design that exceeds its timeout stops and says where", {
+    data(Ippolito)
+    run <- function() {
+        design_primers(template.df[1:5, ], "fw", settings, timeout = 1e-6)
+    }
+    expect_error(suppressMessages(run()), "within the timeout")
+    left <- design_deadline(Inf)
+    expect_equal(left("any step"), Inf)
+})
+
+test_that("larger sets get fewer dimer repair trials, but some", {
+    options <- design_options()
+    expect_equal(repair_trials(0, options), 2000)
+    expect_equal(repair_trials(100, options), 20)
+    expect_equal(repair_trials(195, options), 10)
+    expect_equal(repair_trials(600, options), 3)
+    expect_equal(repair_trials(5000, options), 3)
+})
+
+test_that("only pairs that can merge within the limit are considered", {
+    set.seed(5)
+    random <- function() {
+        bases <- sample(c("A", "C", "G", "T", "R"), sample(4:5, 1),
+            replace = TRUE, prob = c(4, 4, 4, 4, 1))
+        paste(bases, collapse = "")
+    }
+    sequences <- replicate(60, random())
+    for (max.degen in c(1, 2, 4, 16)) {
+        all <- utils::combn(length(sequences), 2)
+        all <- all[, nchar(sequences[all[1, ]]) == nchar(sequences[all[2, ]])]
+        within <- apply(all, 2, function(k) {
+            merged <- merge_sequences(sequences[k[1]], sequences[k[2]])
+            sequence_degeneracy(merged) <= max.degen
+        })
+        found <- merge_candidates(sequences, max.degen)
+        key <- function(p) paste(p[1, ], p[2, ])
+        # none is missed, and the order is that of all pairs
+        if (max.degen > 1) {
+            expect_true(all(key(all[, within, drop = FALSE]) %in% key(found)))
+            expect_equal(key(found), key(all)[key(all) %in% key(found)])
+        } else {
+            expect_equal(ncol(found), 0)
+        }
+    }
+})

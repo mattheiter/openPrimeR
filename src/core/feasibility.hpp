@@ -49,12 +49,12 @@ struct SubsetResult {
 // templates; of those the one with the largest sum of `merit` (one value per
 // member of the set, larger is better, empty for 0). Exact for sets of up to
 // options.exact_limit primers, otherwise the best found by greedy selection and
-// swaps, marked as not exact.
-std::vector<SubsetResult> best_subsets(const CoverageMatrix &coverage,
-                                       std::span<const std::size_t> set,
-                                       std::span<const double> merit,
-                                       const SubsetOptions &options,
-                                       const Control &control = {});
+// swaps, marked as not exact; the sizes are then shared by the threads of
+// `pool`, if there is one.
+std::vector<SubsetResult>
+best_subsets(const CoverageMatrix &coverage, std::span<const std::size_t> set,
+             std::span<const double> merit, const SubsetOptions &options,
+             const Control &control = {}, ThreadPool *pool = nullptr);
 
 enum class Why : std::uint8_t {
     covered,      // the set covers it

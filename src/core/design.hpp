@@ -100,8 +100,18 @@ public:
     }
 
 private:
+    // The qualities of one candidate: one value for each template it covers,
+    // and for each word of its coverage row the number of values before it. A
+    // value for every template would take gigabytes for large template sets.
+    struct QualityRow {
+        std::vector<std::uint32_t> before;
+        std::vector<float> values;
+    };
+
     double quality(std::size_t primer, std::size_t tmpl, ThreadPool &pool,
                    const Control &control);
+    QualityRow compute_qualities(std::size_t primer, ThreadPool &pool,
+                                 const Control &control);
 
     std::span<const Primer> primers_;
     const TemplateSet &templates_;
@@ -112,7 +122,10 @@ private:
     QualityRules quality_;
     std::size_t gate_computed_ = 0;
     CoverageMatrix coverage_;
-    std::unordered_map<std::size_t, std::vector<float>> rows_;
+    std::unordered_map<std::size_t, QualityRow> rows_;
+    // the row asked for last; rows stay where they are when others are added
+    std::size_t last_ = static_cast<std::size_t>(-1);
+    const QualityRow *last_row_ = nullptr;
 };
 
 // `cost` has one value per candidate (lambda times its penalty, plus any other

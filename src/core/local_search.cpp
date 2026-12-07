@@ -131,6 +131,13 @@ public:
         return dropped;
     }
 
+    // the best quality of each template, with that of one more primer
+    void raise(std::vector<double> &best, std::size_t p) const {
+        for_each_bit(p, [&](std::size_t t) {
+            best[t] = std::max(best[t], quality_(p, t));
+        });
+    }
+
     [[nodiscard]] Score score(const std::vector<std::size_t> &set) const {
         Score s;
         s.size = set.size();
@@ -140,9 +147,7 @@ public:
         if (options_.beta > 0) {
             std::vector<double> best(coverage_.templates(), 0.0);
             for (const std::size_t p : set) {
-                for_each_bit(p, [&](std::size_t t) {
-                    best[t] = std::max(best[t], quality_(p, t));
-                });
+                raise(best, p);
             }
             s.quality = std::accumulate(best.begin(), best.end(), 0.0);
         }
@@ -198,14 +203,36 @@ public:
             std::sort(in_set.begin(), in_set.end());
             Score best = score(set);
             std::size_t choice = current;
+            std::vector<double> others; // best qualities without member k
+            std::vector<double> scratch;
             for (std::size_t c = 0; c < eligible.size(); ++c) {
                 if (eligible[c] == 0 ||
                     std::binary_search(in_set.begin(), in_set.end(), c)) {
                     continue;
                 }
-                std::vector<std::size_t> trial = set;
-                trial[k] = c;
-                const Score s = score(trial);
+                Score s;
+                s.size = set.size();
+                for (std::size_t m = 0; m < set.size(); ++m) {
+                    s.cost += cost_[m == k ? c : set[m]];
+                }
+                // a costlier set is not better, whatever its quality
+                if (s.cost - best.cost > tolerance) {
+                    continue;
+                }
+                if (options_.beta > 0) {
+                    if (others.empty()) {
+                        others.assign(coverage_.templates(), 0.0);
+                        for (std::size_t m = 0; m < set.size(); ++m) {
+                            if (m != k) {
+                                raise(others, set[m]);
+                            }
+                        }
+                    }
+                    scratch = others;
+                    raise(scratch, c);
+                    s.quality =
+                        std::accumulate(scratch.begin(), scratch.end(), 0.0);
+                }
                 if (better(s, best)) {
                     best = s;
                     choice = c;
@@ -282,6 +309,10 @@ LocalSearchResult local_search(const CoverageMatrix &coverage,
 
     // weights for the refill: the cost as a factor, with noise on top
     std::vector<double> factor(coverage.primers(), 0.0);
+    std::vector<double> plain(coverage.primers(), 0.0);
+    for (std::size_t p = 0; p < plain.size(); ++p) {
+        plain[p] = search.usable(p) ? std::exp(-cost[p]) : 0.0;
+    }
     std::mt19937_64 rng(options.seed);
     for (std::size_t iteration = 0; iteration < options.max_iterations;
          ++iteration) {
@@ -299,11 +330,11 @@ LocalSearchResult local_search(const CoverageMatrix &coverage,
         kept.resize(kept.size() - std::min(remove, kept.size() - 1));
         const std::vector<std::uint64_t> already = search.union_of(kept);
         for (std::size_t p = 0; p < factor.size(); ++p) {
-            factor[p] = search.usable(p)
-                            ? std::exp(-cost[p]) *
-                                  (1 + (options.noise *
-                                        unit_noise(options.seed, iteration, p)))
-                            : 0.0;
+            factor[p] =
+                search.usable(p)
+                    ? plain[p] * (1 + (options.noise *
+                                       unit_noise(options.seed, iteration, p)))
+                    : 0.0;
         }
         GreedyOptions refill;
         refill.beta = options.beta;
