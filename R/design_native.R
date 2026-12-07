@@ -972,18 +972,6 @@ design_summary <- function(result, quiet = FALSE) {
     out$lines
 }
 
-# the better of two results: more templates, fewer primers, lower cost
-design_better <- function(a, b) {
-    count <- function(x) sum(x$covered)
-    if (count(a) != count(b)) {
-        return(count(a) > count(b))
-    }
-    if (length(a$set) != length(b$set)) {
-        return(length(a$set) < length(b$set))
-    }
-    a$cost < b$cost - 1e-12
-}
-
 # what the design says about itself: sizes, bound, subsets and what is left
 design_report <- function(prep, found, template.df, window = NULL) {
     report <- list(direction = prep$direction, candidates = prep$n.candidates,

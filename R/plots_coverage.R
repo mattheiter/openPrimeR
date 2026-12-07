@@ -1025,40 +1025,6 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
        
 }
 
-#' Plot of Excluded Primers
-#' 
-#' Plots histogram of excluded primers.
-#'
-#' @param excluded.df Data frame with excluded primers.
-#' @param filtered.stats Data frame with statistics of the filtering procedure.
-#' @param template.df Template data frame.
-#' @return A plot of excluded primers.
-#' @keywords internal
-plot.excluded.hist <- function(excluded.df, filtered.stats, template.df) {
-    # histogram of excluded sequences
-    if (length(excluded.df) == 0 || nrow(excluded.df) == 0) {
-        # nothing to plot
-        return(NULL)
-    }
-    if (!"Coverage_Ratio" %in% excluded.df || all(is.na(excluded.df$Coverage_Ratio))) {
-        # no cvg to plot
-        return(NULL)
-    }
-    ylab <- "Coverage"
-    xlab <- "Constraint"
-    tit <- "Excluded primer coverage"
-    plot.df <- excluded.df
-    plot.df$Filter_Reason <- factor(plot.df$Exclusion_Reason, levels = unique(filtered.stats$Constraint))
-    ggplot(plot.df, aes(x = .data[["Filter_Reason"]], y = .data[["Coverage_Ratio"]], colour = .data[["Coverage_Ratio"]])) + 
-        ylab(ylab) + xlab(xlab) + ggtitle(tit) + 
-        theme(axis.text.x = element_text(angle = 90, hjust = 1)) + 
-        scale_colour_gradient(name = "Coverage") + 
-        geom_boxplot(outlier.colour = NA) + 
-        geom_point(position = position_jitter(width = 0.5, height = 0)) +
-        scale_y_continuous(labels = scales::percent) +
-        facet_wrap(~Direction)
-}
-
 #' @rdname Plots
 #' @name Plots
 #' @aliases plot_template_cvg

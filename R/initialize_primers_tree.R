@@ -37,55 +37,6 @@ align.seqs <- function(seqs, names) {
 	})
     return(seq.ali)
 }
-#' Identication of Short Primers.
-#'
-#' Identify initial primers that are too short.
-#'
-#' @param primer.candidates Primer alignment.
-#' @param min.len Minimal primer length.
-#' @return The index of proposed primers that are shorter than \code{min.len}.
-#' @keywords internal
-prefilter.primer.candidates <- function(primer.candidates, min.len) {
-    n.gaps <- apply(as.character(primer.candidates), 1, function(x) length(which(x == 
-        "-")))
-    len <- ncol(primer.candidates) - n.gaps  # ungapped length
-    rm.idx <- which(len < min.len)
-    return(rm.idx)
-}
-#' Filtering of Primer Candidates
-#'
-#' Filters primer candidates according to length and duplications.
-#"
-#' @param primer.candidates Alignment of candidate primers.
-#' @param min.len Minimal required length of primers.
-#' @return Filtered alignment of candidate primers.
-#' @keywords internal
-filter.primer.candidates <- function(primer.candidates, min.len) {
-    # remove entries in the primer candidate matrix whose ungapped sequences are
-    # shorter than min.len
-    
-    # idea: count gaps
-    rm.idx <- prefilter.primer.candidates(primer.candidates, min.len)
-    if (length(rm.idx) != 0) {
-        # message(paste('Removed ',length(rm.idx), ' candidates that were shorter than ',
-        # min.len, ' bases.', sep = ''))
-        primer.candidates <- primer.candidates[-rm.idx, ]
-    }
-    # remove duplicated candidates: we lose the implicit cvg info from the tree with
-    # this, but we are faster.
-    if (nrow(primer.candidates) != 0) {
-        al <- ape::as.alignment(primer.candidates)
-        rm.idx <- which(duplicated(al$seq))
-        if (length(rm.idx) != 0) {
-            al$nb <- al$nb - length(rm.idx)
-            al$seq <- al$seq[-rm.idx]
-            al$nam <- al$nam[-rm.idx]
-        }
-        primer.candidates <- ape::as.DNAbin(al)
-    }
-    return(primer.candidates)
-}
-
 #' @rdname Scoring
 #' @name Scoring
 #' @aliases score_degen

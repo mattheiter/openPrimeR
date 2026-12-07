@@ -2,38 +2,6 @@
 # Input/Output
 ################
 
-#' Coverage Info Text
-#'
-#' Creates a string with information on the coverage
-#'
-#' @param stats Data frame with coverage statistics.
-#' @param selected.group Retrieve information for a subgroup of templates only.
-#' @param ident An identifier for the coverage.
-#' @return A string with information on the coverage.
-#' @keywords internal
-create.cvg.text <- function(stats, selected.group = NULL, ident = NULL) {
-    if (length(selected.group) == 0 || "all" %in% selected.group) {
-        selected.group <- "Total"
-    } 
-    if (selected.group[1] == "Total") {
-        out.selected.group <- "" # for output: change id
-    } else {
-        out.selected.group <- selected.group
-    }
-    if (length(ident) == 0) { # identifier for coverage type
-        ident <- "Coverage"
-    }
-    idx <- which(stats$Group %in% selected.group)
-    if (length(idx) != 0) {
-        stats <- stats[idx, ]
-        # differentiate fw & rev cvg
-        text <- paste0(ident, ": ", stats$N_primer, " primers (", stats$N_primer_fw, " fw/", stats$N_primer_rev, 
-            " rev) cover ", stats$Coverage, " ", out.selected.group, " template sequences.")
-    } else {
-        text <- "Templates not covered."
-    }
-    return(text)
-}
 #' Check for Report Dependencies.
 #'
 #' Checks whether the dependencies for rmarkdown::render() are fulfilled.
@@ -45,45 +13,6 @@ check_report_deps <- function() {
 	latex.available <- Sys.which("pdflatex") != ""
 	out <- c("Pandoc" = pandoc.available, "LateX" = latex.available)
 	return(out)
-}
-#' Sanitiziation of Filename.
-#'
-#' Ensures that a filename is valid for the file system.
-#'
-#' @param path The path to the file to be sanitized, without file extension.
-#' @param suffix The suffix (e.g. ".png") of a file.
-#' @param sub_char The character used to replacing disallowed chars.
-#' @return The sanitized filename
-#' @keywords internal
-sanitize_path <- function(path, suffix = '', sub.char = "_") {
-  if (grepl('[^~:_./\\[:alnum:]-]', path)) {
-    warning('Replaced special characters in path "', path, '" -> "',
-            path <- gsub('[^~:_./\\[:alnum:]-]', sub.char, path), '"')
-  }
-  # replace . with sub.char except ../ and ./
-  s = strsplit(path, '[/\\\\]')[[1L]]
-  i = (s != '.') & (s != '..') & grepl('\\.', s)
-  if (any(i)) {
-    s[i] = gsub('\\.', sub.char, s[i])
-    path = paste(s, collapse = '/')
-    warning('Dots in path replaced with", sub.char, "("', path, '")')
-  }
-  out <- paste0(path, suffix)
-  return(out)
-}
-#' Creation of a Filename for Reports.
-#'
-#' Creates the filename for reports.
-#'
-#' @param report.name The identifier for the report type.
-#' @param sample.name The identifier of the sample that was analyzed.
-#' @return A character vector.
-#' @keywords internal
-get_report_fname <- function(report.name, sample.name) {
-    date <- format(Sys.time(), "%Y-%m-%d")
-    out <- paste(report.name, "_", sample.name, "_", date, sep = "")
-    out <- sanitize_path(out, ".pdf")
-    return(out)
 }
 #' Renders an rmarkdown file using Pandoc.
 #'
@@ -165,25 +94,6 @@ my.read.fasta <- function(fasta.file, NTs) {
         my.error("FastaAlphabetError", msg)
     }
     return(seqs)
-}
-#' Wrapper for the ggplot2::ggsave function.
-#'
-#' Saves a plot using ggplot2's ggsave function.
-#'
-#' @param filename The filename to store the plot.
-#' @param plot The ggplot object.
-#' @param ... Further arguments to the ggplot2 ggsave function.
-#' @return Stores \code{p} in \code{fname}.
-#' @keywords internal
-my_ggsave <- function(filename, plot = ggplot2::last_plot(), ...) {
-   if (length(plot) != 0) {
-        check <- try(suppressMessages(ggsave(filename = filename, plot = plot, ...)))
-        if (is(check, "try-error")) {
-            # downgrade error to warning
-            warning(attr(check, "condition") )
-        }
-   }
-   return()
 }
 add_cvg_to_workbook <- function(cvg.matrix, wb, start.row, start.col, is.first.entry = FALSE) {
     # wb workbook

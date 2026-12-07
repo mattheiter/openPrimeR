@@ -78,46 +78,6 @@ convert.to.iupac <- function(seqs) {
     return(res)
 }
 
-#' Sequence complement
-#'
-#' Computes the complement of the input sequence.
-#'
-#' @param seq The input sequence strings.
-#'
-#' @return The complements of the input sequences.
-#' @keywords internal
-complement.sequence <- function(seq) {
-    idx <- which(seq != "")
-    s.orig <- strsplit(seq[idx], split = "")
-    complements <- lapply(s.orig, function(x) comp(x, ambiguous = TRUE))
-    na.idx <- sapply(complements, function(x) which(is.na(x)))
-    for (i in seq_along(na.idx)) {
-        j <- na.idx[[i]]
-        if (length(j) != 0) {
-            s <- complements[[i]]
-            s[j] <- s.orig[[i]][j]
-            complements[[i]] <- s
-        }
-    }
-    s <- sapply(complements, function(x) paste(x, collapse = ""))
-    ret <- rep("", length(seq))
-    ret[idx] <- s
-    return(ret)
-}
-#' Reversion of a sequence
-#'
-#' Reverses the input sequences.
-#'
-#' @param seq the input sequence.
-#'
-#' @return The input sequence in reverse order.
-#' @keywords internal
-rev.sequence <- function(seq) {
-      
-    s <- sapply(strsplit(seq, split = ""), function(x) paste(rev(x), collapse = ""))
-    return(s)
-}
-
 #' Reverse complement of a sequence
 #'
 #' Computes the reverse complement of the input sequences.

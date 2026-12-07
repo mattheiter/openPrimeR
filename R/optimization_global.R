@@ -1,14 +1,3 @@
-penalize_primer <- function(deviations, alpha = 0.5) {
-    # alpha: tuning parameter for penalizing maximum deviation
-    if (!is.numeric(alpha) || alpha <0 || alpha > 1) {
-        stop("Please provide a numeric in the interval [0,1] for 'alpha'.")
-    }
-    abs.dev <- abs(deviations)
-    max.idx <- which.max(abs.dev)
-    # minimal penalty is 0. 
-    score <- (alpha * abs.dev[max.idx]) + (1 - alpha) * sum(abs.dev)
-    return(score)
-}
 #' @rdname Scoring
 #' @name Scoring
 #' @details

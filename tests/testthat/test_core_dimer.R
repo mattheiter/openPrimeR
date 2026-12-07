@@ -102,14 +102,10 @@ test_that("the dimers of a set are checked in interactive time", {
     primers <- vapply(seq_len(150), function(i) {
         paste(sample(c("A", "C", "G", "T"), 22, TRUE), collapse = "")
     }, character(1))
-    primer.df <- data.frame(Forward = primers, Reverse = "",
-        ID = seq_along(primers), stringsAsFactors = FALSE)
     pcr <- reference_pcr(8e-4)
-    elapsed <- system.time(found <- openPrimeR:::compute.all.cross.dimers(
-        primer.df, pcr$primer_concentration, pcr$Na_concentration,
-        pcr$Mg_concentration, pcr$K_concentration, pcr$Tris_concentration,
-        no.structures = TRUE, dntp_conc = 8e-4))[["elapsed"]]
+    elapsed <- system.time(found <- openPrimeR:::dimer_pairs(
+        list(fw = primers), pcr))[["elapsed"]]
     # 150 primers have 11,175 pairs
     expect_lt(elapsed, 30)
-    expect_gt(nrow(found), 0)
+    expect_equal(nrow(found), 11175)
 })
