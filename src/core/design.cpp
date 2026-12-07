@@ -1,4 +1,5 @@
 #include "core/design.hpp"
+#include "core/scan.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -57,33 +58,40 @@ DesignCoverage::compute_qualities(std::size_t primer, ThreadPool &pool,
         among.primer = static_cast<std::uint32_t>(primer);
         return !filter_ || filter_(worker, among);
     };
-    const std::vector<Match> sites =
-        find_sites(std::span<const Primer>(&one, 1), templates_, rules_, pool,
-                   Sites::best, std::size_t{1} << 26, filter, control);
     const auto bits = coverage_.row(primer);
     QualityRow row;
     row.before.resize(bits.size());
-    std::uint32_t total = 0;
+    // only the templates it covers are searched; the value of each is next
+    std::vector<std::uint32_t> covered;
     for (std::size_t w = 0; w < bits.size(); ++w) {
-        row.before[w] = total;
-        total += static_cast<std::uint32_t>(std::popcount(bits[w]));
-    }
-    row.values.assign(total, 0.0F);
-    // the sites are few; energies are computed one after another by the
-    // calling thread, which is worker 0 of a gate made for the pool
-    for (const Match &match : sites) {
-        const std::size_t t = match.template_index;
-        const std::uint64_t one_bit = std::uint64_t{1} << (t % 64);
-        if ((bits[t / 64] & one_bit) == 0) {
-            continue;
+        row.before[w] = static_cast<std::uint32_t>(covered.size());
+        for (std::uint64_t left = bits[w]; left != 0; left &= left - 1) {
+            covered.push_back(static_cast<std::uint32_t>(
+                (w * 64) + static_cast<std::size_t>(std::countr_zero(left))));
         }
-        const double energy = gate.energy(0, match, quality_.saturation);
-        row.values[row.before[t / 64] + static_cast<std::size_t>(std::popcount(
-                                            bits[t / 64] & (one_bit - 1)))] =
-            static_cast<float>(binding_quality(
-                energy, static_cast<unsigned>(std::popcount(match.mismatches)),
-                quality_));
     }
+    row.values.assign(covered.size(), 0.0F);
+    scan_templates(
+        one, covered, templates_, rules_, pool,
+        [&](unsigned worker, std::span<const Match> matches) {
+            const Match *best = best_site(worker, matches, filter);
+            if (best == nullptr) {
+                return;
+            }
+            // each template has its own value, so no two threads share one
+            const std::size_t t = best->template_index;
+            const std::uint64_t below = (std::uint64_t{1} << (t % 64)) - 1;
+            const double energy =
+                gate.energy(worker, *best, quality_.saturation);
+            row.values[row.before[t / 64] +
+                       static_cast<std::size_t>(
+                           std::popcount(bits[t / 64] & below))] =
+                static_cast<float>(binding_quality(
+                    energy,
+                    static_cast<unsigned>(std::popcount(best->mismatches)),
+                    quality_));
+        },
+        control);
     return row;
 }
 

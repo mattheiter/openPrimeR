@@ -40,6 +40,15 @@ void scan_selected(std::span<const Primer> primers,
                    const Control &control = {},
                    ScanKernel kernel = ScanKernel::automatic);
 
+// The same for one primer on some of the templates, named in `indices`; its
+// matches name the primer 0. Every index is handed to one worker.
+void scan_templates(const Primer &primer,
+                    std::span<const std::uint32_t> indices,
+                    const TemplateSet &templates, const SearchRules &rules,
+                    ThreadPool &pool, const MatchSink &sink,
+                    const Control &control = {},
+                    ScanKernel kernel = ScanKernel::automatic);
+
 } // namespace openprimer
 
 #endif

@@ -562,3 +562,52 @@ TEST_CASE(
         }
     }
 }
+
+TEST_CASE("a scan of some templates finds the matches of a search on them") {
+    Random random(43); // NOLINT(bugprone-random-generator-seed)
+    std::vector<Template> templates;
+    std::vector<ReferenceTemplate> plain;
+    for (int i = 0; i < 200; ++i) {
+        const std::string text = sequence(random, 30 + below(random, 400), 30);
+        plain.push_back({text, Region{0, text.size()}});
+        templates.emplace_back(text, "t", Region{0, text.size()});
+    }
+    const TemplateSet set(std::move(templates));
+    SearchRules rules;
+    rules.max_mismatches = 4;
+    rules.required_3prime = 1;
+    ThreadPool pool(3);
+    std::vector<std::uint32_t> chosen;
+    for (std::uint32_t t = 0; t < 200; t += 3) {
+        chosen.push_back(t);
+    }
+    std::size_t matched = 0;
+    for (int n = 0; n < 40; ++n) {
+        const Primer one(primer(random, plain, 12), "p");
+        std::vector<std::vector<Match>> found(pool.size());
+        openprimer::scan_templates(
+            one, chosen, set, rules, pool,
+            [&](unsigned worker, std::span<const Match> matches) {
+                found[worker].insert(found[worker].end(), matches.begin(),
+                                     matches.end());
+            });
+        std::vector<Match> got;
+        for (const auto &part : found) {
+            got.insert(got.end(), part.begin(), part.end());
+        }
+        std::sort(got.begin(), got.end(), [](const Match &a, const Match &b) {
+            return std::tie(a.template_index, a.start) <
+                   std::tie(b.template_index, b.start);
+        });
+        std::vector<Match> expected;
+        for (const Match &match :
+             all_matches({one}, set, rules, pool, SearchMethod::automatic)) {
+            if (match.template_index % 3 == 0) {
+                expected.push_back(match);
+            }
+        }
+        CHECK(got == expected);
+        matched += got.size();
+    }
+    CHECK(matched > 0);
+}
