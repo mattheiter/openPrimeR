@@ -15,6 +15,10 @@ coverage_rules <- function(settings) {
     if ("annealing_DeltaG" %in% names(cvg)) {
         cutoff <- as.numeric(cvg$annealing_DeltaG["max"])
     }
+    # inside `with_gate` the gate of the design is the cutoff
+    if (is.na(cutoff) && !is.na(gate_state()$cutoff)) {
+        cutoff <- gate_state()$cutoff
+    }
     options <- conOptions(settings)
     list(allowed.mismatches = options$allowed_mismatches,
         region = options$allowed_region_definition,

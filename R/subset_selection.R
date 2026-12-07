@@ -75,93 +75,41 @@ get.redundant.cols <- function(cvg.matrix) {
     }, logical(1))
 }
 
-#' Best Subset of Columns.
+#' Best Subsets of Columns.
 #'
-#' Chooses \code{k} columns of a coverage matrix that cover the most rows.
-#'
-#' A greedy start is improved by swaps, then an exact branch and bound search
-#' runs for at most \code{max.nodes} nodes. If it finishes, the result is
-#' optimal. Ties go to the lowest column indices, so that the result is
-#' reproducible.
+#' For every size from 1 to the number of columns, the columns of a coverage
+#' matrix that cover the most rows. This is the code of the design report
+#' (\code{design_primers}): exact (complete search) up to 20 columns, otherwise
+#' the best found by greedy selection and swaps, marked as not exact. Ties go to
+#' the lowest column indices, so that the result is reproducible.
 #'
 #' @param cvg.matrix Matrix with rows for templates and columns for primers;
 #' entries above 0 mean coverage.
-#' @param k Number of columns to choose.
-#' @param max.nodes Limit of the nodes of the exact search.
-#' @return A list with the selected column indices \code{index}, the number of
-#' covered rows \code{covered} and \code{exact}, whether the search proved
-#' optimality.
+#' @param merit One value per column that breaks ties, larger is better.
+#' @param exact.limit The largest number of columns that is searched
+#' completely.
+#' @return A data frame with \code{size}, \code{covered} and \code{exact} per
+#' size, with the list column \code{index} of the columns of each subset.
 #' @keywords internal
-best_column_subset <- function(cvg.matrix, k, max.nodes = 20000) {
+best_column_subsets <- function(cvg.matrix, merit = NULL, exact.limit = 20L) {
     cov <- cvg.matrix > 0
     n <- ncol(cov)
-    k <- min(k, n)
-    if (k <= 0 || n == 0) {
-        return(list(index = integer(0), covered = 0L, exact = TRUE))
+    if (n == 0) {
+        none <- integer(0)
+        empty <- list(size = none, covered = none, exact = logical(0),
+            index = I(list()))
+        return(as.data.frame(empty))
     }
-    # greedy start
-    sel <- integer(0)
-    covered <- rep(FALSE, nrow(cov))
-    for (step in seq_len(k)) {
-        gain <- colSums(cov[!covered, , drop = FALSE])
-        gain[sel] <- -1
-        best <- which.max(gain)
-        sel <- c(sel, best)
-        covered <- covered | cov[, best]
+    columns <- lapply(seq_len(n), function(j) which(cov[, j]))
+    if (is.null(merit)) {
+        merit <- rep(0, n)
     }
-    best.value <- sum(covered)
-    # swaps while they improve
-    improved <- TRUE
-    while (improved) {
-        improved <- FALSE
-        for (i in seq_along(sel)) {
-            others <- sel[-i]
-            base <- rowSums(cov[, others, drop = FALSE]) > 0
-            gains <- colSums(cov[!base, , drop = FALSE])
-            gains[others] <- -1
-            cand <- which.max(gains)
-            if (sum(base) + gains[cand] > best.value) {
-                sel[i] <- cand
-                best.value <- sum(base) + gains[cand]
-                improved <- TRUE
-            }
-        }
-    }
-    best.sel <- sort(sel)
-    # exact branch and bound: include or exclude the column of largest gain
-    state <- new.env()
-    state$nodes <- 0L
-    state$complete <- TRUE
-    state$value <- best.value
-    state$sel <- best.sel
-    search <- function(chosen, available, covered) {
-        if (state$nodes >= max.nodes) {
-            state$complete <- FALSE
-            return(invisible())
-        }
-        state$nodes <- state$nodes + 1L
-        need <- k - length(chosen)
-        have <- sum(covered)
-        if (need == 0 || length(available) == 0) {
-            if (have > state$value) {
-                state$value <- have
-                state$sel <- sort(chosen)
-            }
-            return(invisible())
-        }
-        gain <- colSums(cov[!covered, available, drop = FALSE])
-        top <- sort(gain, decreasing = TRUE)[seq_len(min(need, length(gain)))]
-        if (have + sum(top) <= state$value) {
-            return(invisible())
-        }
-        pick <- which.max(gain)
-        column <- available[pick]
-        search(c(chosen, column), available[-pick], covered | cov[, column])
-        search(chosen, available[-pick], covered)
-    }
-    search(integer(0), seq_len(n), rep(FALSE, nrow(cov)))
-    list(index = state$sel, covered = as.integer(state$value),
-        exact = state$complete)
+    found <- rcpp_best_subsets(columns, nrow(cov), merit,
+        as.integer(exact.limit))
+    out <- data.frame(size = found$size, covered = found$covered,
+        exact = found$exact)
+    out$index <- lapply(found$members, sort)
+    out
 }
 
 #' Smallest Set of Columns that Keeps the Coverage.
@@ -313,9 +261,10 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     }
     sizes <- seq_len(100) * k
     sizes <- sizes[sizes <= nrow(primer.df)]
+    all.subsets <- best_column_subsets(cvg.matrix)
     top.primers <- lapply(sizes, function(size) {
-        best <- best_column_subset(cvg.matrix, size)
-        subset <- p.df[best$index, ]
+        best <- all.subsets[all.subsets$size == size, ]
+        subset <- p.df[best$index[[1]], ]
         attr(subset, "exact") <- best$exact
         if (length(out.loc) != 0) {
             file <- file.path(out.loc, paste0("subset_k=", size, ".csv"))

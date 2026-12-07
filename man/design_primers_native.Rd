@@ -14,11 +14,13 @@ design_primers_native(
   primer.df = NULL,
   sample.name = "",
   max.primers = 0,
-  cluster.mismatches = 2
+  cluster.mismatches = 2,
+  options = design_options(),
+  progress = NULL
 )
 }
 \arguments{
-\item{template.df, mode.directionality, settings, required.cvg, timeout, max.degen}{As of \code{\link{design_primers}}.}
+\item{max.degen}{As of \code{\link{design_primers}}.}
 
 \item{primer.df}{Candidates to start from, or \code{NULL} to create them.}
 

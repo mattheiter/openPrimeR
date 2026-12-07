@@ -272,3 +272,59 @@ Rcpp::List rcpp_design_direction(
     }
     return out;
 }
+
+// The best subsets of every size of a set of primers (core/feasibility.hpp).
+// `covered` lists, for each primer, the templates it covers, counted from 1;
+// `merit` breaks ties (larger is better). Exact up to `exact_limit` primers.
+// [[Rcpp::export(rng = false)]]
+Rcpp::List rcpp_best_subsets(const Rcpp::List &covered, int templates,
+                             const Rcpp::NumericVector &merit,
+                             int exact_limit) {
+    const auto primers = static_cast<std::size_t>(covered.size());
+    if (templates < 0 || exact_limit < 0) {
+        Rcpp::stop("the number of templates and the limit must not be "
+                   "negative");
+    }
+    if (static_cast<std::size_t>(merit.size()) != primers) {
+        Rcpp::stop("every primer needs a merit");
+    }
+    openprimer::CoverageMatrix coverage(
+        primers, static_cast<std::size_t>(templates), std::size_t{1} << 31);
+    for (std::size_t p = 0; p < primers; ++p) {
+        const Rcpp::IntegerVector row = covered[static_cast<R_xlen_t>(p)];
+        for (const int t : row) {
+            if (t == NA_INTEGER || t < 1 || t > templates) {
+                Rcpp::stop("primer %d covers a template that does not exist",
+                           static_cast<int>(p) + 1);
+            }
+            coverage.set(p, static_cast<std::size_t>(t) - 1);
+        }
+    }
+    std::vector<std::size_t> set(primers);
+    for (std::size_t p = 0; p < primers; ++p) {
+        set[p] = p;
+    }
+    const std::vector<double> values(merit.begin(), merit.end());
+    openprimer::SubsetOptions options;
+    options.exact_limit = static_cast<std::size_t>(exact_limit);
+    const auto found = openprimer::best_subsets(coverage, set, values, options);
+    Rcpp::IntegerVector size(static_cast<R_xlen_t>(found.size()));
+    Rcpp::IntegerVector count(size.size());
+    Rcpp::LogicalVector exact(size.size());
+    Rcpp::List members(size.size());
+    for (std::size_t i = 0; i < found.size(); ++i) {
+        const auto k = static_cast<R_xlen_t>(i);
+        size[k] = static_cast<int>(found[i].size);
+        count[k] = static_cast<int>(found[i].covered);
+        exact[k] = found[i].exact;
+        Rcpp::IntegerVector ids(static_cast<R_xlen_t>(found[i].members.size()));
+        for (std::size_t m = 0; m < found[i].members.size(); ++m) {
+            ids[static_cast<R_xlen_t>(m)] =
+                static_cast<int>(found[i].members[m]) + 1;
+        }
+        members[k] = ids;
+    }
+    return Rcpp::List::create(
+        Rcpp::Named("size") = size, Rcpp::Named("covered") = count,
+        Rcpp::Named("exact") = exact, Rcpp::Named("members") = members);
+}

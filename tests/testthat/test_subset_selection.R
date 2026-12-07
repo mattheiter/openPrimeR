@@ -5,32 +5,33 @@ brute_force <- function(cvg, k) {
     max(apply(sets, 2, function(s) sum(rowSums(cvg[, s, drop = FALSE]) > 0)))
 }
 
-test_that("best_column_subset is optimal on small random instances", {
+test_that("best_column_subsets is optimal on small random instances", {
     set.seed(1)
     for (trial in 1:20) {
         cvg <- matrix(rbinom(14 * 9, 1, 0.25), nrow = 14)
+        found <- best_column_subsets(cvg)
+        expect_equal(found$size, 1:9)
         for (k in 1:5) {
-            best <- best_column_subset(cvg, k)
-            expect_true(best$exact)
-            expect_length(best$index, k)
-            expect_equal(best$covered, brute_force(cvg, k))
-            expect_equal(sum(rowSums(cvg[, best$index, drop = FALSE]) > 0),
-                best$covered)
+            expect_true(found$exact[k])
+            expect_length(found$index[[k]], k)
+            expect_equal(found$covered[k], brute_force(cvg, k))
+            chosen <- cvg[, found$index[[k]], drop = FALSE]
+            expect_equal(sum(rowSums(chosen) > 0), found$covered[k])
         }
     }
 })
 
-test_that("best_column_subset is reproducible and marks searches that stop", {
+test_that("best_column_subsets is reproducible and marks searches that stop", {
     set.seed(2)
     cvg <- matrix(rbinom(60 * 40, 1, 0.1), nrow = 60)
-    first <- best_column_subset(cvg, 8)
-    expect_identical(first, best_column_subset(cvg, 8))
-    limited <- best_column_subset(cvg, 8, max.nodes = 5)
-    expect_false(limited$exact)
-    expect_length(limited$index, 8)
-    expect_gte(first$covered, limited$covered)
-    expect_equal(best_column_subset(cvg, 0)$index, integer(0))
-    expect_length(best_column_subset(cvg, 100)$index, 40)
+    first <- best_column_subsets(cvg)
+    expect_identical(first, best_column_subsets(cvg))
+    expect_false(any(first$exact))
+    expect_equal(nrow(first), 40)
+    expect_true(all(diff(first$covered) >= 0))
+    small <- best_column_subsets(cvg[, 1:12])
+    expect_true(all(small$exact))
+    expect_equal(nrow(best_column_subsets(cvg[, 0])), 0)
 })
 
 test_that("smallest_cover and remove.redundant.cols keep the coverage", {

@@ -45,6 +45,10 @@ rcpp_design_direction <- function(primers, templates, region_begin, region_end, 
     .Call(`_openPrimeR_rcpp_design_direction`, primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, concentrations, cost, beta, saturation, mismatch_factor, required, max_primers, local_iterations, seed, exact_limit, coding_state, coding_begin, coding_phase, targets, universe, search_best_only, threads, timeout)
 }
 
+rcpp_best_subsets <- function(covered, templates, merit, exact_limit) {
+    .Call(`_openPrimeR_rcpp_best_subsets`, covered, templates, merit, exact_limit)
+}
+
 rcpp_prepare_strands <- function(plus, plus_begin, plus_end, minus_begin, minus_end, threads) {
     .Call(`_openPrimeR_rcpp_prepare_strands`, plus, plus_begin, plus_end, minus_begin, minus_end, threads)
 }

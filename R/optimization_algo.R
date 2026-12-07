@@ -223,7 +223,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     # design on the core: hard limits, penalties, greedy selection with local
     # search; no relaxation of constraints
     design_primers_native(template.df, mode.directionality, settings,
-        required.cvg, timeout, max.degen, primer.df, sample.name, max.primers)
+        required.cvg, timeout, max.degen, primer.df, sample.name, max.primers,
+        progress = updateProgress)
 }
 #' Selection of Best Primer Set.
 #' 
