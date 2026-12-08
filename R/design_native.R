@@ -18,6 +18,9 @@
 #' \code{cross.dimer.outer} the one a swap may never introduce, and
 #' \code{repair.candidates} the largest number of replacements tried for one
 #' primer. \code{repair.dimers} is whether pairs are repaired at all.
+#' \code{weight.from} and \code{weight.to} are the numbers of primers at which
+#' the selection starts to weigh coverage more than binding strength, and at
+#' which it weighs coverage only (see \code{design_run}).
 #' \code{merge.delta} how much worse (in tolerance units of the penalty) a
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
@@ -43,6 +46,7 @@ design_options <- function(settings = NULL) {
         gate = default_gate, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 5000L),
+        weight.from = 30L, weight.to = 50L,
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
         off.target = -9, off.target.length = 3000L, repair.off.target = TRUE,
@@ -392,11 +396,12 @@ design_release <- function(preps) {
 #' @param windows \code{NULL}, or a data frame of melting windows, one run each.
 #' @param universe \code{NULL}, or a logical vector of the templates that count.
 #' @param local.iterations Iterations of the local search.
+#' @param prior The number of primers already chosen for the other direction.
 #' @return A list of results of the core, one per window.
 #' @keywords internal
 design_run <- function(prep, required.cvg, max.primers, timeout, options,
     windows = NULL, universe = NULL,
-    local.iterations = options$local.iterations) {
+    local.iterations = options$local.iterations, prior = 0L) {
     targets <- list()
     if (!is.null(windows)) {
         for (i in seq_len(nrow(windows))) {
@@ -408,10 +413,61 @@ design_run <- function(prep, required.cvg, max.primers, timeout, options,
     started <- proc.time()[["elapsed"]]
     coverage <- design_coverage(prep, timeout, options)
     left <- max(0, timeout - (proc.time()[["elapsed"]] - started))
-    rcpp_design_select(coverage, prep$cost, options$beta, required.cvg,
-        max.primers, local.iterations, options$seed, options$exact.limit,
-        targets, if (is.null(universe)) logical(0) else universe,
-        !is.null(windows), core_threads(), left)
+    select <- function(beta) {
+        rcpp_design_select(coverage, prep$cost, beta, required.cvg,
+            max.primers, local.iterations, options$seed, options$exact.limit,
+            targets, if (is.null(universe)) logical(0) else universe,
+            !is.null(windows), core_threads(), left)
+    }
+    first <- select(options$beta)
+    design_reweigh(first, select, options, required.cvg, prior)
+}
+
+# The weight of the binding quality (beta) when a set is large. A set that is
+# expected to have fewer primers than `weight.from` is designed as it is. From
+# there the weight falls linearly to zero at `weight.to` primers, where only
+# coverage counts: a large set is the risk, and a strong binding quality costs
+# coverage (ticket E9-31). The expected size is that of the first selection plus
+# the primers `prior` of the other direction. The selection is repeated with the
+# lower weight and the better result is kept: more templates up to the target,
+# then fewer primers, then the first.
+design_beta <- function(size, options) {
+    span <- max(1, options$weight.to - options$weight.from)
+    share <- min(1, max(0, (size - options$weight.from) / span))
+    options$beta * (1 - share)
+}
+
+design_reweigh <- function(first, select, options, required.cvg, prior) {
+    size <- prior + vapply(first, function(r) length(r$set), numeric(1))
+    beta <- vapply(size, design_beta, numeric(1), options = options)
+    for (i in seq_along(first)) {
+        first[[i]]$beta <- options$beta
+        first[[i]]$first_size <- length(first[[i]]$set)
+        first[[i]]$first_covered <- sum(first[[i]]$covered)
+    }
+    if (all(beta >= options$beta)) {
+        return(first)
+    }
+    # one repeat for all targets at the lowest weight needed
+    second <- select(min(beta))
+    for (i in seq_along(first)) {
+        if (beta[i] >= options$beta) {
+            next
+        }
+        a <- first[[i]]
+        b <- second[[i]]
+        wanted <- ceiling(required.cvg * a$coverable)
+        got <- function(r) min(sum(r$covered), wanted)
+        better <- got(b) > got(a) ||
+            (got(b) == got(a) && length(b$set) < length(a$set))
+        if (better) {
+            b$beta <- min(beta)
+            b$first_size <- a$first_size
+            b$first_covered <- a$first_covered
+            first[[i]] <- b
+        }
+    }
+    first
 }
 
 # the window whose sets cover most templates, then use fewest primers, then
@@ -1243,10 +1299,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     on.exit(design_release(preps), add = TRUE)
     gate <- function(code) with_gate(options$gate, settings, code)
     run_gated <- function(p, windows, universe,
-        iterations = options$local.iterations) {
+        iterations = options$local.iterations, prior = 0L) {
         run <- function() {
             design_run(p, required.cvg, max.primers, left("selection"), options,
-                windows, universe, iterations)
+                windows, universe, iterations, prior)
         }
         gate(run())
     }
@@ -1290,7 +1346,15 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         message("# Design of the ", direction, " primers")
         design_progress(progress, 0.2, paste("Design:", direction))
         prep <- preps[[direction]]
-        found <- run_gated(prep, windows, universe)[[1]]
+        prior <- length(state$founds[[setdiff(c("fw", "rev"), direction)]]$set)
+        found <- run_gated(prep, windows, universe, prior = prior)[[1]]
+        if (found$beta < options$beta) {
+            message("#  A large set: coverage weighs more than binding ",
+                "strength (beta ", signif(options$beta, 3), " to ",
+                signif(found$beta, 3), "): ", length(found$set), " primers ",
+                "covering ", sum(found$covered), " templates instead of ",
+                found$first_size, " covering ", found$first_covered, ".")
+        }
         state$preps[[direction]] <- prep
         state$founds[[direction]] <- found
         state$universes[direction] <- list(universe)
@@ -1350,7 +1414,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         if (length(found$set) > options$warn.size) {
             warning("The ", direction, " set has ", length(found$set),
                 " primers; sets of more than ", options$warn.size,
-                " are hard to use in one multiplex reaction.", call. = FALSE)
+                " are hard to use in one multiplex reaction. Consider ",
+                "splitting the templates into groups (for example by subtype ",
+                "or gene family) and designing one primer set for each ",
+                "reaction.", call. = FALSE)
         }
     }
     reports$dimers <- state$dimers
