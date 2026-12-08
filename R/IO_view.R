@@ -334,7 +334,7 @@ view.primers.report <- function(primer.df, template.df) {
     #print("MM values:")
     mm.rep <- string.to.IQR(mm.values)
     if ("Sequence" %in% colnames(out.df)) { 
-        # TODO: Integrate value columns when merging primers in 'view.primers()'
+        # the value columns are not merged with the primers in 'view.primers()'
         # for both, the size of the primer data frame is reduced
         # .. and we haven't defined the values of the merged columns ..
         # -> number of mismatches is NA at the moment, also, we don't show more than 4 columns in the report anyway.

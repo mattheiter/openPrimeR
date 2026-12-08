@@ -398,7 +398,7 @@ read_templates_csv <- function(fname) {
     templates[, n.cols] <- apply(templates[,n.cols], 2, as.numeric)
     # set NA to empty string for character columns since "" is converted to NA by write.csv()
     templates[, c.cols][is.na(templates[, c.cols])] <- c("") 
-    templates <- try(Templates(templates))
+    templates <- try(Templates(templates), silent = TRUE)
     if (is(templates, "try-error")) {
 	error_message <- attr(templates, "condition")$message
         my.error("TemplateFormatIncorrect", 
@@ -595,10 +595,9 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
         stringsAsFactors = FALSE)
     rownames(d) <- NULL
     # annotate gene groups: try to parse IMGT header structure
-    gene.groups <- try(parse.IMGT.gene.groups(d$Group))
-    if (is(gene.groups[1], "try-error")) {
-            gene.groups <- NULL
-    }
+    # headers of another structure give an error: then there are no groups
+    gene.groups <- tryCatch(parse.IMGT.gene.groups(d$Group),
+        error = function(e) NULL)
     if (!is.null(gene.groups)) {
         # IMGT header structure -> get some more info
         groups <- gene.groups$Gene_Group 
@@ -642,7 +641,6 @@ read.sequences <- function(fasta.file, gap.character) {
     if (length(fasta.file) == 0) {
         return(NULL)
     }
-    # supress warning when there's an extra-newline tryCatch(
     allowed.nts <- c(tolower(names(IUPAC_CODE_MAP)), gap.character)
     seqs <- my.read.fasta(fasta.file, allowed.nts)
     s <- sapply(seqs, function(x) paste(x, collapse = ""))

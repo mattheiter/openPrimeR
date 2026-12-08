@@ -289,9 +289,10 @@ show_config <- function() {
         return(invisible(NULL))
     }
     message("Stored configuration in ", stored$path)
-    print(PCR(stored$settings))
-    print(conOptions(stored$settings))
-    print(unlist(stored$options))
+    shown <- function(x) paste(utils::capture.output(print(x)), collapse = "\n")
+    message(shown(PCR(stored$settings)))
+    message(shown(conOptions(stored$settings)))
+    message(shown(unlist(stored$options)))
     invisible(stored)
 }
 

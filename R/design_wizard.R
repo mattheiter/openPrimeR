@@ -55,7 +55,8 @@ wizard_suggestion <- function(templates, direction, has, ask) {
     }
     table <- suggest_binding_regions(current, direction)
     message("Suggested intervals for the ", direction, " primers:")
-    print(utils::head(table, 5), row.names = FALSE)
+    message(paste(utils::capture.output(
+        print(utils::head(table, 5), row.names = FALSE)), collapse = "\n"))
     rank <- ask(make_question(paste0("rank_", direction),
             "Use the suggestion with this rank", 1, "integer"))
     suggested_interval(current, direction, table, rank)

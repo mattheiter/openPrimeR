@@ -10,7 +10,7 @@
 #' @keywords internal
 dir.copy <- function(src.dir, dest.dir, overwrite) {
     file.names <- dir(src.dir)
-    suppressWarnings(dir.create(dest.dir))
+    dir.create(dest.dir, showWarnings = FALSE)
     return(file.copy(from = file.path(src.dir, file.names), to = dest.dir, overwrite = overwrite, 
         recursive = TRUE))
 }

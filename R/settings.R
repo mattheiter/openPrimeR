@@ -1145,12 +1145,7 @@ create.constraint.XML <- function(filtering.constraints, c.f.lim,
 #' @return A character vector.
 #' @keywords internal
 xmlToChar <- function(xml) {
-    file <- textConnection(NULL, "w")
-    sink(file)
-    on.exit({sink();close(file)})
-    # we need this print statement here:
-    print(xml)
-    paste(textConnectionValue(file), collapse = "\n")
+    paste(utils::capture.output(print(xml)), collapse = "\n")
 }
 #' Convert List to XML.
 #'

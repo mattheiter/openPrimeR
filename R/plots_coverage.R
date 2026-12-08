@@ -1831,7 +1831,6 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
     m <- covered.seqs.to.idx(p.df$Covered_Seqs, template.df)
     plot.df <- NULL
     strat <- "Group"
-    # TODO: maybe modify the code inline with prepare_mm_plot?
     for (i in seq_along(m)) {
         missing.groups <- unique(template.df$Group)
         new.data <- NULL
