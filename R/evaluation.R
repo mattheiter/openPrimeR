@@ -231,6 +231,8 @@ print.Evaluation <- function(x, ...) {
 
 #' @rdname evaluation
 #' @param object An \code{Evaluation}.
+#' @param ... Not used.
+#' @method summary Evaluation
 #' @export
 summary.Evaluation <- function(object, ...) {
     object$set
