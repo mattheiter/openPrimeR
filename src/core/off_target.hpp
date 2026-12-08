@@ -35,6 +35,7 @@
 #include <span>
 #include <vector>
 
+#include "core/coding.hpp"
 #include "core/execution.hpp"
 #include "core/search.hpp"
 #include "core/thermo.hpp"
@@ -65,6 +66,11 @@ struct OffTargetRules {
     std::size_t max_product_mismatches = 3;
     // nothing: sites bind by their mismatches alone
     std::optional<EnergyRules> energy;
+    // How the templates are translated where the primers of one strand bind,
+    // one entry per template (see Coding); empty for no check. A site on target
+    // with mismatches then says whether it keeps the amino acids.
+    std::vector<Coding> coding_plus;
+    std::vector<Coding> coding_minus;
     // more sites than this do not fit into the report
     std::size_t max_sites = 1000000;
     // whether to summarize then, rather than fail with ResultTooLarge
@@ -89,6 +95,9 @@ struct StrandSite {
     bool binds = false;
     // with energy rules, of the candidates: kcal/mol at 37 C, if there is one
     std::optional<double> free_energy;
+    // false for a site on target with mismatches that change an amino acid of
+    // an expressed region; the primer still binds there
+    bool keeps_amino_acids = true;
     bool operator==(const StrandSite &) const = default;
 };
 

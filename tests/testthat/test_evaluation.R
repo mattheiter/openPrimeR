@@ -90,3 +90,78 @@ test_that("coverage is text only for display", {
     expect_match(out[1], "Evaluation of 3 primers")
     expect_match(out[2], "^Coverage: [0-9]+ of [0-9]+ \\(")
 })
+
+test_that("a designed set carries its evaluation", {
+    data(Ippolito, envir = environment())
+    templates <- leader_templates(template.df)[1:30, ]
+    result <- suppressMessages(suppressWarnings(
+        design_primers(templates, "fw", settings)))
+    ev <- evaluation(result$opti)
+    expect_equal(nrow(ev$primers), nrow(result$opti))
+    expect_equal(nrow(ev$templates), 30)
+    # the evaluation agrees with the coverage the design reports
+    expect_equal(ev$set$coverage, mean(ev$templates$covered))
+    expect_gt(ev$set$coverage, 0)
+})
+
+# the stored sets of version 1 are evaluated with the settings of Ippolito
+reference_sets <- function() {
+    data(Ippolito, envir = environment())
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    lapply(ref$inputs$primers, function(primers) {
+        suppressWarnings(suppressMessages(
+            check_constraints(primers, ref$inputs$templates, settings)))
+    })
+}
+
+test_that("the evaluation counts what the coverage columns count", {
+    for (primers in reference_sets()) {
+        ev <- evaluation(primers)
+        # includes expressed templates, where only sites that keep the amino
+        # acids count
+        expect_equal(ev$primers$covered, primers$primer_coverage)
+    }
+})
+
+test_that("the statistics from the tables are those of get_cvg_stats", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    sets <- reference_sets()
+    for (name in names(sets)) {
+        primers <- sets[[name]]
+        for (total in c(FALSE, TRUE)) {
+            old <- get_cvg_stats(primers, templates, total.percentages = total)
+            new <- openPrimeR:::cvg_stats_from_tables(evaluation(primers),
+                total)
+            columns <- intersect(colnames(old), colnames(new))
+            if (name == "mixed") {
+                # a primer without partner binds templates of a group
+                # without covering them
+                columns <- setdiff(columns, c("N_primer", "N_primer_fw"))
+            }
+            expect_equal(old[, columns], new[, columns],
+                check.attributes = FALSE, info = paste(name, total))
+        }
+    }
+})
+
+test_that("sites that change an amino acid do not cover", {
+    data(Ippolito, envir = environment())
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    primers <- suppressWarnings(suppressMessages(
+        check_constraints(ref$inputs$primers$fw, ref$inputs$templates,
+            settings)))
+    events <- binding_events(primers)
+    why <- events$reason
+    changed <- events[!is.na(why) & why == "changes an amino acid", ]
+    expect_gt(nrow(changed), 0)
+    expect_true(all(changed$status == "rejected"))
+    expect_true(all(changed$mismatches > 0))
+    # turning the rule off counts them again, as version 1 did
+    conOptions(settings)$amino_acid_rule <- 0
+    open <- suppressWarnings(suppressMessages(
+        check_constraints(ref$inputs$primers$fw, ref$inputs$templates,
+            settings)))
+    expect_gt(sum(primer_coverage(open)$n_covered),
+        sum(primer_coverage(primers)$n_covered))
+})

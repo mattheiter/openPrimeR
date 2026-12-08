@@ -3,7 +3,10 @@
   primers, constraint values, set summary) with the accessors binding_events(), template_coverage(),
   primer_coverage(), constraint_values(), set_summary() and uncovered(). check_constraints() attaches the evaluation
   to the primers it returns (computed when first read); subsetting or combining primers removes it. Ratios are
-  numbers between 0 and 1; coverage as text ("24 of 25 (96%)") is only made for display.
+  numbers between 0 and 1; coverage as text ("24 of 25 (96%)") is only made for display. The binding events (and
+  result_tables()) now apply the amino acid rule of expressed regions like the coverage of check_constraints(): a site
+  with mismatches that change an amino acid is `rejected` with the reason "changes an amino acid"; it still counts as
+  a binding site for off-target and product checks. In a set with both directions only pairs cover a template.
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,

@@ -233,3 +233,56 @@ print.Evaluation <- function(x, ...) {
 summary.Evaluation <- function(object, ...) {
     object$set
 }
+
+# The coverage statistics by template group from the tables of an evaluation:
+# the columns that get_cvg_stats reports, without the text columns.
+cvg_stats_from_tables <- function(ev, total.percentages = FALSE) {
+    templates <- ev$templates
+    primers <- ev$primers
+    n_all <- nrow(templates)
+    with_fw <- primers$primer[primers$direction %in% c("fw", "both")]
+    with_rev <- primers$primer[primers$direction %in% c("rev", "both")]
+    covering <- templates$primers
+    in_group <- function(idx, keep = NULL) {
+        ids <- unique(unlist(covering[idx]))
+        if (!is.null(keep)) {
+            ids <- ids[ids %in% keep]
+        }
+        length(ids)
+    }
+    covered_by <- function(idx, keep) {
+        sum(vapply(covering[idx], function(x) any(x %in% keep), logical(1)))
+    }
+    one <- function(idx, group, total_n) {
+        n <- length(idx)
+        n_cov <- sum(templates$covered[idx])
+        n_fw <- covered_by(idx, with_fw)
+        n_rev <- covered_by(idx, with_rev)
+        data.frame(Group = group, N = n, N_primer = in_group(idx),
+            primer_coverage = n_cov, Coverage_Ratio = n_cov / total_n,
+            N_primer_fw = in_group(idx, with_fw), primer_coverage_fw = n_fw,
+            Coverage_Ratio_fw = n_fw / total_n,
+            N_primer_rev = in_group(idx, with_rev), primer_coverage_rev = n_rev,
+            Coverage_Ratio_rev = n_rev / total_n, stringsAsFactors = FALSE)
+    }
+    groups <- sort(unique(templates$group))
+    by_group <- lapply(groups, function(g) {
+        idx <- which(templates$group == g)
+        one(idx, g, if (total.percentages) n_all else length(idx))
+    })
+    if (total.percentages) {
+        by_group <- lapply(by_group, function(x) {
+            x$N <- n_all
+            x
+        })
+    }
+    total <- one(seq_len(n_all), "Total", n_all)
+    total$N_primer <- nrow(primers)
+    total$N_primer_fw <- length(with_fw)
+    total$N_primer_rev <- length(with_rev)
+    out <- do.call(rbind, c(list(total), by_group))
+    out$Coverage <- format_coverage(out$primer_coverage, out$N)
+    out$Coverage_fw <- format_coverage(out$primer_coverage_fw, out$N)
+    out$Coverage_rev <- format_coverage(out$primer_coverage_rev, out$N)
+    out
+}

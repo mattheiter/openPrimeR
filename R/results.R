@@ -17,7 +17,8 @@ coverage_rules <- function(settings) {
     options <- conOptions(settings)
     list(allowed.mismatches = options$allowed_mismatches,
         region = options$allowed_region_definition,
-        min.mismatch.3prime = min_3prime, max.free.energy = cutoff)
+        min.mismatch.3prime = min_3prime, max.free.energy = cutoff,
+        amino.acid.rule = !isFALSE(as.logical(options$amino_acid_rule)))
 }
 
 #' Binding Events
@@ -42,10 +43,15 @@ coverage_rules <- function(settings) {
 find_binding_events <- function(primer.df, template.df, settings,
     max.sites = 1e6) {
     rules <- coverage_rules(settings)
+    coding <- NULL
+    if (rules$amino.acid.rule && rules$allowed.mismatches > 0) {
+        coding <- list(fw = template_coding(template.df, "fw"),
+            rev = template_coding(template.df, "rev"))
+    }
     found <- core_off_targets(primer.df, template.df,
         rules$allowed.mismatches, rules$region, max.sites = max.sites,
         max.free.energy = rules$max.free.energy, stretch.3prime = 1,
-        pcr = PCR(settings))
+        pcr = PCR(settings), coding = coding)
     sites <- found$sites
     # Every site whose last base pairs has an energy (stretch.3prime = 1), so
     # that the gate judges them all as design does. Sites that the search did
@@ -61,12 +67,14 @@ find_binding_events <- function(primer.df, template.df, settings,
         sites$mismatch_3prime >= rules$min.mismatch.3prime
     weak <- !is.na(sites$free_energy) & !is.na(rules$max.free.energy) &
         sites$free_energy > rules$max.free.energy
+    keeps <- is.null(sites$keeps_amino_acids) | sites$keeps_amino_acids
     status <- ifelse(!sites$on_target, "off target",
-        ifelse(!clear | weak, "rejected", "binds"))
+        ifelse(!clear | weak | !keeps, "rejected", "binds"))
     reason <- rep.int(NA_character_, nrow(sites))
     reason[!sites$on_target] <- "outside the allowed region"
     reason[sites$on_target & weak] <- "binding too weak"
     reason[sites$on_target & !clear] <- "mismatch at the 3' end"
+    reason[sites$on_target & !keeps] <- "changes an amino acid"
     events <- data.frame(primer = primer.df$ID[sites$primer],
         template = template.df$ID[sites$template],
         direction = sites$direction, strand = sites$strand,
@@ -102,6 +110,15 @@ covering_matrix <- function(events, primer.df, template.df) {
     }
     pairs <- which(has("Forward") & has("Reverse"))
     result[pairs, ] <- fw[pairs, , drop = FALSE] & rev[pairs, , drop = FALSE]
+    # In a set with both directions an amplicon needs the two sequences of a
+    # pair, so a primer without a partner binds, but covers no template: the
+    # rows of "amplifying" are those that count towards the coverage of the set.
+    amplifying <- result
+    if (identical(get.analysis.mode(primer.df), "both")) {
+        amplifying[setdiff(seq_len(n), pairs), ] <- FALSE
+    }
+    attr(amplifying, "pairs") <- pairs
+    attr(result, "amplifying") <- amplifying
     attr(result, "pairs") <- pairs
     result
 }
@@ -167,7 +184,9 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' head(tables$templates)
 result_tables <- function(primer.df, template.df, settings) {
     events <- find_binding_events(primer.df, template.df, settings)
-    cover <- covering_matrix(events, primer.df, template.df)
+    own <- covering_matrix(events, primer.df, template.df)
+    # what counts towards the coverage of the set
+    cover <- attr(own, "amplifying")
     reason <- uncovered_reasons(events, primer.df, template.df, cover)
     n_templates <- nrow(template.df)
     covered <- colSums(cover) > 0
@@ -218,7 +237,7 @@ result_tables <- function(primer.df, template.df, settings) {
     off_target <- events$primer[events$status == "off target"]
     off <- table(factor(off_target, levels = primer.df$ID))
     primers <- data.frame(primer = primer.df$ID, direction = direction,
-        covered = rowSums(cover), coverage = rowSums(cover) / n_templates,
+        covered = rowSums(own), coverage = rowSums(own) / n_templates,
         unique = unique_count, off_target = as.integer(off),
         mean_mismatches = as.numeric(mismatches), stringsAsFactors = FALSE)
     rownames(primers) <- NULL

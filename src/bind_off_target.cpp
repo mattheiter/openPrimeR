@@ -63,6 +63,12 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
                             double max_products, bool summarize,
                             double max_free_energy, int stretch_3prime,
                             const Rcpp::NumericVector &concentrations,
+                            const Rcpp::IntegerVector &plus_state,
+                            const Rcpp::IntegerVector &plus_begin,
+                            const Rcpp::IntegerVector &plus_phase,
+                            const Rcpp::IntegerVector &minus_state,
+                            const Rcpp::IntegerVector &minus_begin,
+                            const Rcpp::IntegerVector &minus_phase,
                             int threads) {
     if (max_mismatches < 0 || max_product_length < 0 ||
         max_product_mismatches < 0 || stretch_3prime < 0) {
@@ -94,6 +100,10 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     rules.max_sites = static_cast<std::size_t>(max_sites);
     rules.max_products = static_cast<std::size_t>(max_products);
     rules.summarize = summarize;
+    rules.coding_plus = openprimer::r::codings(plus_state, plus_begin,
+                                               plus_phase, static_cast<R_xlen_t>(set.plus.size()));
+    rules.coding_minus = openprimer::r::codings(minus_state, minus_begin,
+                                                minus_phase, static_cast<R_xlen_t>(set.plus.size()));
     if (!std::isnan(max_free_energy)) {
         openprimer::EnergyRules energy;
         energy.conditions = openprimer::thermo_conditions(
@@ -126,6 +136,7 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     Rcpp::LogicalVector in_product(n);
     Rcpp::LogicalVector wrong_length(n);
     Rcpp::LogicalVector binds(n);
+    Rcpp::LogicalVector keeps_amino_acids(n);
     Rcpp::NumericVector free_energy(n);
     R_xlen_t total = 0;
     for (R_xlen_t i = 0; i < n; ++i) {
@@ -146,6 +157,7 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
         in_product[i] = site.in_product;
         wrong_length[i] = site.wrong_length;
         binds[i] = site.binds;
+        keeps_amino_acids[i] = site.keeps_amino_acids;
         free_energy[i] = site.free_energy.value_or(NA_REAL);
         total += mismatches[i];
     }
@@ -198,6 +210,7 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
             Rcpp::Named("in_product") = in_product,
             Rcpp::Named("wrong_length") = wrong_length,
             Rcpp::Named("binds") = binds,
+            Rcpp::Named("keeps_amino_acids") = keeps_amino_acids,
             Rcpp::Named("free_energy") = free_energy,
             Rcpp::Named("stringsAsFactors") = false),
         Rcpp::Named("products") =
