@@ -205,3 +205,22 @@ test_that("the coding end moves the anchor of the reverse primers", {
     }
     expect_error(backwards(), "before 'coding.start'")
 })
+
+test_that("a design does not count a site that starts later as coverage", {
+    file <- system.file("extdata", "HIV1", "HIV1_subtype_B_pol_complete.fasta",
+        package = "openPrimeR")
+    seqs <- Biostrings::readDNAStringSet(file)[1:6]
+    # three templates start three bases later than the others
+    seqs[1:3] <- Biostrings::subseq(seqs[1:3], 4)
+    path <- tempfile(fileext = ".fasta")
+    Biostrings::writeXStringSet(seqs, path)
+    templates <- suppressWarnings(suppressMessages(read_templates(path)))
+    templates <- suppressMessages(assign_binding_regions(templates))
+    settings <- design_settings()
+    result <- suppressWarnings(suppressMessages(design_primers(
+        templates, "fw", settings, check = "none")))
+    evaluated <- suppressWarnings(suppressMessages(
+        evaluate_set(result$opti, templates, settings, check = "none")))
+    # the design must have found the evaluation's coverage, not more
+    expect_true(all(template_coverage(evaluated)$covered))
+})

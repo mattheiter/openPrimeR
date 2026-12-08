@@ -23,7 +23,9 @@
   reverse primer end at the last base of the template, with a free primer length; it needs no range. Sites that start
   elsewhere do not bind ("not at the start of the anchored region"), and candidates start at the anchor. Regions given as
   intervals or files stay windows; declare them with expressed.fw = FALSE where the vector replaces the region. A stop
-  codon at the end of a template no longer prevents detecting the reading frame.
+  codon at the end of a template no longer prevents detecting the reading frame. The design counts coverage of an
+  anchored region the same way: a primer that binds a few bases after the anchor no longer counts, so the design's
+  coverage agrees with evaluate_set (before, the design could report templates as covered that the evaluation rejected).
 - check_templates() looks for what is wrong with the templates before a design or an evaluation (no templates, duplicate
   IDs, regions outside the template, ambiguous bases in a region, identical sequences, odd lengths, ends that resemble no
   other template as in partial sequences, no reading frame) and returns a table of findings. design_primers() and
