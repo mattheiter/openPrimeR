@@ -48,14 +48,19 @@ find_binding_events <- function(primer.df, template.df, settings,
         coding <- list(fw = template_coding(template.df, "fw"),
             rev = template_coding(template.df, "rev"))
     }
+    # Sites with up to the allowed mismatches are candidates of the gate, so that
+    # each has an energy (product.mismatches); sites with more mismatches are
+    # reported only with a matching 3' stretch (the default). A stretch of one
+    # base would report every site with a matching last base, which are
+    # millions for a large set.
     found <- core_off_targets(primer.df, template.df,
         rules$allowed.mismatches, rules$region, max.sites = max.sites,
-        max.free.energy = rules$max.free.energy, stretch.3prime = 1,
+        product.mismatches = rules$allowed.mismatches,
+        max.free.energy = rules$max.free.energy,
         pcr = PCR(settings), coding = coding)
     sites <- found$sites
-    # Every site whose last base pairs has an energy (stretch.3prime = 1), so
-    # that the gate judges them all as design does. Sites that the search did
-    # not report before, with many mismatches and no 3' stretch, are left out.
+    # Sites with more mismatches than allowed stay only as off-target sites
+    # that have a 3' stretch.
     last <- sites$mismatch_3prime
     many <- sites$mismatches > rules$allowed.mismatches
     keep <- !many | is.na(last) | last > 10

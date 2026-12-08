@@ -134,3 +134,15 @@ test_that("check_constraints computes each value once for a sequence", {
     run()
     expect_equal(computations(), first)
 })
+
+test_that("the events of a set do not list sites that cannot bind", {
+    # every site with a matching last base used to be reported (69,725 sites for
+    # this set, 138 now), which made the final summary of a large design fail
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    data(Ippolito, envir = environment())
+    events <- suppressWarnings(openPrimeR:::find_binding_events(
+        ref$inputs$primers$both, ref$inputs$templates, settings,
+        max.sites = 5000))
+    expect_false(attr(events, "summarized"))
+    expect_lt(nrow(events), 1000)
+})
