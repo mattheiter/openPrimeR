@@ -12,7 +12,8 @@ design_run(
   options,
   windows = NULL,
   universe = NULL,
-  local.iterations = options$local.iterations
+  local.iterations = options$local.iterations,
+  prior = 0L
 )
 }
 \arguments{
@@ -23,6 +24,8 @@ design_run(
 \item{universe}{\code{NULL}, or a logical vector of the templates that count.}
 
 \item{local.iterations}{Iterations of the local search.}
+
+\item{prior}{The number of primers already chosen for the other direction.}
 }
 \value{
 A list of results of the core, one per window.

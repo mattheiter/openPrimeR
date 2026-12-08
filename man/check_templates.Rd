@@ -46,7 +46,8 @@ duplicated IDs, characters that are not nucleotide codes, a binding region
 that lies outside its template. Warnings are findings that distort a result
 and that you should look at:
 \describe{
-\item{ambiguous}{Bases other than A, C, G and T inside a binding region.}
+\item{ambiguous}{Bases other than A, C, G and T inside a binding region.
+A warning if more than 20 percent of the templates have them, else a note.}
 \item{identical}{Identical sequences, which count several times in the
 coverage.}
 \item{length}{Lengths far from the median of the set (partial records, or
