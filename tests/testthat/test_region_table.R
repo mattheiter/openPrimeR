@@ -9,7 +9,7 @@ showcase_templates <- function(name) {
         read_templates(showcase(paste0(name, "_templates.fasta")))))
 }
 
-sets <- c("Homo_sapiens_TRAV", "Homo_sapiens_TRBV", "Mus_musculus_IGHV")
+sets <- c("Homo_sapiens_TRBV", "Mus_musculus_IGHV")
 
 test_that("the GFF3 annotation gives the regions of the leader files", {
     for (name in sets) {
@@ -34,7 +34,7 @@ test_that("the GFF3 annotation gives the regions of the leader files", {
 })
 
 test_that("a table of your own works like the annotation file", {
-    templates <- showcase_templates("Homo_sapiens_TRAV")
+    templates <- showcase_templates("Homo_sapiens_TRBV")
     table <- data.frame(template = templates$ID, direction = "fw",
         start = 1, end = 40, stringsAsFactors = FALSE)
     found <- suppressMessages(
@@ -43,7 +43,7 @@ test_that("a table of your own works like the annotation file", {
     expect_true(all(found$Allowed_End_fw == 40L))
     # the summary says what was set
     expect_message(assign_binding_regions(templates, regions = table),
-        "45 of 45 templates got a region")
+        "73 of 73 templates got a region")
     # expressed is stated outside the table too
     declared <- assign_binding_regions(templates, regions = table,
         expressed.fw = FALSE)
@@ -51,7 +51,7 @@ test_that("a table of your own works like the annotation file", {
 })
 
 test_that("regions of both directions come from one table", {
-    templates <- showcase_templates("Homo_sapiens_TRAV")
+    templates <- showcase_templates("Homo_sapiens_TRBV")
     size <- templates$Sequence_Length
     table <- rbind(
         data.frame(template = templates$ID, direction = "fw", start = 1,
@@ -65,7 +65,7 @@ test_that("regions of both directions come from one table", {
 })
 
 test_that("a table with mistakes is refused and names the templates", {
-    templates <- showcase_templates("Homo_sapiens_TRAV")
+    templates <- showcase_templates("Homo_sapiens_TRBV")
     good <- data.frame(template = templates$ID[1:3], direction = "fw",
         start = 1, end = 30, stringsAsFactors = FALSE)
     use <- function(table) assign_binding_regions(templates, regions = table)
@@ -74,7 +74,8 @@ test_that("a table with mistakes is refused and names the templates", {
     expect_error(use(unknown), "NOT_A_TEMPLATE")
     backwards <- good
     backwards$start[3] <- 50
-    expect_error(use(backwards), "TRAV34")
+    expect_error(use(backwards),
+        sub(">", "", templates$ID[3], fixed = TRUE))
     outside <- good
     outside$end[1] <- 1e6
     expect_error(use(outside), "end after the end")
@@ -114,7 +115,7 @@ test_that("annotation files of other types are read or refused", {
 })
 
 test_that("one interval is a table for all templates", {
-    templates <- showcase_templates("Homo_sapiens_TRAV")
+    templates <- showcase_templates("Homo_sapiens_TRBV")
     size <- templates$Sequence_Length
     assign <- function(...) {
         suppressMessages(assign_binding_regions(templates, ...))

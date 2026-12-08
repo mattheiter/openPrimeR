@@ -16,10 +16,10 @@ library(openPrimeR)
 
 Before a primer set is designed or evaluated, openPrimeR needs to know which part of each template the primers may
 use. This is not a free parameter: it follows from what you want to express. This guide shows how to tell openPrimeR,
-with the same example data throughout: the T cell receptor alpha (TRAV) leader sequences that ship with the package.
+with the same example data throughout: the T cell receptor beta (TRBV) leader sequences that ship with the package.
 
 ```{r templates}
-file <- system.file("extdata", "showcase", "Homo_sapiens_TRAV_templates.fasta",
+file <- system.file("extdata", "showcase", "Homo_sapiens_TRBV_templates.fasta",
     package = "openPrimeR")
 templates <- read_templates(file)
 nrow(templates)
@@ -110,11 +110,11 @@ Read it with `read.csv()` and give the columns the names above. A data frame is 
 ## GFF3 or BED
 
 `regions_from_annotation()` reads a GFF3 or BED file. For GFF3, name the feature type. The sequence ID is the template;
-the attributes `Direction` and `Expressed` are used if present. The annotation of the TRAV leaders that ships with the
+the attributes `Direction` and `Expressed` are used if present. The annotation of the TRBV leaders that ships with the
 package is one such file:
 
 ```{r gff3}
-gff3 <- system.file("extdata", "showcase", "Homo_sapiens_TRAV_regions.gff3",
+gff3 <- system.file("extdata", "showcase", "Homo_sapiens_TRBV_regions.gff3",
     package = "openPrimeR")
 regions <- regions_from_annotation(gff3, "signal_peptide")
 head(regions, 3)

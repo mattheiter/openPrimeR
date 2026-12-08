@@ -43,7 +43,7 @@ tells the direction, since the file cannot.
 }
 \examples{
 file <- system.file("extdata", "showcase",
-    "Homo_sapiens_TRAV_regions.gff3", package = "openPrimeR")
+    "Homo_sapiens_TRBV_regions.gff3", package = "openPrimeR")
 regions <- regions_from_annotation(file, "signal_peptide")
 head(regions)
 }

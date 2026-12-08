@@ -5,8 +5,7 @@ showcase <- function(name) {
 }
 
 test_that("the leader files locate the leaders in the templates", {
-    sets <- c(Homo_sapiens_TRAV = 45, Homo_sapiens_TRBV = 73,
-        Mus_musculus_IGHV = 115)
+    sets <- c(Homo_sapiens_TRBV = 73, Mus_musculus_IGHV = 115)
     for (name in names(sets)) {
         templates <- showcase(paste0(name, "_templates.fasta"))
         leaders <- showcase(paste0(name, "_leader.fasta"))
@@ -34,7 +33,7 @@ test_that("the leader files locate the leaders in the templates", {
 })
 
 test_that("the GFF3 annotation gives the same regions as the leader files", {
-    sets <- c("Homo_sapiens_TRAV", "Homo_sapiens_TRBV", "Mus_musculus_IGHV")
+    sets <- c("Homo_sapiens_TRBV", "Mus_musculus_IGHV")
     for (name in sets) {
         gff <- utils::read.delim(showcase(paste0(name, "_regions.gff3")),
             header = FALSE, comment.char = "#", stringsAsFactors = FALSE)

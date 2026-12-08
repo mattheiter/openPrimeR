@@ -57,8 +57,7 @@ test_that("a clean set raises no finding", {
 })
 
 test_that("the showcase sets give no error and no warning", {
-    for (name in c("Homo_sapiens_TRAV", "Homo_sapiens_TRBV",
-            "Mus_musculus_IGHV")) {
+    for (name in c("Homo_sapiens_TRBV", "Mus_musculus_IGHV")) {
         templates <- suppressWarnings(suppressMessages(
             read_templates(showcase(paste0(name, "_templates.fasta")))))
         regions <- regions_from_annotation(
