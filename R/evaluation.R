@@ -229,6 +229,8 @@ print.Evaluation <- function(x, ...) {
     invisible(x)
 }
 
+#' @rdname evaluation
+#' @param object An \code{Evaluation}.
 #' @export
 summary.Evaluation <- function(object, ...) {
     object$set

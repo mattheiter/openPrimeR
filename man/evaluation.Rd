@@ -8,6 +8,7 @@
 \alias{constraint_values}
 \alias{set_summary}
 \alias{uncovered}
+\alias{summary.Evaluation}
 \title{The Evaluation of a Primer Set}
 \usage{
 evaluation(x)
@@ -23,10 +24,14 @@ constraint_values(x)
 set_summary(x)
 
 uncovered(x)
+
+summary.Evaluation(object, ...)
 }
 \arguments{
 \item{x}{An \code{Evaluation} from \code{\link{evaluate_set}}, or primers
 returned by \code{\link{check_constraints}}.}
+
+\item{object}{An \code{Evaluation}.}
 }
 \value{
 \code{evaluation} returns the \code{Evaluation}; the other

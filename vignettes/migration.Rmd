@@ -10,7 +10,7 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(eval = FALSE, comment = "#>")
+knitr::opts_chunk$set(comment = "#>")
 ```
 
 # What stays
@@ -43,7 +43,7 @@ that you know with both the old and the new settings before you trust a changed 
 
 To count every event as version 1 did, set the optional rule off:
 
-```{r amino-acid-rule}
+```{r amino-acid-rule, eval = FALSE}
 conOptions(settings)$amino_acid_rule <- 0
 ```
 
@@ -65,6 +65,27 @@ conOptions(settings)$amino_acid_rule <- 0
   `suggest_binding_regions()`, `design_summary()`, `validate_binding_regions()`, `result_tables()` and the arguments
   `max.primers`, `repair.dimers` and `repair.off.target` of `design_primers()`.
 
+# Reading the results
+
+Version 1 put every result into columns of the primer table, well over a hundred of them after an evaluation. Version 2 keeps the
+columns for compatibility and adds the same results as a few plain tables, an `Evaluation`. `check_constraints()`
+attaches it to the primers, and `evaluate_set(primers, templates, settings)` computes it directly. Read it with the
+accessors:
+
+| Accessor | One row per | Replaces, among others |
+|---|---|---|
+| `template_coverage()` | template | `primer_coverage` of the templates after `update_template_cvg()`, uncovered templates |
+| `primer_coverage()` | primer | `primer_coverage`, `Covered_Seqs`, the `Nbr_of_mismatches_*` columns |
+| `binding_events()` | binding site | `Binding_Position_*`, `Mismatch_pos_*`, `Relative_*`, the `Off_*` columns |
+| `constraint_values()` | primer and constraint | the constraint columns and the `EVAL_*` columns |
+| `set_summary()` | set | `get_cvg_ratio()` and the group statistics of `get_cvg_stats()` |
+| `uncovered()` | uncovered template | none: it also says why a template is not covered |
+
+`evaluation(primers)` returns the whole object. Coverage statistics and the plots of coverage by mismatches draw on the same tables, so
+they agree with the accessors; the remaining plots still read the columns. Coverage is a number in the tables; the text such as "24 of 25
+(96%)" is made only when a table is displayed. Primers that were saved without an evaluation, for example by
+version 1, still work with the columns.
+
 # Settings
 
 The values of a design are now settings, read from and written to the XML: the free energy cutoff of the coverage, the
@@ -84,14 +105,14 @@ replaces. Templates that have no frame without a stop codon cannot have mismatch
 The data sets `Ippolito`, `Tiller` and `Comparison`, and the primer set files in `extdata`, hold inputs only. Evaluate
 them before plotting or exporting:
 
-```{r evaluate}
+```{r evaluate, eval = FALSE}
 data(Ippolito)
 primers <- check_constraints(primer.df, template.df, settings)
 ```
 
 # Running a design
 
-```{r design}
+```{r design, eval = FALSE}
 fasta <- system.file("extdata", "IMGT_data", "templates",
     "Homo_sapiens_IGH_functional_leader_exp.fasta", package = "openPrimeR")
 templates <- read_templates(fasta)

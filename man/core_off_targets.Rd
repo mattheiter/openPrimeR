@@ -16,7 +16,8 @@ core_off_targets(
   summarize = TRUE,
   max.free.energy = -9,
   stretch.3prime = 10,
-  pcr = NULL
+  pcr = NULL,
+  coding = NULL
 )
 }
 \arguments{
@@ -52,6 +53,11 @@ candidates whatever their other mismatches; 0 for none.}
 \item{pcr}{The PCR conditions of a \code{DesignSettings} object, as returned
 by \code{PCR}, or \code{NULL} for 50 mM potassium, 1.5 mM magnesium and
 200 nM primer.}
+
+\item{coding}{\code{NULL}, or a list with the codings of the templates for
+the directions \code{fw} and \code{rev} as of \code{\link{template_coding}}:
+the column \code{keeps_amino_acids} of the sites then says whether a site on
+target with mismatches keeps the amino acids of an expressed region.}
 }
 \value{
 A list with a data frame \code{sites} (rows of \code{primer.df} and
