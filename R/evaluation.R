@@ -68,6 +68,46 @@ lazy_evaluation <- function(primer.df, template.df, settings) {
     state
 }
 
+# The environment that holds the inputs of an evaluation, or NULL.
+evaluation_state <- function(x) {
+    state <- attr(x, "evaluation")
+    if (is.environment(state)) state else NULL
+}
+
+# Whether the primers still are those that the evaluation was made for
+# (sequences changed in place make it stale).
+primers_match <- function(primers, state) {
+    kept <- state$primers
+    same <- function(column) {
+        identical(as.character(primers[[column]]), as.character(kept[[column]]))
+    }
+    all(vapply(c("ID", "Forward", "Reverse"), same, logical(1)))
+}
+
+# The evaluation of a part of an evaluated set, or of a combination of
+# evaluated sets: the same templates and settings, evaluated on first use for
+# the primers of the result. Nothing is computed here. Parts without an
+# evaluation, or evaluated on other templates or settings, give none.
+carry_evaluation <- function(df, parts) {
+    states <- lapply(parts, evaluation_state)
+    if (length(states) == 0 || any(vapply(states, is.null, logical(1)))) {
+        return(df)
+    }
+    first <- states[[1]]
+    same <- vapply(states, function(state) {
+        identical(state$templates$ID, first$templates$ID) &&
+            identical(state$settings, first$settings)
+    }, logical(1))
+    needed <- c("ID", "Forward", "Reverse")
+    if (!all(same) || nrow(df) == 0 || !all(needed %in% names(df)) ||
+            anyDuplicated(as.character(df$ID)) > 0) {
+        return(df)
+    }
+    attr(df, "evaluation") <- lazy_evaluation(df, first$templates,
+        first$settings)
+    df
+}
+
 # the evaluation of a primer set that went through check_constraints
 build_evaluation <- function(primer.df, template.df, settings) {
     tables <- result_tables(primer.df, template.df, settings)
@@ -158,6 +198,10 @@ evaluation <- function(x) {
     }
     found <- attr(x, "evaluation")
     if (is.environment(found)) {
+        if (!primers_match(x, found)) {
+            stop("The primers changed after they were evaluated. Run ",
+                "evaluate_set() or check_constraints() again.", call. = FALSE)
+        }
         if (is.null(found$value)) {
             found$value <- build_evaluation(found$primers, found$templates,
                 found$settings)
@@ -306,8 +350,10 @@ evaluation_if_possible <- function(primers) {
     if (is.null(state)) {
         return(NULL)
     }
-    if (is.environment(state) && isTRUE(state$too_large)) {
-        return(NULL)
+    if (is.environment(state)) {
+        if (isTRUE(state$too_large) || !primers_match(primers, state)) {
+            return(NULL)
+        }
     }
     tryCatch(evaluation(primers),
         "openprimer::ResultTooLarge" = function(e) {
@@ -485,4 +531,22 @@ plot_primer_data_from_sites <- function(sites, primers, templates, relation) {
     long <- rbind(template.data, primer.data)
     long <- long[order(long$y), , drop = FALSE]
     primer_plot_table(long)
+}
+
+# The templates that each primer covers, as indices into the templates (NA for
+# a template that is not in `template.df`). Where the primers carry the column
+# of version 1 with the covered templates, that is the source, so that code
+# that rewrote the column is respected; without it (and for no template set
+# other than the one evaluated) the evaluation is.
+covered_indices <- function(primer.df, template.df) {
+    if ("Covered_Seqs" %in% colnames(primer.df)) {
+        return(covered.seqs.to.idx(primer.df$Covered_Seqs, template.df))
+    }
+    ev <- evaluation(primer.df)
+    if (!identical(as.character(ev$templates$template),
+            as.character(template.df$ID))) {
+        stop("The evaluation was made for other templates.", call. = FALSE)
+    }
+    cover <- covering_matrix(ev$events, primer.df, template.df)
+    lapply(seq_len(nrow(cover)), function(i) which(cover[i, ]))
 }

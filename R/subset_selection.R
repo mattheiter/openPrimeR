@@ -37,7 +37,7 @@ get.coverage.matrix <- function(primer.df, template.df, constraints = NULL) {
     } else {
         # NA identifies templates that are not covered
         cvg <- matrix(NA, nrow = n.templates, ncol = n.primers)
-        covered <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
+        covered <- covered_indices(primer.df, template.df)
         values <- lapply(strsplit(primer.df[, constraints], split = ","),
             as.numeric)
     }
@@ -188,7 +188,7 @@ primer.coverage.for.groups <- function(primer.df, template.df, groups) {
     if (!is.null(groups)) {
         template.df <- template.df[template.df$Group %in% groups, ]
     }
-    idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
+    idx <- covered_indices(primer.df, template.df)
     idx <- lapply(idx, function(x) x[!is.na(x)])
     counts <- vapply(idx, length, integer(1))
     names(counts) <- seq_len(nrow(primer.df))

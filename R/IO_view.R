@@ -107,7 +107,7 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
     cvd <- covered.seqs.to.ID.string(as.character(view.df$Covered_Seqs), template.df)
     if (length(unique(template.df$Group)) >= 2 && view.cvg.individual == "inactive") {
         # show gene group instead of identifiers
-        idx <- covered.seqs.to.idx(as.character(view.df$Covered_Seqs), template.df)
+        idx <- covered_indices(view.df, template.df)
         cvd <- string.list.format(sapply(seq_along(idx), function(x) paste(template.df[idx[[x]], 
             "Group"], collapse = ",")))
     }

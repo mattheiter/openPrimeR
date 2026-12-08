@@ -648,7 +648,7 @@ setMethod("rbind2", c(x = "Primers", y = "ANY"),
 rbind.Primers <- function(...) {
     df <- rbind.data.frame(...)
     attr(df, "evaluation") <- NULL  # it described the parts
-    df <- Primers(df)
+    df <- carry_evaluation(Primers(df), list(...))
     return(df)
 }
 
@@ -677,7 +677,7 @@ setMethod("[", c("Primers", "ANY", "ANY"),
             df <- asS3(x)[i, j, ..., drop = drop]
         }
         if (is(df, "data.frame")) {
-            # the evaluation describes the whole set, not a subset
+            # the evaluation describes the whole set: the rows get their own
             attr(df, "evaluation") <- NULL
             # only set my class if we haven't simplified.
             #options("show.error.messages" = FALSE)
@@ -686,7 +686,9 @@ setMethod("[", c("Primers", "ANY", "ANY"),
             if (is(p.df, "try-error")) {
                 # removed crucial columns -> turn into data frame
                 p.df <- asS3(df)
-            } 
+            } else if (missing(j)) {
+                p.df <- carry_evaluation(p.df, list(x))
+            }
             df <- p.df
         }
         return(df)
@@ -1458,7 +1460,7 @@ pair_primers <- function(primer.df, template.df) {
     combis <- expand.grid(fw.s.idx, rev.s.idx)
     if (nrow(combis) != 0) {
         # determine intersection between all combinations
-        cvd <- covered.seqs.to.idx(primer.df[, "Covered_Seqs"], template.df)
+        cvd <- covered_indices(primer.df, template.df)
         cvd.shared <- lapply(seq_len(nrow(combis)), 
             function(x) intersect(cvd[[combis[x,1]]], cvd[[combis[x,2]]])
         )
@@ -1715,16 +1717,14 @@ get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL
     if (mode.directionality == "both") {
         # fw and rev primers -> intersection of fw and rev cvg events gives the total
         # coverage
-        hits.fw <- unique(unlist(covered.seqs.to.idx(primer.df$Covered_Seqs[fw.idx], 
-            template.df)))
-        hits.rev <- unique(unlist(covered.seqs.to.idx(primer.df$Covered_Seqs[rev.idx], 
-            template.df)))
+        hits.fw <- unique(unlist(covered_indices(primer.df[fw.idx, ], template.df)))
+        hits.rev <- unique(unlist(covered_indices(primer.df[rev.idx, ], template.df)))
         cvd <- intersect(hits.fw, hits.rev)  # idx of covered templates
     } else if (mode.directionality == "fw") {
         # only fw primers direction
-        cvd <- unique(unlist(covered.seqs.to.idx(primer.df$Covered_Seqs[fw.idx], template.df)))
+        cvd <- unique(unlist(covered_indices(primer.df[fw.idx, ], template.df)))
     } else {
-        cvd <- unique(unlist(covered.seqs.to.idx(primer.df$Covered_Seqs[rev.idx], template.df)))
+        cvd <- unique(unlist(covered_indices(primer.df[rev.idx, ], template.df)))
     }
     # convert to template IDs
     cvd <- template.df$ID[cvd]
