@@ -160,6 +160,7 @@ note_changed_settings <- function(filename, con.setting) {
 #' \code{optimize.region = TRUE} is an error.
 #' \item \code{for.shiny} of \code{check_constraints}.
 #' \item \code{frontend} of \code{read_settings}.
+#' \item \code{merge.ambig = "merge"} of \code{read_primers}.
 #' }
 #'
 #' @section Saved objects:

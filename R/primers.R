@@ -103,8 +103,7 @@ check_restriction_sites <- function(primer.df, template.df,
 restriction_hits <- function(bad.regions, DB) {
     bad.seqs <- unlist(lapply(bad.regions, function(x) as.character(unlist(x))))
     names(bad.seqs) <- unlist(lapply(seq_along(bad.regions), function(x) rep(names(bad.regions)[x], length(unlist(bad.regions[[x]])))))
-    i <- NULL
-    hit.db <- foreach (i = seq_len(nrow(DB)), .combine = cbind) %dopar% {
+    hits.per.enzyme <- lapply(seq_len(nrow(DB)), function(i) {
         enzyme <- as.character(DB$nam[i])
         temp <- vmatchPattern(DB$rep[i], bad.seqs, 
                 max.mismatch = 0, with.indels = FALSE)
@@ -117,7 +116,8 @@ restriction_hits <- function(bad.regions, DB) {
             colnames(result)[colnames(result) == "Hit"] <- enzyme
             result
         }
-    }
+    })
+    hit.db <- do.call(cbind, hits.per.enzyme)
     if (length(hit.db) != 0) {
         attr(hit.db, "ID") <- names(bad.seqs)
     }
@@ -138,15 +138,16 @@ restriction_hits <- function(bad.regions, DB) {
 #' @keywords internal
 restriction_ali <- function(primer.seqs, template.seqs, search.hits) {
     bad.regions <- vector("list", length(search.hits))
+    require_packages("pwalign", "the alignment of primers to restriction sites")
     # define substitution matrix for alignment
-    mat <- nucleotideSubstitutionMatrix(match = 1, mismatch = 0, 
+    mat <- pwalign::nucleotideSubstitutionMatrix(match = 1, mismatch = 0, 
                                                     baseOnly = FALSE, type = "DNA")
     for (i in seq_along(search.hits)) {
         # align primer with hit region in the templates
         if (is.na(search.hits[i])) {
             next
         }
-        ali <- pairwiseAlignment(primer.seqs[i], search.hits[i],
+        ali <- pwalign::pairwiseAlignment(primer.seqs[i], search.hits[i],
                     substitutionMatrix = mat,
                      gapOpening = -3, gapExtension = -1, type = "global-local") # open up gaps directly
         # identify indels and non-matching regions
@@ -164,12 +165,12 @@ restriction_ali <- function(primer.seqs, template.seqs, search.hits) {
             }
         } else {
             # no indels -> look at the longest mismatch region
-            mm.region <- unlist(mismatch(ali@pattern))
+            mm.region <- unlist(pwalign::mismatch(ali@pattern))
             # discard short mismatch regions:
             if (length(mm.region) > restrict.size) { 
                 # more than 3 mismatches -> consider as adapter seq
                 site <- extractAt(primer.seqs[i], 
-                        IRanges(min(mm.region), max(mm.region)))
+                        IRanges::IRanges(min(mm.region), max(mm.region)))
                 bad.regions[[i]] <- unname(site)
             }
         }
@@ -207,7 +208,7 @@ restriction_match <- function(primer.seqs, template.seqs) {
             # retrieve hits in the templates
             hits <- sapply(d, function(x) as.character(x))
             # determine best hit by computing distance between region of interest and pattern
-            d <- stringdist::stringdist(hits, as.character(primer.seqs[i]))
+            d <- drop(utils::adist(hits, as.character(primer.seqs[i])))
             # select the hit with the smallest edit distance
             sel <- which.min(d)
             scores[j] <- d[sel]
@@ -815,6 +816,7 @@ setMethod("plot_primer_binding_regions",
         direction = c("both", "fw", "rev"), group = NULL, 
         relation = c("fw", "rev"), 
         region.names = c("Binding region", "Amplification region")) {
+        require_packages("ggplot2", "plotting")
         
         relation <- match.arg(relation)
         direction <- match.arg(direction)
@@ -908,6 +910,7 @@ setMethod("plot_primer_binding_regions",
         relation = c("fw", "rev"), 
         region.names = c("Binding region", "Amplification region"), 
         highlight.set = NULL) {
+        require_packages("ggplot2", "plotting")
 
     if (length(region.names) != 2) {
         stop("Need 2 region names.")
@@ -974,40 +977,40 @@ setMethod("plot_primer_binding_regions",
     r.colors <- rep(rect.colors, length(levels(plot.df$Run)))
     plot.df$ID <- abbreviate(plot.df$ID, getOption("openPrimeR.plot_abbrev")) # shorten primer IDs
     pal <- getOption("openPrimeR.plot_colors")["Primer"] # the RColorBrewer palette to use
-    primer.colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df[, "ID"])))
+    primer.colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, "ID"])))
     names(primer.colors) <- unique(plot.df[, "ID"])
     primer.colors <- c(rect.colors, primer.colors)
-    p <- ggplot(plot.df) + ylab("Number of coverage events") + 
-        xlab(xlab) + 
-        ggtitle("Sites of primer binding in the templates")  +
-        theme(axis.text.x = element_text(angle = 90, hjust = 0.5, vjust = 0.5)) +
-         scale_x_continuous(limits = c(xmin, xmax),
+    p <- ggplot2::ggplot(plot.df) + ggplot2::ylab("Number of coverage events") + 
+        ggplot2::xlab(xlab) + 
+        ggplot2::ggtitle("Sites of primer binding in the templates")  +
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 0.5, vjust = 0.5)) +
+         ggplot2::scale_x_continuous(limits = c(xmin, xmax),
                            breaks = x.ticks,
                            labels = x.labels) + 
-        geom_vline(xintercept = -1, colour = "red") + # end of binding region
-        geom_vline(data = region.df, aes(xintercept = .data[["RelStartPosition"]]), colour = "red") + # start of binding region
+        ggplot2::geom_vline(xintercept = -1, colour = "red") + # end of binding region
+        ggplot2::geom_vline(data = region.df, ggplot2::aes(xintercept = .data[["RelStartPosition"]]), colour = "red") + # start of binding region
         # rectangles for histogram of binding events:
-        geom_rect(data = plot.df, 
-                  mapping = aes(xmin = .data[["xmin"]], xmax = .data[["xmax"]],
+        ggplot2::geom_rect(data = plot.df, 
+                  mapping = ggplot2::aes(xmin = .data[["xmin"]], xmax = .data[["xmax"]],
                                       ymin = .data[["ymin"]], ymax = .data[["ymax"]],
                                       fill = .data[["ID"]]),
                     linetype = "blank", alpha = 0.35) + # rectangles show some overlap due to the transparency!!
-       scale_fill_manual(values = primer.colors, breaks = unique(plot.df$ID)) + 
+       ggplot2::scale_fill_manual(values = primer.colors, breaks = unique(plot.df$ID)) + 
         # x-axis rectangles to annotate binding/amplification region:
-        geom_rect(data = region.df, 
-            mapping = aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]], 
+        ggplot2::geom_rect(data = region.df, 
+            mapping = ggplot2::aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]], 
                         ymin=.data[["ymin"]], ymax=.data[["ymax"]], fill = .data[["Region"]]),
             alpha = 0.5,
             colour = "#3d3835", 
             linewidth = 0.3, show.legend = FALSE)
     if (length(unique(plot.df$Run)) > 1) {
         # show facets and don't show individual primer legend
-        p <- p + facet_wrap(~Run, ncol = 2) +
-            guides(fill = "none")
+        p <- p + ggplot2::facet_wrap(~Run, ncol = 2) +
+            ggplot2::guides(fill = "none")
     } else {
         # only show rectangle text for single plot
-        p <- p + geom_text(data=region.df, 
-            aes(x = .data[["xmin"]] +
+        p <- p + ggplot2::geom_text(data=region.df, 
+            ggplot2::aes(x = .data[["xmin"]] +
                           (.data[["xmax"]] - .data[["xmin"]]) / 2,
                       y = .data[["ymin"]] +
                           (.data[["ymax"]] - .data[["ymin"]]) / 2,
@@ -1016,14 +1019,14 @@ setMethod("plot_primer_binding_regions",
     }
     if (length(unique(plot.df$ID)) > 15) {
         # don't show legend for many primers
-        p <- p + guides(fill = "none")
+        p <- p + ggplot2::guides(fill = "none")
     }
     if (length(highlight.set) != 0) {
         # highlight selected sets
         # highlight of strip.text (facet part) individually doesn't work
         # -> this is the solution i came up with
         highlights <- data.frame(Run = highlight.set)
-        p <- p + geom_rect(data=highlights,aes(xmin=-Inf, xmax=Inf, 
+        p <- p + ggplot2::geom_rect(data=highlights,ggplot2::aes(xmin=-Inf, xmax=Inf, 
                     ymin=-Inf, ymax=Inf), fill='red', alpha=0.1)
     }
     return(p)
@@ -1190,7 +1193,7 @@ set.run.names <- function(data, filenames = NULL) {
     # use stored run identifier for non-empty files:
     run.names[non.empty.idx] <- sapply(data[non.empty.idx], function(x) x$Run[1])
     # ensure that run names are unique
-    run.names <- uniqtag::uniqtag(run.names, k = Inf, make.unique)
+    run.names <- make.unique(run.names, sep = "-")
     names(data) <- run.names
     # update run names in the loaded primer sets that aren't empty
     for (i in seq_along(non.empty.idx)) {
@@ -1370,6 +1373,8 @@ read_primers.internal <- function(primer.seqs, headers, fw.id, rev.id, merge.amb
         p.df$Reverse <- ""
     }
     if (merge.ambig == "merge") {
+        deprecate_v2("'merge.ambig = \"merge\"'",
+            "Merge primers outside of openPrimeR if needed.")
         p.df <- merge.ambig.primers(p.df, dir.mode, max.degen)
         # message(p.df) disambiguate primers with ambiguities
     } else if (merge.ambig == "unmerge") {

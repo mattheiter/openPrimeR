@@ -261,9 +261,7 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
 }
 
 # A short tag for each name: of its substrings of length k, the one that the
-# fewest names have, then the first in sort order. The same tags as
-# uniqtag::uniqtag(xs, k), whose search per name takes seconds for thousands of
-# templates.
+# fewest names have, then the first in sort order.
 unique_tags <- function(xs, k) {
     xs <- as.character(xs)
     if (length(xs) == 0) {
@@ -280,7 +278,13 @@ unique_tags <- function(xs, k) {
     shared <- tabulate(id[once], length(kmers))
     best <- order(owner, shared[id], id, method = "radix")
     tags <- kmers[id[best[!duplicated(owner[best])]]]
-    uniqtag::make_unique_all_or_none(stats::setNames(tags, xs), "-")
+    tags <- stats::setNames(tags, xs)
+    if (anyDuplicated(tags)) {
+        # all that share a tag are numbered
+        tags[] <- paste(tags, stats::ave(seq_along(tags), tags,
+            FUN = seq_along), sep = "-")
+    }
+    tags
 }
 
 # For each element, how many up to and including it have the same three values.

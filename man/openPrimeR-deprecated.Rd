@@ -30,6 +30,7 @@ merges these plots into fewer views.
 \code{optimize.region = TRUE} is an error.
 \item \code{for.shiny} of \code{check_constraints}.
 \item \code{frontend} of \code{read_settings}.
+\item \code{merge.ambig = "merge"} of \code{read_primers}.
 }
 }
 

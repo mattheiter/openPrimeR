@@ -87,7 +87,6 @@ exportMethods(constraints)
 exportMethods(cvg_constraints)
 exportMethods(rbind2)
 exportMethods(updateObject)
-import(ggplot2)
 import(methods)
 importFrom(BiocGenerics,
   end,
@@ -99,57 +98,16 @@ importFrom(Biostrings,
   DNAStringSet,
   DNAStringSetList,
   DNA_BASES,
+  GENETIC_CODE,
   IUPAC_CODE_MAP,
   extractAt,
   matchPattern,
   mergeIUPACLetters,
   reverseComplement,
-  vmatchPattern,
-  width
+  vmatchPattern
 )
-importFrom(GenomicRanges,GRanges)
-importFrom(IRanges,
-  CharacterList,
-  IRanges,
-  Views,
-  as.matrix,
-  findOverlaps,
-  overlapsAny
-)
-importFrom(RColorBrewer,brewer.pal)
 importFrom(Rcpp,evalCpp)
-importFrom(S4Vectors,
-  "metadata<-",
-  metadata
-)
-importFrom(foreach,
-  "%dopar%",
-  foreach,
-  getDoParRegistered,
-  getDoParWorkers
-)
 importFrom(grDevices,colorRampPalette)
-importFrom(magrittr,"%>%")
-importFrom(plyr,
-  .,
-  arrange,
-  catcolwise,
-  ddply,
-  here,
-  numcolwise,
-  rbind.fill,
-  summarize
-)
-importFrom(pwalign,
-  compareStrings,
-  mismatch,
-  nucleotideSubstitutionMatrix,
-  pairwiseAlignment
-)
-importFrom(reshape2,
-  dcast,
-  melt
-)
 importFrom(stats,
   as.formula,
   ave,

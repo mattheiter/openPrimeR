@@ -12,6 +12,7 @@
 #'                    MoreArgs = list(settings = settings))
 #' p <- plot_cvg_vs_set_size(primer.data, template.data)
 plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE, highlight.set = NULL) {
+    require_packages("ggplot2", "plotting")
     if (length(primer.data) == 0 || length(template.data) == 0) {
         return(NULL)
     }
@@ -39,7 +40,7 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
         }
     }
     pal <- getOption("openPrimeR.plot_colors")["Run"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df[, "Run"])))
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, "Run"])))
     # determine rate of constraint fulfillment:
     fulfilled.rate <- unlist(lapply(primer.data, function(x) {
         fulfilled.counts <- create_fulfilled_counts(x)
@@ -54,33 +55,33 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
     }))
     #print(fulfilled.rate)
     plot.df$Constraint_Fulfillment_Rate <- fulfilled.rate
-    p <- ggplot(plot.df, aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], size = .data[["Constraint_Fulfillment_Rate"]])) + 
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], size = .data[["Constraint_Fulfillment_Rate"]])) + 
     # trans = scales::probability_trans("exp")
-        scale_radius(limits = c(0,1), range = c(1,10),
-            labels = scales::percent, 
+        ggplot2::scale_radius(limits = c(0,1), range = c(1,10),
+            labels = percent_labels, 
             name = "Constraint Fulfillment") + 
-        theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)) +
-        scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-        xlab("Number of primers") +
-        ggtitle(title) +
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5)) +
+        ggplot2::scale_y_continuous(labels = percent_labels, limits = c(0, 1)) +
+        ggplot2::xlab("Number of primers") +
+        ggplot2::ggtitle(title) +
         # only show integer values
-        scale_x_continuous(breaks = function(x) unique(as.integer(pretty(x)))) +
-        scale_colour_manual(values = colors)
+        ggplot2::scale_x_continuous(breaks = function(x) unique(as.integer(pretty(x)))) +
+        ggplot2::scale_colour_manual(values = colors)
 
     # decide whether to add some jitter
     overplotted <- sapply(seq_len(nrow(plot.df)), function(x) any(plot.df$Set_Size[x] - plot.df$Set_Size[-x] == 0 & abs(plot.df$Coverage[x] - plot.df$Coverage[-x]) < 0.2))
     if (any(overplotted)) {
         # there's overplotting of points -> add some jitter
-        p <- p + geom_point(aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21, position = position_jitter(width = 0.35, height = 0.0))
+        p <- p + ggplot2::geom_point(ggplot2::aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21, position = ggplot2::position_jitter(width = 0.35, height = 0.0))
     } else {
-        p <- p + geom_point(aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21)
+        p <- p + ggplot2::geom_point(ggplot2::aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21)
     }
     if (show.labels) {
-        p <- p + geom_text(aes(label = .data[["Run"]],
+        p <- p + ggplot2::geom_text(ggplot2::aes(label = .data[["Run"]],
                   hjust = 0, vjust = 0), check_overlap = TRUE, size = 3) 
     }
     if (length(highlight.set) != 0) {
-        p <- p + geom_point(data = plot.df[plot.df$Run %in% highlight.set,], colour="black", shape=1, size=5, stroke = 3, alpha = 0.6)  
+        p <- p + ggplot2::geom_point(data = plot.df[plot.df$Run %in% highlight.set,], colour="black", shape=1, size=5, stroke = 3, alpha = 0.6)  
    } 
     return(p)
 }
@@ -93,6 +94,7 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
 #' @export
 plot_penalty_vs_set_size <- function(primer.data, settings, 
         active.constraints = names(constraints(settings)), alpha = 0) {
+    require_packages("ggplot2", "plotting")
     deprecate_v2("'plot_penalty_vs_set_size'", "openPrimeR 2 merges this plot into other views.")
     if (length(primer.data) == 0) {
         return(NULL)
@@ -110,16 +112,16 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
     plot.df <- data.frame("Run" = run.names, "Penalty" = penalties, "Set_Size" = set.size)
     title <- "Penalty vs set size"
     pal <- getOption("openPrimeR.plot_colors")["Run"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df[, "Run"])))
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, "Run"])))
     # determine rate of constraint fulfillment:
-    p <- ggplot(plot.df, aes(x = .data[["Set_Size"]], y = .data[["Penalty"]], fill = .data[["Run"]], group = .data[["Run"]])) + 
-        geom_boxplot() + 
-        theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)) +
-        xlab("Number of primers") +
-        ggtitle(title) +
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Penalty"]], fill = .data[["Run"]], group = .data[["Run"]])) + 
+        ggplot2::geom_boxplot() + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5)) +
+        ggplot2::xlab("Number of primers") +
+        ggplot2::ggtitle(title) +
         # only show integer values
-        scale_x_continuous(breaks = function(x) unique(as.integer(pretty(x)))) +
-        scale_fill_manual(values = colors)
+        ggplot2::scale_x_continuous(breaks = function(x) unique(as.integer(pretty(x)))) +
+        ggplot2::scale_fill_manual(values = colors)
    return(p)
 }
 
@@ -646,6 +648,7 @@ get_cvg_stats_primer <- function(primer.df, template.df,
 #' @return \code{plot_primer_subsets} plots the coverages of the primer subsets provided via \code{primer.subsets}.
 #' @export
 plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
+    require_packages("ggplot2", "plotting")
     deprecate_v2("'plot_primer_subsets'", "openPrimeR 2 merges this plot into other views.")
                             
     if (length(primer.subsets) == 0) {
@@ -688,34 +691,34 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
     levels <- rev(unique(unlist(lapply(primer.subsets, function(x) x$ID)))) # first primers at the bottom
     single.df$ID <- factor(single.df$ID, levels = levels, labels = abbreviate(levels, getOption("openPrimeR.plot_abbrev")))
     pal <- getOption("openPrimeR.plot_colors")["Primer"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(single.df[, "ID"])))
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(single.df[, "ID"])))
     indi.color <- ifelse(length(colors) >= 1, colors[1], NA)
-    p <- ggplot() + 
+    p <- ggplot2::ggplot() + 
     # add bars for individual cvg
-        geom_bar(data = single.df, stat = 'identity', 
-                aes(x = .data[["Set_Size"]], y = .data[["Single_Coverage"]], 
+        ggplot2::geom_bar(data = single.df, stat = 'identity', 
+                ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Single_Coverage"]], 
                            fill = .data[["ID"]], colour = .data[["Type"]]), 
                 alpha = 0.80) +
-        scale_color_manual(values=c("Individual"= NA, "Overall" = "grey30"),
+        ggplot2::scale_color_manual(values=c("Individual"= NA, "Overall" = "grey30"),
             guide = ggplot2::guide_legend(override.aes = list(linetype = c(0, 1), 
                                 fill = c(indi.color, NA), 
                                 colour = c(NA, "grey20")),
                                 title = "Coverage type")) +
-        scale_fill_manual(values = colors) +
-        geom_point(data = subset.df, size = 1.5, aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], colour = .data[["Type"]]))  +
-        geom_line(data = subset.df, linewidth = 1, aes(x = .data[["Set_Size"]], 
+        ggplot2::scale_fill_manual(values = colors) +
+        ggplot2::geom_point(data = subset.df, size = 1.5, ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], colour = .data[["Type"]]))  +
+        ggplot2::geom_line(data = subset.df, linewidth = 1, ggplot2::aes(x = .data[["Set_Size"]], 
                   y = .data[["Coverage"]], colour = .data[["Type"]])) +
-        xlab("Subset size") + ylab("Coverage of templates") + 
-        ggtitle("Primer subset coverage") + 
-        scale_y_continuous(labels = scales::percent, 
+        ggplot2::xlab("Subset size") + ggplot2::ylab("Coverage of templates") + 
+        ggplot2::ggtitle("Primer subset coverage") + 
+        ggplot2::scale_y_continuous(labels = percent_labels, 
                             limits = c(0, max(max.cvg, 1))) + 
-        scale_x_continuous(breaks = seq_along(primer.subsets),
+        ggplot2::scale_x_continuous(breaks = seq_along(primer.subsets),
                            labels = set.labels) +
-        geom_hline(yintercept = required.cvg, linetype = 2, colour = "red") + # indicate the desired cvg
-        theme(axis.text.x = element_text(angle = 60, hjust = 1))
+        ggplot2::geom_hline(yintercept = required.cvg, linetype = 2, colour = "red") + # indicate the desired cvg
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1))
     if (length(unique(single.df$ID)) > 30) {
         # don't show individual primer legend if nbr of primers exceeds 30
-        p <- p + guides(fill = "none")
+        p <- p + ggplot2::guides(fill = "none")
     }
     return(p)
 }
@@ -954,6 +957,7 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
 plot_primer <- function(primer.df, template.df, identifier = NULL, 
                         relation = c("fw", "rev"), 
                         region.names = c("Binding region", "Amplification region")) {
+    require_packages("ggplot2", "plotting")
 
     if (length(region.names) != 2) {
         stop("Need 2 region names.")
@@ -974,7 +978,7 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
         # nothing to plot
         return(NULL)
     }
-    col <- c("Forward Primer" = brewer.pal(8, "Accent")[5], 
+    col <- c("Forward Primer" = brewer_colors(8, "Accent")[5], 
             "Reverse Primer" = "#0B4D46", 
             "Covered Sequence" = "black", 
             "Not-covered Sequence" = "grey70")
@@ -1018,47 +1022,47 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
     x.labels <- x.ticks
     x.labels[x.labels > 0] <- paste0("+", x.labels[x.labels > 0])
     r.colors <- c("#e5f4ff", "#ffefe5")
-    ggplot() + 
+    ggplot2::ggplot() + 
         # need show.legend = FALSE for the segment, otherwise arrow shows
-        geom_segment(data = primer.data, show.legend = FALSE,
+        ggplot2::geom_segment(data = primer.data, show.legend = FALSE,
             lineend = "butt", linewidth = arrow.size,  
-            aes(x = .data[["x_start"]], xend = .data[["x_end"]], y = .data[["y"]], 
+            ggplot2::aes(x = .data[["x_start"]], xend = .data[["x_end"]], y = .data[["y"]], 
                        yend = .data[["y"]], colour = .data[["Type"]]),
-            arrow = arrow(angle = arrow.angle, ends = "last", type = "closed")) + 
-             geom_segment(data = template.data, 
-                     aes(x = .data[["x_start"]], xend = .data[["x_end"]], 
+            arrow = grid::arrow(angle = arrow.angle, ends = "last", type = "closed")) + 
+             ggplot2::geom_segment(data = template.data, 
+                     ggplot2::aes(x = .data[["x_start"]], xend = .data[["x_end"]], 
                                 y = .data[["y"]], yend = .data[["y"]], colour = .data[["Type"]]), 
                     lineend = "square", linewidth = segment.size) + 
 
         # x-axis rectangles to annotate binding/amplification region:
-        geom_rect(data = region.df, 
-            mapping = aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]], 
+        ggplot2::geom_rect(data = region.df, 
+            mapping = ggplot2::aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]], 
                         ymin=.data[["ymin"]], ymax=.data[["ymax"]]), 
             fill = r.colors, alpha = 0.5,
             colour = "#3d3835", 
             linewidth = segment.size) +
         # text for region annotation
-        geom_text(data=region.df, 
-                  aes(x = .data[["xmin"]] +
+        ggplot2::geom_text(data=region.df, 
+                  ggplot2::aes(x = .data[["xmin"]] +
                           (.data[["xmax"]] - .data[["xmin"]]) / 2,
                       y = .data[["ymin"]] +
                           (.data[["ymax"]] - .data[["ymin"]]) / 2,
                       label = .data[["Region"]]), 
                   size = 4) +
-        ggtitle(title) + 
-        xlab("Relative primer position") + 
-        ylab("Sequence") + 
-        scale_x_continuous(limits = c(lim.min, lim.max), 
+        ggplot2::ggtitle(title) + 
+        ggplot2::xlab("Relative primer position") + 
+        ggplot2::ylab("Sequence") + 
+        ggplot2::scale_x_continuous(limits = c(lim.min, lim.max), 
                             breaks = x.ticks,
                             labels = x.labels) + 
-        theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)) +
-        geom_vline(data = region.df, aes(xintercept = .data[["RelStartPosition"]]), colour = "red") + # start of binding region
-        geom_vline(xintercept = -1, colour = "red") + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5)) +
+        ggplot2::geom_vline(data = region.df, ggplot2::aes(xintercept = .data[["RelStartPosition"]]), colour = "red") + # start of binding region
+        ggplot2::geom_vline(xintercept = -1, colour = "red") + 
         #scale_y_continuous(limits = c(1, max(d$y, na.rm = TRUE)), 
-        scale_y_continuous(
+        ggplot2::scale_y_continuous(
                 breaks = seq_along(labels), labels = abbreviate(labels, getOption("openPrimeR.plot_abbrev"))) + 
-        scale_colour_manual(values = col) +
-        theme(legend.title = element_text(face = "bold"),
+        ggplot2::scale_colour_manual(values = col) +
+        ggplot2::theme(legend.title = ggplot2::element_text(face = "bold"),
               legend.position = "top")
         # arrow arg doesn't work for linetype ...
         #guides(colour = guide_legend(override.aes = 
@@ -1110,6 +1114,7 @@ setGeneric("plot_template_cvg",
 setMethod("plot_template_cvg", 
     signature(primers = "Primers", templates = "Templates"),
     function(primers, templates, per.mismatch, groups = NULL) {
+        require_packages("ggplot2", "plotting")
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     } 
@@ -1174,17 +1179,17 @@ plot_template_cvg_unstratified <- function(primers, templates, groups = NULL) {
     xlab <- "Group"
     ylab <- "Number of templates"
     title <- paste0("Covered templates (I = ", cvg.txt, ", E = ", cvg.con, ")")
-    cols.1 <- brewer.pal(8, "Accent")[c(5, 8)]
-    cols.2 <- brewer.pal(8, "Blues")[3]
+    cols.1 <- brewer_colors(8, "Accent")[c(5, 8)]
+    cols.2 <- brewer_colors(8, "Blues")[3]
     colors <- c(cols.2, cols.1)
     names(colors) <- levels(plot.df$Status)
-    p <- ggplot(plot.df) + geom_bar(aes(x = .data[["Group"]], y = .data[["Count"]], fill = .data[["Status"]]), stat = "identity", 
-        position = "dodge") + xlab(xlab) + ggtitle(title) + 
-        ylab(ylab) + 
-        theme(axis.text.x = element_text(
+    p <- ggplot2::ggplot(plot.df) + ggplot2::geom_bar(ggplot2::aes(x = .data[["Group"]], y = .data[["Count"]], fill = .data[["Status"]]), stat = "identity", 
+        position = "dodge") + ggplot2::xlab(xlab) + ggplot2::ggtitle(title) + 
+        ggplot2::ylab(ylab) + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(
                 angle = 90, 
                 hjust = 1, vjust = 0.5)) +
-        scale_fill_manual(values = colors)
+        ggplot2::scale_fill_manual(values = colors)
     return(p)
 }
 #' Preparation of Data for Plotting Mismatch Template Coverage.
@@ -1293,22 +1298,22 @@ plot_template_cvg_mismatches <- function(primer.df, template.df, groups = NULL,
     xlab <- "Group"
     ylab <- "Number of templates"
     title <- "Covered templates: mismatches"
-    cols.1 <- brewer.pal(8, "Accent")[c(5, 8)]
-    cols.2 <- brewer.pal(8, "Blues")[3]
+    cols.1 <- brewer_colors(8, "Accent")[c(5, 8)]
+    cols.2 <- brewer_colors(8, "Blues")[3]
     colors <- c(cols.1[1], cols.2, cols.1[2])
     names(colors) <- levels(plot.df$Status)
-    p <- ggplot(plot.df) + 
-        geom_bar(aes(x = .data[["Group"]], y = .data[["Count"]],
+    p <- ggplot2::ggplot(plot.df) + 
+        ggplot2::geom_bar(ggplot2::aes(x = .data[["Group"]], y = .data[["Count"]],
                      fill = .data[["Status"]]),
                  position = "dodge", stat = "identity") + 
-        xlab(xlab) + ggtitle(title) + 
-        ylab(ylab) + 
-        theme(axis.text.x = element_text(
+        ggplot2::xlab(xlab) + ggplot2::ggtitle(title) + 
+        ggplot2::ylab(ylab) + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(
                 angle = 90, 
                 hjust = 1, vjust = 0.5)) +
-        scale_fill_manual(values = colors) + 
-        facet_wrap(~Maximal_mismatches, ncol = nfacets,
-        labeller = label_bquote("Mismatches"<=.(substitute(Maximal_mismatches))))
+        ggplot2::scale_fill_manual(values = colors) + 
+        ggplot2::facet_wrap(~Maximal_mismatches, ncol = nfacets,
+        labeller = ggplot2::label_bquote("Mismatches"<=.(substitute(Maximal_mismatches))))
     return(p)
 }
 #' Templates Coverage for Multiple Primer Sets.
@@ -1324,6 +1329,7 @@ plot_template_cvg_mismatches <- function(primer.df, template.df, groups = NULL,
 setMethod("plot_template_cvg", 
     signature(primers = "list", templates = "list"),
     function(primers, templates, per.mismatch, highlight.set = NULL) {
+        require_packages("ggplot2", "plotting")
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
@@ -1403,7 +1409,7 @@ plot_template_cvg_comparison_unstratified <- function(primers, templates, highli
         }
     }
     pal <- getOption("openPrimeR.plot_colors")["Group"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df$Group)))
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df$Group)))
     # add label for top of the bars (the first group) 
     labels <- rep(NA, nrow(plot.df))
     for (i in seq_along(levels(plot.df$Run))) {
@@ -1416,23 +1422,23 @@ plot_template_cvg_comparison_unstratified <- function(primers, templates, highli
     }
     plot.df$Label <- ifelse(is.na(labels), "", paste0(round(labels * 100, 1), "%"))
 
-    p <- ggplot(plot.df, aes(x = .data[["Run"]], y = .data[["Coverage_Ratio"]], fill = .data[["Group"]])) + 
-        geom_bar(stat = "identity") + 
-        theme(axis.text.x = element_text(angle = 60, hjust = 1)) +
-        scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-        ggtitle(title) +
-        ylab("Coverage") +
-        scale_fill_manual(values = colors) + 
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Run"]], y = .data[["Coverage_Ratio"]], fill = .data[["Group"]])) + 
+        ggplot2::geom_bar(stat = "identity") + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1)) +
+        ggplot2::scale_y_continuous(labels = percent_labels, limits = c(0, 1)) +
+        ggplot2::ggtitle(title) +
+        ggplot2::ylab("Coverage") +
+        ggplot2::scale_fill_manual(values = colors) + 
         # add coverage above bars:
-        geom_text(aes(label = .data[["Label"]]),
+        ggplot2::geom_text(ggplot2::aes(label = .data[["Label"]]),
                     size = 5, 
-                    position = position_stack(vjust = 0.5),
+                    position = ggplot2::position_stack(vjust = 0.5),
                     check_overlap = FALSE)
     if (length(highlight.set) != 0) {
         # highlight selected sets
         sel <- levels(plot.df$Run) %in% highlight.set
-        p <- p + theme(
-                axis.text.x = element_text(
+        p <- p + ggplot2::theme(
+                axis.text.x = ggplot2::element_text(
                     face=ifelse(sel, "bold","plain"),
                     colour = ifelse(sel, 
                             "grey20", "grey30")))
@@ -1486,22 +1492,22 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
         }
     }
     pal <- getOption("openPrimeR.plot_colors")["Group"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df$Group)))
-    p <- ggplot(plot.df, aes(x = .data[["Run"]], y = .data[["Coverage_Ratio"]], fill = .data[["Group"]], group = .data[["Group"]])) + 
-        geom_bar(stat = "identity") + 
-        facet_wrap(~Maximal_mismatches,
-            labeller = label_bquote("Mismatches"<=.(substitute(Maximal_mismatches)))
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df$Group)))
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Run"]], y = .data[["Coverage_Ratio"]], fill = .data[["Group"]], group = .data[["Group"]])) + 
+        ggplot2::geom_bar(stat = "identity") + 
+        ggplot2::facet_wrap(~Maximal_mismatches,
+            labeller = ggplot2::label_bquote("Mismatches"<=.(substitute(Maximal_mismatches)))
         ) + 
-        theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
-        scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-        ggtitle(title) +
-        ylab("Coverage") +
-        scale_fill_manual(values = colors)
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)) +
+        ggplot2::scale_y_continuous(labels = percent_labels, limits = c(0, 1)) +
+        ggplot2::ggtitle(title) +
+        ggplot2::ylab("Coverage") +
+        ggplot2::scale_fill_manual(values = colors)
     if (length(highlight.set) != 0) {
         # highlight selected sets
         sel <- levels(plot.df$Run) %in% highlight.set
-        p <- p + theme(
-                axis.text.x = element_text(
+        p <- p + ggplot2::theme(
+                axis.text.x = ggplot2::element_text(
                     face=ifelse(sel, "bold","plain"),
                     colour = ifelse(sel, "grey20", "grey30")))
     }
@@ -1730,6 +1736,7 @@ setGeneric("plot_primer_cvg",
 setMethod("plot_primer_cvg", 
     signature(primers = "Primers", templates = "Templates"),
     function(primers, templates, per.mismatch = FALSE, groups = NULL) {
+        require_packages("ggplot2", "plotting")
     
     if (length(primers) == 0 || nrow(primers) == 0 || length(templates) == 0) {
         return(NULL)
@@ -1760,6 +1767,7 @@ setMethod("plot_primer_cvg",
 setMethod("plot_primer_cvg", 
     signature(primers = "list", templates = "list"),
     function(primers, templates, per.mismatch = FALSE) {
+        require_packages("ggplot2", "plotting")
 
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
@@ -1832,7 +1840,7 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
     ###
     ylab <- "Covered Templates"
     pal <- getOption("openPrimeR.plot_colors")[strat] # the RColorBrewer palette to use
-    group.colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df[, strat])))
+    group.colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, strat])))
     plot.df$ID <- factor(plot.df$ID)
     unique.cvd.idx <- compute.unique.covered.idx(plot.df, template.df)
     unique.cvg <- sapply(unique.cvd.idx, length)
@@ -1855,17 +1863,17 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
     rects$col <- factor(rep(c(0,1), nrow(rects))[seq_len(nrow(rects))])
     # only retain rectangles alternately
     rects <- rects[rects$col == 0, ]
-    p <- ggplot() +
-        geom_bar(data = plot.df, stat = "identity", position = "dodge", 
-                    aes(x = .data[["ID"]], y = .data[["primer_coverage"]],
+    p <- ggplot2::ggplot() +
+        ggplot2::geom_bar(data = plot.df, stat = "identity", position = "dodge", 
+                    ggplot2::aes(x = .data[["ID"]], y = .data[["primer_coverage"]],
                     fill = .data[[strat]]), width = bar.width, show.legend = TRUE) + 
-        geom_rect(data = rects, aes(xmin = .data[["xstart"]], xmax = .data[["xend"]], ymin = .data[["ymin"]], ymax = .data[["ymax"]]), 
+        ggplot2::geom_rect(data = rects, ggplot2::aes(xmin = .data[["xstart"]], xmax = .data[["xend"]], ymin = .data[["ymin"]], ymax = .data[["ymax"]]), 
                   fill = "grey60", alpha = 0.15, inherit.aes = FALSE, show.legend = FALSE) +
-        xlab(xlab) + ggtitle(title) + ylab(ylab) + 
-        theme(axis.text.x = element_text(angle = 60, 
+        ggplot2::xlab(xlab) + ggplot2::ggtitle(title) + ggplot2::ylab(ylab) + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, 
                                 hjust = 1)) +
-        scale_fill_manual(values = group.colors) + 
-        scale_y_continuous(limits = c(0, 1), labels = scales::percent)
+        ggplot2::scale_fill_manual(values = group.colors) + 
+        ggplot2::scale_y_continuous(limits = c(0, 1), labels = percent_labels)
     return(p)
 }
 
@@ -1938,20 +1946,20 @@ plot_primer_cvg_mismatches <- function(primer.df, template.df, groups = NULL,
     # retrieve cvg stats of each primer:
     count.df <- get_primer_cvg_mm_plot_df(primer.df, template.df)
     pal <- getOption("openPrimeR.plot_colors")["Group"] # the RColorBrewer palette to use
-    group.colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(count.df[, "Group"])))
-    p <- ggplot(count.df) + 
-        geom_bar(width = 0.75, position = "stack", stat = "identity",
-            aes(.data[["Primer"]], 
+    group.colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(count.df[, "Group"])))
+    p <- ggplot2::ggplot(count.df) + 
+        ggplot2::geom_bar(width = 0.75, position = "stack", stat = "identity",
+            ggplot2::aes(.data[["Primer"]], 
                 .data[["Cumulative_Coverage"]],
                 fill = .data[["Group"]])) + 
-        xlab("Primer") + ggtitle("Mismatch primer coverage") + 
-        ylab("Number of covered templates") + 
-        theme(axis.text.x = element_text(
+        ggplot2::xlab("Primer") + ggplot2::ggtitle("Mismatch primer coverage") + 
+        ggplot2::ylab("Number of covered templates") + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(
                 angle = 90,  # angle @ 90 to prevent overplotting when facetting
                 hjust = 1)) +
-        scale_fill_manual(values = group.colors) + 
-        facet_wrap(~Maximal_mismatches, ncol = nfacets,
-            labeller = label_bquote("Mismatches"<=.(substitute(Maximal_mismatches))))
+        ggplot2::scale_fill_manual(values = group.colors) + 
+        ggplot2::facet_wrap(~Maximal_mismatches, ncol = nfacets,
+            labeller = ggplot2::label_bquote("Mismatches"<=.(substitute(Maximal_mismatches))))
     return(p)
 }
 

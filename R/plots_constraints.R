@@ -111,7 +111,7 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
                                     paste(deparse(x, width.cutoff = 500L),
                                         collapse = "")
                                 }))
-    plot.colors <- c(Forward = brewer.pal(8, "Accent")[5], Reverse = "#0B4D46", Overall = brewer.pal(8, 
+    plot.colors <- c(Forward = brewer_colors(8, "Accent")[5], Reverse = "#0B4D46", Overall = brewer_colors(8, 
         "Accent")[2])
     boundary.data <- NULL # store plot boundaries
     cons <- as.character(levels(plot.df$Constraint))
@@ -135,28 +135,28 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
     } else {
         NULL
     }
-    p <- ggplot(plot.df, aes(x = .data[["Value"]], fill = .data[["Direction"]])) +
-        xlab("Value") + 
-        ylab("Count") + ggtitle("Constraints", subtitle = caption) + 
-        scale_fill_manual(values = plot.colors) + 
-        geom_histogram()
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Value"]], fill = .data[["Direction"]])) +
+        ggplot2::xlab("Value") + 
+        ggplot2::ylab("Count") + ggplot2::ggtitle("Constraints", subtitle = caption) + 
+        ggplot2::scale_fill_manual(values = plot.colors) + 
+        ggplot2::geom_histogram()
     if (length(con.identifier) > 1) {
         # create multiple facets
-        p <- p + facet_wrap(as.formula("~Constraint"), scales = "free_x", ncol = 2,
+        p <- p + ggplot2::facet_wrap(as.formula("~Constraint"), scales = "free_x", ncol = 2,
                             labeller = ggplot2::label_parsed)
 
     } else {
         # change y axis label to con.identifier
-        p <- p + xlab(con.identifier[[1]])
+        p <- p + ggplot2::xlab(con.identifier[[1]])
     }
     if (length(boundary.data) != 0) {
-        p <- p + geom_vline(data = boundary.data, 
-                    aes(xintercept = .data[["Z"]]),
+        p <- p + ggplot2::geom_vline(data = boundary.data, 
+                    ggplot2::aes(xintercept = .data[["Z"]]),
                     linewidth = 0.25, colour = "red", linetype = 2)
     }
     if (length(x.limits) != 0) {
         # don't lose bars outside of limits
-        p <- p + coord_cartesian(xlim = x.limits)  
+        p <- p + ggplot2::coord_cartesian(xlim = x.limits)  
     }
     return(p)
 }
@@ -375,6 +375,7 @@ setGeneric("plot_constraint",
 setMethod("plot_constraint", 
     signature(primers = "Primers"), 
     function(primers, settings, active.constraints) {
+        require_packages("ggplot2", "plotting")
 
     if (length(primers) == 0 || nrow(primers) == 0 || length(active.constraints) == 0) {
         return(NULL)
@@ -416,6 +417,7 @@ setMethod("plot_constraint",
     signature(primers = "list"), 
     function(primers, settings, active.constraints,
              highlight.set = NULL, nfacets = NULL) {
+        require_packages("ggplot2", "plotting")
     if (length(primers) == 0 || length(active.constraints) == 0) {
         return(NULL)
     }
@@ -474,6 +476,7 @@ setGeneric("plot_constraint_fulfillment",
 setMethod("plot_constraint_fulfillment", 
     signature(primers = "Primers"),
     function(primers, settings, active.constraints, plot.p.vals = TRUE) {
+        require_packages("ggplot2", "plotting")
     if (length(primers) == 0 || nrow(primers) == 0) {
         return(NULL)
     }
@@ -539,14 +542,14 @@ setMethod("plot_constraint_fulfillment",
     nbr.constraints <- length(unique(eval.m$Constraint))
     eval.m$ID <- factor(unique(eval.m$ID))
     levels(eval.m$ID) = abbreviate(levels(eval.m$ID), getOption("openPrimeR.plot_abbrev"))
-    p <- ggplot(eval.m, aes(x = .data[["Constraint"]], y = .data[["ID"]])) + geom_tile(aes(fill = .data[["Outcome"]]),
-        colour = "black") + scale_fill_manual(values = colors) +
-        theme(axis.text.x = element_text(angle = 60,
+    p <- ggplot2::ggplot(eval.m, ggplot2::aes(x = .data[["Constraint"]], y = .data[["ID"]])) + ggplot2::geom_tile(ggplot2::aes(fill = .data[["Outcome"]]),
+        colour = "black") + ggplot2::scale_fill_manual(values = colors) +
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60,
                 hjust = 1)) +
-        ggtitle(title) + xlab(xlab) + ylab(ylab) + 
-        theme(legend.title = element_text(face = "bold")) +
-        scale_x_discrete(labels = constraint.names) +
-        scale_y_discrete(limits = rev(levels(eval.m$ID))) # top primer should be the first entry in the plot
+        ggplot2::ggtitle(title) + ggplot2::xlab(xlab) + ggplot2::ylab(ylab) + 
+        ggplot2::theme(legend.title = ggplot2::element_text(face = "bold")) +
+        ggplot2::scale_x_discrete(labels = constraint.names) +
+        ggplot2::scale_y_discrete(limits = rev(levels(eval.m$ID))) # top primer should be the first entry in the plot
     return(p)
 })
 #' Comparison of Evaluation Results.
@@ -569,6 +572,7 @@ setMethod("plot_constraint_fulfillment",
     signature(primers = "list"),
     function(primers, settings, active.constraints, 
              plot.p.vals = FALSE, ncol = 2, highlight.set = NULL) {
+        require_packages("ggplot2", "plotting")
 
     constraint.settings <- constraints(settings)[names(constraints(settings)) %in% active.constraints]
     new.df <- prepare.constraint.plot(primers, constraint.settings, plot.p.vals) 
@@ -589,24 +593,24 @@ setMethod("plot_constraint_fulfillment",
     }
     constraint.names <- unlist(constraints_to_unit(levels(new.df$Constraint), FALSE))
     pal <- getOption("openPrimeR.plot_colors")["Constraint"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(new.df[, "Constraint"])))
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(new.df[, "Constraint"])))
     # plot
-    p <- ggplot(new.df) + 
-            geom_bar(mapping = aes(x = .data[["Constraint"]], y = .data[["Ratio"]], 
+    p <- ggplot2::ggplot(new.df) + 
+            ggplot2::geom_bar(mapping = ggplot2::aes(x = .data[["Constraint"]], y = .data[["Ratio"]], 
             fill = .data[["Constraint"]]), position = "dodge", stat = "identity") +
-            scale_y_continuous(labels = scales::percent) + ylab("Fulfillment ratio") + 
-            xlab("Constraint") + ggtitle("Evaluation of constraints") + 
-            theme(
-            axis.text.x = element_text(angle = 90, hjust = 1)) +
-            facet_wrap(~Run, ncol = ncol) + 
-            guides(fill = "none") + # remove legend: is redundant here
-            scale_x_discrete(labels = constraint.names) + 
-           scale_fill_manual(labels = constraint.names, values = colors)
+            ggplot2::scale_y_continuous(labels = percent_labels) + ggplot2::ylab("Fulfillment ratio") + 
+            ggplot2::xlab("Constraint") + ggplot2::ggtitle("Evaluation of constraints") + 
+            ggplot2::theme(
+            axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)) +
+            ggplot2::facet_wrap(~Run, ncol = ncol) + 
+            ggplot2::guides(fill = "none") + # remove legend: is redundant here
+            ggplot2::scale_x_discrete(labels = constraint.names) + 
+           ggplot2::scale_fill_manual(labels = constraint.names, values = colors)
 
     if (length(highlight.set) != 0) {
         # highlight selected sets (facet part can't be colored!!)
         highlights <- data.frame(Run = highlight.set)
-        p <- p + geom_rect(data=highlights,aes(xmin=-Inf, xmax=Inf, ymin=-Inf, ymax=Inf), fill='red', alpha=0.1)
+        p <- p + ggplot2::geom_rect(data=highlights,ggplot2::aes(xmin=-Inf, xmax=Inf, ymin=-Inf, ymax=Inf), fill='red', alpha=0.1)
     }
     return(p)
 })
@@ -637,6 +641,7 @@ setGeneric("plot_cvg_constraints",
 setMethod("plot_cvg_constraints", 
     signature(primers = "Primers"),
     function(primers, settings, active.constraints) {
+        require_packages("ggplot2", "plotting")
 
     if (!is(primers, "Primers")) {
         stop("'primers' should be of class 'Primers'.")
@@ -685,6 +690,7 @@ setMethod("plot_cvg_constraints",
 setMethod("plot_cvg_constraints", 
     signature(primers = "list"),
     function(primers, settings, active.constraints, highlight.set = NULL) {
+        require_packages("ggplot2", "plotting")
 
     cvg.constraints <- cvg_constraints(settings)
     # select only the active constraints
@@ -764,6 +770,7 @@ setGeneric("plot_constraint_deviation",
 setMethod("plot_constraint_deviation", 
     signature(primers = "Primers"),
     function(primers, settings, active.constraints) {
+        require_packages("ggplot2", "plotting")
         constraint.settings <- constraints(settings)
         constraint.settings <- constraint.settings[names(constraint.settings) %in% active.constraints]
         df <- get_constraint_deviation_data(primers, constraint.settings)
@@ -779,18 +786,18 @@ setMethod("plot_constraint_deviation",
         title <- paste0(title, " (", abs.total.deviation, ")")
         # set up colors
         pal <- getOption("openPrimeR.plot_colors")["Constraint"] # the RColorBrewer palette to use
-        colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(df$Constraint)))
-        p <- ggplot(df, aes(x = .data[["Constraint"]], y = .data[["Deviation"]], colour = .data[["Constraint"]])) + 
-            theme(axis.text.x = element_text(angle = 60, hjust = 1)) +
-            ggtitle(title) +
-            ylab("Deviation from target") +
-            geom_boxplot(outlier.shape = NA) +
-            geom_point(alpha = 0.4, position = position_jitter(width = 0.25, 
+        colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(df$Constraint)))
+        p <- ggplot2::ggplot(df, ggplot2::aes(x = .data[["Constraint"]], y = .data[["Deviation"]], colour = .data[["Constraint"]])) + 
+            ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1)) +
+            ggplot2::ggtitle(title) +
+            ggplot2::ylab("Deviation from target") +
+            ggplot2::geom_boxplot(outlier.shape = NA) +
+            ggplot2::geom_point(alpha = 0.4, position = ggplot2::position_jitter(width = 0.25, 
                 height = 0)) + 
-            scale_y_continuous(labels = scales::percent) +
-            scale_x_discrete(labels = constraint.names) +
-            guides(colour = "none") + 
-            scale_colour_manual(values = colors)
+            ggplot2::scale_y_continuous(labels = percent_labels) +
+            ggplot2::scale_x_discrete(labels = constraint.names) +
+            ggplot2::guides(colour = "none") + 
+            ggplot2::scale_colour_manual(values = colors)
         return(p)
 })
 #' Plot of Constraint Deviations for Multiple Primer Sets.
@@ -808,6 +815,7 @@ setMethod("plot_constraint_deviation",
 setMethod("plot_constraint_deviation", 
     signature(primers = "list"),
     function(primers, settings, active.constraints, deviation.per.primer = FALSE) {
+        require_packages("ggplot2", "plotting")
         # check class of primer.data entries
         c <- sapply(primers, class)
         if (!all(c == "Primers")) {
@@ -846,24 +854,24 @@ setMethod("plot_constraint_deviation",
         }
         # set up colors
         pal <- getOption("openPrimeR.plot_colors")[col.id] # the RColorBrewer palette to use
-        colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(df[, col.id])))
-        p <- ggplot(plot.data, aes(x = .data[["Run"]], y = .data[["Mean_Deviation"]], colour = .data[[col.id]])) + 
-            theme(axis.text.x = element_text(angle = 60, hjust = 1)) +
-            ggtitle(title) +
-            ylab(ylab) + 
+        colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(df[, col.id])))
+        p <- ggplot2::ggplot(plot.data, ggplot2::aes(x = .data[["Run"]], y = .data[["Mean_Deviation"]], colour = .data[[col.id]])) + 
+            ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1)) +
+            ggplot2::ggtitle(title) +
+            ggplot2::ylab(ylab) + 
             # don't show individual points too large...
-            geom_boxplot(outlier.size = 0.75) + 
-            scale_y_continuous(labels = scales::percent)
+            ggplot2::geom_boxplot(outlier.size = 0.75) + 
+            ggplot2::scale_y_continuous(labels = percent_labels)
 
         if (deviation.per.primer) {
             # show deviation per primer -> don't show legend for each primer
             p <- p +
-                guides(colour = "none") 
+                ggplot2::guides(colour = "none") 
         } else {
             constraint.names <- constraints_to_unit(levels(plot.data$Constraint), FALSE)
             # change names of constraints
             p <- p + 
-                scale_colour_manual(labels = constraint.names, values = colors)
+                ggplot2::scale_colour_manual(labels = constraint.names, values = colors)
         }
         return(p)
 })

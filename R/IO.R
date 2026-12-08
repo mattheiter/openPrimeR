@@ -90,15 +90,20 @@ my.read.fasta <- function(fasta.file, NTs) {
         stop(paste("The input fasta.file did not exist at: '",
             fasta.file, "'", sep = ""))
     }
-    seqs <- suppressWarnings(seqinr::read.fasta(fasta.file, forceDNAtolower = TRUE))
-    # replace empty chars
-    for (i in seq_along(seqs)) {
-        if (" " %in% seqs[[i]]) {
-            new.seq <- seqs[[i]][seqs[[i]] != " "]
-            seqs[[i]] <- seqinr::as.SeqFastadna(new.seq, attr(seqs[[i]], "name"), attr(seqs[[i]], 
-                "Annot"))
-        }
+    lines <- sub("\r$", "", readLines(fasta.file, warn = FALSE))
+    headers <- which(startsWith(lines, ">"))
+    if (length(headers) == 0) {
+        stop("no line starting with a > character found")
     }
+    ends <- c(headers[-1] - 1L, length(lines))
+    seqs <- lapply(seq_along(headers), function(i) {
+        body <- lines[seq_len(ends[i] - headers[i]) + headers[i]]
+        chars <- strsplit(tolower(paste(body, collapse = "")), "")[[1]]
+        structure(chars[chars != " "],
+            name = sub("^>[ \t]*([^ \t]*).*", "\\1", lines[headers[i]]),
+            Annot = lines[headers[i]])
+    })
+    names(seqs) <- vapply(seqs, attr, character(1), "name")
     # check whether the seqs are in the NT alphabet
     sanity.check <- unlist(lapply(seqs, function(x) all(x %in% NTs)))
     idx <- which(!sanity.check)

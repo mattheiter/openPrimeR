@@ -1308,7 +1308,7 @@ parse.IMGT.gene.groups <- function(IDs) {
     # some genes are ORs (orphons) -> still the same gene group?  orphons appear
     # outside the main genetic loci but are still assigned to groups ..  clan
     # annotations: clan1: ighv1, ighv5, ighv7
-    idx <- stringr::str_match(IDs, exp)
+    idx <- match_groups(IDs, exp)
     if (any(apply(idx, 1, is.na))) {
         # at least one entry not in IMGT format
         return(NULL)
@@ -1584,6 +1584,7 @@ score_conservation <- function(template.df, gap.char = "-",
         "Use 'suggest_binding_regions' instead.")
     
     # only align sequences if not aligned already
+    require_packages(c("ape", "seqinr"), "scoring the conservation")
     if (!check.tool.function()["MAFFT"]) {
         stop("MAFFT is required for scoring the conservation (http://mafft.cbrc.jp/alignment/software/).")
     }
@@ -1667,6 +1668,7 @@ detect.gap.columns <- function(bins, gap.cutoff = 0.95, gap.char = "-") {
 #'                              attr(template.df, "alignments"), template.df)
 #' } 
 plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-") {
+    require_packages("ggplot2", "plotting")
     deprecate_v2("'plot_conservation'",
         "Use 'suggest_binding_regions' instead.")
     # set gappy columns to 0 conservation for all groups
@@ -1735,7 +1737,7 @@ plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-
         allowed.df[[i]] <- region.df
     }
     allowed.df <- do.call(rbind, allowed.df)
-    group.colors <- brewer.pal(8, "Set1")
+    group.colors <- brewer_colors(8, "Set1")
     group.colors <- colorRampPalette(group.colors)(length(groups))
     group.colors <- c(group.colors, "grey40")
     # only plot the new allowed regions
@@ -1749,19 +1751,19 @@ plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-
     box.ymin <- box.ymax - box.extent
     # select only unique old regions
     allowed.old <- allowed.old[row.names(unique(allowed.old[, c("Start", "End")])), ]
-    p <- ggplot() + 
-        geom_bar(data = plot.df, aes(x = .data[["Position"]], 
+    p <- ggplot2::ggplot() + 
+        ggplot2::geom_bar(data = plot.df, ggplot2::aes(x = .data[["Position"]], 
                  y = .data[["Conservation"]],
                  fill = .data[["Conservation"]]),
                  stat = "identity",
                  position = "stack") +
-        xlab("Position") +
-        ylab("Conservation") +
-        scale_y_continuous(labels = scales::percent) +
-        facet_wrap(~Group, ncol = 2) 
+        ggplot2::xlab("Position") +
+        ggplot2::ylab("Conservation") +
+        ggplot2::scale_y_continuous(labels = percent_labels) +
+        ggplot2::facet_wrap(~Group, ncol = 2) 
     # add rectangles for binding region annotation
-    p <- p + geom_rect(data = allowed.new, 
-                      aes(xmin = .data[["Start"]], 
+    p <- p + ggplot2::geom_rect(data = allowed.new, 
+                      ggplot2::aes(xmin = .data[["Start"]], 
                                  xmax = .data[["End"]], 
                                  ymax = box.ymax,
                                  ymin = box.ymin),
@@ -1776,8 +1778,8 @@ plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-
                                  #ymin = box.ymin),
                                  #alpha = 0.2) +
       #scale_fill_manual(values = group.colors) +
-      scale_fill_gradient()
-      ggtitle("Sequence conservation")
+      ggplot2::scale_fill_gradient()
+      ggplot2::ggtitle("Sequence conservation")
     return(p)
 }
 #' Updates Binding Region in the Alignment by conservation.

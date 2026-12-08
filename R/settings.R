@@ -1626,31 +1626,12 @@ parallel_setup <- function(cores = NULL) {
     options(openPrimeR.threads = if (length(cores) != 0) {
         as.integer(min(floor(cores), parallel::detectCores(), na.rm = TRUE))
     })
-    register_workers(cores)
-}
-
-#' Workers of the computations in R
-#'
-#' Registers the parallel backend of the computations that are not native.
-#'
-#' @param cores Number of workers; half the available cores if \code{NULL}.
-#'
-#' @return \code{NULL}.
-#' @keywords internal
-register_workers <- function(cores = NULL) {
-    doParallel.available <- requireNamespace("doParallel", quietly = TRUE)
-    if (doParallel.available) { # no parallel support for windows at the moment (unserialize errors if we don't do clusterexport/clustercall)
-        if (length(cores) == 0) {
-            avail.cores <- parallel::detectCores()
-            # use half the available cores at most
-            cores <- max(1, floor(avail.cores / 2))
-        }
-        cores <- min(floor(cores), parallel::detectCores()) # use at most all of the available cores
-        doParallel::registerDoParallel(cores = cores)
-        # also set mc.cores for 'mclapply'
-        options(mc.cores = cores)
-        message("The number of cores for was set to '", cores, "' by 'parallel_setup()'.")
-    } else {
-        warning("Please install 'doParallel' to use multiple cores.")
+    if (length(cores) == 0) {
+        # half the available cores at most, for the computations in R
+        cores <- max(1, floor(parallel::detectCores() / 2))
     }
+    cores <- min(floor(cores), parallel::detectCores())
+    options(mc.cores = cores)
+    message("The number of cores was set to '", cores,
+        "' by 'parallel_setup()'.")
 }

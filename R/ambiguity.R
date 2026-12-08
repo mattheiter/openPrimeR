@@ -17,7 +17,7 @@ comp <- function(seq, forceToLower = TRUE, ambiguous = FALSE) {
         isUpper <- FALSE
     }
     seq <- tolower(seq)
-    result <- as.vector(seqinr::n2s((3 - seqinr::s2n(seq))))
+    result <- unname(c(a = "t", c = "g", g = "c", t = "a")[seq])
     if (ambiguous) {
         result[which(seq == "b")] <- "v"
         result[which(seq == "d")] <- "h"
@@ -80,8 +80,7 @@ convert.from.iupac <- function(seqs) {
     if (length(seqs) == 0) {
         return(NULL)
     }
-    degen.seqs <- DECIPHER::Disambiguate(DNAStringSet(seqs))
-    result <- lapply(degen.seqs, function(x) tolower(as.character(x)))
+    result <- lapply(as.character(seqs), expand_iupac)
     return(result)
 }
 
@@ -150,6 +149,7 @@ get.merge.idx <- function(seqs, max.degeneracy) {
             next
         }
         rnames <- idx[unlist(lapply(seq_along(s[idx]), function(x) rep(x, length(s[[idx[x]]]))))]  # idx of original primer in df
+        require_packages(c("ape", "seqinr"), "merging primers")
         p.matrix <- ape::as.DNAbin(ape::as.alignment(strsplit(unlist(s[idx]), split = "")))
         # set rownames of p.matrix
         rownames(p.matrix) <- seq_along(rnames)
@@ -320,20 +320,3 @@ merge.primer.entries.single <- function(seqs, merge.idx) {
     return(as.character(new.seqs))
 }
 
-#' Disambiguation of Sequences.
-#'
-#' Disambiguates the input sequences, but does not disambiguate highly generate sequences.
-#' @param template.seqs A \code{DNAStringSet} object with sequences to disambiguate.
-#' @param gap.char The character indicating gaps in alignments.
-#' @param degen.cutoff The maximal degeneration of sequences to be disambiguated.
-#' @return A \code{DNAStringSetList} object with disambiguated sequences.
-#' @keywords internal
-my.disambiguate <- function(template.seqs, gap.char = "-", degen.cutoff = 2^10) {
-    # consider ambiguous templates up to a cutoff of degeneration
-    degen <- score_degen(strsplit(tolower(as.character(template.seqs)), split = ""), gap.char = gap.char)
-    degen.idx <- which(degen <= degen.cutoff) # cutoff for degeneration
-    degen.seqs <- DECIPHER::Disambiguate(template.seqs[degen.idx])
-    seqs <- DNAStringSetList(as.list(as.character(template.seqs)))
-    seqs[degen.idx] <- degen.seqs
-    return(seqs)
-}
