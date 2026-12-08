@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- write_primers() has the argument `variants` to write every unambiguous variant of a degenerate primer, and labels the
+  forward and the reverse primer of a pair differently; FASTA files are written without seqinr. create_coverage_xls()
+  works for run names of more than 31 characters and names openxlsx if it is missing. A report without Pandoc or LaTeX
+  says which of them is missing.
 - The bundled data sets (`Ippolito`, `Tiller`, `Comparison`, `RefCoverage`) and the primer set and template files in
   `extdata/IMGT_data/comparison` hold inputs only: the coverage and the properties that version 1 computed with them are
   gone, so evaluate them with check_constraints() before plotting or exporting. The allowed region of the forward

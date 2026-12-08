@@ -39,6 +39,35 @@ comp <- function(seq, forceToLower = TRUE, ambiguous = FALSE) {
     return(result)
 }
 
+#' Variants of an Ambiguous Sequence.
+#'
+#' All sequences without ambiguity codes that a sequence with IUPAC codes stands
+#' for, in base R.
+#'
+#' @param seq A single sequence.
+#' @param max.variants The largest number of variants to create.
+#' @return Character vector of the variants, in lower case.
+#' @keywords internal
+expand_iupac <- function(seq, max.variants = 2^12) {
+    codes <- c(a = "a", c = "c", g = "g", t = "t", u = "t", r = "ag",
+        y = "ct", s = "cg", w = "at", k = "gt", m = "ac", b = "cgt",
+        d = "agt", h = "act", v = "acg", n = "acgt")
+    chars <- strsplit(tolower(seq), "")[[1]]
+    options <- codes[chars]
+    if (anyNA(options)) {
+        stop("The sequence '", seq, "' has characters that are no IUPAC code.")
+    }
+    if (prod(nchar(options)) > max.variants) {
+        stop("The sequence '", seq, "' has more than ", max.variants,
+            " variants.")
+    }
+    variants <- ""
+    for (choice in strsplit(options, "")) {
+        variants <- as.vector(outer(variants, choice, paste0))
+    }
+    variants
+}
+
 #' Conversion from IUPAC nucleotides
 #' 
 #' Convert sequences with IUPAC ambiguity codes to all possible sequences without ambiguities.

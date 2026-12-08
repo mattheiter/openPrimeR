@@ -2,6 +2,24 @@
 # Input/Output
 ################
 
+#' Writes a FASTA File.
+#'
+#' @param seqs Character vector of sequences.
+#' @param labels Character vector of labels, without the leading \code{>}.
+#' @param fname Path of the file.
+#' @param width Line width of the sequences.
+#' @return Nothing; writes the file.
+#' @keywords internal
+write_fasta <- function(seqs, labels, fname, width = 60L) {
+    lines <- unlist(lapply(seq_along(seqs), function(i) {
+        n <- nchar(seqs[i])
+        starts <- seq(1L, max(n, 1L), by = width)
+        c(paste0(">", labels[i]),
+            substring(seqs[i], starts, pmin(starts + width - 1L, n)))
+    }))
+    writeLines(as.character(lines), fname)
+}
+
 #' Check for Report Dependencies.
 #'
 #' Checks whether the dependencies for rmarkdown::render() are fulfilled.
@@ -167,9 +185,15 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
         warning("Only one constraint possible at a time. Selecting the first one.")
         constraints <- constraints[1]
     }
+    if (!requireNamespace("openxlsx", quietly = TRUE)) {
+        stop("Writing a spreadsheet requires the package 'openxlsx'. ",
+            "Please install it with install.packages(\"openxlsx\").")
+    }
     # initialize workbook:
     wb <- openxlsx::createWorkbook()
-    openxlsx::addWorksheet(wb, primer.df$Run[1])
+    # sheet names have at most 31 characters and no []:*?/\
+    sheet <- substr(gsub("\\[|\\]|:|\\*|\\?|/|\\\\", "_", primer.df$Run[1]), 1, 31)
+    openxlsx::addWorksheet(wb, sheet)
     # create coverage data for individual mismatch settings:
     mm <- max(unique(unlist(sapply(strsplit(c(primer.df$Nbr_of_mismatches_fw, primer.df$Nbr_of_mismatches_rev), split = ","), function(x) as.numeric(x)))))
     mm <- c(0, seq_len(mm))

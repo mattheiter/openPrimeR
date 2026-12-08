@@ -107,7 +107,10 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
     con.levels <- unique(con.names)[order(unique(con.names))]
     constraint.names <- unlist(constraints_to_unit(con.levels, TRUE))
     plot.df$Constraint <- factor(con.names, levels = con.levels,
-                                labels = sapply(constraint.names, deparse))
+                                labels = sapply(constraint.names, function(x) {
+                                    paste(deparse(x, width.cutoff = 500L),
+                                        collapse = "")
+                                }))
     plot.colors <- c(Forward = brewer.pal(8, "Accent")[5], Reverse = "#0B4D46", Overall = brewer.pal(8, 
         "Accent")[2])
     boundary.data <- NULL # store plot boundaries

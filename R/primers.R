@@ -1484,7 +1484,13 @@ pair_primers <- function(primer.df, template.df) {
 #' @rdname Output
 #' @name Output
 #' @aliases write_primers
-#' @return \code{write_primers} stores primers to disk.
+#' @param variants Whether to write every unambiguous variant of a degenerate
+#' primer on its own (FASTA files only), for example to order them separately.
+#' The variants of a primer are labelled with the identifier of the primer and
+#' a running number. By default, primers are written with their IUPAC codes.
+#' @return \code{write_primers} stores primers to disk. A forward and a reverse
+#' primer of the same row are labelled with the identifier and the suffix
+#' \code{_fw} or \code{_rev} if the identifier does not already end in it.
 #' @export
 #' @examples
 #' 
@@ -1492,17 +1498,40 @@ pair_primers <- function(primer.df, template.df) {
 #' # Store primers as FASTA
 #' fname.fasta <- tempfile("my_primers", fileext = ".fasta")
 #' write_primers(primer.df, fname.fasta)
+#' # Store every variant of the degenerate primers
+#' write_primers(primer.df, fname.fasta, variants = TRUE)
 #' # Store primers as CSV
 #' fname.csv <- tempfile("my_primers", fileext = ".csv")
 #' write_primers(primer.df, fname.csv, "CSV")
-write_primers <- function(primer.df, fname, ftype = c("FASTA", "CSV")) {
+write_primers <- function(primer.df, fname, ftype = c("FASTA", "CSV"),
+                          variants = FALSE) {
     ftype <- match.arg(ftype)
     if (ftype == "FASTA") {
-        fw.idx <- which(primer.df$Forward != "")
-        rev.idx <- which(primer.df$Reverse != "")
-        seqs <- c(primer.df$Forward[fw.idx], primer.df$Reverse[rev.idx])
-        labels <- c(as.character(primer.df$ID[fw.idx]), as.character(primer.df$ID[rev.idx]))
-        seqinr::write.fasta(as.list(seqs), as.list(labels), fname)
+        has <- function(x) !is.na(x) & x != ""
+        fw.idx <- which(has(primer.df$Forward))
+        rev.idx <- which(has(primer.df$Reverse))
+        ids <- as.character(primer.df$ID)
+        both <- intersect(fw.idx, rev.idx)
+        suffixed <- function(idx, suffix) {
+            add <- idx %in% both & !endsWith(ids[idx], suffix)
+            paste0(ids[idx], ifelse(add, suffix, ""))
+        }
+        seqs <- c(as.character(primer.df$Forward[fw.idx]),
+            as.character(primer.df$Reverse[rev.idx]))
+        labels <- c(suffixed(fw.idx, "_fw"), suffixed(rev.idx, "_rev"))
+        if (isTRUE(variants)) {
+            expanded <- lapply(seqs, expand_iupac)
+            counts <- lengths(expanded)
+            labels <- unlist(lapply(seq_along(labels), function(x) {
+                if (counts[x] == 1) {
+                    labels[x]
+                } else {
+                    paste0(labels[x], "_", seq_len(counts[x]))
+                }
+            }))
+            seqs <- unlist(expanded)
+        }
+        write_fasta(seqs, labels, fname)
     } else if (ftype == "CSV") {
         write.csv(primer.df, file = fname, row.names = FALSE)
     } else {

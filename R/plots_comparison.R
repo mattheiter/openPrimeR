@@ -222,7 +222,10 @@ plot_primer.comparison.box <- function(primer.data,
     con.levels <- unique(con.names)[order(unique(con.names))]
     constraint.names <- unlist(constraints_to_unit(con.levels, TRUE))
     plot.df$Constraint <- factor(con.names, levels = con.levels,
-                                labels = sapply(constraint.names, deparse))
+                                labels = sapply(constraint.names, function(x) {
+                                    paste(deparse(x, width.cutoff = 500L),
+                                        collapse = "")
+                                }))
     #######
     #plot.df$Constraint <- gsub("_fw", "", plot.df$Constraint)
     #plot.df$Constraint <- gsub("_rev", "", plot.df$Constraint)

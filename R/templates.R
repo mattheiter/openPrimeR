@@ -1552,7 +1552,7 @@ write_templates <- function(template.df, fname, ftype = c("FASTA", "CSV")) {
     if (ftype == "FASTA") {
         seqs <- template.df$Sequence
         labels <- template.df$ID
-        seqinr::write.fasta(as.list(seqs), as.list(labels), fname)
+        write_fasta(seqs, as.character(labels), fname)
     } else if (ftype == "CSV") {
         write.csv(template.df, file = fname, row.names = FALSE)
     } else {

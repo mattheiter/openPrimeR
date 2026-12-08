@@ -110,11 +110,10 @@ openPrimeR:::without_deprecation(openPrimeR::plot_constraint_fulfillment(params$
 ```
 
 ```{r plot_constraints_binding, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Binding properties of the primers. The horizontal dashed lines indicate the desired property value ranges.'}
-constraints <- c("primer_coverage", "primer_efficiency", "primer_specificity")
+constraints <- "primer_coverage"
 constraints <- constraints[constraints %in% names(openPrimeR::constraints(params$settings))]
 openPrimeR::plot_constraint(params$primers, params$settings,
-    active.constraints = c("primer_coverage", "primer_efficiency", 
-                    "primer_specificity"))
+    active.constraints = constraints)
 ```
 
 ```{r plot_constraints_structure, fig.show='hold', fig.cap = 'Structural properties of the primers. The horizontal dashed lines indicate the desired property value ranges.'}

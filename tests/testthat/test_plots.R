@@ -44,6 +44,16 @@ test_that("the comparison plots render for several sets", {
     draws(plot_constraint(sets, settings))
 })
 
+test_that("the structure properties of several sets are plotted", {
+    data(Comparison, envir = environment())
+    sets <- Map(evaluated, primer.data[1:2], template.data[1:2],
+        MoreArgs = list(settings = settings))
+    structure <- c("self_dimerization", "cross_dimerization",
+        "secondary_structure")
+    draws(plot_constraint(sets, settings, active.constraints = structure))
+    draws(plot_constraint(sets[[1]], settings, active.constraints = structure))
+})
+
 test_that("the property plot renders with missing values", {
     data(Ippolito, envir = environment())
     primer.df <- evaluated(primer.df, template.df, settings)
