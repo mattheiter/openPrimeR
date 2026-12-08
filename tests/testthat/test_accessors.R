@@ -20,7 +20,8 @@ test_that("the accessors agree with the previous results", {
         out <- function(kind) ref$outputs[[paste0(kind, ".syn_", set)]]
         # the column of the coverage model is gone with the model
         reference_mm <- out("mm")
-        keep <- colnames(reference_mm) != "coverage_model"
+        keep <- !colnames(reference_mm) %in%
+            c("coverage_model", "Position_3terminusLocal")
         reference_mm <- reference_mm[, keep]
         expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
             reference_mm)

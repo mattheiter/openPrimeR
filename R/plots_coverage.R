@@ -420,6 +420,12 @@ prepare_mm_plot <- function(primer.df, template.df,
     } else {
         mode <- match.arg(mode)
     }
+    if (mode == "on_target") {
+        sites <- mismatch_sites(primer.df, template.df)
+        if (!is.null(sites)) {
+            return(sites)
+        }
+    }
     all.mm.cols <- c("Mismatch_pos_fw", "Mismatch_pos_rev")
     if (mode == "off_target") {
         all.mm.cols <- paste0("Off_", all.mm.cols)
@@ -460,13 +466,6 @@ prepare_mm_plot <- function(primer.df, template.df,
             }
         }
         attr(df, "slot_values") <- NULL
-        ####
-        # add coverage model position:
-        #######
-        df$Position_3terminusLocal <- df$Position_3terminus
-        df$Position_3terminusLocal[is.na(df$Position_3terminusLocal) | df$Position_3terminusLocal >= 7]  <- 7
-        # ensure that position is increasing monotonically: 0 is no mismatch, 6 is mismatch at last 3' hexamer position
-        df$Position_3terminusLocal <- abs(df$Position_3terminusLocal - 7)
         # if we have a subsetted template data frame, some primer matches might not be identified -> remove those that shouldn't be considered.
         df <- df[!is.na(df$Template ),]
         dfs[[i]] <- df

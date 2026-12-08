@@ -324,3 +324,48 @@ evaluation_at <- function(primers, max.mismatches) {
     tables$constraints <- ev$constraints
     structure(tables, class = "Evaluation")
 }
+
+# The binding sites that the mismatch plots and statistics are drawn from, in
+# the layout of the old mismatch table: one row per primer, template and
+# direction and kind of coverage. The best site (fewest mismatches) is used.
+# "constrained" are the sites that bind under all rules, "basic" the sites of
+# string matching in the allowed region. NULL without an evaluation.
+mismatch_sites <- function(primers, templates) {
+    ev <- evaluation_if_possible(primers)
+    if (is.null(ev) || !all(ev$templates$template %in% templates$ID)) {
+        return(NULL)
+    }
+    events <- ev$events[ev$events$on_target, , drop = FALSE]
+    events <- events[order(events$mismatches), , drop = FALSE]
+    # string matching with the gate and the amino acid rule, before the rules
+    # of the 3' end
+    rules <- attr(ev$events, "rules")
+    # no energy: the site is not stable enough to be reported with one
+    stable <- events$free_energy <= rules$max.free.energy
+    weak <- !is.na(rules$max.free.energy) & !(stable %in% TRUE)
+    matching <- events[!weak & !(events$reason %in% "changes an amino acid"), ,
+        drop = FALSE]
+    needed <- ifelse(primers$Direction == "both", 2L, 1L)
+    names(needed) <- as.character(primers$ID)
+    one <- function(x, type) {
+        x <- x[!duplicated(x[c("primer", "template", "direction")]), ]
+        # a pair covers a template only if both of its primers bind
+        pair <- paste(x$primer, x$template)
+        found <- table(pair)[pair]
+        x <- x[found == needed[as.character(x$primer)], , drop = FALSE]
+        data.frame(Primer = as.character(x$primer), Direction = x$direction,
+            Template = x$template,
+            Group = templates$Group[match(x$template, templates$ID)],
+            Position_3prime = x$mismatch_3prime,
+            Position_3terminus = x$mismatch_3prime,
+            Number_of_mismatches = x$mismatches,
+            Coverage_Type = rep.int(type, nrow(x)),
+            stringsAsFactors = FALSE)
+    }
+    binding <- events[events$status == "binds", , drop = FALSE]
+    out <- rbind(one(binding, "constrained"), one(matching, "basic"))
+    out$Primer <- factor(out$Primer, levels(primers$ID))
+    out$Coverage_Type <- factor(out$Coverage_Type,
+        levels = intersect(c("constrained", "basic"), out$Coverage_Type))
+    out
+}
