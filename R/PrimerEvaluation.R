@@ -52,7 +52,9 @@
 #' lower bound of a design and is not part of it for a given set.
 #' @return \code{check_constraints} returns a \code{Primers} object 
 #' that is augmented with columns providing the results for the evaluated 
-#' constraints. With \code{score = TRUE}, the attribute \code{score} holds the
+#' constraints. The attribute \code{evaluation} holds the tables of the
+#' evaluation (read them with \code{\link{evaluation}}; subsetting the primers
+#' removes it). With \code{score = TRUE}, the attribute \code{score} holds the
 #' score of the set: a list with the \code{score} (0 to 100), its
 #' \code{components} and the points \code{lost} to each of them.
 #' The \code{constraints_passed} column indicates whether all 

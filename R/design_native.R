@@ -406,7 +406,7 @@ design_best_window <- function(explored, n) {
 # template: covered by a forward primer, by a reverse primer, and whether some
 # pair of sites gives an allowed length.
 amplicon_report <- function(opti, template.df, settings, range) {
-    events <- binding_events(opti, template.df, settings)
+    events <- find_binding_events(opti, template.df, settings)
     binds <- events[events$status == "binds", , drop = FALSE]
     ids <- as.character(template.df$ID)
     starts <- split(binds$start[binds$direction == "fw"],
@@ -742,7 +742,7 @@ sequence_coverage <- function(sequences, template.df, settings, direction,
         Forward = if (direction == "fw") sequences else empty,
         Reverse = if (direction == "rev") sequences else empty,
         stringsAsFactors = FALSE)
-    events <- binding_events(primers, template.df, settings)
+    events <- find_binding_events(primers, template.df, settings)
     covering_matrix(events, primers, template.df)
 }
 
@@ -853,7 +853,7 @@ off_target_report <- function(opti, template.df, settings, cutoff,
 # covered template, the share of perfect matches, the median free energy, and
 # the templates that are covered only weakly.
 binding_summary <- function(opti, template.df, settings, options) {
-    events <- binding_events(opti, template.df, settings)
+    events <- find_binding_events(opti, template.df, settings)
     binds <- events[events$status == "binds", , drop = FALSE]
     quality <- binding_quality(binds$free_energy, binds$mismatches,
         options$gate, options$saturation, options$mismatch.factor)
