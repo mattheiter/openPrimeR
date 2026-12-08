@@ -1524,6 +1524,27 @@ n_distinct_covering <- function(covered) {
     ids <- unlist(strsplit(as.character(covered), split = ","))
     length(unique(ids[!is.na(ids) & ids != ""]))
 }
+# the table of coverage statistics, as the numbers or for viewing
+format_cvg_stats <- function(df, for.viewing) {
+    out.df <- df
+    if (for.viewing) {
+        cols.both <- c("Group", "Coverage", "Coverage_fw", "Coverage_rev")
+        out.names <- c("Group", "Coverage", "Coverage (fw)", "Coverage (rev)")
+        mode <- "both"
+        if (sum(out.df$N_primer_rev) == 0 || sum(out.df$N_primer_fw) == 0) {
+            mode <- "single"
+        }
+        if (mode == "single") {
+            out.df <- out.df[, cols.both[seq_len(2)]]
+            colnames(out.df) <- out.names[seq_len(2)]
+        } else {
+            out.df <- out.df[, cols.both]
+            colnames(out.df) <- out.names
+        }
+    }
+    out.df
+}
+
 #' @rdname AnalysisStats
 #' @name AnalysisStats
 #' @aliases get_cvg_stats
@@ -1583,6 +1604,17 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
     if (!is(templates, "Templates")) {
         stop("Please input a valid template data frame.")
     }
+    # an evaluation of these primers on these templates is the source
+    if (is.infinite(allowed.mismatches) &&
+        identical(match.arg(cvg.definition), "constrained")) {
+        ev <- evaluation_if_possible(primers)
+        if (!is.null(ev)) {
+            if (identical(ev$templates$template, templates$ID)) {
+                return(format_cvg_stats(
+                    cvg_stats_from_tables(ev, total.percentages), for.viewing))
+            }
+        }
+    }
     if (!"Covered_Seqs" %in% colnames(primers) || !"primer_coverage" %in% colnames(primers)) {
         warning("get_cvg_stats: Primer/template coverage not available.")
         return(NULL)  # not possible
@@ -1627,23 +1659,7 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
         100, 2), "%)", sep = "")
     df$Coverage_rev <- paste(df$primer_coverage_rev, " of ", df$N, " (", round(df$Coverage_Ratio_rev * 
         100, 2), "%)", sep = "")
-    out.df <- df
-    if (for.viewing) {
-        cols.both <- c("Group", "Coverage", 
-                "Coverage_fw", "Coverage_rev")
-        out.names <-  c("Group", "Coverage", "Coverage (fw)", "Coverage (rev)")
-        mode <- "both"
-        if (sum(out.df$N_primer_rev) == 0 || sum(out.df$N_primer_fw) == 0) {
-            mode <- "single"
-        }
-        if (mode == "single") {
-            out.df <- out.df[, cols.both[seq_len(2)]]
-            colnames(out.df) <- out.names[seq_len(2)]
-        } else {
-            out.df <- out.df[, cols.both]
-            colnames(out.df) <- out.names
-        }
-    }
+    out.df <- format_cvg_stats(df, for.viewing)
     return(out.df)
 })
 #' Coverage Statistics for Multiple Primer Sets.

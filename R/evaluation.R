@@ -286,3 +286,23 @@ cvg_stats_from_tables <- function(ev, total.percentages = FALSE) {
     out$Coverage_rev <- format_coverage(out$primer_coverage_rev, out$N)
     out
 }
+
+# The evaluation attached to primers, or NULL if there is none or if it is too
+# large to hold: the binding sites of a big set with many mismatches do not fit
+# into a table. Then the columns of the primers are the source.
+evaluation_if_possible <- function(primers) {
+    state <- attr(primers, "evaluation")
+    if (is.null(state)) {
+        return(NULL)
+    }
+    if (is.environment(state) && isTRUE(state$too_large)) {
+        return(NULL)
+    }
+    tryCatch(evaluation(primers),
+        "openprimer::ResultTooLarge" = function(e) {
+            if (is.environment(state)) {
+                state$too_large <- TRUE
+            }
+            NULL
+        })
+}

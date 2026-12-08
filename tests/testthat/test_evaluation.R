@@ -130,9 +130,11 @@ test_that("the statistics from the tables are those of get_cvg_stats", {
     for (name in names(sets)) {
         primers <- sets[[name]]
         for (total in c(FALSE, TRUE)) {
-            old <- get_cvg_stats(primers, templates, total.percentages = total)
-            new <- openPrimeR:::cvg_stats_from_tables(evaluation(primers),
-                total)
+            # without the evaluation the columns of the primers are the source
+            plain <- primers
+            attr(plain, "evaluation") <- NULL
+            old <- get_cvg_stats(plain, templates, total.percentages = total)
+            new <- get_cvg_stats(primers, templates, total.percentages = total)
             columns <- intersect(colnames(old), colnames(new))
             if (name == "mixed") {
                 # a primer without partner binds templates of a group
@@ -143,6 +145,22 @@ test_that("the statistics from the tables are those of get_cvg_stats", {
                 check.attributes = FALSE, info = paste(name, total))
         }
     }
+})
+
+test_that("get_cvg_stats reads the evaluation and has a fallback", {
+    primers <- reference_sets()$fw
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    state <- attr(primers, "evaluation")
+    stats <- get_cvg_stats(primers, templates)
+    expect_false(is.null(state$value))
+    expect_equal(stats$primer_coverage[1], sum(state$value$templates$covered))
+    # primers whose evaluation is too large for tables use their columns
+    state$too_large <- TRUE
+    state$value <- NULL
+    expect_equal(get_cvg_stats(primers, templates)$primer_coverage[1],
+        stats$primer_coverage[1])
+    expect_null(state$value)
 })
 
 test_that("sites that change an amino acid do not cover", {
