@@ -58,9 +58,9 @@ should be a list of \code{Templates} objects of the same length as \code{primers
 \code{NULL}), the sample identifier is selected from the
 \code{Run} column of the input templates.}
 
-\item{used.settings}{A named list (with fields \code{fw} and \code{rev}) containing the relaxed settings
+\item{used.settings}{A named list (with fields \code{fw} and \code{rev}) containing the settings
 for designing forward/reverse primers. By default (\code{NULL}), 
-the relaxed settings are not shown in the report.}
+the settings used for the design are not shown in the report.}
 
 \item{...}{\code{required.cvg} (optional, default: 1), the desired coverage ratio if \code{primers} is a single primer set.}
 }

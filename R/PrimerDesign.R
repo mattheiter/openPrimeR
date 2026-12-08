@@ -7,9 +7,10 @@
 #' \describe{
 #' \item{\code{design_primers}}{Designs a primer set maximizing the number
 #' of covered templates using the smallest possible number of primers. 
-#' The algorithm tries to ensure that the designed set of primers 
-#' achieves a coverage ratio not lower than \code{required.cvg}.
-#' To this end, the constraints for designing primers may be relaxed.}
+#' The design aims at a coverage ratio of \code{required.cvg}. It does not
+#' relax constraints: candidates beyond the limits of the settings are
+#' rejected, and if the target cannot be reached, the best set is returned with
+#' a report.}
 #' \item{\code{get_initial_primers}}{Creates a set of primer candidates 
 #' based on the input template sequences. This set of primers can 
 #' be used to create custom primer design algorithms.}
@@ -31,8 +32,8 @@
 #' A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
 #' and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".
 #' @param required.cvg The desired ratio of of covered template sequences. 
-#' If the target coverage ratio cannot be reached, the constraint settings
-#' are relaxed according to the the constraint limits in order to reach the target coverage. 
+#' If the target coverage ratio cannot be reached, the best set that was found
+#' is returned together with a report; no constraint is relaxed.
 #' The default \code{required.cvg} is set to 1, indicating that 100\% of the templates are to be covered.
 #' @param timeout Seconds after which \code{design_primers} stops with an error.
 #' It is checked between the steps and within the long computations of a step,

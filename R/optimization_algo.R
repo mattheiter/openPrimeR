@@ -12,10 +12,9 @@
 #' (at most \code{max.degen} variants) where that covers more templates. There
 #' is one workflow; \code{init.algo} is kept for compatibility.
 #'
-#' The candidate primer set is filtered according to the constraints
-#' specified in the \code{settings} object. In some cases, it is necessary
-#' to relax the constraints in order to reach the desired \code{required.cvg}.
-#' In these cases, primers that fail the input constraints may be selected. 
+#' The candidate primer set is filtered according to the limits of the
+#' constraints specified in the \code{settings} object, and the remaining
+#' candidates are penalized by their distance from the desired values.
 #' If you would like to skip the initialization and filtering stages,
 #' you can provide an evaluated \code{Primers} object via \code{primer.df}.
 #'

@@ -33,7 +33,7 @@
 #'   \item{\code{openPrimeR.constraint_order}}{The identifiers of constraints 
 #' in the order they are applied during the filtering procedure. 
 #' This order is maintained when loading a \code{DesignSettings} object.}
-#'   \item{\code{openPrimeR.relax_order}}{The identifiers of constraints in the order in which they shall be relaxed during the relaxation procedure when designing primers.}
+#'   \item{\code{openPrimeR.relax_order}}{No longer used: the design does not relax constraints.}
 #'   \item{\code{openPrimeR.threads}}{The number of threads of the native computations, as set by \code{\link{parallel_setup}}. If unset, all physical cores are used, fewer if memory is short.}
 #'   \item{\code{openPrimeR.plot_abbrev}}{The maximal number of allowed characters for tick labels in plots.}
 #'   \item{\code{openPrimeR.plot_colors}}{A named vector providing the names of ColorBrewer palettes. Each vector entry provides the plotting colors for a specific type of stratification (i.e. by run, constraint, or primer). Palettes available are Accent, Blues, Set1, Set2 and Set3 (ColorBrewer).}

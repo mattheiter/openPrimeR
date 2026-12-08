@@ -51,7 +51,7 @@
 #' @slot Input_Constraints A \code{\link{ConstraintSettings}} object specifying the 
 #' desired target value ranges for primer properties. 
 #' @slot Input_Constraint_Boundaries A \code{\link{ConstraintSettings}} object specifying
-#' the limits for relaxing the constraints during the primer design procedure.
+#' the limits beyond which a primer candidate is rejected during the primer design procedure.
 #' This slot may contain the same fields as the \code{Input_Constraints} slot,
 #' but the specified desired ranges should be at least as general as
 #' those specified in the \code{Input_Constraints} slot.
