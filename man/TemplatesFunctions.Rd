@@ -83,7 +83,12 @@ for each template and direction and the columns \code{template} (the ID),
 \code{direction} (\code{fw} or \code{rev}), \code{start} and \code{end}
 (positions in the template as given, counted from its first base for both
 directions), and optionally \code{expressed}. Make it with
-\code{\link{regions_from_annotation}}, or use your own data frame.}
+\code{\link{regions_from_annotation}}, or use your own data frame. One
+interval \code{c(start, end)}, or a list of intervals named \code{fw} and
+\code{rev}, applies to all templates: a forward interval counts from the
+first base, a reverse interval from the last base (\code{c(1, 30)} is the
+last 30 bases), and is cut at the end of short templates. \code{fw} and
+\code{rev} as intervals or region files are deprecated.}
 
 \item{win.len}{The extent of the desired primer binding region.
 This should be smaller than the \code{allowed.region}. The default is 30.}
@@ -207,12 +212,16 @@ template.df.adj <- adjust_binding_regions(template.df, relative.interval)
 head(cbind(template.df$Allowed_Start_fw, template.df$Allowed_End_fw))
 head(cbind(template.df.adj$Allowed_Start_fw, template.df.adj$Allowed_End_fw))
 data(Ippolito)
-# Assignment of individual binding regions
-l.fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-     "Homo_sapiens_IGH_functional_leader.fasta", package = "openPrimeR")
-template.df.individual <- assign_binding_regions(template.df, l.fasta.file, NULL)
+# Individual binding regions from an annotation file
+showcase <- function(name) {
+    system.file("extdata", "showcase", name, package = "openPrimeR")
+}
+leaders <- read_templates(showcase("Homo_sapiens_TRAV_templates.fasta"))
+table <- regions_from_annotation(
+    showcase("Homo_sapiens_TRAV_regions.gff3"), "signal_peptide")
+leaders <- assign_binding_regions(leaders, regions = table)
 # Assign the first/last 30 bases as forward/reverse binding regions
-template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
+template.df.uniform <- assign_binding_regions(template.df, regions = c(1, 30))
 # Declare the reverse binding regions as not expressed
 template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
 # Express the whole gene: primers start at the first and end at the last base

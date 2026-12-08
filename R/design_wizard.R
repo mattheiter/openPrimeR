@@ -51,8 +51,7 @@ suggested_interval <- function(templates, direction, suggestion, rank) {
 wizard_suggestion <- function(templates, direction, has, ask) {
     current <- templates
     if (!has) {
-        current <- assign_binding_regions(templates, fw = c(1, 100),
-            rev = c(1, 100))
+        current <- assign_binding_regions(templates, regions = c(1, 100))
     }
     table <- suggest_binding_regions(current, direction)
     message("Suggested intervals for the ", direction, " primers:")
@@ -106,8 +105,8 @@ wizard_apply_regions <- function(templates, regions, expressed) {
     first <- region_anchor(templates, regions$fw, "fw")
     second <- region_anchor(templates, regions$rev, "rev")
     if (!is.null(first) || !is.null(second)) {
-        templates <- assign_binding_regions(templates, fw = first,
-            rev = second)
+        templates <- without_deprecation(
+            assign_binding_regions(templates, fw = first, rev = second))
     }
     flag <- function(direction) {
         if (is.null(regions[[direction]])) NULL else expressed

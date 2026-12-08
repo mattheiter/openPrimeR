@@ -15,7 +15,8 @@
   expressed.rev = NULL,
   reading.frame = NULL,
   coding.start = NULL,
-  coding.end = NULL
+  coding.end = NULL,
+  regions = NULL
 )
 }
 \arguments{
@@ -41,6 +42,9 @@ first codon or \code{NA}, for all templates or one per template.}
 \item{coding.end}{\code{NULL}, or the position of the last base to express
 or \code{NA} (the end of the template), for all templates or one per
 template.}
+
+\item{regions}{Not used by this method, see
+\code{\link{assign_binding_regions}}.}
 }
 \value{
 The template data frame with assigned binding regions.

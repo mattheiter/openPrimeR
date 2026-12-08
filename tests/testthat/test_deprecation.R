@@ -45,9 +45,12 @@ test_that("deprecated arguments warn", {
     expect_length(notices(
         read_settings(shipped("A_Taq_PCR_design.xml"), frontend = TRUE)), 1)
     expect_length(notices(assign_binding_regions(template.df[1:2], 
-        c(1, 30), NULL, primer.length = 20)), 1)
+        regions = c(1, 30), primer.length = 20)), 1)
     expect_length(notices(assign_binding_regions(template.df[1:2], 
-        c(1, 30), NULL)), 0)
+        regions = c(1, 30))), 0)
+    # fw and rev as intervals or region files are deprecated
+    expect_length(notices(assign_binding_regions(template.df[1:2], 
+        c(1, 30), NULL)), 1)
 })
 
 test_that("binding regions are not optimized for template structures", {

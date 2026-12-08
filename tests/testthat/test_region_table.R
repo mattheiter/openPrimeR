@@ -21,10 +21,10 @@ test_that("the GFF3 annotation gives the regions of the leader files", {
         by_table <- suppressMessages(
             assign_binding_regions(templates, regions = table))
         leaders <- showcase(paste0(name, "_leader.fasta"))
-        by_file <- suppressMessages(
+        by_file <- suppressWarnings(suppressMessages(
             assign_binding_regions(templates, leaders, NULL,
                 expressed.fw = FALSE)
-        )
+        ))
         for (column in c("Allowed_Start_fw", "Allowed_End_fw", "Expressed_fw",
                 "Allowed_fw")) {
             expect_equal(by_table[[column]], by_file[[column]],
@@ -111,4 +111,35 @@ test_that("annotation files of other types are read or refused", {
     other <- tempfile(fileext = ".xyz")
     writeLines("a", other)
     expect_error(regions_from_annotation(other), "not supported")
+})
+
+test_that("one interval is a table for all templates", {
+    templates <- showcase_templates("Homo_sapiens_TRAV")
+    size <- templates$Sequence_Length
+    assign <- function(...) {
+        suppressMessages(assign_binding_regions(templates, ...))
+    }
+    both <- assign(regions = c(1, 30))
+    expect_true(all(both$Allowed_Start_fw == 1L))
+    expect_true(all(both$Allowed_End_fw == 30L))
+    # a reverse interval counts from the last base, as in version 1
+    expect_equal(both$Allowed_End_rev, as.integer(size))
+    expect_equal(both$Allowed_Start_rev, as.integer(size - 29))
+    # the old arguments give the same regions, with a notice
+    old <- suppressWarnings(suppressMessages(
+        assign_binding_regions(templates, c(1, 30), c(1, 30))
+    ))
+    for (column in c("Allowed_Start_fw", "Allowed_End_fw", "Allowed_Start_rev",
+            "Allowed_End_rev")) {
+        expect_equal(both[[column]], old[[column]], info = column)
+    }
+    expect_warning(assign_binding_regions(templates, c(1, 30), c(1, 30)),
+        "deprecated")
+    # one direction only, and cut at a short template
+    forward <- assign(regions = list(fw = c(1, 5000)))
+    expect_equal(forward$Allowed_End_fw, as.integer(size))
+    expect_error(assign_binding_regions(templates, regions = c(5, 1)),
+        "start <= end")
+    expect_error(assign_binding_regions(templates, regions = list(a = 1:2)),
+        "must be a table")
 })

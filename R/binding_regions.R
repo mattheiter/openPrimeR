@@ -129,6 +129,8 @@ reference_columns <- function(template.df, reference, interval,
 #' @param primer.length Not used.
 #' @param gap.char The gap character for aligned sequences.
 #' @inheritParams set_coding_columns
+#' @param regions Not used by this method, see
+#' \code{\link{assign_binding_regions}}.
 #' @return The template data frame with assigned binding regions. A template
 #' without a site has no region in that direction.
 #' @export
@@ -136,7 +138,7 @@ reference_columns <- function(template.df, reference, interval,
 assign_binding_regions.data.frame <- function(template.df, fw, rev,
     optimize.region = FALSE, primer.length = 20, gap.char = "-",
     expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
-    coding.start = NULL, coding.end = NULL) {
+    coding.start = NULL, coding.end = NULL, regions = NULL) {
     template.df$Sequence <- ungap_sequence(template.df$InputSequence, gap.char)
     regions <- function(located, direction) {
         if (is.null(located)) {

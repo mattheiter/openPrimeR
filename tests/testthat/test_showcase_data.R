@@ -19,7 +19,7 @@ test_that("the HIV-1 pol templates are complete coding sequences", {
     expect_true(all(endsWith(protein, "*")))
     # the binding regions at the two ends are assigned as for a gene to express
     templates <- suppressWarnings(suppressMessages(read_templates(file)))
-    templates <- assign_binding_regions(templates, c(1, 40), c(1, 40))
+    templates <- assign_binding_regions(templates, regions = c(1, 40))
     expect_equal(nrow(templates), 901)
     expect_true(all(templates$Allowed_Start_fw == 1L))
     expect_true(all(templates$Allowed_End_fw == 40L))
