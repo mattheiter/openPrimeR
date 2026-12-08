@@ -153,6 +153,29 @@ add_cvg_to_workbook <- function(cvg.matrix, wb, start.row, start.col, is.first.e
     return(wb)
 }
 
+# The positions, among the covered templates of each primer, of the events with
+# at most `allowed` mismatches. The forward primers use the mismatches of the
+# forward events, the reverse primers those of the reverse events, and a row
+# with both takes the templates that count in both directions.
+allowed_mismatch_index <- function(primer.df, allowed) {
+    split_mismatches <- function(column) {
+        lapply(strsplit(primer.df[[column]], split = ","), as.numeric)
+    }
+    fw.idx <- lapply(split_mismatches("Nbr_of_mismatches_fw"),
+        function(x) which(x <= allowed))
+    rev.idx <- lapply(split_mismatches("Nbr_of_mismatches_rev"),
+        function(x) which(x <= allowed))
+    lapply(seq_len(nrow(primer.df)), function(x) {
+        if (primer.df$Direction[x] == "fw") {
+            fw.idx[[x]]
+        } else if (primer.df$Direction[x] == "rev") {
+            rev.idx[[x]]
+        } else {
+            intersect(fw.idx[[x]], rev.idx[[x]])
+        }
+    })
+}
+
 #' @rdname Output
 #' @name Output
 #' @aliases create_coverage_xls
@@ -216,20 +239,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     for (i in seq_along(mm)) {
         # create coverage data for one mismatch setting
         allowed.mm <- mm[i]
-        fw.mm <- lapply(strsplit(primer.df$Nbr_of_mismatches_fw, split = ","), as.numeric)
-        allowed.idx.fw <- lapply(fw.mm, function(x) which(x <= allowed.mm))
-        rev.mm <- lapply(strsplit(primer.df$Nbr_of_mismatches_fw, split = ","), as.numeric)
-        allowed.idx.rev <- lapply(fw.mm, function(x) which(x <= allowed.mm))
-        # select worst case inclusion
-        allowed.idx <- lapply(seq_len(nrow(primer.df)), function(x) {
-                            if (primer.df$Direction[x] == "fw") {
-                                allowed.idx.fw[[x]]
-                            } else if (primer.df$Direction[x] == "rev") {
-                                allowed.idx.rev[[x]]
-                            } else { # both
-                                intersect(allowed.idx.fw[[x]],allowed.idx.rev[[x]])
-                            }
-        })
+        allowed.idx <- allowed_mismatch_index(primer.df, allowed.mm)
         # update covered seqs for allowed nbr of mismatches:
         cur.df <- primer.df
         cvd.idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)

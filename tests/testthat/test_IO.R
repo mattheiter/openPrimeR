@@ -124,3 +124,16 @@ test_that("the primer table of the report is built", {
     expect_gt(nrow(tab), 0)
     expect_true(any(grepl("Coverage", colnames(tab))))
 })
+
+test_that("the spreadsheet counts reverse primers by their own mismatches", {
+    primers <- data.frame(Direction = c("fw", "rev", "both"),
+        Nbr_of_mismatches_fw = c("0,2,0", "0,0,0", "0,2,0"),
+        Nbr_of_mismatches_rev = c("0,0,0", "3,0,1", "3,0,0"),
+        stringsAsFactors = FALSE)
+    found <- allowed_mismatch_index(primers, 1)
+    expect_equal(found[[1]], c(1L, 3L))
+    # version 1 used the forward mismatches here
+    expect_equal(found[[2]], c(2L, 3L))
+    expect_equal(found[[3]], 3L)
+    expect_equal(allowed_mismatch_index(primers, 3)[[2]], 1:3)
+})
