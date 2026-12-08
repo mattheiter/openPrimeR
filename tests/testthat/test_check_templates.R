@@ -85,13 +85,18 @@ test_that("errors are found where a result would be meaningless", {
     expect_equal(found(check_templates(outside), "regions", "error"), 1)
 })
 
-test_that("ambiguous bases in the binding region are a warning", {
+test_that("ambiguous bases: a note for few templates, a warning for many", {
     sequences <- variants(random_gene(120), 6)
     substr(sequences[4], 20, 20) <- "N"
     made <- make_templates(sequences)
     templates <- assign_binding_regions(made, regions = c(1, 40))
     table <- check_templates(templates, "fw")
-    expect_equal(found(table, "ambiguous", "warning"), 1)
+    expect_equal(found(table, "ambiguous", "note"), 1)
+    expect_equal(found(table, "ambiguous", "warning"), 0)
+    substr(sequences[5], 25, 25) <- "R"
+    many <- assign_binding_regions(make_templates(sequences),
+        regions = c(1, 40))
+    expect_equal(found(check_templates(many, "fw"), "ambiguous", "warning"), 1)
     # outside the region it does not matter
     made <- make_templates(sequences)
     templates <- assign_binding_regions(made, regions = c(1, 15))
