@@ -43,9 +43,11 @@ constraint_table <- function(primer.df, settings) {
         }
     }
     if (length(rows) == 0) {
-        return(data.frame(primer = character(), constraint = character(),
-            direction = character(), value = numeric(), min = numeric(),
-            max = numeric(), passed = logical(), stringsAsFactors = FALSE))
+        empty <- data.frame(primer = character(), constraint = character(),
+            direction = character(), stringsAsFactors = FALSE)
+        empty[c("value", "min", "max")] <- list(numeric(), numeric(), numeric())
+        empty$passed <- logical()
+        return(empty)
     }
     table <- do.call(rbind, rows)
     rownames(table) <- NULL
