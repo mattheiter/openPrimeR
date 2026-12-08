@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- Primers, templates and settings saved with version 1 load and work. `updateObject()` removes from them what only the
+  removed models used (columns of coverage models, efficiencies, specificity and off-target ratios; removed settings
+  entries). `score_conservation()`, `select_regions_by_conservation()` and `plot_conservation()` are deprecated; use
+  `suggest_binding_regions()`.
 - The values of the design are settings, read and written with the settings XML and shipped in the settings files:
   the free energy cutoff of the coverage (the maximum of the coverage constraint `annealing_DeltaG`, -11 kcal/mol at
   37 degrees Celsius; design and evaluation use the same one), the amplicon length (`amplicon_min`, `amplicon_max`),

@@ -1579,6 +1579,8 @@ write_templates <- function(template.df, fname, ftype = c("FASTA", "CSV")) {
 #' }
 score_conservation <- function(template.df, gap.char = "-", 
                                win.len = 30, by.group = TRUE) {
+    deprecate_v2("'score_conservation'",
+        "Use 'suggest_binding_regions' instead.")
     
     # only align sequences if not aligned already
     if (!check.tool.function()["MAFFT"]) {
@@ -1664,6 +1666,8 @@ detect.gap.columns <- function(bins, gap.cutoff = 0.95, gap.char = "-") {
 #'                              attr(template.df, "alignments"), template.df)
 #' } 
 plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-") {
+    deprecate_v2("'plot_conservation'",
+        "Use 'suggest_binding_regions' instead.")
     # set gappy columns to 0 conservation for all groups
     gap.idx <- detect.gap.columns(alignments, gap.cutoff = 0.95, gap.char = gap.char)
     m <- match(rownames(entropy.df), names(gap.idx))
@@ -1869,6 +1873,8 @@ select_regions_by_conservation <- function(template.df,
                                     gap.char = "-", 
                                     win.len = 30, by.group = TRUE,
                                     mode.directionality = c("both", "fw", "rev")) {
+    deprecate_v2("'select_regions_by_conservation'",
+        "Use 'suggest_binding_regions' instead.")
     if (!is(template.df, "Templates")) {
         stop("Please input an object of class 'Templates'.")
     }
@@ -1879,7 +1885,8 @@ select_regions_by_conservation <- function(template.df,
     direction <- match.arg(mode.directionality)
     # note: time could be saved by not computing the entropy of the full sequence, but only the entropy of the possible binding regions?
     # note: individual binding regions are not really respected as selection is via groups and not individual sequences.
-    entropy.data <- score_conservation(template.df, gap.char, win.len, by.group)
+    entropy.data <- without_deprecation(
+        score_conservation(template.df, gap.char, win.len, by.group))
     if (!by.group) {
         # ignore group annotation for updating binding regions
         template.df$Group <- "default"

@@ -148,6 +148,8 @@ note_changed_settings <- function(filename, con.setting) {
 #' \code{plot_primer_subsets}, \code{plot_constraint_fulfillment},
 #' \code{plot_constraint_deviation} and \code{plot_cvg_constraints}: openPrimeR 2
 #' merges these plots into fewer views.
+#' \item \code{score_conservation}, \code{select_regions_by_conservation} and
+#' \code{plot_conservation}: use \code{suggest_binding_regions}.
 #' }
 #'
 #' @section Arguments and values:
@@ -159,6 +161,12 @@ note_changed_settings <- function(filename, con.setting) {
 #' \item \code{for.shiny} of \code{check_constraints}.
 #' \item \code{frontend} of \code{read_settings}.
 #' }
+#'
+#' @section Saved objects:
+#' Primers, templates and settings saved with version 1 load and work.
+#' \code{updateObject} removes what only the removed models used: the columns of
+#' coverage models, efficiencies, specificity and off-target ratios of primers
+#' and the removed settings entries.
 #'
 #' @section Settings:
 #' \code{hexamer_coverage}, \code{stop_codon} and \code{substitution}.
