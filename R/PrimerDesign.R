@@ -55,10 +55,6 @@
 #' primers are initialized and filtered from scratch.
 #' @param updateProgress Shiny progress callback function. The default is \code{NULL}
 #' such that no progress is logged.
-#' @param primer.length A scalar numeric providing the 
-#' target length of the designed primers. The default length 
-#' of generated primers is set to \code{18}.
-#' @param primer.estimate Whether the number of required primers shall be estimated. By default (\code{FALSE}), the number of required primers is not estimated.
 #' @param sample Character vector providing an identifier for the templates.
 #' @param primer.lengths Numeric vector of length 2 providing the 
 #' minimal and maximal allowed lengths for generated primers.

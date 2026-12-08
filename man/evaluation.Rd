@@ -25,13 +25,15 @@ set_summary(x)
 
 uncovered(x)
 
-summary.Evaluation(object, ...)
+\method{summary}{Evaluation}(object, ...)
 }
 \arguments{
 \item{x}{An \code{Evaluation} from \code{\link{evaluate_set}}, or primers
 returned by \code{\link{check_constraints}}.}
 
 \item{object}{An \code{Evaluation}.}
+
+\item{...}{Not used.}
 }
 \value{
 \code{evaluation} returns the \code{Evaluation}; the other

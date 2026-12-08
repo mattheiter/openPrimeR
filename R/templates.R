@@ -238,7 +238,7 @@ setMethod("$<-", "Templates",
 #' Removes partial template sequences.
 #'
 #' @param template.df Template data frame.
-#' @param Header keywords indiating templates that should be excluded.
+#' @param keyword Keywords indicating templates that should be excluded.
 #' @return Template data frame with partial sequences removed.
 #' @keywords internal
 remove.seqs.by.keyword <- function(template.df, keyword = "partial") {
@@ -635,7 +635,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
 #' Reads an input FASTA file.
 #'
 #' @param fasta.file The path to a FASTA file.
-#' @param The character indicating gaps in sequences.
+#' @param gap.character The character indicating gaps in sequences.
 #' @return  A data frame with sequences.
 #' @keywords internal
 read.sequences <- function(fasta.file, gap.character) {
@@ -820,7 +820,7 @@ adjust_binding_regions <- function(template.df, region.fw, region.rev) {
 #'
 #' @param min Position where binding should start.
 #' @param max End position of binding.
-#' @param Template data frame.
+#' @param template.df Template data frame.
 #' @param mode.directionality Directionality of primers.
 #' @return Template data frame with updated binding regions.
 #' @keywords internal

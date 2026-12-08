@@ -97,7 +97,7 @@ compute.melting.temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_
 #' Computation of Maximal Melting Temperature Differences.
 #'
 #' @param Tm.fw The melting temperatures of forward primers.
-#' @param Tmr.rev The melting temperatures of reverse primers.
+#' @param Tm.rev The melting temperatures of reverse primers.
 #' @return The worst-case melting temperature difference, for every primer.
 #' @keywords internal
 get.melting.temp.diff <- function(Tm.fw, Tm.rev) {

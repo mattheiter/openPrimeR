@@ -11,9 +11,9 @@
 
 \item{max}{End position of binding.}
 
-\item{mode.directionality}{Directionality of primers.}
+\item{template.df}{Template data frame.}
 
-\item{Template}{data frame.}
+\item{mode.directionality}{Directionality of primers.}
 }
 \value{
 Template data frame with updated binding regions.

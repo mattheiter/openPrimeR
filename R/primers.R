@@ -96,7 +96,7 @@ check_restriction_sites <- function(primer.df, template.df,
 #' restriction sites provided by \code{bad.regions} using
 #' a data frame of restriction sites given by \code{DB}.
 
-#' @param bad.region IRanges with possible adapter sites.
+#' @param bad.regions IRanges with possible adapter sites.
 #' @param DB A data frame with restriction enzyme sites.
 #' @return A boolean data frame indicating the presence
 #' of adapters for all considered restriction sites.
@@ -236,7 +236,7 @@ restriction_match <- function(primer.seqs, template.seqs) {
 #' @param adapter.action The action to be performed when adapter sequences
 #' are found. Either "warn" to issue warning about adapter sequences or
 #' "rm" to remove identified adapter sequences.
-#' @param The primer direction that is checked.
+#' @param direction The primer direction that is checked.
 #' @param selected Names of restriction sites that are to be checked.
 #' By default \code{selected} is \code{NULL} in which case all REBASE 
 #' restriction sites are checked.

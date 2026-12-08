@@ -26,8 +26,6 @@ the constraints to be plotted.}
 \item{nfacets}{A numeric providing the number of facet columns to show.
 By default \code{nfacets} is \code{NULL} such that the number of 
 facet columns is chosen automatically.}
-
-\item{constraint.settings}{List with settings for each constraint.}
 }
 \value{
 Boxplot comparing the values of the properties specified 

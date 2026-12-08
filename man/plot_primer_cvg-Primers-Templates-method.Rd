@@ -9,12 +9,6 @@
 \arguments{
 \item{per.mismatch}{Whether the coverage should
 be broken down for individual settings of allowed mismatches.}
-
-\item{p.df}{Primer data frame.}
-
-\item{template.df}{Template data frame.}
-
-\item{excluded.seqs}{Identifiers of templates that should not be considered.}
 }
 \value{
 A bar plot showing the coverage of individual primers.

@@ -351,7 +351,6 @@ design_release <- function(preps) {
 #' @param prep The result of \code{design_prepare}.
 #' @param windows \code{NULL}, or a data frame of melting windows, one run each.
 #' @param universe \code{NULL}, or a logical vector of the templates that count.
-#' @param search.best Whether the local search runs for the best window only.
 #' @param local.iterations Iterations of the local search.
 #' @return A list of results of the core, one per window.
 #' @keywords internal

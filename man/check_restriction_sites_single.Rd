@@ -24,6 +24,8 @@ containing the templates corresponding to \code{seqs}.}
 are found. Either "warn" to issue warning about adapter sequences or
 "rm" to remove identified adapter sequences.}
 
+\item{direction}{The primer direction that is checked.}
+
 \item{selected}{Names of restriction sites that are to be checked.
 By default \code{selected} is \code{NULL} in which case all REBASE 
 restriction sites are checked.}
@@ -31,8 +33,6 @@ restriction sites are checked.}
 \item{only.confident.calls}{Only output confident calls of restriction sites.}
 
 \item{updateProgress}{A Shiny progress callback function.}
-
-\item{The}{primer direction that is checked.}
 }
 \value{
 A data frame with restriction sites, if any could be found.

@@ -9,7 +9,7 @@ create.PCR.table(other.settings, format.type = c("backend", "shiny", "report"))
 \arguments{
 \item{other.settings}{List with PCR settings.}
 
-\item{format.tyep}{How the table shall be formatted.}
+\item{format.type}{How the table shall be formatted.}
 }
 \value{
 A data frame.

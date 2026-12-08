@@ -9,7 +9,7 @@ get.melting.temp.diff(Tm.fw, Tm.rev)
 \arguments{
 \item{Tm.fw}{The melting temperatures of forward primers.}
 
-\item{Tmr.rev}{The melting temperatures of reverse primers.}
+\item{Tm.rev}{The melting temperatures of reverse primers.}
 }
 \value{
 The worst-case melting temperature difference, for every primer.

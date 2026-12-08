@@ -18,8 +18,6 @@ containing the target ranges for the primer properties.}
 \item{active.constraints}{Constraint identifiers to be plotted.}
 
 \item{deviation.per.primer}{Whether to show the deviation per primer or per constraint.}
-
-\item{constraint.df}{An evaluated object of class \code{Primers}.}
 }
 \value{
 A boxplot of deviations

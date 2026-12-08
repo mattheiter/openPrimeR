@@ -12,8 +12,6 @@
 \item{templates}{List with template data frames.}
 
 \item{highlight.set}{Primer sets to be highlighted.}
-
-\item{colors}{Color for every primer set.}
 }
 \value{
 A plot for comparing primer coverage.

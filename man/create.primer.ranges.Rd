@@ -17,13 +17,13 @@ create.primer.ranges(
 
 \item{p.lens}{Desired primer lengths.}
 
+\item{start.position}{The start positions of primers.}
+
 \item{step.size}{A numeric giving the steps with which start
 positions are cycled. Should be 1 for primer design (evaluate all positions)
 and higher values can be used for windowing.}
 
 \item{groups}{Character vector with group annotation.}
-
-\item{start.posiion}{The start positions of primers.}
 }
 \value{
 Data frame with ranges for initial primers.
