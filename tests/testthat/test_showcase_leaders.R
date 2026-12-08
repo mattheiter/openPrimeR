@@ -32,3 +32,25 @@ test_that("the leader files locate the leaders in the templates", {
         expect_true(all(!found$Expressed_fw), info = name)
     }
 })
+
+test_that("the GFF3 annotation gives the same regions as the leader files", {
+    sets <- c("Homo_sapiens_TRAV", "Homo_sapiens_TRBV", "Mus_musculus_IGHV")
+    for (name in sets) {
+        gff <- utils::read.delim(showcase(paste0(name, "_regions.gff3")),
+            header = FALSE, comment.char = "#", stringsAsFactors = FALSE)
+        leaders <- Biostrings::readDNAStringSet(
+            showcase(paste0(name, "_leader.fasta")))
+        templates <- Biostrings::readDNAStringSet(
+            showcase(paste0(name, "_templates.fasta")))
+        expect_equal(gff$V1, names(leaders), info = name)
+        expect_true(all(gff$V3 == "signal_peptide"), info = name)
+        expect_true(all(gff$V4 == 1L), info = name)
+        expect_equal(as.integer(gff$V5),
+            as.integer(Biostrings::width(leaders)), info = name)
+        flags <- grepl("Direction=fw;Expressed=false", gff$V9, fixed = TRUE)
+        expect_true(all(flags), info = name)
+        # the annotated stretch is the leader sequence
+        cut <- substr(as.character(templates[gff$V1]), gff$V4, gff$V5)
+        expect_equal(unname(cut), unname(as.character(leaders)), info = name)
+    }
+})

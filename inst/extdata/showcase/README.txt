@@ -10,3 +10,7 @@ Homo_sapiens_TRAV, Homo_sapiens_TRBV, Mus_musculus_IGHV
   Source: Ensembl (BioMart, www.ensembl.org, biotypes TR_V_gene and IG_V_gene, human and mouse gene sets), retrieved on
   2026-12-08. Please cite Ensembl.
   Only sequences that start with ATG, with unambiguous bases and an annotated first coding exon are included.
+
+  *_regions.gff3: the same leaders as an annotation (GFF3, one signal_peptide feature per template, seqid = template ID,
+  Direction=fw, Expressed=false). It is the reference for the annotation format of assign_binding_regions: whatever reads
+  an annotation file has to give the regions of this file (see tests/testthat/test_showcase_leaders.R).
