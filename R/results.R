@@ -48,8 +48,8 @@ binding_events <- function(primer.df, template.df, settings,
         pcr = PCR(settings))
     sites <- found$sites
     # Every site whose last base pairs has an energy (stretch.3prime = 1), so
-    # that the gate judges them all as design does. Sites that the search did not
-    # report before, with many mismatches and no 3' stretch, are left out.
+    # that the gate judges them all as design does. Sites that the search did
+    # not report before, with many mismatches and no 3' stretch, are left out.
     last <- sites$mismatch_3prime
     many <- sites$mismatches > rules$allowed.mismatches
     keep <- !many | is.na(last) | last > 10

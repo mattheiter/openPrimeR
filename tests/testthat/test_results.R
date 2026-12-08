@@ -80,8 +80,9 @@ test_that("a rule on the 3' end rejects events with a reason", {
     near <- rejected[rejected$reason %in% "mismatch at the 3' end", ]
     expect_true(nrow(near) > 0)
     expect_true(all(near$mismatch_3prime < 6))
-    expect_false(any(tables$events$status == "binds" &
-        tables$events$mismatch_3prime < 6, na.rm = TRUE))
+    events <- tables$events
+    close <- events$status == "binds" & events$mismatch_3prime < 6
+    expect_false(any(close, na.rm = TRUE))
     expect_lt(tables$set$coverage, plain$set$coverage)
     expect_true("mismatch at the 3' end" %in% names(tables$set$uncovered))
 })
