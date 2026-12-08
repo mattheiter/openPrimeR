@@ -103,3 +103,21 @@ test_that("a set that covers nothing gives a message and no plot", {
     expect_message(expect_null(plot_primer(none[1:2, ], template.df)),
         "nothing to plot")
 })
+
+test_that("the coverage plot shows the counts of the templates by group", {
+    data(Ippolito, envir = environment())
+    primer.df <- evaluated(primer.df, template.df, settings)
+    data <- plot_template_cvg(primer.df, template.df)$data
+    of <- function(status) {
+        rows <- data[data$Status == status, ]
+        stats::setNames(rows$Count, as.character(rows$Group))
+    }
+    wanted <- table(template.df$Group)
+    available <- of("Available Templates")[names(wanted)]
+    expect_equal(unname(available), as.integer(wanted))
+    # identity coverage is part of the expected coverage, which is part of all
+    identity <- of("Identity Coverage (I)")[names(wanted)]
+    expected <- of("Expected Coverage (E)")[names(wanted)]
+    expect_true(all(identity <= expected))
+    expect_true(all(expected <= available))
+})

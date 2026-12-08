@@ -55,10 +55,11 @@ test_that("deprecated arguments warn", {
 
 test_that("binding regions are not optimized for template structures", {
     data(Ippolito)
-    expect_error(assign_binding_regions(template.df[1:2], c(1, 30), NULL,
+    expect_error(assign_binding_regions(template.df[1:2], regions = c(1, 30),
         optimize.region = TRUE), "no longer supported")
-    expect_error(assign_binding_regions(template.df[1:2], c(1, 30), NULL,
-        optimize.region = TRUE, primer.length = 20), "no longer supported")
+    expect_error(suppressWarnings(assign_binding_regions(template.df[1:2],
+        regions = c(1, 30), optimize.region = TRUE, primer.length = 20)),
+        "no longer supported")
 })
 
 test_that("only settings files of the user are reported", {
@@ -90,4 +91,34 @@ test_that("the tutorial is deprecated and starts through learnr", {
         .package = "learnr")
     expect_length(notices(runTutorial()), 1)
     expect_true(called)
+})
+
+test_that("deprecated arguments of the main functions warn once", {
+    data(Ippolito)
+    primers <- primer.df[1:2, ]
+    templates <- template.df[1:3, ]
+    templates$Allowed_Start_fw <- 1L
+    templates$Allowed_End_fw <- 60L
+    templates$Allowed_Start_rev <- 1L
+    templates$Allowed_End_rev <- 60L
+    # for.shiny of check_constraints
+    shiny <- function() {
+        check_constraints(primers, templates, settings, "primer_length",
+            for.shiny = TRUE)
+    }
+    expect_length(notices(suppressMessages(shiny())), 1)
+    # opti.algo = "ILP" of design_primers is the greedy optimizer
+    ilp <- function() {
+        design_primers(templates, "fw", settings, opti.algo = "ILP",
+            check = "none")
+    }
+    expect_length(notices(suppressMessages(ilp())), 1)
+    # merge.ambig = "merge" of read_primers
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">p1_fw", "ACGTACGTACGTACGTAC", ">p2_fw",
+        "ACGTACGTACGTACGTAG"), file)
+    merged <- function() read_primers(file, merge.ambig = "merge")
+    expect_length(notices(suppressMessages(merged())), 1)
+    plain <- function() read_primers(file, merge.ambig = "none")
+    expect_length(notices(suppressMessages(plain())), 0)
 })
