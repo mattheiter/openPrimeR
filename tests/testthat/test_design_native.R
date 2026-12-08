@@ -521,3 +521,20 @@ test_that("a large set is designed with more weight on coverage", {
     expect_lt(nrow(now$opti), nrow(before$opti))
     expect_gte(covered(now), covered(before))
 })
+
+test_that("a large set warns and suggests splitting the templates", {
+    data(Ippolito)
+    template.df <- leader_templates(template.df)
+    options <- design_options()
+    options$warn.size <- 1L
+    warned <- character()
+    suppressMessages(withCallingHandlers(
+        design_primers_native(template.df[1:30, ], "fw", settings, 1, Inf, 16,
+            options = options),
+        warning = function(w) {
+            warned <<- c(warned, conditionMessage(w))
+            invokeRestart("muffleWarning")
+        }))
+    expect_true(any(grepl("hard to use in one multiplex reaction", warned)))
+    expect_true(any(grepl("splitting the templates into groups", warned)))
+})
