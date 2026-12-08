@@ -28,10 +28,18 @@
 #' \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
 #' score (\code{\link{score_primer_set}}).
 #'
+#' These values are settings (ticket E9-19). The gate is the maximum of the
+#' coverage constraint \code{annealing_DeltaG}, and the others are options of
+#' the settings (see \code{\link{ConstraintOptions}}); what a settings object
+#' does not name takes the default.
+#'
+#' @param settings A \code{DesignSettings} object, or \code{NULL} for the
+#' defaults.
 #' @return A named list.
 #' @keywords internal
-design_options <- function() {
-    list(lambda = 0.3, beta = 2, alpha = 0.5, gate = -11, saturation = -15,
+design_options <- function(settings = NULL) {
+    options <- list(lambda = 0.3, beta = 2, alpha = 0.5,
+        gate = default_gate, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
         cross.dimer = -11, cross.dimer.outer = -13,
@@ -39,6 +47,91 @@ design_options <- function() {
         off.target = -9, off.target.length = 3000L, repair.off.target = TRUE,
         off.target.candidates = 50L, weak = 0.25,
         lambda.set = 0.1, kappa = 0.25, gamma = 0.25)
+    if (is.null(settings)) {
+        return(options)
+    }
+    given <- conOptions(settings)
+    for (name in names(design_setting_names)) {
+        value <- given[[design_setting_names[[name]]]]
+        if (length(value) == 1L && is.numeric(value) && !is.na(value)) {
+            options[[name]] <- if (is.integer(options[[name]])) {
+                as.integer(value)
+            } else {
+                as.numeric(value)
+            }
+        }
+    }
+    amplicon <- options$amplicon
+    ends <- c(min = 1L, max = 2L)
+    for (name in names(ends)) {
+        value <- given[[paste0("amplicon_", name)]]
+        if (length(value) == 1L && is.numeric(value) && !is.na(value)) {
+            amplicon[ends[[name]]] <- as.integer(value)
+        }
+    }
+    options$amplicon <- amplicon
+    options$gate <- gate_cutoff(settings)
+    check_design_options(options)
+}
+
+# The free energy gate of the coverage (kcal/mol at 37 degrees Celsius) when
+# a settings object does not name one.
+default_gate <- -11
+
+# The names of the design values among the options of the settings.
+design_setting_names <- c(lambda = "lambda", beta = "beta",
+    saturation = "saturation", mismatch.factor = "mismatch_factor",
+    merge.delta = "merge_delta", local.iterations = "local_iterations",
+    seed = "seed", cross.dimer = "cross_dimer_cutoff",
+    cross.dimer.outer = "cross_dimer_outer_cutoff",
+    off.target = "off_target_cutoff", weak = "weak_coverage",
+    lambda.set = "set_lambda", kappa = "set_kappa", gamma = "set_gamma")
+
+# the options of the settings that are no design values of their own
+design_setting_extra <- c("amplicon_min", "amplicon_max")
+
+#' The Free Energy Gate of the Coverage
+#'
+#' The cutoff in kcal/mol at 37 degrees Celsius that a binding event may have
+#' at most to count as coverage: the maximum of the coverage constraint
+#' \code{annealing_DeltaG}. Design and evaluation use the same value.
+#'
+#' @param settings A \code{DesignSettings} object.
+#' @return The cutoff.
+#' @keywords internal
+gate_cutoff <- function(settings) {
+    cvg <- cvg_constraints(settings)
+    if ("annealing_DeltaG" %in% names(cvg)) {
+        value <- as.numeric(cvg$annealing_DeltaG["max"])
+        if (length(value) == 1L && !is.na(value)) {
+            return(value)
+        }
+    }
+    default_gate
+}
+
+# stops with what is wrong with design values from settings
+check_design_options <- function(options) {
+    amplicon <- options$amplicon
+    bad <- length(amplicon) != 2L || anyNA(amplicon)
+    if (!bad) {
+        bad <- amplicon[1] < 1L || amplicon[1] > amplicon[2]
+    }
+    if (bad) {
+        stop("The amplicon length needs 'amplicon_min' of at least 1 and ",
+            "not above 'amplicon_max' (now ", options$amplicon[1], " and ",
+            options$amplicon[2], ").", call. = FALSE)
+    }
+    if (options$cross.dimer.outer > options$cross.dimer) {
+        stop("'cross_dimer_outer_cutoff' (", options$cross.dimer.outer,
+            ") must not be above 'cross_dimer_cutoff' (", options$cross.dimer,
+            "): the outer cutoff is the one a swap may never introduce.",
+            call. = FALSE)
+    }
+    if (options$local.iterations < 0L) {
+        stop("'local_iterations' must not be negative.", call. = FALSE)
+    }
+    options
 }
 
 # the largest number of templates the design is tested and timed with
@@ -801,12 +894,39 @@ design_score <- function(opti, template.df, settings, options, binding,
     extra[["off_target"]] <- if (length(off) > 0) max(off) else 0
     bound <- vapply(reports[intersect(names(reports), c("fw", "rev"))],
         function(r) r$lower_bound, numeric(1))
+    # without reports (a given set) the lower bound of the size is not known
+    n.lb <- if (length(bound) == 0L) NA_real_ else sum(bound)
     scored <- score_primer_set(mean(binding$covered), penalties,
-        binding$mean_quality, sum(bound), extra, options$alpha,
+        binding$mean_quality, n.lb, extra, options$alpha,
         options$lambda.set, options$kappa, options$gamma)
     scored$primer_penalties <- penalties
     scored$extra <- extra
     scored
+}
+
+# The score of a given set of primers (E9-19): the components of the score of
+# a design, with what a set shows by itself. The size term needs the lower bound
+# of a design and stays out.
+set_score <- function(primer.df, template.df, settings,
+    options = design_options(settings)) {
+    gate <- function(code) with_gate(options$gate, settings, code)
+    binding <- gate(binding_summary(primer.df, template.df, settings, options))
+    cutoff <- options$off.target
+    longest <- options$off.target.length
+    report <- function() {
+        off_target_report(primer.df, template.df, settings, cutoff, longest)
+    }
+    off_target <- gate(report())
+    ordered <- list()
+    if (any(primer.df$Forward != "")) {
+        ordered$fw <- as.character(primer.df$Forward[primer.df$Forward != ""])
+    }
+    if (any(primer.df$Reverse != "")) {
+        ordered$rev <- as.character(primer.df$Reverse[primer.df$Reverse != ""])
+    }
+    dimers <- dimer_pairs(ordered, PCR(settings))
+    design_score(primer.df, template.df, settings, options, binding,
+        list(), dimers, off_target)
 }
 
 # Reports a step to the progress function of the caller, if there is one.

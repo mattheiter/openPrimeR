@@ -21,7 +21,8 @@ nothing was stored.
 \description{
 Walks through the main settings: the starting preset, the PCR conditions,
 the allowed mismatches, whether binding regions are expressed, the maximal
-degeneracy, an optional maximal number of primers and the threads. Each
+degeneracy, an optional maximal number of primers, the threads and the
+length of the amplicon. Each
 question shows its default, which an empty answer keeps. Everything else
 stays in the settings file. After a summary, the configuration is saved only
 if the user confirms, as a settings XML file and a file of options in the

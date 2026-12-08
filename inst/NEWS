@@ -1,4 +1,13 @@
 ## Version 1.99.0
+- The values of the design are settings, read and written with the settings XML and shipped in the settings files:
+  the free energy cutoff of the coverage (the maximum of the coverage constraint `annealing_DeltaG`, -11 kcal/mol at
+  37 degrees Celsius; design and evaluation use the same one), the amplicon length (`amplicon_min`, `amplicon_max`),
+  the cutoffs for cross dimers, off-target sites and weak coverage, the weights of the penalty and of the score of a
+  set, the settings of the local search (`local_iterations`, `seed`) and `merge_delta`. Files and objects of
+  version 1 that lack them take the defaults. design_wizard() (for both directions) and setup_wizard() ask for the
+  amplicon length. check_constraints(score = TRUE) returns the score of a given set as the attribute `score`.
+  Evaluation now counts binding events up to the cutoff, as design does: with `annealing_DeltaG` at -11, coverage
+  that evaluation reported for weaker events is gone.
 - Removed: the coverage model (`coverage_model`, `off_coverage_model`), the efficiency constraints
   (`primer_efficiency`, `off_primer_efficiency`), the computed `primer_specificity` and the option
   `allowed_other_binding_ratio`, with the model and its data. Settings files of version 1 that name them still load:

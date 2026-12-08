@@ -165,7 +165,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     }
     # design on the core: hard limits, penalties, greedy selection with local
     # search; no relaxation of constraints
-    options <- design_options()
+    options <- design_options(settings)
     options$repair.dimers <- repair.dimers
     options$repair.off.target <- repair.off.target
     design_primers_native(template.df, mode.directionality, settings,

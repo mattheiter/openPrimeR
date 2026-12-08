@@ -124,7 +124,14 @@ wizard_questions <- function(settings, preset_name) {
             text = "Maximal number of primers per direction (empty for none)",
             default = NA, type = "integer"),
         list(key = "threads", text = "Threads (empty to choose automatically)",
-            default = NA, type = "integer"))
+            default = NA, type = "integer"),
+        # the one design value that the wizards ask for (ticket E9-19)
+        list(key = "amplicon_min", text = "Shortest amplicon (bp)",
+            default = design_options(settings)$amplicon[1],
+            type = "integer"),
+        list(key = "amplicon_max", text = "Longest amplicon (bp)",
+            default = design_options(settings)$amplicon[2],
+            type = "integer"))
 }
 
 # the value of a reply or NULL if it is not valid for the question
@@ -177,7 +184,8 @@ ask_question <- function(question, answers, interactive) {
 #'
 #' Walks through the main settings: the starting preset, the PCR conditions,
 #' the allowed mismatches, whether binding regions are expressed, the maximal
-#' degeneracy, an optional maximal number of primers and the threads. Each
+#' degeneracy, an optional maximal number of primers, the threads and the
+#' length of the amplicon. Each
 #' question shows its default, which an empty answer keeps. Everything else
 #' stays in the settings file. After a summary, the configuration is saved only
 #' if the user confirms, as a settings XML file and a file of options in the
@@ -238,6 +246,9 @@ setup_wizard <- function(answers = NULL, preset = c("A", "B", "C")) {
         PCR(settings)[[fields[[key]]]] <- given[[key]] / scales[[key]]
     }
     conOptions(settings)$allowed_mismatches <- given$mismatches
+    conOptions(settings)$amplicon_min <- given$amplicon_min
+    conOptions(settings)$amplicon_max <- given$amplicon_max
+    design_options(settings)  # stops if the two do not fit
     summary <- c(paste("Preset", preset), paste(names(given), unlist(
         lapply(given, function(x) if (is.na(x)) "none" else x)), sep = " = "))
     message("Configuration:\n  ", paste(summary, collapse = "\n  "))

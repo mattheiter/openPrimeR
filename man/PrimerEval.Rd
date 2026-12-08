@@ -27,7 +27,8 @@ check_constraints(
   active.constraints = names(constraints(settings)),
   to.compute.constraints = active.constraints,
   for.shiny = FALSE,
-  updateProgress = NULL
+  updateProgress = NULL,
+  score = FALSE
 )
 
 filter_primers(
@@ -97,6 +98,12 @@ but only the constraints in \code{to.compute.constraints} are newly calculated.}
 \item{for.shiny}{Whether the output of the function shall be
 formatted as HTML. The default setting is \code{FALSE}.}
 
+\item{score}{Whether to compute the score of the whole set, as
+\code{design_primers} reports it for a design (coverage, penalty of the
+primers, binding quality and the worst cross dimer and off-target site). It
+takes more time and is off by default. The size term of the score needs the
+lower bound of a design and is not part of it for a given set.}
+
 \item{set.name}{An identifier for the input primers. If \code{NULL},
 the run identifier is used.}
 
@@ -120,7 +127,9 @@ with possible restriction sites found in the primers.
 
 \code{check_constraints} returns a \code{Primers} object 
 that is augmented with columns providing the results for the evaluated 
-constraints.
+constraints. With \code{score = TRUE}, the attribute \code{score} holds the
+score of the set: a list with the \code{score} (0 to 100), its
+\code{components} and the points \code{lost} to each of them.
 The \code{constraints_passed} column indicates whether all 
 \code{active.constraints} were fulfilled.
 The \code{EVAL_*} columns indicate the fulfillment of primer-specific constraints.

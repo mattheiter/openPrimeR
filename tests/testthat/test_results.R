@@ -20,8 +20,11 @@ test_that("the view with the columns of version 1 agrees with the v1 columns", {
     x <- example_set()
     tables <- result_tables(x$primers, x$templates, x$settings)
     view <- v1_columns(tables, x$primers, x$templates)
-    reference <- suppressWarnings(openPrimeR:::evaluate.basic.cvg(
-        x$templates, x$primers, "fw", 5, "within", amino.acid.rule = FALSE))
+    # the view counts events up to the gate of the settings
+    reference <- openPrimeR:::with_gate(openPrimeR:::gate_cutoff(x$settings),
+        x$settings, suppressWarnings(openPrimeR:::evaluate.basic.cvg(
+            x$templates, x$primers, "fw", 5, "within",
+            amino.acid.rule = FALSE)))
     for (name in names(view)) {
         expect_identical(as.character(view[[name]]),
             as.character(reference[[name]]), info = name)
@@ -73,8 +76,12 @@ test_that("a rule on the 3' end rejects events with a reason", {
     tables <- result_tables(x$primers, x$templates, strict)
     rejected <- tables$events[tables$events$status == "rejected", ]
     expect_true(nrow(rejected) > 0)
-    expect_true(all(rejected$reason == "mismatch at the 3' end"))
-    expect_true(all(rejected$mismatch_3prime < 6))
+    # events are also rejected because they bind too weakly
+    near <- rejected[rejected$reason %in% "mismatch at the 3' end", ]
+    expect_true(nrow(near) > 0)
+    expect_true(all(near$mismatch_3prime < 6))
+    expect_false(any(tables$events$status == "binds" &
+        tables$events$mismatch_3prime < 6, na.rm = TRUE))
     expect_lt(tables$set$coverage, plain$set$coverage)
     expect_true("mismatch at the 3' end" %in% names(tables$set$uncovered))
 })
@@ -104,7 +111,7 @@ test_that("a pair covers the templates that both of its primers bind", {
     first_fw <- events$primer == "pair_one" & events$direction == "fw" &
         events$template == templates$ID[1]
     one <- events[first_fw, ]
-    expect_equal(one$status, "binds")
+    expect_true("binds" %in% one$status)
     expect_true(all(is.na(tables$templates$reason[tables$templates$covered])))
 })
 

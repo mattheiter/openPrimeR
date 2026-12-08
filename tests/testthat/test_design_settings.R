@@ -1,0 +1,126 @@
+context("Design values as settings")
+
+shipped <- function(name) {
+    system.file("extdata", "settings", name, package = "openPrimeR")
+}
+
+defaults <- function() openPrimeR:::design_options()
+
+# coverage only, without warnings
+coverage_of <- function(primers, templates, settings, ...) {
+    only <- "primer_coverage"
+    run <- function() {
+        check_constraints(primers, templates, settings, only, ...)
+    }
+    suppressWarnings(run())
+}
+
+test_that("the shipped settings carry every design value", {
+    for (name in list.files(dirname(shipped("A_Taq_PCR_design.xml")),
+            pattern = "xml$")) {
+        settings <- suppressMessages(read_settings(shipped(name)))
+        options <- openPrimeR:::design_options(settings)
+        expect_equal(options, defaults(), info = name)
+        given <- names(conOptions(settings))
+        mapped <- openPrimeR:::design_setting_names
+        keys <- c(unname(mapped), openPrimeR:::design_setting_extra)
+        for (key in keys) {
+            expect_true(key %in% given, info = paste(name, key))
+        }
+        expect_equal(unname(cvg_constraints(settings)$annealing_DeltaG["max"]),
+            -11, info = name)
+    }
+})
+
+test_that("design values are read, written and read again", {
+    settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
+    conOptions(settings)$amplicon_min <- 120
+    conOptions(settings)$amplicon_max <- 800
+    conOptions(settings)$lambda <- 0.5
+    conOptions(settings)$local_iterations <- 7
+    conOptions(settings)$seed <- 42
+    conOptions(settings)$off_target_cutoff <- -10
+    cvg_constraints(settings)$annealing_DeltaG <- c(max = -12)
+    file <- tempfile(fileext = ".xml")
+    write_settings(settings, file)
+    again <- suppressMessages(read_settings(file))
+    options <- openPrimeR:::design_options(again)
+    expect_equal(options$amplicon, c(120L, 800L))
+    expect_equal(options$lambda, 0.5)
+    expect_identical(options$local.iterations, 7L)
+    expect_identical(options$seed, 42L)
+    expect_equal(options$off.target, -10)
+    expect_equal(options$gate, -12)
+    # what was not changed stays
+    expect_equal(options$beta, defaults()$beta)
+    expect_equal(options$kappa, defaults()$kappa)
+})
+
+test_that("old settings without the values take the defaults", {
+    data(Ippolito, envir = environment())
+    expect_equal(openPrimeR:::design_options(settings), defaults())
+    old <- file.path("reference", "v1_settings", "A_Taq_PCR_design.xml")
+    from_v1 <- suppressWarnings(suppressMessages(read_settings(old)))
+    expect_equal(openPrimeR:::design_options(from_v1), defaults())
+    expect_equal(openPrimeR:::gate_cutoff(from_v1), -11)
+})
+
+test_that("values that do not fit are refused", {
+    settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
+    conOptions(settings)$amplicon_min <- 1200
+    expect_error(openPrimeR:::design_options(settings), "amplicon")
+    settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
+    conOptions(settings)$cross_dimer_outer_cutoff <- -5
+    expect_error(openPrimeR:::design_options(settings), "outer")
+})
+
+test_that("design and evaluation use the gate of the settings", {
+    data(Ippolito, envir = environment())
+    primers <- primer.df[1:2, ]
+    templates <- template.df
+    templates$Allowed_Start_fw <- 1L
+    templates$Allowed_End_fw <- templates$Sequence_Length
+    templates$Allowed_Start_rev <- 1L
+    templates$Allowed_End_rev <- templates$Sequence_Length
+    conOptions(settings)$allowed_mismatches <- 3
+    covered <- function(gate) {
+        cvg_constraints(settings) <- list(annealing_DeltaG = c(max = gate))
+        expect_equal(openPrimeR:::design_options(settings)$gate, gate)
+        evaluated <- coverage_of(primers, templates, settings)
+        sum(evaluated$primer_coverage)
+    }
+    open <- covered(100)
+    expect_gt(open, 0)
+    # a gate that no binding event passes leaves no coverage
+    expect_equal(covered(-1000), 0)
+    # the gate at the default is not stricter than none, and not looser
+    default <- covered(-11)
+    expect_lte(default, open)
+})
+
+test_that("check_constraints returns the score of a given set", {
+    data(Ippolito, envir = environment())
+    primers <- primer.df[1:3, ]
+    templates <- template.df
+    templates$Allowed_Start_fw <- 1L
+    templates$Allowed_End_fw <- templates$Sequence_Length
+    templates$Allowed_Start_rev <- 1L
+    templates$Allowed_End_rev <- templates$Sequence_Length
+    conOptions(settings)$allowed_mismatches <- 3
+    plain <- coverage_of(primers, templates, settings)
+    expect_null(attr(plain, "score"))
+    scored <- coverage_of(primers, templates, settings, score = TRUE)
+    result <- attr(scored, "score")
+    wanted <- c("score", "components", "lost", "penalty", "primer_penalties",
+        "extra")
+    expect_named(result, wanted, ignore.order = TRUE)
+    expect_gte(result$score, 0)
+    expect_lte(result$score, 100)
+    expect_equal(unname(result$components["size"]), 1)
+    # the points lost and the score add up
+    expect_equal(sum(result$lost) + result$score, 100)
+    # a better covering set does not score less on coverage
+    one <- coverage_of(primers[1, ], templates, settings, score = TRUE)
+    expect_lte(attr(one, "score")$components[["coverage"]],
+        result$components[["coverage"]])
+})

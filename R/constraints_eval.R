@@ -593,7 +593,8 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' summary(constraint.df)
 check_constraints <- function(primer.df, template.df, settings,
     active.constraints = names(constraints(settings)),
-    to.compute.constraints = active.constraints, for.shiny = FALSE, updateProgress = NULL) {
+    to.compute.constraints = active.constraints, for.shiny = FALSE, updateProgress = NULL,
+    score = FALSE) {
     if (isTRUE(for.shiny)) {
         deprecate_v2("The argument 'for.shiny'", "There is no replacement.")
     }
@@ -650,6 +651,10 @@ check_constraints <- function(primer.df, template.df, settings,
     constraint.pass <- rep(TRUE, nrow(constraint.df))
     constraint.pass[not.fulfilled.idx] <- FALSE
     constraint.df$constraints_passed <- constraint.pass
+    if (isTRUE(score)) {
+        attr(constraint.df, "score") <- set_score(constraint.df, template.df,
+            settings)
+    }
     return(constraint.df)
 }
 #' Evaluation of Coverage Constraints.

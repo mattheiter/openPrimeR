@@ -359,7 +359,15 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
         # set mandatory options to TRUE
         option.status <- c("allowed_mismatches" = TRUE,
                           "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
-                          "amino_acid_rule" = FALSE)
+                          "amino_acid_rule" = FALSE,
+                          # design values (ticket E9-19), optional
+                          structure(rep(FALSE, 16L), names = c("amplicon_min",
+                              "amplicon_max", "cross_dimer_cutoff",
+                              "cross_dimer_outer_cutoff", "off_target_cutoff",
+                              "weak_coverage", "lambda", "beta", "saturation",
+                              "mismatch_factor", "merge_delta",
+                              "local_iterations", "seed", "set_lambda",
+                              "set_kappa", "set_gamma")))
         option.status
     }, 
     # ensure that 'settings' reflects the option status (mandatory should be present in default):

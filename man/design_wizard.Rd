@@ -29,7 +29,8 @@ Walks through what a design run needs: the templates, the directions, the
 binding regions (kept, an interval, a motif or primer to locate, a file of
 leader regions, or a suggestion), whether the regions are expressed, the
 allowed mismatches, the maximal degeneracy, an optional maximal number of
-primers and the required coverage. Each question shows its default, which an
+primers, the required coverage and, for both directions, the length of the
+amplicon. Each question shows its default, which an
 empty answer keeps; the defaults come from the stored configuration (see
 \code{\link{setup_wizard}}) or the shipped settings. Before anything is
 written, the regions are validated and a design with greedy selection only

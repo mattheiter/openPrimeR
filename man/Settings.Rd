@@ -299,7 +299,9 @@ the primer 3' terminal end for which mismatch binding events should be allowed,
 where the last base in a primer is indicated by position \code{1}.
 For example, setting the minimal value of \code{terminal_mismatch_pos} 
 to \code{7} means that only coverage events that do not have a terminal mismatch
-within the last 6 bases of the primer are allowed.}
+within the last 6 bases of the primer are allowed. A mismatch at the last
+base never counts (the default and the least value of 2), as in the design,
+which uses the same rule.}
 }
 
 For \code{ConstraintOptions}, a named list with constraint options.
@@ -322,6 +324,35 @@ If \code{allowed_region_definition} is \code{any}, primers only have to overlap 
 template region are automatically considered to cover the template. 
 If \code{hexamer_coverage} is set to \code{inactive}, 
 hexamer complementarity does not guarantee template coverage.}
+}
+
+The following optional fields hold the values of \code{design_primers}.
+A settings object that lacks a field takes the default in brackets. The
+free energies are in kcal/mol at 37 degrees Celsius. The free energy
+cutoff of the coverage is the maximum of the coverage constraint
+\code{annealing_DeltaG} (default -11), so that design and evaluation use
+the same cutoff.
+\describe{
+\item{amplicon_min, amplicon_max:}{The allowed length of an amplicon in
+base pairs (70 and 1000).}
+\item{cross_dimer_cutoff:}{The free energy below which a pair of primers of
+the set is repaired (-11).}
+\item{cross_dimer_outer_cutoff:}{The free energy that a replacement of a
+primer may never introduce for another primer of the set (-13).}
+\item{off_target_cutoff:}{The free energy from which a site outside the
+allowed region counts as off-target binding (-9).}
+\item{weak_coverage:}{The binding quality below which a covered template
+counts as weakly covered (0.25).}
+\item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
+penalty (0.3), the weight of the binding quality (2), the free energy from
+which the binding quality is 1 (-15) and the factor by which a mismatch
+lowers it (0.5).}
+\item{merge_delta:}{How much worse, in units of the tolerance of the penalty,
+a degenerate primer may be than the worst primer that it merges (0.5).}
+\item{local_iterations, seed:}{The number of rounds of the local search
+(100) and the seed of its random choices (1).}
+\item{set_lambda, set_kappa, set_gamma:}{The weights of the components of
+the score of a primer set (0.1, 0.25 and 0.25).}
 }}
 }}
 

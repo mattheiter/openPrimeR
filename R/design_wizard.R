@@ -131,7 +131,8 @@ wizard_script <- function(files, call_args, when) {
 #' binding regions (kept, an interval, a motif or primer to locate, a file of
 #' leader regions, or a suggestion), whether the regions are expressed, the
 #' allowed mismatches, the maximal degeneracy, an optional maximal number of
-#' primers and the required coverage. Each question shows its default, which an
+#' primers, the required coverage and, for both directions, the length of the
+#' amplicon. Each question shows its default, which an
 #' empty answer keeps; the defaults come from the stored configuration (see
 #' \code{\link{setup_wizard}}) or the shipped settings. Before anything is
 #' written, the regions are validated and a design with greedy selection only
@@ -231,6 +232,17 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         required <- 1
     }
     conOptions(settings)$allowed_mismatches <- mismatches
+    if (direction == "both") {
+        # the one design value that the wizard asks for (ticket E9-19)
+        have <- design_options(settings)$amplicon
+        shortest <- ask(make_question("amplicon_min",
+                "Shortest amplicon (bp)", have[1], "integer"))
+        longest <- ask(make_question("amplicon_max",
+                "Longest amplicon (bp)", have[2], "integer"))
+        conOptions(settings)$amplicon_min <- shortest
+        conOptions(settings)$amplicon_max <- longest
+        design_options(settings)  # stops if the two do not fit
+    }
     prepared <- wizard_apply_regions(templates, regions, expressed)
     for (d in wanted) {
         message(wizard_validation(prepared, d))
@@ -273,7 +285,7 @@ wizard_validation <- function(templates, direction) {
 # a design with greedy selection only; NULL if nothing could be designed
 wizard_estimate <- function(templates, direction, settings, required,
     max_degen, max_primers) {
-    options <- design_options()
+    options <- design_options(settings)
     options$local.iterations <- 0L
     guess <- function() {
         design_primers_native(templates, direction, settings, required, 300,
