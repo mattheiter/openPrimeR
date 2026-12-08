@@ -26,6 +26,9 @@
   codon at the end of a template no longer prevents detecting the reading frame. The design counts coverage of an
   anchored region the same way: a primer that binds a few bases after the anchor no longer counts, so the design's
   coverage agrees with evaluate_set (before, the design could report templates as covered that the evaluation rejected).
+- A large set is designed with more weight on coverage: from 20 expected primers (both directions together) the weight on the
+  binding quality falls linearly to zero at 40 primers (design options weight.from, weight.to); the design repeats the
+  selection with the lower weight and keeps the better set. Sets below 20 primers are designed as before.
 - The design log says how many templates the selected primers cover, and how many the candidates could reach (before: only the
   latter, which read as the coverage). The example of design_primers() designs a smaller set for the mouse IGHV leaders
   with max.primers = 12 (106 of 115 templates; full coverage takes 20 primers).
