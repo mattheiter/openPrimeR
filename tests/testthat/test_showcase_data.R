@@ -11,13 +11,12 @@ test_that("the HIV-1 pol templates are complete coding sequences", {
     expect_true(all(width >= 2990 & width <= 3040))
     expect_true(all(width %% 3 == 0))
     # only A, C, G, T and a stop codon at the end, none inside
-    expect_true(all(Biostrings::alphabetFrequency(seqs, baseOnly = TRUE)[,
-        "other"] == 0))
-    protein <- Biostrings::translate(seqs)
-    stops <- Biostrings::vcountPattern("*", protein)
-    expect_true(all(stops == 1))
-    expect_true(all(substr(as.character(protein), nchar(as.character(protein)),
-        nchar(as.character(protein))) == "*"))
+    counts <- Biostrings::alphabetFrequency(seqs, baseOnly = TRUE)
+    expect_true(all(counts[, "other"] == 0))
+    protein <- as.character(Biostrings::translate(seqs))
+    expect_true(all(lengths(regmatches(protein, gregexpr("*", protein,
+        fixed = TRUE))) == 1))
+    expect_true(all(endsWith(protein, "*")))
     # the binding regions at the two ends are assigned as for a gene to express
     templates <- suppressWarnings(suppressMessages(read_templates(file)))
     templates <- assign_binding_regions(templates, c(1, 40), c(1, 40))
