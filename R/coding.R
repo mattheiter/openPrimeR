@@ -13,7 +13,8 @@
 #' \code{Coding_Start} on if it is given, with everything before it not
 #' translated, else those of \code{Reading_Frame}, else those of the only frame
 #' in which the sequence has no stop codon (a stop codon at the very end of the
-#' sequence is the end of the coding sequence and does not count).
+#' sequence is the end of the coding sequence and does not count). A
+#' \code{Coding_End} ends the sequence that is searched.
 #'
 #' @param template.df Template data frame.
 #' @param direction \code{fw} or \code{rev}, the binding region.
@@ -54,8 +55,12 @@ template_coding <- function(template.df, direction = c("fw", "rev")) {
 
     open <- which(expressed & is.na(start) & is.na(frame))
     if (length(open) > 0) {
-        sequences <- stats::setNames(as.character(template.df$Sequence[open]),
-            template.df$ID[open])
+        sequences <- as.character(template.df$Sequence[open])
+        # the part after the coding end (a 3' UTR) does not decide the frame
+        last <- as.integer(column("Coding_End"))[open]
+        cut <- !is.na(last)
+        sequences[cut] <- substr(sequences[cut], 1L, last[cut])
+        names(sequences) <- template.df$ID[open]
         detected <- rcpp_reading_frames(sequences, core_threads())
         found <- open[!is.na(detected)]
         result$phase[found] <- detected[!is.na(detected)]
@@ -101,11 +106,15 @@ warn_unknown_frames <- function(template.df, directions) {
 #' templates or one per template.
 #' @param coding.start \code{NULL}, or the position of the first base of the
 #' first codon or \code{NA}, for all templates or one per template.
+#' @param coding.end \code{NULL}, or the position of the last base to express
+#' or \code{NA} (the end of the template), for all templates or one per
+#' template.
 #'
 #' @return \code{template.df} with the columns set.
 #' @keywords internal
 set_coding_columns <- function(template.df, expressed.fw = NULL,
-    expressed.rev = NULL, reading.frame = NULL, coding.start = NULL) {
+    expressed.rev = NULL, reading.frame = NULL, coding.start = NULL,
+    coding.end = NULL) {
     n <- nrow(template.df)
     per_template <- function(values, name) {
         if (!length(values) %in% c(1L, n)) {
@@ -143,6 +152,25 @@ set_coding_columns <- function(template.df, expressed.fw = NULL,
                 call. = FALSE)
         }
         template.df$Coding_Start <- as.integer(starts)
+    }
+    if (!is.null(coding.end)) {
+        ends <- per_template(coding.end, "coding.end")
+        valid <- is.na(ends) |
+            ends %% 1 == 0 & ends >= 1 &
+                ends <= nchar(template.df$Sequence)
+        if (!all(valid)) {
+            stop("'coding.end' must be a position in each template or NA.",
+                call. = FALSE)
+        }
+        template.df$Coding_End <- as.integer(ends)
+    }
+    if (all(c("Coding_Start", "Coding_End") %in% colnames(template.df))) {
+        backwards <- template.df$Coding_End < template.df$Coding_Start
+        if (any(backwards, na.rm = TRUE)) {
+            ids <- utils::head(template.df$ID[which(backwards)], 10)
+            stop("'coding.end' lies before 'coding.start' for templates ",
+                paste(ids, collapse = ", "), ".", call. = FALSE)
+        }
     }
     if (all(c("Coding_Start", "Reading_Frame") %in% colnames(template.df))) {
         differ <- (template.df$Coding_Start - 1L) %% 3L !=

@@ -126,6 +126,7 @@ Collate:
     'primer_significance.R'
     'property_store.R'
     'region_ranking.R'
+    'regions_table.R'
     'results.R'
     'startApp.R'
     'subset_selection.R'

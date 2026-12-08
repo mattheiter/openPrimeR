@@ -14,7 +14,8 @@
   expressed.fw = NULL,
   expressed.rev = NULL,
   reading.frame = NULL,
-  coding.start = NULL
+  coding.start = NULL,
+  coding.end = NULL
 )
 }
 \arguments{
@@ -38,6 +39,10 @@ templates or one per template.}
 
 \item{coding.start}{\code{NULL}, or the position of the first base of the
 first codon or \code{NA}, for all templates or one per template.}
+
+\item{coding.end}{\code{NULL}, or the position of the last base to express
+or \code{NA} (the end of the template), for all templates or one per
+template.}
 }
 \value{
 Template data frame with assigned binding regions.

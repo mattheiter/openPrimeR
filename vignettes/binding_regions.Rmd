@@ -1,0 +1,178 @@
+---
+title: "Where the primers bind"
+author: "openPrimeR authors"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Where the primers bind}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE)
+library(openPrimeR)
+```
+
+Before a primer set is designed or evaluated, openPrimeR needs to know which part of each template the primers may
+use. This is not a free parameter: it follows from what you want to express. This guide shows how to tell openPrimeR,
+with the same example data throughout: the T cell receptor alpha (TRAV) leader sequences that ship with the package.
+
+```{r templates}
+file <- system.file("extdata", "showcase", "Homo_sapiens_TRAV_templates.fasta",
+    package = "openPrimeR")
+templates <- read_templates(file)
+nrow(templates)
+```
+
+# 1. The question first
+
+Ask what you want to express.
+
+| You want to express | Binding region | How |
+|---|---|---|
+| the whole gene or cDNA, from the first to the last base | expressed, anchored at both ends | `assign_binding_regions(templates)` |
+| the gene, but the template continues with a UTR | expressed, anchored; the end of the coding sequence is given | `expressed.rev = TRUE, coding.end = ` |
+| a fragment or domain | expressed, anchored at the given bases | `expressed.fw = TRUE, expressed.rev = TRUE, coding.start = , coding.end = ` |
+| the gene without its first part, which your vector supplies (a leader or signal peptide) | a window in the part that is not expressed | a table of regions |
+| a region defined by a motif or a primer you already have | a window around it | `locate_anchor()` makes the table |
+
+# 2. Expressed regions: no range needed
+
+If the primer lands inside what you express, every base counts. The forward primer must start at the very first base to
+express and the reverse primer must end at the very last one, otherwise the product misses a codon. So no range is
+needed: the start is fixed and only the length of the primer varies, within the primer length limits of the settings.
+A primer with a mismatch is accepted only if the mismatch does not change an amino acid.
+
+```{r anchored}
+whole <- assign_binding_regions(templates)
+head(whole[, c("ID", "Allowed_Start_fw", "Allowed_End_fw",
+    "Allowed_Start_rev", "Allowed_End_rev", "Sequence_Length")], 3)
+all(whole$Anchored_fw)
+```
+
+`Allowed_End_fw` is not a choice: it is how far a primer can reach from the start.
+
+## Reading frame, `coding.start` and `coding.end`
+
+The amino acid rule needs the reading frame. openPrimeR takes `coding.start` if you give it, else a `reading.frame`,
+else the only frame without a stop codon. A stop codon at the very end of the template is the end of the coding
+sequence and does not count.
+
+If the template carries bases before the coding sequence (a 5' UTR) or after it (a 3' UTR), tell openPrimeR where the
+coding sequence begins and ends, and declare the direction as expressed. Both positions take one position for all templates or one per template. For a C-terminal tag,
+end before the stop codon.
+
+```{r coding}
+size <- templates$Sequence_Length
+trimmed <- assign_binding_regions(templates, expressed.fw = TRUE,
+    expressed.rev = TRUE, coding.start = 4, coding.end = size - 3)
+head(trimmed[, c("ID", "Allowed_Start_fw", "Allowed_End_rev",
+    "Coding_Start", "Coding_End")], 3)
+```
+
+# 3. Windows: regions that are not expressed
+
+When the vector supplies the first part of the protein, the primers may bind anywhere in the part you do not express,
+for example the leader (signal peptide) of a receptor. Then primers may lie anywhere in the window and any mismatch up to
+the limit counts, since the region is not part of the product. A window is a table with one row for each template and
+direction:
+
+| column | meaning |
+|---|---|
+| `template` | the ID of the template |
+| `direction` | `fw` or `rev` |
+| `start`, `end` | first and last position of the window, counted from the first base of the template as given, for both directions |
+| `expressed` | optional; `FALSE` for a region that is not expressed |
+
+```{r window}
+table <- data.frame(template = templates$ID, direction = "fw", start = 1,
+    end = 40, expressed = FALSE, stringsAsFactors = FALSE)
+windows <- assign_binding_regions(templates, regions = table)
+head(windows[, c("ID", "Allowed_Start_fw", "Allowed_End_fw", "Expressed_fw")], 3)
+```
+
+openPrimeR says how many templates got a region and lists templates without one. A table with mistakes (an unknown
+template, a start behind the end, a region beyond the template, two regions for one template and direction) is an
+error that names the templates.
+
+# 4. Making the table from what you already have
+
+You never need to type a table for a real data set. Pick the way that fits what you have.
+
+## Your own spreadsheet
+
+Read it with `read.csv()` and give the columns the names above. A data frame is the table.
+
+## GFF3 or BED
+
+`regions_from_annotation()` reads a GFF3 or BED file. For GFF3, name the feature type. The sequence ID is the template;
+the attributes `Direction` and `Expressed` are used if present. The annotation of the TRAV leaders that ships with the
+package is one such file:
+
+```{r gff3}
+gff3 <- system.file("extdata", "showcase", "Homo_sapiens_TRAV_regions.gff3",
+    package = "openPrimeR")
+regions <- regions_from_annotation(gff3, "signal_peptide")
+head(regions, 3)
+leaders <- assign_binding_regions(templates, regions = regions)
+head(leaders[, c("ID", "Allowed_Start_fw", "Allowed_End_fw", "Expressed_fw")], 3)
+```
+
+BED counts from 0 and does not say the direction, so give it: `regions_from_annotation("regions.bed", direction =
+"fw")`. If the template is named by an attribute and not by the sequence ID, use `id = "Parent"` (or another attribute).
+
+## Annotation from databases and GenBank
+
+Take the positions from the database and make the table as above:
+
+- **GenBank or EMBL**: the `sig_peptide` feature is the leader; `CDS` gives `coding.start` and `coding.end`; `mat_peptide`
+  gives the mature protein. Write the positions to a GFF3 file or a data frame.
+- **Ensembl**: the first coding exon of a V gene is its leader (this is how the data of the package were made).
+- **UniProt**: the feature `Signal` gives the signal peptide.
+- **IMGT**: the labels `L-PART1` and `V-REGION`.
+
+Always take positions from annotation and never from fixed base counts: leaders differ in length between genes, and a
+fixed count cuts some of them.
+
+## A motif or an existing primer
+
+`locate_anchor()` finds a sequence (with mismatches) in every template and returns where, with flanks you choose. Pass
+the result to `assign_binding_regions()` as `fw` or `rev`.
+
+```{r anchor}
+sites <- locate_anchor(templates, substr(templates$Sequence[1], 1, 18), "fw",
+    mismatches = 2, flank = c(0, 10))
+table(sites$status)
+```
+
+## Ranking regions
+
+`suggest_binding_regions()` ranks candidate regions by conservation inside what your expression goal allows. Use it to
+choose among windows, never to move a region that biology has fixed.
+
+# 5. Checking what you set
+
+`assign_binding_regions()` prints a summary. `validate_binding_regions()` lists missing, short and outlying regions
+and `plot_primer_binding_regions()` shows where the primers of a set bind along the templates, so that you see whether
+they lie in the regions you meant.
+
+```{r validate}
+head(validate_binding_regions(windows, "fw"), 3)
+```
+
+# 6. Mistakes seen in practice
+
+- A window where an anchor was meant. A primer that starts at base 14 drops 13 codons from the product; declare the region
+  as expressed.
+- Partial sequences at the ends of the templates. The primers then bind to a region that is not the start of the gene.
+  Use complete sequences.
+- A region cut from a different version of the template than the one you design for.
+- Forgetting `expressed = FALSE` for a leader that the vector replaces: mismatches in the leader are then wrongly
+  refused.
+
+# 7. Coming from openPrimeR 1
+
+The region FASTA file and the arguments `fw` and `rev` as intervals still work, so version 1 scripts run. They are
+replaced by the table (`regions =`) for windows and by `assign_binding_regions(templates)` for expressed regions.
+`optimize.region` is no longer supported. See the migration guide.

@@ -136,7 +136,7 @@ reference_columns <- function(template.df, reference, interval,
 assign_binding_regions.data.frame <- function(template.df, fw, rev,
     optimize.region = FALSE, primer.length = 20, gap.char = "-",
     expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
-    coding.start = NULL) {
+    coding.start = NULL, coding.end = NULL) {
     template.df$Sequence <- ungap_sequence(template.df$InputSequence, gap.char)
     regions <- function(located, direction) {
         if (is.null(located)) {
@@ -157,7 +157,7 @@ assign_binding_regions.data.frame <- function(template.df, fw, rev,
     leaders$TemplateIdentifier <- template.df$Identifier
     template.df <- add.uniform.leaders.to.seqs(template.df, leaders)
     set_coding_columns(template.df, expressed.fw, expressed.rev,
-        reading.frame, coding.start)
+        reading.frame, coding.start, coding.end)
 }
 
 #' Validate Binding Regions
