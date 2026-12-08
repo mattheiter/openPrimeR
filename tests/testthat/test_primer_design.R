@@ -185,10 +185,8 @@ test_that("full_design_function", {
     opti.set <- optimal.primers.greedy$opti
     cvg.ratio <- as.numeric(get_cvg_ratio(opti.set, template.df))
     expect_equal(cvg.ratio, 1.0) # 100% cvg?
-    # test for ILP: use required.cvg arg
-    data(Ippolito)
-    template.df <- leader_templates(template.df)
-    template.df <- template.df[1:5,]
+    # test for ILP: use required.cvg arg (the templates are already the leader
+    # templates; shifting the allowed region again leaves no forward primers)
     # ramp up the constraints a bit to ensure we don't get a too high cvg
     constraints(settings)$no_runs <- c("min" = 2, "max" = 2)
     constraints(settings)$no_repeats <- c("min" = 2, "max" = 2)

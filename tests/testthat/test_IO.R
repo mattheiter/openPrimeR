@@ -115,3 +115,12 @@ test_that("reports are created for one set and for several", {
     expect_no_warning(create_report(sets, template.data[1:2], file, settings))
     expect_true(file.exists(file))
 })
+
+test_that("the primer table of the report is built", {
+    data(Comparison, envir = environment())
+    primers <- evaluated(primer.data[[1]], template.data[[1]], settings)
+    tab <- openPrimeR:::view.primers.report(primers, template.data[[1]])
+    expect_s3_class(tab, "data.frame")
+    expect_gt(nrow(tab), 0)
+    expect_true(any(grepl("Coverage", colnames(tab))))
+})
