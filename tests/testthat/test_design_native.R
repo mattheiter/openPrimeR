@@ -457,3 +457,67 @@ test_that("the log of a design says how many templates the primers cover", {
     expect_match(line, paste0("cover ", round(covered), " of 30 templates"))
     expect_false(any(grepl("can be covered", log)))
 })
+
+test_that("the weight of the binding quality falls as the set grows", {
+    options <- design_options()
+    expect_equal(options$weight.from, 20L)
+    expect_equal(options$weight.to, 40L)
+    size <- c(1, 19, 20, 30, 40, 70)
+    beta <- vapply(size, design_beta, numeric(1), options = options)
+    expect_equal(beta, options$beta * c(1, 1, 1, 0.5, 0, 0))
+})
+
+test_that("a set below the first threshold is designed as before", {
+    data(Ippolito)
+    template.df <- leader_templates(template.df)
+    log <- character()
+    result <- suppressWarnings(withCallingHandlers(
+        design_primers(template.df[1:30, ], "fw", settings),
+        message = function(m) {
+            log <<- c(log, conditionMessage(m))
+            invokeRestart("muffleMessage")
+        }))
+    expect_lt(nrow(result$opti), 20)
+    expect_false(any(grepl("A large set", log)))
+    changed <- design_options()
+    changed$weight.from <- 1000L
+    changed$weight.to <- 2000L
+    same <- suppressWarnings(suppressMessages(design_primers_native(
+        template.df[1:30, ], "fw", settings, 1, Inf, 16, options = changed)))
+    expect_equal(as.character(same$opti$Forward),
+        as.character(result$opti$Forward))
+})
+
+test_that("a large set is designed with more weight on coverage", {
+    dir <- system.file("extdata", "showcase", package = "openPrimeR")
+    skip_if(!nzchar(dir))
+    templates <- suppressWarnings(suppressMessages(read_templates(
+        file.path(dir, "Mus_musculus_IGHV_templates.fasta"))))
+    regions <- regions_from_annotation(
+        file.path(dir, "Mus_musculus_IGHV_regions.gff3"), "signal_peptide")
+    templates <- suppressMessages(
+        assign_binding_regions(templates, regions = regions))
+    path <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
+        package = "openPrimeR")
+    settings <- suppressMessages(read_settings(path))
+    run <- function(options) {
+        suppressWarnings(suppressMessages(design_primers_native(
+            templates, "fw", settings, 1, Inf, 16, options = options)))
+    }
+    covered <- function(r) {
+        evaluated <- suppressWarnings(suppressMessages(
+            evaluate_set(r$opti, templates, settings, check = "none")))
+        sum(template_coverage(evaluated)$covered)
+    }
+    # the mouse set has 20 primers: the weight falls from 10 primers here
+    early <- design_options()
+    early$weight.from <- 10L
+    early$weight.to <- 20L
+    off <- design_options()
+    off$weight.from <- 1000L
+    off$weight.to <- 2000L
+    now <- run(early)
+    before <- run(off)
+    expect_lt(nrow(now$opti), nrow(before$opti))
+    expect_gte(covered(now), covered(before))
+})
