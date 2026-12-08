@@ -49,6 +49,7 @@ check_restriction_sites <- function(primer.df, template.df,
                             adapter.action = c("warn", "rm"), 
                             selected = NULL, only.confident.calls = TRUE,
                             updateProgress = NULL) {
+    deprecate_v2("'check_restriction_sites'", "There is no replacement.")
     if (length(template.df) == 0 || nrow(template.df) == 0 || 
         !is(template.df, "Templates")) {
         stop("Need correct templates to identify restriction sites.") 
