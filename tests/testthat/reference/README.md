@@ -95,3 +95,7 @@ compare the unchanged parts and test the fixed behaviour on its own.
 
 `v1_settings/` holds the three settings files shipped with version 1 (from `master`), to test that old files load and
 what `read_settings` says about them.
+
+`v1_objects/` holds the bundled data sets as version 1 saved them, with their results (`Ippolito`, `Tiller`,
+`Comparison`, `RefCoverage`), to test that saved objects of version 1 load and update (E9-06) and to compare the
+accessors against the previous outputs. The bundled data of version 2 hold inputs only (E9-14, `data-raw/bundled.R`).

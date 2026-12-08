@@ -77,6 +77,7 @@ test_that("too many sites are refused", {
 
 test_that("coverage from the sites is that of the search for coverage", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     primers <- primer.df
     templates <- template.df
     for (mode in c("within", "any")) {
@@ -146,6 +147,7 @@ test_that("prepared templates serve several primer sets", {
 
 test_that("too many sites are summarized rather than fail", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     primers <- primer.df
     all <- openPrimeR:::core_off_targets(primers, template.df,
         allowed.mismatches = 9)

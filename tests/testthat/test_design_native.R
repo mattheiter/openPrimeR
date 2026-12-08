@@ -2,12 +2,14 @@ context("Design on the core")
 
 small_design <- function(n = 40, direction = "fw", ...) {
     data(Ippolito, envir = environment())
+    template.df <- leader_templates(template.df)
     suppressMessages(suppressWarnings(
         design_primers(template.df[seq_len(n), ], direction, settings, ...)))
 }
 
 test_that("a design covers what it reports and says what it could reach", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     result <- small_design(40)
     report <- result$report$fw
     expect_equal(report$stop, "complete")
@@ -26,6 +28,7 @@ test_that("a design is repeatable and no rejected primer is selected", {
     two <- small_design(30)
     expect_equal(one$opti$Forward, two$opti$Forward)
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     limits <- design_hard_limits(settings)
     store <- property_store(as.character(one$opti$Forward))
     failed <- store_tiered(store, limits, PCR(settings))$failed
@@ -48,6 +51,7 @@ test_that("a lower required coverage gives a set no larger", {
 
 test_that("an impossible design ends with a report, not a loop", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     constraints(settings)$gc_ratio <- c(min = 0.99, max = 1)
     constraintLimits(settings)$gc_ratio <- c(min = 0.99, max = 1)
     run <- function() {
@@ -59,6 +63,7 @@ test_that("an impossible design ends with a report, not a loop", {
 
 test_that("diagnostic files are no longer written", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     expect_message(
         design_primers(template.df[1:5, ], "fw", settings,
             cur.results.loc = tempfile()), "no longer used")
@@ -66,6 +71,7 @@ test_that("diagnostic files are no longer written", {
 
 test_that("melting windows have the width of the allowed spread", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     sub <- template.df[1:30, ]
     lengths <- filters(settings)$primer_length
     region <- conOptions(settings)$allowed_region_definition
@@ -85,6 +91,7 @@ test_that("melting windows have the width of the allowed spread", {
 
 test_that("a pair design reports amplicons and keeps pair coverage", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:30, ], "both", settings)))
     pairs <- result$report$pairs
@@ -97,6 +104,7 @@ test_that("a pair design reports amplicons and keeps pair coverage", {
 
 test_that("the amplicon check uses the allowed lengths", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:20, ], "both", settings)))
     wide <- amplicon_report(result$opti, template.df[1:20, ], settings,
@@ -110,6 +118,7 @@ test_that("the amplicon check uses the allowed lengths", {
 
 test_that("late repair removes bad cross dimers where a swap keeps coverage", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:40, ], "both", settings)))
     dimers <- result$report$dimers
@@ -125,6 +134,7 @@ test_that("late repair removes bad cross dimers where a swap keeps coverage", {
 
 test_that("the repair can be switched off and the pairs are still reported", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     run <- function(repair) {
         options <- design_options()
         options$cross.dimer <- -4
@@ -150,6 +160,7 @@ test_that("the repair can be switched off and the pairs are still reported", {
 
 test_that("a stricter cutoff repairs more pairs without losing coverage", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     sub <- template.df[1:40, ]
     run <- function(cutoff) {
         options <- design_options()
@@ -185,6 +196,7 @@ test_that("a stricter cutoff repairs more pairs without losing coverage", {
 
 test_that("primers that differ at one position merge into a degenerate one", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     sub <- template.df[1:30, ]
     design <- suppressMessages(suppressWarnings(
         design_primers(sub, "fw", settings)))
@@ -251,6 +263,7 @@ test_that("sequences merge to IUPAC codes", {
 
 test_that("the result carries a score, binding and off-target data", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:40, ], "both", settings)))
     score <- result$score
@@ -272,6 +285,7 @@ test_that("the result carries a score, binding and off-target data", {
 
 test_that("progress is reported to the caller", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     steps <- character(0)
     callback <- function(amount, detail, mode) {
         assign("steps", c(steps, detail), envir = parent.env(environment()))
@@ -287,6 +301,7 @@ test_that("progress is reported to the caller", {
 
 test_that("uncovered templates come with a reason and advice", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     sub <- template.df[1:30, ]
     # primers from other templates cannot bind within the allowed mismatches
     other <- template.df[100:140, ]
@@ -311,6 +326,7 @@ test_that("uncovered templates come with a reason and advice", {
 
 test_that("the design summary names score, sizes, dimers and binding", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:30, ], "both", settings)))
     lines <- design_summary(result, quiet = TRUE)
@@ -344,6 +360,7 @@ test_that("a design too large for the core stops with what to change", {
 
 test_that("a design that exceeds its timeout stops and says where", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     run <- function() {
         design_primers(template.df[1:5, ], "fw", settings, timeout = 1e-6)
     }

@@ -13,7 +13,7 @@ test_that("the conservation functions are deprecated", {
 })
 
 test_that("the primers of version 1 are updated", {
-    data(Ippolito, envir = environment())
+    list2env(as.list(v1_data("Ippolito")), environment())
     expect_true(any(grepl("specificity", names(primer.df))))
     expect_true(any(grepl("^Off_", names(primer.df))))
     new <- updateObject(primer.df)
@@ -32,7 +32,7 @@ test_that("the primers of version 1 are updated", {
 })
 
 test_that("the settings of version 1 are updated", {
-    data(Ippolito, envir = environment())
+    list2env(as.list(v1_data("Ippolito")), environment())
     old <- settings
     old@constraint_settings@settings$allowed_other_binding_ratio <- 1
     old@constraint_settings@status[["allowed_other_binding_ratio"]] <- TRUE
@@ -44,8 +44,8 @@ test_that("the settings of version 1 are updated", {
 })
 
 test_that("the templates and the bundled sets of version 1 are usable", {
-    data(Ippolito, envir = environment())
-    data(Comparison, envir = environment())
+    list2env(as.list(v1_data("Ippolito")), environment())
+    list2env(as.list(v1_data("Comparison")), environment())
     expect_identical(updateObject(template.df), template.df)
     sets <- lapply(primer.data, updateObject)
     expect_true(all(vapply(sets, validObject, logical(1))))

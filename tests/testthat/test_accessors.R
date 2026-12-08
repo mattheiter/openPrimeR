@@ -59,7 +59,7 @@ test_that("the accessors agree with the previous results", {
 
 test_that("the accessors agree on published primer sets", {
     ref <- reference()
-    data(Comparison, envir = environment())
+    list2env(as.list(v1_data("Comparison")), environment())
     primers <- primer.data[[3]]
     templates <- template.data[[3]]
     out <- function(kind) ref$outputs[[paste0(kind, ".Cardona1995")]]
@@ -71,7 +71,7 @@ test_that("the accessors agree on published primer sets", {
         out("upd"))
     expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
         out("ratio"))
-    data(Ippolito, envir = environment())
+    list2env(as.list(v1_data("Ippolito")), environment())
     expect_equal(get_cvg_stats_primer(primer.df, template.df),
         ref$outputs[["ippolito.stats_primer"]])
     expect_equal(counts_dropped(get_cvg_stats(primer.df, template.df)),
@@ -96,7 +96,7 @@ test_that("statistics of pairs are available and add up", {
 # templates n times repeats every count n times
 test_that("counts grow with the number of templates", {
     ref <- reference()
-    data(Ippolito, envir = environment())
+    list2env(as.list(v1_data("Ippolito")), environment())
     settings <- settings
     conOptions(settings)$allowed_mismatches <- 4
     templates <- as.data.frame(ref$inputs$templates)

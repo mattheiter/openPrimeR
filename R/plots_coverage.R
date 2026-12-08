@@ -7,6 +7,9 @@
 #' 
 #' # Plot coverage vs primer set size
 #' data(Comparison)
+#' template.data <- template.data[1:5]
+#' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+#'                    MoreArgs = list(settings = settings))
 #' p <- plot_cvg_vs_set_size(primer.data, template.data)
 plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE, highlight.set = NULL) {
     if (length(primer.data) == 0 || length(template.data) == 0) {
@@ -303,10 +306,12 @@ mm_summary <- function(df, keys, values = c("Position_3terminus",
     combine <- function(codes) {
         Reduce(function(a, b) a * (max(b, 0) + 1) + b, codes)
     }
-    if (nrow(df) == 0) {
-        # no events: the same columns without rows
-        out <- df[, c(keys, values), drop = FALSE]
-        colnames(out)[colnames(out) == "Position_3terminus"] <- "Position"
+    if (NROW(df) == 0) {
+        # no events: the columns without rows
+        out <- data.frame(matrix(nrow = 0, ncol = length(keys) +
+            length(values)))
+        names(out) <- sub("Position_3terminus", "Position",
+            c(keys, values))
         return(out)
     }
     key.code <- combine(lapply(df[keys], group_codes))
@@ -558,6 +563,7 @@ get_template_cvg_data <- function(primer.df, template.df) {
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' # Determine coverage stats per primer
 #' primer.cvg.stats <- get_cvg_stats_primer(primer.df, template.df)
 get_cvg_stats_primer <- function(primer.df, template.df,
@@ -943,6 +949,7 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
 #' 
 #' # Plot of individual primer binding positions
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p <- plot_primer(primer.df[1,], template.df[1:30,])
 plot_primer <- function(primer.df, template.df, identifier = NULL, 
                         relation = c("fw", "rev"), 
@@ -1070,11 +1077,15 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
 #' 
 #' # Visualize the template coverage of a single primer set
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p.cvg <- plot_template_cvg(primer.df, template.df)
 #' # Stratify by allowed mismatches:
 #' p.mm.cvg <- plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
 #' # Compare the coverage of multiple primer sets
 #' data(Comparison)
+#' template.data <- template.data[1:5]
+#' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+#'                    MoreArgs = list(settings = settings))
 #' p.cmp.cvg <- plot_template_cvg(primer.data[1:2], template.data[1:2])
 #' # Stratify by allowed mismatches:
 #' p.cmp.cvg.mm <- plot_template_cvg(primer.data[1:2], template.data[1:2], 
@@ -1518,9 +1529,13 @@ n_distinct_covering <- function(covered) {
 #' 
 #' # Coverage statistics for a single primer set
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' cvg.stats <- get_cvg_stats(primer.df, template.df)
 #' # Coverage statistics for multiple primer sets
 #' data(Comparison)
+#' template.data <- template.data[1:5]
+#' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+#'                    MoreArgs = list(settings = settings))
 #' cvg.stats.comp <- get_cvg_stats(primer.data[1:2], template.data[1:2])
 setGeneric("get_cvg_stats", 
     function(primers, templates, for.viewing = FALSE, total.percentages = FALSE, 

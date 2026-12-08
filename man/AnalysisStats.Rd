@@ -144,6 +144,7 @@ of the percentage of covered templates per group.
 \examples{
 
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 # Determine the overall coverage
 cvg.ratio <- get_cvg_ratio(primer.df, template.df)
 # Determine the identitity coverage ratio 
@@ -151,16 +152,24 @@ cvg.ratio.0 <- get_cvg_ratio(primer.df, template.df, allowed.mismatches = 0)
 
 # Summarize the properties of multiple primer sets
 data(Comparison)
+template.data <- template.data[1:5]
+primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+                   MoreArgs = list(settings = settings))
 tab <- get_comparison_table(template.data[1:3], primer.data[1:3], "IGH")
 
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 # Determine coverage stats per primer
 primer.cvg.stats <- get_cvg_stats_primer(primer.df, template.df)
 
 # Coverage statistics for a single primer set
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 cvg.stats <- get_cvg_stats(primer.df, template.df)
 # Coverage statistics for multiple primer sets
 data(Comparison)
+template.data <- template.data[1:5]
+primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+                   MoreArgs = list(settings = settings))
 cvg.stats.comp <- get_cvg_stats(primer.data[1:2], template.data[1:2])
 }

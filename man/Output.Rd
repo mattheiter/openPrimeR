@@ -112,6 +112,7 @@ fname.csv <- tempfile("my_primers", fileext = ".csv")
 write_primers(primer.df, fname.csv, "CSV")
 
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 filename <- tempfile("cvg_overview", fileext = ".xls")
 # Store coverage of a single primer in an XLS file:
 my.primers <- primer.df[3,]
@@ -125,14 +126,18 @@ setting.xml <- system.file("extdata", "settings",
 settings <- read_settings(setting.xml)
 # Creation of a report for a single primer set
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 out.file.single <- tempfile("evaluation_report", fileext = ".pdf")
 create_report(primer.df, template.df, out.file.single, settings)
 # Creation of a report for multiple primer sets
 data(Comparison)
 set.sizes <- sapply(primer.data, nrow)
 sel.sets <- order(set.sizes)[1:2]
+primer.data <- Map(check_constraints, primer.data[sel.sets],
+                   template.data[sel.sets], MoreArgs = list(settings = settings))
+template.data <- template.data[sel.sets]
 out.file.comp <- tempfile("comparison_report", fileext = ".pdf")
-create_report(primer.data[sel.sets], template.data[sel.sets], out.file.comp, settings)
+create_report(primer.data, template.data, out.file.comp, settings)
 
 # Store settings to disk
 xml <- system.file("extdata", "settings", 

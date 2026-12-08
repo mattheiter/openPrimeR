@@ -20,6 +20,10 @@ notices <- function(code) {
 test_that("deprecated functions warn once", {
     data(Ippolito)
     data(Comparison)
+    primer.df <- evaluated(primer.df, template.df, settings)
+    primer.data <- Map(function(primers, templates) {
+        evaluated(primers, templates, settings)
+    }, primer.data[1:2], template.data[1:2])
     settings <- read_settings(shipped("C_Taq_PCR_high_stringency.xml"))
     calls <- list(
         function() primer_significance(primer.df),

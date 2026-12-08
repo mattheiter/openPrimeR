@@ -5,6 +5,9 @@ test_that("primer_comparison", {
     data(Comparison)
     primer.data <- primer.data[1:3]
     template.data <- template.data[1:3]
+    primer.data <- Map(function(primers, templates) {
+        evaluated(primers, templates, settings)
+    }, primer.data, template.data)
     constraint.settings <- constraints(settings)
     constraints <- names(constraint.settings)
     # create basic plots etc.
@@ -32,7 +35,7 @@ test_that("primer_comparison", {
 
 test_that("constraint deviations are computed from the primer values", {
     data(Comparison)
-    primers <- primer.data[[7]]
+    primers <- evaluated(primer.data[[7]], template.data[[7]], settings)
     df <- openPrimeR:::get_constraint_deviation_data(primers,
         constraints(settings))
     expect_setequal(as.character(df$ID), as.character(primers$ID))
@@ -50,6 +53,7 @@ test_that("constraint deviations are computed from the primer values", {
 
 test_that("several primers can be plotted", {
     data(Ippolito)
+    primer.df <- evaluated(primer.df, template.df, settings)
     d <- openPrimeR:::get_plot_primer_data(primer.df, template.df,
         primer.df$Identifier[1:2], "fw")
     expect_false(is.null(d))

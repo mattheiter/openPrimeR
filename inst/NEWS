@@ -1,4 +1,9 @@
 ## Version 1.99.0
+- The bundled data sets (`Ippolito`, `Tiller`, `Comparison`, `RefCoverage`) and the primer set and template files in
+  `extdata/IMGT_data/comparison` hold inputs only: the coverage and the properties that version 1 computed with them are
+  gone, so evaluate them with check_constraints() before plotting or exporting. The allowed region of the forward
+  primers in the templates of `Ippolito`, `Tiller` and `Comparison` is now the leader and the first framework region,
+  where the published primers bind. `RefCoverage` no longer holds `feature.matrix`; the measurements (`ref.data`) stay.
 - Plots: plot_template_cvg(per.mismatch = TRUE) now colours the bars by status (it drew one colour), plots of a set
   that covers no template say so instead of failing, plot_constraint() says how many values were not computed, and
   the plots no longer use functions that ggplot2 deprecated. ggplot2 3.4.0 or later is required.
