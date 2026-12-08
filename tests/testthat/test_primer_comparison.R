@@ -8,11 +8,11 @@ test_that("primer_comparison", {
     constraint.settings <- constraints(settings)
     constraints <- names(constraint.settings)
     # create basic plots etc.
-    p <- plot_constraint_deviation(primer.data, settings)
+    p <- suppressWarnings(plot_constraint_deviation(primer.data, settings))
     p <- plot_primer_binding_regions(primer.data, template.data)
     p <- plot_constraint(primer.data, settings, constraints)
-    p <- plot_cvg_constraints(primer.data, settings)
-    p <- plot_constraint_fulfillment(primer.data, settings)
+    p <- suppressWarnings(plot_cvg_constraints(primer.data, settings))
+    p <- suppressWarnings(plot_constraint_fulfillment(primer.data, settings))
     p <- plot_template_cvg(primer.data, template.data)
     tab <- get_comparison_table(template.data, primer.data)
     ######
