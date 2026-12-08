@@ -14,8 +14,8 @@ templates on a laptop.
 
 * **Lab-tested.** The IGHV, IGKV and IGLV primer sets designed with openPrimeR v1 were tested on immunoglobulin
   variable gene libraries and found highly effective for isolating human antibodies.
-* **Fast.** On a 4-core laptop, about 100 templates take a few seconds, 1,000 take under 10 seconds, and 5,000 take
-  about 7 minutes.
+* **Fast.** On a 4-core laptop, about 100 templates take a few seconds, 1,000 take 10 to 30 seconds, and 5,000 take
+  up to about 7 minutes, with up to 2 GB of memory. The time depends on how diverse the templates are.
 * **Small sets where the templates allow.** The design minimizes the number of primers at full coverage and shows what
   dropping each primer costs. How small the set gets depends on how variable your templates are.
 * **One workflow.** Evaluation, design, report and export in one package, with no external programs to install.
