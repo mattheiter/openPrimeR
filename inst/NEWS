@@ -3,7 +3,7 @@
   foreach, magrittr, GenomicRanges, S4Vectors, DECIPHER, seqinr, dplyr, stringr, stringdist, Hmisc, digest, uniqtag,
   ape and pwalign are no longer required; ggplot2, scales, RColorBrewer, openxlsx, ape, seqinr and pwalign are
   suggested and checked where they are used (plots, spreadsheets, restriction site alignment). read_primers(merge.ambig
-  = "merge") is deprecated.
+  = "merge") and check_restriction_sites() are deprecated.
 - write_primers() has the argument `variants` to write every unambiguous variant of a degenerate primer, and labels the
   forward and the reverse primer of a pair differently; FASTA files are written without seqinr. create_coverage_xls()
   works for run names of more than 31 characters and names openxlsx if it is missing. A report without Pandoc or LaTeX

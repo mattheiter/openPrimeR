@@ -6,11 +6,19 @@ test_that("restriction sites are found without external tools", {
     data(Ippolito)
     primers <- primer.df[1, ]
     primers$Forward <- "CAGGGAATTCGTGCAGCTGG"
-    expect_warning(found <- check_restriction_sites(primers, template.df[1:3]),
-        "EcoRI")
+    warned <- character()
+    found <- withCallingHandlers(
+        check_restriction_sites(primers, template.df[1:3]),
+        warning = function(w) {
+            warned <<- c(warned, conditionMessage(w))
+            invokeRestart("muffleWarning")
+        })
+    expect_true(any(grepl("deprecated", warned)))
+    expect_true(any(grepl("EcoRI", warned)))
     expect_equal(as.character(found$Enzyme), "EcoRI")
     expect_equal(found$Direction, "fw")
-    none <- check_restriction_sites(primer.df[1, ], template.df[1:10])
+    none <- suppressWarnings(
+        check_restriction_sites(primer.df[1, ], template.df[1:10]))
     expect_equal(nrow(none), 0)
 })
 

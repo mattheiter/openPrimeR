@@ -12,6 +12,8 @@ following still works in this version but will be removed.
 \itemize{
 \item \code{runTutorial}: use the vignette.
 \item \code{primer_significance}: no replacement.
+\item \code{check_restriction_sites}: no replacement. Designed primers carry
+no adapters, and the check needs the package \code{pwalign}.
 \item \code{plot_penalty_vs_set_size}, \code{plot_primer_cvg},
 \code{plot_primer_subsets}, \code{plot_constraint_fulfillment},
 \code{plot_constraint_deviation} and \code{plot_cvg_constraints}: openPrimeR 2
