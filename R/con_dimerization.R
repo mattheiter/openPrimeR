@@ -138,68 +138,6 @@ get.cross.dimers <- function(primers.1, primers.2, pcr,
     return(result)
 }
 
-#' Create free energy matrix
-#'
-#' Creates a matrix giving the deltaG values of all primers.
-#'
-#' @param primer.df Primer data frame.
-#' @param G.df Free energy data for the primers.
-#' @param primer.df.2 Optional second primer data frame
-#'
-#' @return Matrix with the smallest free dimerization energy for every primer pair.
-#' @keywords internal
-create.G.matrix <- function(primer.df, G.df, primer.df.2 = NULL) {
-    # asymmetric: when primer.df.2 represents some other primers that aren't matched to primer.df (during optimization)
-    mode <- "asymmetric"  
-    if (length(primer.df.2) == 0) {
-        primer.df.2 <- primer.df
-        mode <- "symmetric"
-    }
-    if (length(G.df) == 0) {
-        # no possible dimerizations detected
-        out <- matrix(rep(0, nrow(primer.df) * nrow(primer.df.2)), nrow = nrow(primer.df), 
-            ncol = nrow(primer.df.2))
-        return(out)
-    }
-    G <- matrix(rep(0, nrow(primer.df) * nrow(primer.df.2)), nrow = nrow(primer.df), 
-        ncol = nrow(primer.df.2))
-    # write entries
-    G[cbind(G.df$Idx1, G.df$Idx2)] <- G.df$DeltaG
-    if (mode == "symmetric") {
-        G[cbind(G.df$Idx2, G.df$Idx1)] <- G.df$DeltaG
-    }
-    return(G)
-}
-
-#' Dimerization matrix
-#'
-#' Computes a matrix indicating all dimerizing primers according to a DeltaG cutoff.
-#'
-#' @param G Matrix with free energies of all considered primer pairs.
-#' @param deltaG.cutoff Primers with free energies below the cutoff are considered dimerizing.
-#'
-#' @return Binary matrix with dimerization events according to the \code{deltaG.cutoff}.
-#' Contains '1' if primers (i,j) dimerize and '0' else.
-#' @keywords internal
-compute.dimer.matrix <- function(G, deltaG.cutoff = -7) {
-    D <- G
-    D[G <= deltaG.cutoff] <- 1  # primers i and j dimerize
-    D[G > deltaG.cutoff] <- 0  # primer i and j don't dimerize
-    # print some infos
-    nbr.pairs <- dim(G)[1] * dim(G)[1]
-    nbr.dimers <- length(which(D == 1))
-    ratio.dimers <- nbr.dimers/(dim(G)[1] * dim(G)[1])
-    if (nrow(D) == 0 || all(D == 0)) {
-        message("No dimerizing primers detected :-)")
-    } else {
-        dimerizing.primers <- length(unique(which(D == 1, arr.ind = TRUE)[, 1]))
-        cat(paste("Dimerization info: \n\to DeltaG cutoff: ", deltaG.cutoff, "\n\to Number of pairs: ", 
-            nbr.pairs, "\n\to Number of dimers: ", nbr.dimers, " (", round(ratio.dimers * 
-                100, 2), "%)\n\to Number of dimerizing primers: ", dimerizing.primers, 
-            "\n", sep = ""))
-    }
-    return(D)
-}
 #' Self dimers
 #'
 #' Computes all possible self dimers for the primers in the input data frame.
@@ -334,53 +272,6 @@ compute.all.cross.dimers.unfiltered <- function(primer.df, primer_conc, na_salt_
     }
     return(results)
 }
-#' Cross dimerization
-#'
-#' Compute worst-case DeltaG data frame with all possible primer cross-dimers.
-#'
-#' @param primer.df Input primers data frame.
-#' @param primer_conc Primer concentration.
-#' @param na_salt_conc Sodium ion concentration.
-#' @param mg_salt_conc Magensium ion concentration.
-#' @param k_salt_conc Potassium ion concentration.
-#' @param tris_salt_conc Tris buffer concentration.
-#' @param annealing.temp The PCR annealing temperature.
-#' @param results (optional) Cross dimer data frame (unfiltered)
-#' @param check.idx Indices of primers for checking cross-dimerization.
-#' @param for.shiny Whether the table is inteded for HTML display.
-#' @param no.structures Whether dimerization structures shall not be outputted.
-#' @param dntp_conc dNTP concentration, in mol/l.
-#' @return Worst-case cross dimers.
-#' @keywords internal
-compute.all.cross.dimers <- function(primer.df, primer_conc, na_salt_conc, mg_salt_conc, 
-    k_salt_conc, tris_salt_conc, annealing.temp = NULL, results = NULL, check.idx = NULL,
-    for.shiny = FALSE, no.structures = FALSE, dntp_conc = 8e-4) {
-    if (length(results) == 0) {
-        results <- compute.all.cross.dimers.unfiltered(primer.df, primer_conc, 
-                        na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, 
-                        annealing.temp, check.idx, no.structures = no.structures,
-                        dntp_conc = dntp_conc)
-    }
-    if (length(results) == 0) {
-        # no cross dimers found
-        return(NULL)
-    } 
-    # filter out duplicate conformations for the same primer pair
-    # replaced plyr call with dplyr call for speed for large matrices ..
-    #result <- ddply(results, c("Idx1", "Idx2"), function(x) arrange(x, substitute(DeltaG))[1, ])
-    ######
-    # slicing info:
-    # https://github.com/tidyverse/dplyr/issues/3034
-    #########
-    result <- as.data.frame(results %>% 
-                            dplyr::group_by(!! quote(Idx1), !! quote(Idx2)) %>% 
-                            dplyr::slice(which.min(!! quote(DeltaG)))) # !! is inline operator to 'unquote' an expression
-    if (for.shiny) {
-        result <- view.dimer.df(result, "Cross")
-    }
-    return(result)
-}
-
 #' Formats a Dimerization Structure for HTML.
 #' @param structures A character vector of dimerization structures.
 #' @return HTML-formatted character vectors.

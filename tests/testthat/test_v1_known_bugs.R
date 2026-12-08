@@ -22,29 +22,6 @@ known_bug <- function(id, code) {
     skip(paste("known v1 bug", id))
 }
 
-test_that("B1: relaxation never moves a constraint beyond its limit", {
-    start <- list(self_dimerization = c(min = -6))
-    limit <- list(self_dimerization = c(min = -8))
-    current <- start
-    for (i in 1:6) {
-        current <- set.new.limits(current, limit, start)
-    }
-    known_bug("B1",
-        expect_gte(unname(current$self_dimerization["min"]), -8))
-})
-
-test_that("B2: greedy selects nothing if every candidate cross-dimerizes", {
-    local_mocked_bindings(
-        compute.all.cross.dimers = function(...) data.frame(DeltaG = -20),
-        my_rbind = function(x, y) rbind(x, y), .package = "openPrimeR")
-    selected <- data.frame(Identifier = "a", primer_coverage = 3)
-    candidates <- data.frame(Identifier = c("b", "c"),
-        primer_coverage = c(2, 2))
-    result <- select.best.primer.idx(selected, candidates, -5, 55,
-        0, 0, 0, 0, 0)
-    known_bug("B2", expect_length(result$sel_idx, 0))
-})
-
 covered <- function(cvg, selected) {
     which(rowSums(cvg[, selected, drop = FALSE]) > 0)
 }
@@ -119,35 +96,6 @@ test_that("B6: the allowed region is checked against the event's template", {
 test_that("B7: the tree initialization is gone with its swapped arguments", {
     # fixed by the single workflow (E6-08): create.primers.tree does not exist
     expect_false(exists("create.primers.tree"))
-})
-
-test_that("B9: cross dimers are reduced to the strongest one per pair", {
-    results <- data.frame(Idx1 = c(1, 1), Idx2 = c(2, 2), DeltaG = c(-1, -3))
-    worst <- compute.all.cross.dimers(NULL, results = results)
-    # fixed in v1 (E9-15)
-    expect_equal(worst$DeltaG, -3)
-})
-
-test_that("H1: melting temperature relaxation ends if the window is fixed", {
-    data(Ippolito)
-    fixed <- c(min = 0, max = 5)
-    constraints(settings)$melting_temp_diff <- fixed
-    constraintLimits(settings)$melting_temp_diff <- fixed
-    # one target temperature whose window cannot reach the required coverage
-    target <- data.frame(target_Tm = max(primer.df$melting_temp),
-        annealing_temp = 55)
-    brackets <- list(df = target)
-    outcome <- tryCatch({
-        setTimeLimit(elapsed = 3, transient = TRUE)
-        suppressMessages(
-            compute.Tm.sets(primer.df, template.df, brackets, settings, "fw",
-                200, 1, 0, 1.5, 50, 0, 7, 1, TRUE, "within", NULL,
-                opti.mode = TRUE, required.cvg = 1)
-        )
-        "returned"
-    }, error = conditionMessage)
-    setTimeLimit()
-    known_bug("H1", expect_equal(outcome, "returned"))
 })
 
 test_that("B10: several primers can be plotted at once", {

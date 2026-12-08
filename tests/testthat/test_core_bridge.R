@@ -80,6 +80,14 @@ test_that("a core computation runs and keeps its time limit", {
 
 test_that("a running core computation can be interrupted", {
     skip_on_os("windows")
+    # a process started in the background (nohup, a detached check run)
+    # inherits "ignore SIGINT": the signal can then not be sent
+    status <- tryCatch(readLines("/proc/self/status"), error = function(e) "")
+    ignored <- sub("^SigIgn:\\s*", "", grep("^SigIgn:", status, value = TRUE))
+    if (length(ignored) == 1L && nchar(ignored) > 0L) {
+        low <- strtoi(substring(ignored, nchar(ignored)), 16L)
+        skip_if(bitwAnd(low, 2L) > 0L, "SIGINT is ignored in this process")
+    }
     system(sprintf("(sleep 1; kill -INT %d)", Sys.getpid()), wait = FALSE)
     elapsed <- system.time(
         outcome <- tryCatch(

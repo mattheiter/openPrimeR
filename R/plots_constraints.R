@@ -1,37 +1,3 @@
-####################
-# Constraint plots
-####################
-#' Plot of Template Folding Energies.
-#'
-#' Plots the DeltaDeltaG of template folding, which is 
-#' the difference between the free energy change of
-#' the unconstrained folding and the free energy change
-#' of the constrained folding.
-#'
-#' @param fold.df A data frame with free energies for the
-#' template regions.
-#' @return A plot of DeltaDeltaG.
-#' @keywords internal
-plot_template_structure <- function(fold.df) {
-    if (length(fold.df) == 0) {
-        # nothing to plot
-        return(NULL)
-    }
-    # discretize regions:
-    interval.df <- fold.df[, c("Constraint_Region_Start", "Constraint_Region_End")]
-    intervals <- unlist(lapply(seq_len(nrow(interval.df)), function(x) paste0("[", interval.df[x, 1], ",", interval.df[x, 2], "]")))
-    # introduce an interval order:
-    o.intervals <- order(interval.df$Constraint_Region_Start)
-    intervals <- factor(intervals, levels = unique(intervals[o.intervals]))
-    fold.df$Region <- intervals
-    ylab <- expression(paste(Delta, " G (no structure) - ", Delta, " G (structure) [kcal/mol]", sep = ""))
-    p <- ggplot(fold.df) + 
-        geom_boxplot(aes(x = .data[["Region"]], y = .data[["Delta_Delta_G"]], fill = .data[["Group"]])) +
-        facet_wrap(~Direction, scales = "free_x") +
-        ggtitle("Template secondary structures") + 
-        ylab(ylab)
-    return(p)
-}
 #' Retrieve data for Constraint Deviations.
 #'
 #' @param constraint.df An evaluated object of class \code{Primers}.
@@ -103,62 +69,6 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
                               constraint.settings))
     df$Run <- constraint.df$Run[1]
     return(df)
-}
-#' Histogram of Efficiencies
-#'
-#' Plots a histogram of primer efficiencies.
-#'
-#' @param primer.df Primer data frame.
-#' @param opti.constraints List with constraint settings.
-#' @return A plot of primer efficiencies.
-#' @keywords internal
-plot_constraint.histogram.primer.efficiencies <- function(primer.df, opti.constraints) {
-    con.cols <- list("primer_efficiency" = "primer_efficiency")
-    con.identifier <- "Primer efficiency"
-    if (!"primer_efficiency" %in% colnames(primer.df)) {
-        return(NULL)
-    }
-    eff <- strsplit(primer.df$primer_efficiency, split = ",")
-    df <- do.call(rbind, lapply(seq_along(eff), function(x) primer.df[rep(x, length(eff[[x]])), 
-        ]))
-    df$primer_efficiency <- as.numeric(unlist(eff))
-    boundaries <- opti.constraints["primer_efficiency"]
-    p <- plot_constraint.histogram(df, con.cols, con.identifier, boundaries)
-    return(p)
-}
-#' Histogram of Number of Mismatches.
-#'
-#' Plots a histogram of mismatches.
-#'
-#' @param primer.df Primer data frame.
-#' @param allowed.mismatches Number of allowed mismatches.
-#' @return A plot of the number of primer mismatches.
-#' @keywords internal
-plot_constraint.histogram.nbr.mismatches <- function(primer.df, allowed.mismatches) {
-    if (length(primer.df) == 0 || nrow(primer.df) == 0) {
-        return(NULL)
-    }
-    con.cols <- c("Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev")
-    con.cols <- list("allowed_mismatches" = con.cols)
-    con.identifier <- "Number of mismatches"
-    if (any(!"Nbr_of_mismatches_fw" %in% colnames(primer.df))) {
-        return(NULL)
-    }
-    mm.fw <- strsplit(as.character(primer.df$Nbr_of_mismatches_fw), split = ",")
-    mm.rev <- strsplit(as.character(primer.df$Nbr_of_mismatches_rev), split = ",")
-    # could keep identifiers for new primer.df
-    r.fw <- do.call(rbind, lapply(seq_along(mm.fw), function(x) primer.df[rep(x, 
-        length(mm.fw[[x]])), ]))
-    r.fw$Nbr_of_mismatches_fw <- as.numeric(unlist(mm.fw))
-    r.fw$Nbr_of_mismatches_rev <- rep(NA, nrow(r.fw))
-    r.rev <- do.call(rbind, lapply(seq_along(mm.rev), function(x) primer.df[rep(x, 
-        length(mm.rev[[x]])), ]))
-    r.rev$Nbr_of_mismatches_rev <- as.numeric(unlist(mm.rev))
-    r.rev$Nbr_of_mismatches_fw <- rep(NA, nrow(r.rev))
-    df <- rbind(r.fw, r.rev)
-    boundaries <- list("allowed_mismatches" = allowed.mismatches)
-    p <- plot_constraint.histogram(df, con.cols, con.identifier, boundaries)
-    return(p)
 }
 #' Histogram of Constraints.
 #'
@@ -405,73 +315,6 @@ string.to.IQR <- function(string.values) {
     entries <- unlist(lapply(IQR, function(x) if (all(is.na(x))) {""} else {paste0("[", paste0(round(x, 2), collapse = ","), "]")}))
     return(entries)
 }
-#' Plot Dimer DeltaG
-#'
-#' Plot the distribution of dimerization free energies.
-#'
-#' @param dimer.data Data frame with dimerization information.
-#' @param deltaG.cutoff Free energy cutoff for dimerization.
-#' @return A plot of dimerization free energies.
-#' @keywords internal
-plot.dimer.dist <- function(dimer.data, deltaG.cutoff) {
-    if (length(dimer.data) == 0 || nrow(dimer.data) == 0) {
-        return(NULL)
-    }
-    dimer.df <- dimer.data
-    colors <- brewer.pal(8, "Pastel1")[c(1, 2)]
-    dimer.df$Decision <- "No Dimer"
-    dimer.df$Decision[dimer.data$DeltaG < deltaG.cutoff] <- "Dimer"
-    dimer.df$Decision <- factor(dimer.df$Decision)
-    if (all(dimer.df$Decision == "Dimer")) {
-        colors <- colors[1]
-    } else if (all(dimer.df$Decision == "No Dimer")) {
-        colors <- colors[2]
-    }
-    p <- ggplot(dimer.df, aes(x = .data[["DeltaG"]])) + geom_histogram(aes(fill = .data[["Decision"]]), 
-        colour = "grey") + geom_vline(xintercept = deltaG.cutoff, colour = "red") + 
-        ggtitle(expression(paste("Dimerization ", Delta, " G values", 
-            sep = ""))) + xlab(expression(paste(Delta, " G", sep = ""))) + scale_fill_manual(values = colors) + 
-        theme(axis.text.x = element_text(hjust = 1, vjust = 0.5))
-    return(p) 
-}
-#' Dimerization Table.
-#'
-#' Summarizes how often individual primers dimerize according to the \code{deltaG.cutoff}.
-#'
-#' @param dimer.data Data frame with dimerization data.
-#' @param deltaG.cutoff Free energy cutoff for dimerization.
-#' @param dimer.type String identifying whether \code{dimer.data} refers to cross-dimers or self-dimers?
-#' @return Data frame with dimer counts.
-#' @keywords internal
-dimerization.table <- function(dimer.data, deltaG.cutoff, 
-            dimer.type = c("Self-Dimerization", "Cross-Dimerization")) {
-    # no need to compute if there's no data and no need to plot for self-dimerization as
-    # well (maximum count is 1)
-    if (length(dimer.type) == 0) {
-        stop("Please provide a dimerization type.")
-    }
-    dimer.type <- match.arg(dimer.type)
-    if (length(dimer.data) == 0 || dimer.type == "Self-Dimerization") {
-        return(NULL)
-    }
-    ID.col <- c("Primer_1", "Primer_2") # only for cross-dimers ..
-    dimer.idx <- which(dimer.data$DeltaG < deltaG.cutoff)
-    dimer.IDs <- unlist(dimer.data[dimer.idx, ID.col])
-    dimer.counts <- data.frame(table(factor(dimer.IDs)))
-    if (nrow(dimer.counts) == 0) {
-        return(data.frame())
-    }
-    colnames(dimer.counts)[1] <- "ID"
-    dimer.mapping <- lapply(dimer.counts[, 1], function(x) unlist(lapply(ID.col, 
-        function(y) which(dimer.data[, y] == x))))
-    energy <- sapply(seq_along(dimer.mapping), function(x) mean(dimer.data[dimer.mapping[[x]], "DeltaG"]))
-    dimer.counts$Mean_Delta_G <- energy
-    o <- order(dimer.counts[, "Freq"], decreasing = TRUE)
-    dimer.counts <- dimer.counts[o, ]
-    colnames(dimer.counts) <- c("Primer", "Dimer Count", "Mean Free Energy")
-    return(dimer.counts)
-}
-
 #' @rdname Plots
 #' @name Plots
 #' @aliases plot_constraint

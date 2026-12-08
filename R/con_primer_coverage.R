@@ -59,24 +59,6 @@ covered.seqs.to.ID.string <- function(covered.seqs, template.df) {
         template.df$Identifier), "ID"], collapse = ","))
     return(ID)
 }
-#' Conversion of Primer Indices to ID string
-#'
-#' Converts the input coverage indices to a comma-separated string with the template IDs.
-#'
-#' @param covered.primers Identifiers of primers covering sequences.
-#' @param primer.df Primer data frame.
-#' @return String containing the covered template IDs.
-#'
-#' @return A string containing the IDs of covering primers.
-#' @keywords internal
-covered.primers.to.ID.string <- function(covered.primers, primer.df) {
-    if (length(covered.primers) == 0) {
-        return("")
-    }
-    ID <- lapply(strsplit(as.character(covered.primers), split = ","), function(x) paste(primer.df[match(x, 
-        primer.df$Identifier), "ID"], collapse = ","))
-    return(ID)
-}
 #' Covered Templates
 #'
 #' Get the indices of covered templates.

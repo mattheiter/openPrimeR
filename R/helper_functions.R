@@ -1,14 +1,3 @@
-#' Identification of File extension.
-#'
-#' Identifies the file extension of \code{x}.
-#' @param x A string for a filename.
-#'
-#' @return The extension of \code{x}.
-#' @keywords internal
-get.extension <- function(x) {
-    pos <- regexpr("\\.([[:alnum:]]+)$", x)
-    return(ifelse(pos > -1L, substring(x, pos + 1L), ""))
-}
 ################ 
 #' Copy Directories.
 #'
@@ -72,45 +61,6 @@ rbind.primer.data <- function(primer.data) {
     names(primer.data)[idx] <- unique.names  # list names need to be unique for my_rbind!
     data <- my_rbind(primer.data[idx])
     return(data)
-}
-#' Format Strings
-#'
-#' Changes the representation of the comma-separated string input.
-#'
-#' @param values A comma-separated string with values.
-#' @return A percentage-formatted representation of the input string.
-#' @keywords internal
-string.list.format.total <- function(values) {
-    # format a list of values to percentages for the whole data set
-    na.idx <- which(is.na(values))
-    if (length(na.idx) != 0) {
-        values[na.idx] <- ""
-    }
-    v <- unlist(strsplit(values, split = ","))
-    t <- table(v)
-    t <- t[order(t, decreasing = TRUE)]
-    res <- paste(names(t), "(", round((t/sum(t)) * 100, 2), "%)", collapse = ",", 
-        sep = "")
-    return(res)
-}
-#############
-# helper functions for plotting
-#############
-#' Plot Extent
-#'
-#' Returns the extent of a plot.
-#'
-#' @param N Number of observations to plot.
-#' @param px.per.n Pixels required per observations.
-#' @param min.size Minimal extent of plot in pixels.
-#' @param max.size Maximal extent of plot in pixels.
-#' @return The extent of the plot.
-#' @keywords internal
-get.plot.height <- function(N, px.per.n = 50, min.size = 300, 
-    max.size = 1500000) {
-
-    height <- min(N * px.per.n + min.size, max.size)
-    return(height)
 }
 #' Smartbind preserving classes.
 #'

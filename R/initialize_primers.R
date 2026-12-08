@@ -191,27 +191,6 @@ create.initial.primer.set <- function(template.df, primer.lengths, mode.directio
         candidates$Position, ":", ends, "|_", mode.directionality)
     return(primers)
 }
-#' Primer Identifier Creation.
-#' 
-#' Creates identifiers for generated primers.
-#'
-#' @param sample Sample name of the templates.
-#' @param seq.IDs Identifiers of the templates.
-#' @param seq.identifiers The index of the seq.
-#' @param all.starts Primer positions (start).
-#' @param all.ends Primer positions (end).
-#' @param identifier Direction keyword.
-#' @param seq.primers The primer sequences as strings.
-#' @return Identifiers for each primer.
-#' @keywords internal
-get.primer.identifier.string <- function(sample, seq.IDs, seq.identifier, all.starts, all.ends,
-                                    identifier, seq.primers) {
-    enum <- seq_along(seq.IDs)
-    seq.names.short <- paste(paste0(seq.identifier, "-", enum), "|", seq.IDs, "|", 
-                        all.starts, ":", all.ends, "|_",
-                        identifier, sep = "")
-    return(seq.names.short)
-}
 #' @rdname PrimerDesign
 #' @name PrimerDesign
 #' @aliases get_initial_primers
@@ -345,34 +324,4 @@ candidate_table <- function(primers, direction, sample.name) {
     table$ID <- factor(table$ID, levels = table$ID)
     table$Identifier <- factor(table$Identifier, levels = table$Identifier)
     Primers(table)
-}
-#' Creation of Initial Primers
-#' 
-#' Creates a set of candidate primers.
-#'
-#' @param template.df Template data frame.
-#' @param sample.name Name of the template sample.
-#' @param primer.lengths Interval of minimal and maximal desired primer length.
-#' @param mode.directionality Direction of primers to be created.
-#' @param init.algo Algorithm for initializing primers.
-#' @param allowed.region.definition Definition of the allowed binding region.
-#' @param max.degen Maximal allowed degeneration of created primers.
-#' @param conservation Required conservation of primers.
-#' The value of \code{conservation} should be in the range[0,1].
-#' @param cur.results.loc Location for writing the primers as csv.
-#' @return An initial primer data frame.
-#' @keywords internal
-initialize.primer.set <- function(template.df, sample.name, primer.lengths, allowed.region.definition, 
-    mode.directionality, init.algo, max.degen, conservation, cur.results.loc) {
-    out.name <- get.init.file.name(cur.results.loc, sample.name, primer.lengths, 
-        mode.directionality, allowed.region.definition, init.algo, max.degen, conservation)
-
-
-    primer.df <- get_initial_primers(sample.name, template.df, primer.lengths, mode.directionality, 
-        allowed.region.definition, init.algo, max.degen, conservation)
-    if (length(out.name) != 0) {
-        dir.create(dirname(out.name), showWarnings = FALSE, recursive = TRUE)
-        write.csv(primer.df, file = out.name, row.names = FALSE)
-    }
-    return(primer.df)
 }

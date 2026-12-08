@@ -51,10 +51,3 @@ test_that("Cross Dimerization", {
     # the energy does not get weaker than it was
     expect_lte(test.df[, "Cross_Dimer_DeltaG"], prev.G + 1e-6)
 })
-
-test_that("cross dimers are reduced to the strongest one per primer pair", {
-    results <- data.frame(Idx1 = c(1, 1, 2), Idx2 = c(2, 2, 3),
-        DeltaG = c(-1, -3, -2))
-    reduced <- openPrimeR:::compute.all.cross.dimers(NULL, results = results)
-    expect_equal(reduced$DeltaG, c(-3, -2))
-})

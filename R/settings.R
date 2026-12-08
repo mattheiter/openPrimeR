@@ -1003,83 +1003,6 @@ convert.PCR.units <- function(pcr.settings, to.mol = TRUE) {
     return(pcr.settings)
 }
 
-#' Gather all Coverage Constraints.
-#'
-#' Constructor for coverage constraint settings.
-#'
-#' @param allowed.stop.codons Whether mismatch binding events inducing
-#' stop codons in the amino acid sequence are allowed.
-#' @param allowed.efficiency Min/max for primer efficiency.
-#' @param disallowed.mismatch.pos The positions from the 3' terminal
-#' end of primers where mismatches shall be prevented.
-#' @param allowed.anneal.deltaG Maximal allowed free energy of template-primer annealing.
-#' @param allowed.substitutions Whether mismatch binding events inducing substitutions
-#' in the amino acid sequence are allowed.
-#' @return List with all coverage constraint settings.
-#' @keywords internal
-get.cvg.constraint.settings <- function(allowed.stop.codons, allowed.efficiency, 
-                                        disallowed.mismatch.pos, allowed.anneal.deltaG,
-                                        allowed.substitutions, allowed.coverage.model) {
-
-    if (allowed.stop.codons) {
-        # stop codons allowed
-        #allowed.stop.range <- c("min" = 0, "max" = 1)
-        allowed.stop.range <- NULL # don't consider constraint
-    } else {
-        # no stop codons allowed
-        allowed.stop.range <- c("min" = 0, "max" = 0) 
-    }
-    if (allowed.substitutions) {
-        # substitutions allowed
-        #allowed.sub.range <- c("min" = 0, "max" = 1)
-        allowed.sub.range <- NULL # don't consider constraint
-    } else {
-        # no substitutions allowed
-        allowed.sub.range <- c("min" = 0, "max" = 0) 
-    }
-    settings <- list()
-    if (length(allowed.stop.codons) != 0 && length(allowed.stop.range) != 0) {
-        settings$stop_codon <- allowed.stop.range
-    }
-    if (length(allowed.efficiency) != 0) {
-        settings$primer_efficiency <- allowed.efficiency
-    }
-    if (length(allowed.anneal.deltaG) != 0) {
-        settings$annealing_DeltaG <- allowed.anneal.deltaG
-    }
-    if (length(disallowed.mismatch.pos) != 0) {
-        settings$terminal_mismatch_pos <- c(disallowed.mismatch.pos + 1)
-    }
-    if (length(allowed.sub.range) != 0 && length(allowed.sub.range) != 0) {
-        settings$substitution <- allowed.sub.range
-    }
-    if (length(allowed.coverage.model) != 0) {
-        settings$coverage_model <- allowed.coverage.model
-    }
-    return(settings)
-} 
-
-#' Gather all Other Constraints (for Shiny frontend).
-#'
-#' Constructor for other constraint settings (non-PCR, non-filtering, non-optimization).
-#'
-#' @param allowed_mismatches Allowed mismatches for primers binding events.
-#' @param allowed_other_binding_ratio Ratio of primers allowed to bind to non-target regions.
-#' @param allowed_region_definition The definition of the allowed region.
-#' @return List with all other constraint settings.
-#' @keywords internal
-get.other.constraint.settings <- function(allowed_mismatches, 
-    allowed_other_binding_ratio, allowed_region_definition) {
-  
-    settings <- list(allowed_mismatches = allowed_mismatches, 
-        allowed_other_binding_ratio = allowed_other_binding_ratio, 
-        allowed_region_definition = allowed_region_definition)
-    #if (hexamer_coverage == "active") { 
-        ## don't add hexamer coverage as constraint if inactive anyway
-        #settings <- settings["hexamer_coverage"] <- "active"
-    #}
-    return(settings)
-} 
 #' Constraint XML Format.
 #'
 #' Format constraint settings for XML output.
@@ -1267,30 +1190,6 @@ listToXml <- function(item, tag) {
     }
     return(xml)
 }
-#' Gather all PCR settings.
-#'
-#' Gathers all PCR settings (e.g. for XML output).
-#'
-#' @param annealing_temp Annealing temperature in Celsius.
-#' @param Na_concentration Sodium ion concentration.
-#' @param Mg_concentration Magensium ion concentration.
-#' @param K_concentration Potassium ion concentration.
-#' @param Tris_concentration Tris buffer concentration.
-#' @param primer_concentration Primer concentration.
-#' @param template_concentration Template concentration.
-#' @return List with all PCR settings.
-#' @keywords internal
-get.PCR.settings <- function(use_taq_polymerase, annealing_temp, Na_concentration, Mg_concentration, 
-    K_concentration, Tris_concentration, primer_concentration, template_concentration, nbr.cycles) {
-        settings <- list(use_taq_polymerase = use_taq_polymerase, Na_concentration = Na_concentration, 
-        Mg_concentration = Mg_concentration, K_concentration = K_concentration, Tris_concentration = Tris_concentration, 
-        primer_concentration = primer_concentration, template_concentration = template_concentration, cycles = nbr.cycles)
-    if (length(annealing_temp) != 0) {
-        settings <- c("annealing_temp" = annealing_temp, settings)
-    }
-    return(settings)
-}
-
 #' Conversion of Constraints List to Data Frame.
 #'
 #' Converts the input constraints to a data frame representation.
@@ -1373,18 +1272,6 @@ constraints.to.df <- function(limit.constraints, out.names, format.type = c("bac
     return(df)
 }
 
-#' Renaming of Constraint Options.
-#'
-#' Renames the input list with constraint options.
-#'
-#' @param constraint.options A list with constraint options.
-#' @return A list with renamed constraint options.
-#' @keywords internal
-rename.constraint.options <- function(constraint.options) {
-    new.names <- Hmisc::capitalize(gsub("_", " ", names(constraint.options)))
-    names(constraint.options) <- new.names
-    return(constraint.options)
-}
 #' Output a Constraint Overview Table
 #'
 #' Outputs a table showing the values of constraints.
@@ -1503,32 +1390,6 @@ create.PCR.table <- function(other.settings,
 
     rownames(df) <- NULL
     return(df)
-}
-#' Constraint list comparison
-#'
-#' Determines whether two list with constraints are identical.
-#'
-#' @param A First constraint list.
-#' @param B Second constraint list.
-#'
-#' @return TRUE if the constraints are identical, FALSE else.
-#' @keywords internal
-compare.constraints <- function(A, B) {
-    if (length(A) != length(B)) {
-        return(FALSE)
-    }
-    m <- match(names(A), names(B))
-    if (any(is.na(m))) {
-        # names don't match
-        return(FALSE)
-    }
-    # need to check further because the names of all lists agree
-    for (i in seq_along(A)) {
-        if (any(A[[i]] != B[[m[i]]])) {
-            return(FALSE)
-        }
-    }
-    return(TRUE)
 }
 #' Retrieval of Tool Information.
 #'

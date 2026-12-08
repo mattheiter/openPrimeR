@@ -24,31 +24,6 @@ convert.temperature <- function(temp, temp.scale = c("K", "C")) {
     } 
 }
 
-#' Baldino Formula
-#'
-#' Computes the melting temperature using the formulation by Baldino.
-#'
-#' @param sequences Input sequence strings.
-#' @param na_salt_conc Sodium ion concentration.
-#' @param mg_salt_conc Magensium ion concentration.
-#' @param k_salt_conc Potassium ion concentration.
-#' @param tris_salt_conc Tris buffer concentration.
-#' @param primer_conc Primer concentration.
-#'
-#' @return The melting temperature for the input sequences.
-#' @references 
-#' Rychlik, W. J. S. W., W. J. Spencer, and R. E. Rhoads. "Optimization of the annealing temperature for DNA amplification in vitro." Nucleic acids research 18.21 (1990): 6409-6412.
-#' @keywords internal
-compute.Tm.baldino <- function(sequences, na_salt_conc, mg_salt_conc, k_salt_conc, 
-    tris_salt_conc, primer_conc) {
-    l <- nchar(sequences)  # assume longest length of the PCR product
-    gc.ratio <- compute.gc.ratio(sequences)
-    sodium.eq.concentration <- compute.sodium.equivalent.conc(na_salt_conc, mg_salt_conc, 
-                                            k_salt_conc, tris_salt_conc)  
-    T_mC <- (0.41 * (gc.ratio * 100)) + 
-            (16.6 * log10(sodium.eq.concentration*1000)) - (675/l)
-    return(T_mC)
-}
 #' Melting Temperatures of Primers.
 #'
 #' Computes the melting temperature of every distinct primer sequence once, with
