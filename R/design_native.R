@@ -1414,7 +1414,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         if (length(found$set) > options$warn.size) {
             warning("The ", direction, " set has ", length(found$set),
                 " primers; sets of more than ", options$warn.size,
-                " are hard to use in one multiplex reaction.", call. = FALSE)
+                " are hard to use in one multiplex reaction. Consider ",
+                "splitting the templates into groups (for example by subtype ",
+                "or gene family) and designing one primer set for each ",
+                "reaction.", call. = FALSE)
         }
     }
     reports$dimers <- state$dimers

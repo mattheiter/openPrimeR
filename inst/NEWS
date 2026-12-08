@@ -29,6 +29,7 @@
 - A large set is designed with more weight on coverage: from 30 expected primers (both directions together) the weight on the
   binding quality falls linearly to zero at 50 primers (design options weight.from, weight.to); the design repeats the
   selection with the lower weight and keeps the better set. Sets below 30 primers are designed as before.
+- The warning about a large primer set suggests splitting the templates into groups (one primer set per reaction).
 - The design log says how many templates the selected primers cover, and how many the candidates could reach (before: only the
   latter, which read as the coverage). The example of design_primers() designs forward primers for the mouse IGHV leaders
   (20 primers cover 114 of 115 templates).
