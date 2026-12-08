@@ -8,3 +8,5 @@ cmake-build*/
 /dev/
 /tickets/
 /CLAUDE.md
+# graphics device output of test runs
+Rplots.pdf
