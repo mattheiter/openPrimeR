@@ -91,6 +91,21 @@
 #' constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
 #' # Design only forward primers using a greedy algorithm
 #' optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings, init.algo = "naive")
+#'
+#' # A smaller set at lower coverage: forward primers for the mouse IGHV leaders.
+#' # The leader is replaced by the vector, so the primers may bind anywhere in it.
+#' showcase <- system.file("extdata", "showcase", package = "openPrimeR")
+#' mouse <- read_templates(
+#'     file.path(showcase, "Mus_musculus_IGHV_templates.fasta"))
+#' leaders <- regions_from_annotation(
+#'     file.path(showcase, "Mus_musculus_IGHV_regions.gff3"), "signal_peptide")
+#' mouse <- assign_binding_regions(mouse, regions = leaders)
+#' mouse.settings <- read_settings(system.file("extdata", "settings",
+#'     "A_Taq_PCR_design.xml", package = "openPrimeR"))
+#' # Covering 114 of the 115 templates takes 20 primers. We choose a smaller
+#' # set: 12 primers cover 106 templates (92 %).
+#' mouse.primers <- design_primers(mouse, "fw", mouse.settings, max.primers = 12)
+#' nrow(mouse.primers$opti)
 design_primers <- function(template.df, mode.directionality = c("both", "fw", "rev"),
      settings = NULL, init.algo =  c("naive", "tree"),
      opti.algo = c("Greedy", "ILP"),

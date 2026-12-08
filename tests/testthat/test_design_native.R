@@ -439,3 +439,21 @@ test_that("a design and an evaluation print nothing to the console", {
     })
     expect_length(printed, 0)
 })
+
+test_that("the log of a design says how many templates the primers cover", {
+    data(Ippolito)
+    template.df <- leader_templates(template.df)
+    log <- character()
+    result <- suppressWarnings(withCallingHandlers(
+        design_primers(template.df[1:30, ], "fw", settings),
+        message = function(m) {
+            log <<- c(log, conditionMessage(m))
+            invokeRestart("muffleMessage")
+        }))
+    line <- grep("primers cover", log, value = TRUE)
+    expect_length(line, 1)
+    ratio <- as.numeric(get_cvg_ratio(result$opti, template.df[1:30, ]))
+    covered <- sum(ratio * 30)
+    expect_match(line, paste0("cover ", round(covered), " of 30 templates"))
+    expect_false(any(grepl("can be covered", log)))
+})
