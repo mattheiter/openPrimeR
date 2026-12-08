@@ -209,7 +209,7 @@ get.tree.seqs <- function(tree, max.degen, primer.candidates) {
 #'
 #' @param end.position End positions of primers.
 #' @param p.lens Desired primer lengths.
-#' @param start.posiion The start positions of primers.
+#' @param start.position The start positions of primers.
 #' @param step.size A numeric giving the steps with which start
 #' positions are cycled. Should be 1 for primer design (evaluate all positions)
 #' and higher values can be used for windowing.

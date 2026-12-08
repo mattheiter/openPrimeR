@@ -1321,7 +1321,6 @@ plot_template_cvg_mismatches <- function(primer.df, template.df, groups = NULL,
 #'
 #' @param primers List with primer data frames.
 #' @param templates List with template data frames.
-#' @param colors Color for every primer set.
 #' @param highlight.set Primer sets to be highlighted.
 #' @return A plot for comparing primer coverage.
 #' @keywords internal
@@ -1572,10 +1571,6 @@ setGeneric("get_cvg_stats",
 #'
 #' Retrieve statistics on the templates that are covered by a primer set.
 #'
-#' @param primer.df An object of class \code{Primers} containing
-#' primers with evaluated coverage.
-#' @param template.df An object of class \code{Templates} containing
-#' templates with evaluated coverage.
 #' @param for.viewing Whether the table should be formatted
 #' for viewing rather than processing.
 #' @param total.percentages Whether group coverage percentages
@@ -1740,10 +1735,6 @@ setGeneric("plot_primer_cvg",
 #'
 #' Shows which templates are covered by individual primers.
 #'
-#' @param p.df Primer data frame.
-#' @param template.df Template data frame.
-#' @param per.mismatch Whether to stratify by allowed mismatches.
-#' @param excluded.seqs Identifiers of templates that should not be considered.
 #' @param per.mismatch Whether the coverage should
 #' be broken down for individual settings of allowed mismatches.
 #' @return A bar plot showing the coverage of individual primers.

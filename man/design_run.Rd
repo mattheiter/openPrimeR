@@ -23,8 +23,6 @@ design_run(
 \item{universe}{\code{NULL}, or a logical vector of the templates that count.}
 
 \item{local.iterations}{Iterations of the local search.}
-
-\item{search.best}{Whether the local search runs for the best window only.}
 }
 \value{
 A list of results of the core, one per window.

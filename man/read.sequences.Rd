@@ -9,7 +9,7 @@ read.sequences(fasta.file, gap.character)
 \arguments{
 \item{fasta.file}{The path to a FASTA file.}
 
-\item{The}{character indicating gaps in sequences.}
+\item{gap.character}{The character indicating gaps in sequences.}
 }
 \value{
 A data frame with sequences.

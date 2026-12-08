@@ -132,12 +132,6 @@ relaxed and no loop repeats until a target is met: if the target cannot be
 reached, the best set is returned with a report. \code{cur.results.loc},
 \code{init.algo}, \code{conservation} and \code{opti.algo} no longer change
 the result.}
-
-\item{primer.length}{A scalar numeric providing the 
-target length of the designed primers. The default length 
-of generated primers is set to \code{18}.}
-
-\item{primer.estimate}{Whether the number of required primers shall be estimated. By default (\code{FALSE}), the number of required primers is not estimated.}
 }
 \value{
 \code{get_initial_primers} returns a data frame 

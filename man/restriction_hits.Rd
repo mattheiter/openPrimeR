@@ -7,9 +7,9 @@
 restriction_hits(bad.regions, DB)
 }
 \arguments{
-\item{DB}{A data frame with restriction enzyme sites.}
+\item{bad.regions}{IRanges with possible adapter sites.}
 
-\item{bad.region}{IRanges with possible adapter sites.}
+\item{DB}{A data frame with restriction enzyme sites.}
 }
 \value{
 A boolean data frame indicating the presence

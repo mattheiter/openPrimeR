@@ -1380,7 +1380,7 @@ create.options.table <- function(other.settings,
 #' Creation of a Table for PCR Conditions
 #'
 #' @param other.settings List with PCR settings.
-#' @param format.tyep How the table shall be formatted.
+#' @param format.type How the table shall be formatted.
 #' @return A data frame.
 #' @keywords internal
 create.PCR.table <- function(other.settings, 
@@ -1431,9 +1431,9 @@ get.static.tool.info <- function() {
 #'
 #' Creates a table of required third-party tools and their installation status.
 #'
-#' @param AVAILBLE.TOOLS A vector whose names give the required tools and whose
+#' @param AVAILABLE.TOOLS A vector whose names give the required tools and whose
 #' entries give their installation status as logicals.
-#' @param If \code{for.shiny} is \code{TRUE}, provide the URLs for the tool using HTML.
+#' @param for.shiny If \code{TRUE}, provide the URLs for the tool using HTML.
 #' @return A data frame with information on third-part tools.
 #' @keywords internal
 build.tool.overview <- function(AVAILABLE.TOOLS, for.shiny = FALSE) {
@@ -1535,7 +1535,6 @@ format.constraints <- function(constraints) {
 #'
 #' @param constraint The names of the constraints to convert to their plot identifiers (units).
 #' @param use.unit Whether constraint names should be annotated with their units.
-#' @param use.HTML Whether constraint units should be annotated with HTML units.
 #' @return A list of constraint names.
 #' @keywords internal
 constraints_to_unit <- function(constraint, use.unit = TRUE, 

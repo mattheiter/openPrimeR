@@ -9,7 +9,7 @@ remove.seqs.by.keyword(template.df, keyword = "partial")
 \arguments{
 \item{template.df}{Template data frame.}
 
-\item{Header}{keywords indiating templates that should be excluded.}
+\item{keyword}{Keywords indicating templates that should be excluded.}
 }
 \value{
 Template data frame with partial sequences removed.

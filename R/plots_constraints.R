@@ -405,7 +405,6 @@ setMethod("plot_constraint",
 #' @param settings A \code{DesignSettings} object containing
 #' the constraints to be plotted.
 #' @param active.constraints The names of the constraints to be plotted.
-#' @param constraint.settings List with settings for each constraint.
 #' @param highlight.set Identifiers of primer sets to be highlighted.
 #' @param nfacets A numeric providing the number of facet columns to show.
 #' By default \code{nfacets} is \code{NULL} such that the number of 
@@ -805,7 +804,6 @@ setMethod("plot_constraint_deviation",
 #' Plots a box plot of the absolute mean deviation of each primer 
 #' for comparing multiple primer sets.
 #'
-#' @param constraint.df An evaluated object of class \code{Primers}.
 #' @param settings A \code{DesignSettings} object
 #' containing the target ranges for the primer properties.
 #' @param active.constraints Constraint identifiers to be plotted.

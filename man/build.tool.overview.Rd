@@ -7,10 +7,10 @@
 build.tool.overview(AVAILABLE.TOOLS, for.shiny = FALSE)
 }
 \arguments{
-\item{AVAILBLE.TOOLS}{A vector whose names give the required tools and whose
+\item{AVAILABLE.TOOLS}{A vector whose names give the required tools and whose
 entries give their installation status as logicals.}
 
-\item{If}{\code{for.shiny} is \code{TRUE}, provide the URLs for the tool using HTML.}
+\item{for.shiny}{If \code{TRUE}, provide the URLs for the tool using HTML.}
 }
 \value{
 A data frame with information on third-part tools.

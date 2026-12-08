@@ -14,8 +14,6 @@ constraints_to_unit(
 \item{constraint}{The names of the constraints to convert to their plot identifiers (units).}
 
 \item{use.unit}{Whether constraint names should be annotated with their units.}
-
-\item{use.HTML}{Whether constraint units should be annotated with HTML units.}
 }
 \value{
 A list of constraint names.
