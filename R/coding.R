@@ -12,7 +12,8 @@
 #' regions are expressed otherwise. The codons are those from
 #' \code{Coding_Start} on if it is given, with everything before it not
 #' translated, else those of \code{Reading_Frame}, else those of the only frame
-#' in which the sequence has no stop codon.
+#' in which the sequence has no stop codon (a stop codon at the very end of the
+#' sequence is the end of the coding sequence and does not count).
 #'
 #' @param template.df Template data frame.
 #' @param direction \code{fw} or \code{rev}, the binding region.

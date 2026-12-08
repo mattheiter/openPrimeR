@@ -86,6 +86,10 @@ std::optional<std::uint8_t> detect_frame(std::span<const BaseMask> sequence) {
         bool open = true;
         for (std::size_t at = frame; at + 3 <= sequence.size() && open;
              at += 3) {
+            // a coding sequence may end with its stop codon
+            if (at + 3 == sequence.size()) {
+                break;
+            }
             open =
                 !only_stop({sequence[at], sequence[at + 1], sequence[at + 2]});
         }

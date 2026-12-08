@@ -18,6 +18,16 @@
   within amplicon_min and amplicon_max of the settings. The shortest such amplicon is in template_coverage(); a template
   that both directions bind but not with an allowed amplicon says so as its reason. Before, the evaluation of the result
   of a design in both directions covered no template.
+- Binding regions of expressed templates are anchored: assign_binding_regions(templates) (or expressed.fw = TRUE /
+  expressed.rev = TRUE without regions) lets the forward primer start at the first base to express (coding.start) and the
+  reverse primer end at the last base of the template, with a free primer length; it needs no range. Sites that start
+  elsewhere do not bind ("not at the start of the anchored region"), and candidates start at the anchor. Regions given as
+  intervals or files stay windows; declare them with expressed.fw = FALSE where the vector replaces the region. A stop
+  codon at the end of a template no longer prevents detecting the reading frame.
+- The amplicon limits are hard in design and evaluation, and the default longest amplicon is 5000 bp (before 1000 bp in
+  the shipped settings; the design default was 1000 bp too), so that long templates such as HIV-1 pol (about 3000 bp)
+  can be amplified as a whole. A design in both directions warns when templates cannot give an amplicon within the limits
+  (it stops when none can), lists some of them, and leaves them uncovered. Raise amplicon_max for a long PCR.
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,

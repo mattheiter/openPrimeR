@@ -22,7 +22,8 @@ known (see \code{find_binding_events}); they are searched for otherwise.}
 A list with the data frames \code{events} (see
 \code{find_binding_events}), \code{templates} (\code{template}, \code{group},
 \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
-primers that cover it, \code{amplicon_length}, for the first covering pair,
+primers that cover it, \code{amplicon_length}, the shortest amplicon of the
+allowed length that the sites of the forward and the reverse primers give,
 and \code{reason}), \code{primers} (\code{primer}, \code{direction},
 \code{covered}, \code{coverage}, \code{unique}, the number of templates that
 only this primer covers, \code{off_target}, the number of sites outside the

@@ -41,7 +41,7 @@ design_options <- function(settings = NULL) {
     options <- list(lambda = 0.3, beta = 2, alpha = 0.5,
         gate = default_gate, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
-        exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 1000L),
+        exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 5000L),
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
         off.target = -9, off.target.length = 3000L, repair.off.target = TRUE,
@@ -398,6 +398,31 @@ design_best_window <- function(explored, n) {
         }
     }
     best
+}
+
+# Which templates can give an amplicon of an allowed length at all, from their
+# binding regions: the longest amplicon runs from the first base of the forward
+# region to the last base of the reverse region, the shortest from the latest
+# forward site to the earliest reverse site (the anchor itself in an anchored
+# region). The limits are hard: a template that cannot reach them is not
+# designed for.
+amplicon_reach <- function(template.df, amplicon, shortest_primer) {
+    size <- nchar(template.df$Sequence)
+    first <- function(x, default) ifelse(is.na(x), default, x)
+    fw_first <- first(template.df$Allowed_Start_fw, 1L)
+    fw_last <- first(template.df$Allowed_End_fw, size)
+    rev_first <- first(template.df$Allowed_Start_rev, 1L)
+    rev_last <- first(template.df$Allowed_End_rev, size)
+    fw_late <- ifelse(anchored_templates(template.df, "fw"), fw_first,
+        fw_last - shortest_primer + 1L)
+    rev_early <- ifelse(anchored_templates(template.df, "rev"), rev_last,
+        rev_first + shortest_primer - 1L)
+    longest <- rev_last - fw_first + 1L
+    shortest <- rev_early - fw_late + 1L
+    data.frame(template = template.df$ID, shortest = shortest,
+        longest = longest,
+        reachable = longest >= amplicon[1] & shortest <= amplicon[2],
+        stringsAsFactors = FALSE)
 }
 
 # Which templates have a forward and a reverse binding site that give an
@@ -857,8 +882,10 @@ binding_summary <- function(opti, template.df, settings, options) {
     quality <- binding_quality(binds$free_energy, binds$mismatches,
         options$gate, options$saturation, options$mismatch.factor)
     best <- tapply(quality, binds$template, max)
-    cover <- covering_matrix(events, opti, template.df)
-    covered <- colSums(cover) > 0
+    # a template counts as covered if the set amplifies it: in both
+    # directions, with an amplicon of an allowed length
+    cover <- covering_matrix(events, opti, template.df, options$amplicon)
+    covered <- colSums(attr(cover, "amplifying")) > 0
     names(covered) <- template.df$ID
     per_template <- rep(NA_real_, length(covered))
     per_template[match(names(best), names(covered))] <- as.numeric(best)
@@ -1199,6 +1226,27 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     state <- list(preps = list(), founds = list(), universes = list())
     universe <- NULL
+    reach <- NULL
+    if (mode.directionality == "both") {
+        reach <- amplicon_reach(template.df, options$amplicon, lengths[1])
+        if (!all(reach$reachable)) {
+            universe <- reach$reachable
+            message("#  ", sum(!reach$reachable), " templates cannot give an ",
+                "amplicon of ", options$amplicon[1], " to ",
+                options$amplicon[2], " bp and are not designed for.")
+            bad <- utils::head(which(!reach$reachable), 3)
+            shown <- paste0(reach$template[bad], " (", reach$shortest[bad],
+                " to ", reach$longest[bad], " bp)", collapse = ", ")
+            report_reach <- if (any(reach$reachable)) warning else stop
+            report_reach(sum(!reach$reachable), " templates cannot give an ",
+                "amplicon within the allowed lengths (", options$amplicon[1],
+                " to ", options$amplicon[2], " bp), for example ", shown,
+                ". Raise 'amplicon_max' in the settings ",
+                "(a long PCR needs a suitable polymerase) or change the ",
+                "binding regions. Templates out of reach stay uncovered.",
+                call. = FALSE)
+        }
+    }
     for (direction in directions[usable]) {
         message("# Design of the ", direction, " primers")
         design_progress(progress, 0.2, paste("Design:", direction))
@@ -1246,6 +1294,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     chosen <- list()
     reports <- list()
+    reports$amplicon_reach <- reach
     for (direction in names(state$founds)) {
         prep <- state$preps[[direction]]
         found <- state$founds[[direction]]

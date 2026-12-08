@@ -68,6 +68,10 @@ find_binding_events <- function(primer.df, template.df, settings,
     ordered <- order(sites$primer, sites$direction, sites$template,
         sites$start)
     sites <- sites[ordered, , drop = FALSE]
+    # An anchored region admits only sites that start at its anchor: a site
+    # one base further in loses a base of what is to be expressed.
+    shifted <- shifted_sites(sites, template.df)
+    sites$on_target[shifted] <- FALSE
     clear <- is.na(sites$mismatch_3prime) |
         sites$mismatch_3prime >= rules$min.mismatch.3prime
     weak <- !is.na(sites$free_energy) & !is.na(rules$max.free.energy) &
@@ -77,6 +81,7 @@ find_binding_events <- function(primer.df, template.df, settings,
         ifelse(!clear | weak | !keeps, "rejected", "binds"))
     reason <- rep.int(NA_character_, nrow(sites))
     reason[!sites$on_target] <- "outside the allowed region"
+    reason[shifted] <- "not at the start of the anchored region"
     reason[sites$on_target & weak] <- "binding too weak"
     reason[sites$on_target & !clear] <- "mismatch at the 3' end"
     reason[sites$on_target & !keeps] <- "changes an amino acid"
@@ -90,6 +95,21 @@ find_binding_events <- function(primer.df, template.df, settings,
     attr(events, "rules") <- rules
     attr(events, "summarized") <- found$summarized
     events
+}
+
+# Sites in an anchored region that do not start at the anchor (a forward site
+# at the first base of the region, a reverse site at its last base).
+shifted_sites <- function(sites, template.df) {
+    fw <- anchored_templates(template.df, "fw")
+    rev <- anchored_templates(template.df, "rev")
+    if (!any(fw) && !any(rev)) {
+        return(rep(FALSE, nrow(sites)))
+    }
+    row <- sites$template
+    fw_at <- as.integer(template.df$Allowed_Start_fw)[row]
+    rev_at <- as.integer(template.df$Allowed_End_rev)[row]
+    (sites$direction == "fw" & fw[row] & sites$start != fw_at) |
+        (sites$direction == "rev" & rev[row] & sites$end != rev_at)
 }
 
 # The shortest amplicon of each template that the sites of the forward and the
