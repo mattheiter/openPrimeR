@@ -86,12 +86,14 @@ exportMethods(constraintLimits)
 exportMethods(constraints)
 exportMethods(cvg_constraints)
 exportMethods(rbind2)
+exportMethods(updateObject)
 import(ggplot2)
 import(methods)
 importFrom(BiocGenerics,
   end,
   start,
-  unlist
+  unlist,
+  updateObject
 )
 importFrom(Biostrings,
   DNAStringSet,

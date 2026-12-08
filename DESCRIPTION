@@ -140,5 +140,6 @@ Collate:
     'results.R'
     'startApp.R'
     'subset_selection.R'
+    'update_objects.R'
     'zzz.R'
 Config/roxygen2/version: 8.1.2
