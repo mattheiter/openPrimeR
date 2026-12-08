@@ -7,6 +7,9 @@
   result_tables()) now apply the amino acid rule of expressed regions like the coverage of check_constraints(): a site
   with mismatches that change an amino acid is `rejected` with the reason "changes an amino acid"; it still counts as
   a binding site for off-target and product checks. In a set with both directions only pairs cover a template.
+- New example data: inst/extdata/HIV1/HIV1_subtype_B_pol_complete.fasta, 901 unique complete HIV-1 subtype B pol coding
+  sequences from complete GenBank genomes (annotated pol CDS; only unambiguous bases, in frame, one terminal stop codon).
+  Use the first and last 40 bases as binding regions to design primers at the ends of the gene.
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,
