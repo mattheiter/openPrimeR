@@ -1,4 +1,6 @@
 ## Version 1.99.0
+- New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
+  and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,
   foreach, magrittr, GenomicRanges, S4Vectors, DECIPHER, seqinr, dplyr, stringr, stringdist, Hmisc, digest, uniqtag,
   ape and pwalign are no longer required; ggplot2, scales, RColorBrewer, openxlsx, ape, seqinr and pwalign are

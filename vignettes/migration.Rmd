@@ -1,0 +1,111 @@
+---
+title: "Migrating from openPrimeR 1 to openPrimeR 2"
+author: "openPrimeR authors"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Migrating from openPrimeR 1 to openPrimeR 2}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(eval = FALSE, comment = "#>")
+```
+
+# What stays
+
+Exported function names, the S4 classes (`Primers`, `Templates`, `DesignSettings`), their accessors and the settings
+XML keep working. Primers, templates and settings saved with version 1 load. `updateObject()` removes from them what
+only the removed models used. R is the only interface: the computations run in a C++ core that is part of the package.
+
+What changes is how the numbers are computed, what the defaults mean, and which features are gone. Results of a
+version 1 workflow can therefore differ. This guide lists where and why.
+
+# Results that differ
+
+| Topic | Version 1 | Version 2 |
+|---|---|---|
+| Coverage | binding events judged by the thermodynamic models and relaxed constraints | an event covers a template if it meets the mismatch rules and binds with at most `annealing_DeltaG` (default -11 kcal/mol at 37 °C) |
+| Constraints | relaxed step by step until a design is found | not relaxed: a candidate beyond a limit is rejected, the others are penalized by their distance from the limits; one best set is returned |
+| Mismatches in expressed regions | any mismatch up to `allowed_mismatches` | a mismatch counts only if it changes no amino acid; one that creates a stop codon counts as a change |
+| Binding regions | events outside the allowed region could count in evaluation | only events in the allowed region count |
+| Free energies | at the annealing temperature, OligoArrayAux | at 37 °C, with the Primer3 code in the package |
+| Melting temperature | MELTING | Primer3 (SantaLucia 1998), about 6 °C higher; degenerate primers lose about 1.3 °C per ln k |
+| Hairpins | ViennaRNA, RNA parameters | Primer3 DNA parameters, about 2 kcal/mol weaker |
+| Dimers | variants also paired with mismatched partners | the most stable pair of variants |
+| Design | greedy or integer programming | greedy with a local search that never loses coverage; always ends, with a report |
+
+Cutoffs in your own settings files (`annealing_DeltaG`, `self_dimerization`, `cross_dimerization`,
+`secondary_structure`, `melting_temp_range`) keep their numbers, but the quantities behind them changed. Read the
+tables in `?ConstraintSettings`, compare with the shipped settings files, and revise them. Evaluate a primer set
+that you know with both the old and the new settings before you trust a changed cutoff.
+
+To count every event as version 1 did, set the optional rule off:
+
+```{r amino-acid-rule}
+conOptions(settings)$amino_acid_rule <- 0
+```
+
+# Functions
+
+`?"openPrimeR-deprecated"` lists everything that still works but will be removed. In short:
+
+* **Deprecated functions.** `runTutorial` (use the vignettes), `primer_significance`, `check_restriction_sites` (no
+  replacement), `score_conservation`, `select_regions_by_conservation` and `plot_conservation` (use
+  `suggest_binding_regions`), and the plots `plot_penalty_vs_set_size`, `plot_primer_cvg`, `plot_primer_subsets`,
+  `plot_constraint_fulfillment`, `plot_constraint_deviation` and `plot_cvg_constraints`, which the other views replace.
+* **Deprecated arguments.** `opti.algo = "ILP"` (the greedy optimizer runs), `primer.length` and
+  `optimize.region = TRUE` of `assign_binding_regions`, `for.shiny`, `frontend` and `merge.ambig = "merge"`.
+  `init.algo = "tree"` is accepted and runs the single workflow; `conservation` has no effect.
+* **Removed.** The coverage model, the efficiency constraints and the computed specificity, with their settings
+  entries. A settings file that names them loads, leaves them out and says so. The off-target check of a primer set
+  takes the place of the specificity.
+* **New.** `design_wizard()` and `setup_wizard()` (with `show_config()` and `reset_config()`),
+  `suggest_binding_regions()`, `design_summary()`, `validate_binding_regions()`, `result_tables()` and the arguments
+  `max.primers`, `repair.dimers` and `repair.off.target` of `design_primers()`.
+
+# Settings
+
+The values of a design are now settings, read from and written to the XML: the free energy cutoff of the coverage, the
+amplicon length, the cutoffs for cross dimers and off-target sites, the penalty and score weights, `local_iterations`,
+`seed` and `merge_delta`. Version 1 files without them take the defaults. `design_primers()` without `settings` uses the
+stored configuration (`setup_wizard()`), otherwise the shipped settings, and says which.
+
+# Templates and binding regions
+
+Binding regions are assumed to be expressed. `assign_binding_regions()` has the arguments `expressed.fw`,
+`expressed.rev`, `reading.frame` and `coding.start` for the amino acid rule. Without a frame, the only frame without a
+stop codon is used. Set `expressed.fw = FALSE` (or `expressed.rev`) where the region is not translated, such as a leader that your vector
+replaces. Templates that have no frame without a stop codon cannot have mismatched events count.
+
+# Data and examples
+
+The data sets `Ippolito`, `Tiller` and `Comparison`, and the primer set files in `extdata`, hold inputs only. Evaluate
+them before plotting or exporting:
+
+```{r evaluate}
+data(Ippolito)
+primers <- check_constraints(primer.df, template.df, settings)
+```
+
+# Running a design
+
+```{r design}
+fasta <- system.file("extdata", "IMGT_data", "templates",
+    "Homo_sapiens_IGH_functional_leader_exp.fasta", package = "openPrimeR")
+templates <- read_templates(fasta)
+design <- design_primers(templates, "fw", settings)
+design_summary(design)
+```
+
+The result carries a report (`design$report`: lower bound, coverage by set size, the best smaller subsets, the
+templates that stay uncovered and why) and a score of the set (`design$score`). `required.cvg` is a target: if it
+cannot be reached, you get the best set and the explanation. `timeout` limits the whole design and returns the best
+set found so far.
+
+# Installing
+
+openPrimeR 2 needs R 4.6 or later and a C++20 compiler. MELTING, ViennaRNA, OligoArrayAux and MAFFT are no longer
+required. ggplot2, openxlsx, rmarkdown and the other packages that the plots, exports and reports use are suggested and
+the function that needs one says so if it is missing.
