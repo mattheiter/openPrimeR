@@ -46,8 +46,6 @@ selenium.installed <- function() {
 #' @keywords internal
 check.tool.installation <- function(frontend = FALSE) {
     available.tools <- NULL
-    # for the efficiency and the coverage model of version 1 (to go with E9-05)
-    available.tools["OligoArrayAux"] <- Sys.which("hybrid-min") != ""
      # for multiple sequence alignments
     available.tools["MAFFT"] <-  Sys.which("mafft") != "" 
     available.tools["Pandoc"] <- Sys.which("pandoc") != ""
@@ -67,17 +65,6 @@ check.tool.installation <- function(frontend = FALSE) {
 #' @keywords internal
 check.tool.function <- function(frontend = FALSE) {
     available.tools <- check.tool.installation(frontend)
-    out <- NULL
-    # check for oligoArrayAux
-    if (available.tools["OligoArrayAux"]) {
-        try(out <- system("hybrid-min -n DNA -t 50 -T 50 -N 0.05 -E -q ACAGGTGCCCACTCCCAGGTGCAG CTGCACCTGGGAGTGGGCACCTGT", 
-                    intern = FALSE, ignore.stdout = TRUE))
-       if (out != 0) {
-            # there was an error
-            warning("oligoArrayAux failed checks: disabled. Do you have the UNAFOLDDAT environment variable set?")
-            available.tools["OligoArrayAux"] <- FALSE
-        }
-    }
     # check for Pandoc/Latex
     if (available.tools["Pandoc"] && Sys.which("pdflatex") == "") {
         # don't warn here, otherwise too many warnings are generated
@@ -126,24 +113,5 @@ check.tool.function <- function(frontend = FALSE) {
     if (interactive() && !file.exists(config_files()[["settings"]])) {
         packageStartupMessage("openPrimeR: run setup_wizard() to store ",
             "your settings and default options.")
-    }
-    # add start up message
-    available.tools <- check.tool.function()
-    if (any(!available.tools)) {
-        tool.df <- build.tool.overview(available.tools)
-        out <- paste0("There are missing/non-functioning external tools.\n",
-                "To use the full potential of openPrimeR, please make sure\n",
-                "that the required versions of the speciied tools are\n 
-                installed and that they are functional:\n")
-        idx <- which(!available.tools)
-        tools <- paste0("o ", names(available.tools)[idx], 
-              " (", tool.df$URL[match(names(available.tools[idx]), tool.df$Tool)], ")", 
-              collapse = "\n")
-        out <- paste(out, tools, sep = "")
-        packageStartupMessage(out)
-		# special warning for Pandoc (latex dependency)
-		if (Sys.which("pdflatex") == "") {
-			warning("'Pandoc' is non-functional, since 'pdflatex' is not installed on your system.")
-		}
     }
 }

@@ -117,7 +117,7 @@ test_that("thermodynamic constraints need no external tool", {
     # a machine without any of the tools
     testthat::local_mocked_bindings(
         check.tool.function = function(frontend = FALSE) {
-            c(OligoArrayAux = FALSE, MAFFT = FALSE, Pandoc = FALSE)
+            c(MAFFT = FALSE, Pandoc = FALSE)
         }, .package = "openPrimeR")
     kept <- openPrimeR:::select.constraints(c(thermo, "primer_efficiency"))
     expect_equal(kept, thermo)

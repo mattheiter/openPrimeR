@@ -299,11 +299,8 @@ check_constraint_settings_validity <- function(object) {
 #' @return The \code{CoverageConstraints} constructor initializes a new
 #' \code{CoverageConstraints} object.
 #' @note
-#' The following external programs are required for computing the coverage constraints:
-#' \describe{
-#' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for 
-#' computing the coverage constraint \code{annealing_DeltaG}}
-#' }
+#' The coverage constraints are computed by the package itself; no external
+#' program is needed.
 #' @export
 #' @examples
 #' 
