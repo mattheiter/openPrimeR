@@ -242,7 +242,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
         allowed.idx <- allowed_mismatch_index(primer.df, allowed.mm)
         # update covered seqs for allowed nbr of mismatches:
         cur.df <- primer.df
-        cvd.idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
+        cvd.idx <- covered_indices(primer.df, template.df)
         cvd <- sapply(seq_along(allowed.idx), function(x) paste(template.df$Identifier[cvd.idx[[x]][allowed.idx[[x]]]], collapse = ","))
         cur.t.df <- update_template_cvg(template.df, cur.df)
         cur.df$Covered_Seqs <- cvd

@@ -73,9 +73,10 @@ test_that("evaluate_set runs the evaluation", {
     expect_equal(nrow(ev$primers), 3)
 })
 
-test_that("an evaluation is not attached after subsetting", {
+test_that("an evaluation is not attached to what it does not describe", {
     primers <- evaluated_set()
-    expect_error(evaluation(primers[1:2, ]), "No evaluation")
+    # a subset has its own; the same primers twice, or none, have none
+    expect_equal(nrow(evaluation(primers[1:2, ])$primers), 2)
     expect_error(evaluation(rbind(primers, primers)), "No evaluation")
     expect_error(evaluation(data.frame()), "No evaluation")
 })
@@ -267,4 +268,62 @@ test_that("binding positions of a group name the directions of the primers", {
     expect_gt(nrow(found), 0)
     expect_false(anyNA(found$Direction))
     expect_true(all(found$Direction == "fw"))
+})
+
+test_that("the evaluation survives subsetting and combining", {
+    data(Ippolito)
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primer.df[1:6, ], template.df, settings)))
+    whole <- evaluation(checked)
+    part <- checked[2:4, ]
+    expect_false(is.null(attr(part, "evaluation")))
+    ev <- evaluation(part)
+    expect_equal(sort(as.character(ev$primers$primer)),
+        sort(as.character(part$ID)))
+    # the events of a primer are the same as in the evaluation of the set
+    keep <- whole$events$primer %in% as.character(part$ID)
+    arrange <- function(events) {
+        events[order(events$primer, events$template, events$direction), ]
+    }
+    mine <- arrange(ev$events)
+    theirs <- arrange(whole$events[keep, ])
+    expect_equal(nrow(mine), nrow(theirs))
+    expect_equal(mine$status, theirs$status)
+    # the coverage is that of the part, not of the whole
+    expect_lte(set_summary(ev)$coverage, set_summary(whole)$coverage)
+    expect_equal(set_summary(ev)$primers, 3)
+    # combining evaluated parts gives the evaluation of their union
+    both <- rbind(checked[1:2, ], checked[5:6, ])
+    expect_equal(evaluation(both)$set$primers, 4)
+    # columns taken out leave no evaluation, and so does a change in place
+    expect_null(attr(checked[, c("ID", "Forward", "Reverse")], "evaluation"))
+    changed <- part
+    changed$Forward[1] <- "ACGTACGTACGTACGTACGT"
+    expect_error(evaluation(changed), "changed after")
+    expect_null(evaluation_if_possible(changed))
+    # primers without an evaluation stay without
+    plain <- primer.df[1:3, ]
+    expect_null(attr(plain, "evaluation"))
+})
+
+test_that("the covered templates come from the evaluation without the column", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    for (name in names(reference_sets())) {
+        primers <- reference_sets()[[name]]
+        by_column <- covered_indices(primers, templates)
+        bare <- primers
+        bare$Covered_Seqs <- NULL
+        by_events <- covered_indices(bare, templates)
+        tidy <- function(x) lapply(x, function(i) sort(unique(i[!is.na(i)])))
+        expect_equal(tidy(by_events), tidy(by_column), info = name)
+    }
+    # the coverage matrix and the redundant primers follow
+    primers <- reference_sets()$fw
+    bare <- primers
+    bare$Covered_Seqs <- NULL
+    expect_equal(unname(get.coverage.matrix(bare, templates)),
+        unname(get.coverage.matrix(primers, templates)))
+    plain <- bare[1:2, c("ID", "Forward", "Reverse")]
+    expect_error(covered_indices(plain, templates), "No evaluation")
 })

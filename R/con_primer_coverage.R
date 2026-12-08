@@ -15,7 +15,7 @@
 compute.unique.covered.idx <- function(primer.df, template.df) {
     # computes the unique coverage of a primer (the number of templates that are not
     # covered by the other primers in the set)
-    cvd.idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
+    cvd.idx <- covered_indices(primer.df, template.df)
     unique.idx <- lapply(seq_along(cvd.idx), function(x) setdiff(cvd.idx[[x]], intersect(cvd.idx[[x]], 
         unlist(cvd.idx[-x]))))
     return(unique.idx)
@@ -55,7 +55,7 @@ covered.seqs.to.idx <- function(covered.seqs, template.df) {
 get.covered.templates <- function(Tm.set, template.df) {
     # for each template, return the idx of covering primers Tm.set: primer data frame
     # template.df: template data frame
-    covered <- covered.seqs.to.idx(Tm.set$Covered_Seqs, template.df)
+    covered <- covered_indices(Tm.set, template.df)
     # invert once: (primer, template) pairs grouped by template
     primer <- rep.int(seq_along(covered), lengths(covered))
     template <- unlist(covered, use.names = FALSE)

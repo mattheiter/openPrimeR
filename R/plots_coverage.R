@@ -180,7 +180,7 @@ primer.binding.regions.data <- function(primer.df, template.df,
         location.cols <- use.location.cols
     }
     # select primer data belonging to the right group
-    idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
+    idx <- covered_indices(primer.df, template.df)
     dfs <- do.call(rbind, lapply(seq_along(idx), function(x) if (length(idx[[x]]) == 0) 
         NULL else 
             data.frame(ID = primer.df$ID[x], Group = template.df[idx[[x]], "Group"], 
@@ -765,26 +765,21 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
             relation))
     }
     primer.info <- primer.df[m, ]  # info about selected primers
-    s.idx <- lapply(covered.seqs.to.idx(primer.info$Covered_Seqs, template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})  # idx of of covered seqs per primer
-    sel.idx <- which(!is.na(unlist(covered.seqs.to.idx(primer.info$Covered_Seqs, 
-        template.df))))  # unlist idx of all primers covering something
+    s.idx <- lapply(covered_indices(primer.info, template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})  # idx of of covered seqs per primer
+    sel.idx <- which(!is.na(unlist(covered_indices(primer.info, template.df))))  # unlist idx of all primers covering something
     # need to find the idx of fw covering and rev covering seqs
     fw.idx <- which(primer.info$Forward != "")
     rev.idx <- which(primer.info$Reverse != "")
     if (any(primer.info$Forward != "")) {
-        sel.idx.fw <- which(!is.na(unlist(covered.seqs.to.idx(primer.info$Covered_Seqs[fw.idx], 
-            template.df))))
-        s.idx.fw <- sapply(covered.seqs.to.idx(primer.info$Covered_Seqs[fw.idx], 
-            template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})
+        sel.idx.fw <- which(!is.na(unlist(covered_indices(primer.info[fw.idx, ], template.df))))
+        s.idx.fw <- sapply(covered_indices(primer.info[fw.idx, ], template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})
     } else {
         sel.idx.fw <- NULL
         s.idx.fw <- NULL
     }
     if (any(primer.info$Reverse != "")) {
-        sel.idx.rev <- which(!is.na(unlist(covered.seqs.to.idx(primer.info$Covered_Seqs[rev.idx], 
-            template.df))))
-        s.idx.rev <- sapply(covered.seqs.to.idx(primer.info$Covered_Seqs[rev.idx], 
-            template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})
+        sel.idx.rev <- which(!is.na(unlist(covered_indices(primer.info[rev.idx, ], template.df))))
+        s.idx.rev <- sapply(covered_indices(primer.info[rev.idx, ], template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})
     } else {
         sel.idx.rev <- NULL
         s.idx.rev <- NULL
@@ -1819,7 +1814,7 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
     xlab <- "Primer Identifier"
     title <- "Template coverage per primer and group"
     # annotate p.df with strat column
-    m <- covered.seqs.to.idx(p.df$Covered_Seqs, template.df)
+    m <- covered_indices(p.df, template.df)
     plot.df <- NULL
     strat <- "Group"
     for (i in seq_along(m)) {
