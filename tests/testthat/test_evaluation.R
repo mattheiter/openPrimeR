@@ -206,3 +206,27 @@ test_that("sites that change an amino acid do not cover", {
     expect_gt(sum(primer_coverage(open)$n_covered),
         sum(primer_coverage(primers)$n_covered))
 })
+
+test_that("the mismatch plots give the same data from the evaluation", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    sets <- reference_sets()
+    for (name in names(sets)) {
+        primers <- sets[[name]]
+        plain <- primers
+        attr(plain, "evaluation") <- NULL
+        for (f in list(
+            function(x) get_cvg_stats_primer(x, templates),
+            function(x) get_cvg_stats_primer(x, templates, "basic"),
+            function(x) openPrimeR:::get_template_cvg_data(x, templates),
+            function(x) openPrimeR:::prepare_template_cvg_mm_data(x, templates),
+            function(x) openPrimeR:::get_primer_cvg_mm_plot_df(x, templates),
+            function(x) {
+                openPrimeR:::update_primer_cvg(x, templates, 2)[,
+                    c("primer_coverage", "Covered_Seqs")]
+            })) {
+            expect_equal(suppressWarnings(f(primers)),
+                suppressWarnings(f(plain)), info = name)
+        }
+    }
+})
