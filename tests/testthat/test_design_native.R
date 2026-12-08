@@ -116,6 +116,34 @@ test_that("the amplicon check uses the allowed lengths", {
     expect_false(any(narrow$amplicon_ok))
 })
 
+test_that("the evaluation of a both-direction design agrees with it", {
+    data(Ippolito)
+    template.df <- leader_templates(template.df)[1:20, ]
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df, "both", settings)))
+    # the result holds single primers of both directions (no pairs)
+    expect_false(any(result$opti$Forward != "" & result$opti$Reverse != ""))
+    pairs <- result$report$pairs
+    amplifying <- pairs$forward & pairs$reverse & pairs$amplicon_ok
+    evaluated <- suppressWarnings(suppressMessages(
+        evaluate_set(result$opti, template.df, settings)))
+    expect_equal(evaluated$templates$covered, unname(amplifying))
+    expect_equal(evaluation(result$opti)$set$coverage, mean(amplifying))
+    # with no amplicon allowed, no template is covered and the reason says so
+    short <- settings
+    conOptions(short)$amplicon_min <- 1
+    conOptions(short)$amplicon_max <- 2
+    none <- suppressWarnings(suppressMessages(
+        evaluate_set(result$opti, template.df, short)))
+    expect_equal(sum(none$templates$covered), 0)
+    reasons <- none$templates$reason[pairs$forward & pairs$reverse]
+    expect_true(all(reasons == "no amplicon of the allowed length"))
+    expect_true(all(is.na(none$templates$amplicon_length)))
+    # a covered template has its shortest amplicon within the limits
+    lengths <- evaluated$templates$amplicon_length[evaluated$templates$covered]
+    expect_true(all(lengths >= 70 & lengths <= 1000))
+})
+
 test_that("late repair removes bad cross dimers where a swap keeps coverage", {
     data(Ippolito)
     template.df <- leader_templates(template.df)

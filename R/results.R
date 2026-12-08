@@ -92,10 +92,71 @@ find_binding_events <- function(primer.df, template.df, settings,
     events
 }
 
+# The shortest amplicon of each template that the sites of the forward and the
+# reverse primers give, and whether one is within the allowed lengths. Sites of
+# the single-direction rows form the set; a row with both sequences gives its
+# own amplicons.
+amplicon_lengths <- function(events, primer.df, template.df, fw_rows, rev_rows,
+    pairs, amplicon) {
+    ids <- template.df$ID
+    binds <- events[events$status == "binds", , drop = FALSE]
+    inside <- function(width) {
+        if (is.null(amplicon)) {
+            return(rep(TRUE, length(width)))
+        }
+        width >= amplicon[1] & width <= amplicon[2]
+    }
+    sites <- function(direction, rows, column) {
+        keep <- binds$direction == direction & binds$primer %in%
+            primer.df$ID[rows]
+        split(binds[[column]][keep],
+            factor(binds$template[keep], ids))
+    }
+    shortest <- function(start, end) {
+        width <- outer(end, start, "-") + 1
+        width <- width[inside(width)]
+        if (length(width) == 0) NA_integer_ else as.integer(min(width))
+    }
+    both <- function(start, end) {
+        mapply(function(s, e) {
+            if (length(s) == 0 || length(e) == 0) {
+                return(NA_integer_)
+            }
+            shortest(s, e)
+        }, start, end)
+    }
+    reach <- function(start, end) {
+        lengths(start) > 0 & lengths(end) > 0
+    }
+    starts <- sites("fw", fw_rows, "start")
+    ends <- sites("rev", rev_rows, "end")
+    width <- both(starts, ends)
+    names(width) <- NULL
+    set <- !is.na(width)
+    failed <- reach(starts, ends) & !set
+    # rows with both sequences: the amplicon of the pair on each template
+    pair <- matrix(FALSE, length(pairs), length(ids))
+    for (k in seq_along(pairs)) {
+        id <- primer.df$ID[pairs[k]]
+        own <- binds[binds$primer == id, , drop = FALSE]
+        fw_own <- own[own$direction == "fw", , drop = FALSE]
+        rev_own <- own[own$direction == "rev", , drop = FALSE]
+        own_s <- split(fw_own$start, factor(fw_own$template, ids))
+        own_e <- split(rev_own$end, factor(rev_own$template, ids))
+        w <- both(own_s, own_e)
+        pair[k, ] <- !is.na(w)
+        wide <- is.na(width) & !is.na(w)
+        width[wide] <- w[wide]
+        failed <- failed | (reach(own_s, own_e) & is.na(w) & is.na(width))
+    }
+    failed <- failed & is.na(width)
+    list(set = set, pair = pair, width = width, failed = failed)
+}
+
 # Which primer covers which template: a logical matrix, rows primers and columns
 # templates, from the events that bind. A pair covers the templates that both
 # of its sequences bind.
-covering_matrix <- function(events, primer.df, template.df) {
+covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
     binds <- events[events$status == "binds", , drop = FALSE]
     n <- nrow(primer.df)
     cover <- function(direction) {
@@ -120,7 +181,21 @@ covering_matrix <- function(events, primer.df, template.df) {
     # rows of "amplifying" are those that count towards the coverage of the set.
     amplifying <- result
     if (identical(get.analysis.mode(primer.df), "both")) {
-        amplifying[setdiff(seq_len(n), pairs), ] <- FALSE
+        # A forward and a reverse primer in separate rows work together (a
+        # template needs a site of each, and the two sites an amplicon of an
+        # allowed length); a primer row with both sequences works alone.
+        fw_rows <- which(has("Forward") & !has("Reverse"))
+        rev_rows <- which(has("Reverse") & !has("Forward"))
+        amplifying[] <- FALSE
+        amp <- amplicon_lengths(events, primer.df, template.df, fw_rows,
+            rev_rows, pairs, amplicon)
+        amplifying[fw_rows, ] <- fw[fw_rows, , drop = FALSE] &
+            rep(amp$set, each = length(fw_rows))
+        amplifying[rev_rows, ] <- rev[rev_rows, , drop = FALSE] &
+            rep(amp$set, each = length(rev_rows))
+        amplifying[pairs, ] <- result[pairs, , drop = FALSE] & amp$pair
+        attr(amplifying, "width") <- amp$width
+        attr(amplifying, "amplicon.failed") <- amp$failed
     }
     attr(amplifying, "pairs") <- pairs
     attr(result, "amplifying") <- amplifying
@@ -152,6 +227,11 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
         one <- rowSums(both > 0) == 1
         reason[one] <- "only one primer of a pair binds"
     }
+    # both directions bind, but the sites are too far apart or too close
+    failed <- attr(cover, "amplicon.failed")
+    if (!is.null(failed)) {
+        reason[failed] <- "no amplicon of the allowed length"
+    }
     reason[colSums(cover) > 0] <- NA_character_
     reason
 }
@@ -175,7 +255,8 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' @return A list with the data frames \code{events} (see
 #' \code{find_binding_events}), \code{templates} (\code{template}, \code{group},
 #' \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
-#' primers that cover it, \code{amplicon_length}, for the first covering pair,
+#' primers that cover it, \code{amplicon_length}, the shortest amplicon of the
+#' allowed length that the sites of the forward and the reverse primers give,
 #' and \code{reason}), \code{primers} (\code{primer}, \code{direction},
 #' \code{covered}, \code{coverage}, \code{unique}, the number of templates that
 #' only this primer covers, \code{off_target}, the number of sites outside the
@@ -193,33 +274,19 @@ result_tables <- function(primer.df, template.df, settings, events = NULL) {
     if (is.null(events)) {
         events <- find_binding_events(primer.df, template.df, settings)
     }
-    own <- covering_matrix(events, primer.df, template.df)
+    amplicon <- design_options(settings)$amplicon
+    own <- covering_matrix(events, primer.df, template.df, amplicon)
     # what counts towards the coverage of the set
     cover <- attr(own, "amplifying")
     reason <- uncovered_reasons(events, primer.df, template.df, cover)
     n_templates <- nrow(template.df)
     covered <- colSums(cover) > 0
-    # amplicon length of the first pair that covers a template
-    length_of <- rep.int(NA_integer_, n_templates)
-    pairs <- attr(cover, "pairs")
-    if (length(pairs) > 0) {
-        binds <- events[events$status == "binds", , drop = FALSE]
-        start <- tapply(binds$start[binds$direction == "fw"],
-            list(binds$primer[binds$direction == "fw"],
-                binds$template[binds$direction == "fw"]), min)
-        end <- tapply(binds$end[binds$direction == "rev"],
-            list(binds$primer[binds$direction == "rev"],
-                binds$template[binds$direction == "rev"]), max)
-        for (p in rev(pairs)) {
-            id <- primer.df$ID[p]
-            hit <- which(cover[p, ])
-            if (id %in% rownames(start) && id %in% rownames(end)) {
-                width <- end[id, template.df$ID[hit]] -
-                    start[id, template.df$ID[hit]] + 1L
-                length_of[hit] <- as.integer(width)
-            }
-        }
+    # the shortest amplicon of the sites that cover a template
+    length_of <- attr(cover, "width")
+    if (is.null(length_of)) {
+        length_of <- rep.int(NA_integer_, n_templates)
     }
+    length_of[!covered] <- NA_integer_
     group <- if ("Group" %in% names(template.df)) {
         as.character(template.df$Group)
     } else {

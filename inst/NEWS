@@ -13,6 +13,11 @@
 - New example data in inst/extdata/showcase: coding sequences and leaders (first coding exon) of the human T cell receptor
   alpha (45) and beta (73) V genes and the mouse immunoglobulin heavy chain V genes (115), from Ensembl. The leader files
   give the forward binding region per template: assign_binding_regions(templates, leader_file, NULL, expressed.fw = FALSE).
+- The evaluation of a set with both directions treats single forward and reverse primers in separate rows (as
+  design_primers returns them) as one set: a template is covered if a forward and a reverse primer bind it with an amplicon
+  within amplicon_min and amplicon_max of the settings. The shortest such amplicon is in template_coverage(); a template
+  that both directions bind but not with an allowed amplicon says so as its reason. Before, the evaluation of the result
+  of a design in both directions covered no template.
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,
