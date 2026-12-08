@@ -22,9 +22,12 @@ namespace {
 class Placement {
 public:
     Placement(std::span<const Primer> primers, std::span<const Strand> intended,
-              const TemplateSet &templates, Strand strand, RegionRule on_target)
+              const TemplateSet &templates, Strand strand,
+              const OffTargetRules &rules)
         : primers_(primers), intended_(intended), templates_(&templates),
-          strand_(strand), rule_(on_target) {}
+          strand_(strand), rule_(rules.on_target),
+          coding_(strand == Strand::plus ? rules.coding_plus
+                                         : rules.coding_minus) {}
 
     [[nodiscard]] bool on_target(const Match &match) const {
         const Template &target = (*templates_)[match.template_index];
@@ -46,6 +49,11 @@ public:
                                       : target.length() - match.start - length;
         const bool wrong_length =
             one_direction && intended_[match.primer] == strand_ && !hit;
+        const bool keeps =
+            !hit || match.mismatches == 0 || coding_.empty() ||
+            keeps_amino_acids(target, primers_[match.primer], match,
+                              coding_[match.template_index],
+                              strand_ == Strand::minus);
         return {match.primer,
                 match.template_index,
                 strand_,
@@ -56,7 +64,8 @@ public:
                 false,
                 wrong_length,
                 false,
-                std::nullopt};
+                std::nullopt,
+                keeps};
     }
 
 private:
@@ -65,6 +74,7 @@ private:
     const TemplateSet *templates_;
     Strand strand_;
     RegionRule rule_;
+    const std::vector<Coding> &coding_;
 };
 
 SearchRules site_rules(const OffTargetRules &rules, std::size_t mismatches) {
@@ -445,10 +455,8 @@ OffTargetReport check_off_targets(std::span<const Primer> primers,
                  max_primer_length) +
         1;
     report.counts.assign(primers.size() * report.count_width * 2, 0);
-    const Placement forward(primers, intended, plus, Strand::plus,
-                            rules.on_target);
-    const Placement backward(primers, intended, minus, Strand::minus,
-                             rules.on_target);
+    const Placement forward(primers, intended, plus, Strand::plus, rules);
+    const Placement backward(primers, intended, minus, Strand::minus, rules);
     // both strands are searched even if the first does not fit, to count them
     const bool first = add_all_sites(primers, forward, plus, rules, pool,
                                      control, one_direction, report);

@@ -9,6 +9,7 @@
 #include <random>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "core/coverage.hpp"
@@ -286,6 +287,46 @@ TEST_CASE("sites that need a primer outside the set are marked") {
         const OffTargetReport found = checked(data, rules, 2);
         CHECK(found.sites == expected.sites);
         CHECK(found.products == expected.products);
+    }
+}
+
+TEST_CASE("a site on target says whether its mismatches keep the amino acids") {
+    // codons ATG GCT AAA GGT CCT GAA TTC: the third base of GCT is silent,
+    // the second base of ATG is not
+    const std::string sequence = "ATGGCTAAAGGTCCTGAATTCATGGCTAAAGGTCCTGAA";
+    Case data;
+    data.texts = {"ATGGCTAAAGGT", "ATGGCCAAAGGT", "AAGGCTAAAGGT"};
+    data.intended.assign(data.texts.size(), Strand::plus);
+    const Region everything{0, sequence.size()};
+    data.plus.push_back({sequence, everything});
+    data.minus.push_back(
+        {openprimer::reverse_complement(sequence, "template"), everything});
+    OffTargetRules rules;
+    rules.max_mismatches = 1;
+    const auto flags = [&](const OffTargetReport &report) {
+        std::vector<std::pair<std::uint32_t, bool>> result;
+        for (const StrandSite &site : report.sites) {
+            if (site.on_target && site.begin == 0) {
+                result.emplace_back(site.primer, site.keeps_amino_acids);
+            }
+        }
+        return result;
+    };
+    // without a coding every site keeps them
+    for (const auto &[primer, keeps] : flags(checked(data, rules, 1))) {
+        CHECK(keeps);
+    }
+    rules.coding_plus.assign(1, {openprimer::CodingState::coding, 0, 0});
+    rules.coding_minus.assign(1, {openprimer::CodingState::coding, 0, 0});
+    const auto found = flags(checked(data, rules, 1));
+    REQUIRE(found.size() == 3);
+    CHECK(found[0] == std::make_pair(std::uint32_t{0}, true));
+    CHECK(found[1] == std::make_pair(std::uint32_t{1}, true));
+    CHECK(found[2] == std::make_pair(std::uint32_t{2}, false));
+    // a template that is not expressed keeps everything
+    rules.coding_plus.assign(1, {openprimer::CodingState::not_expressed, 0, 0});
+    for (const auto &[primer, keeps] : flags(checked(data, rules, 1))) {
+        CHECK(keeps);
     }
 }
 

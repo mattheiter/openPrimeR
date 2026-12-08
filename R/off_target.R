@@ -77,6 +77,10 @@ core_prepare_templates <- function(template.df) {
 #' @param pcr The PCR conditions of a \code{DesignSettings} object, as returned
 #' by \code{PCR}, or \code{NULL} for 50 mM potassium, 1.5 mM magnesium and
 #' 200 nM primer.
+#' @param coding \code{NULL}, or a list with the codings of the templates for
+#' the directions \code{fw} and \code{rev} as of \code{\link{template_coding}}:
+#' the column \code{keeps_amino_acids} of the sites then says whether a site on
+#' target with mismatches keeps the amino acids of an expressed region.
 #'
 #' @return A list with a data frame \code{sites} (rows of \code{primer.df} and
 #' of the templates, the \code{direction} of the sequence, \code{strand},
@@ -100,7 +104,7 @@ core_off_targets <- function(primer.df, template.df, allowed.mismatches = 3,
     allowed.region.definition = c("within", "any"), max.product.length = 3000,
     product.mismatches = 3, max.sites = 1e6, max.products = 1e4,
     summarize = TRUE, max.free.energy = -9, stretch.3prime = 10,
-    pcr = NULL) {
+    pcr = NULL, coding = NULL) {
     allowed.region.definition <- match.arg(allowed.region.definition)
     if (!inherits(template.df, "openPrimeR_strands")) {
         template.df <- core_prepare_templates(template.df)
@@ -115,13 +119,26 @@ core_off_targets <- function(primer.df, template.df, allowed.mismatches = 3,
     }))
     primers <- stats::setNames(entries$sequence,
         primer.df$ID[entries$primer])
+    # where a site on target has mismatches, whether it keeps the amino acids
+    # of an expressed region (as for coverage)
+    code <- function(direction) {
+        if (is.null(coding)) {
+            none <- integer()
+            return(list(state = none, begin = none, phase = none))
+        }
+        coding[[direction]]
+    }
+    plus <- code("fw")
+    minus <- code("rev")
     found <- rcpp_off_targets(primers, entries$direction == "rev",
         template.df$pointer, allowed.region.definition,
         as.integer(allowed.mismatches), as.integer(max.product.length),
         as.integer(product.mismatches), max.sites, max.products, summarize,
         as.numeric(max.free.energy), as.integer(stretch.3prime),
         if (is.null(pcr)) numeric(0) else pcr_concentrations(pcr),
-        core_threads())
+        as.integer(plus$state), as.integer(plus$begin),
+        as.integer(plus$phase), as.integer(minus$state),
+        as.integer(minus$begin), as.integer(minus$phase), core_threads())
     # sequences back to the rows of the primer data frame
     rows <- function(table) {
         table$direction <- entries$direction[table$primer]
