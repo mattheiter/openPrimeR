@@ -19,15 +19,16 @@ Authors@R: c(person("Matthias", "Döring",
             )
 Copyright: src/primer3 is part of Primer3, see tools/primer3/README.md and
     the headers of its files; the rest belongs to the authors
-Description: An implementation of methods for designing, evaluating,
-    and comparing primer sets for multiplex PCR.
-    Primers are designed by solving a set cover problem such that
-    the number of covered template sequences is maximized with
-    the smallest possible set of primers.
-    To guarantee that high-quality primers are generated,
-    only primers fulfilling constraints on their physicochemical properties 
-    are selected. A Shiny app providing a user interface for the functionalities
-    of this package is provided by the 'openPrimeRui' package.
+Description: Designs and checks a single multiplex PCR primer set that
+    amplifies many divergent templates in one reaction, for example the V
+    genes of an antibody repertoire. Existing primer sets are evaluated and
+    new ones designed under the conditions of the reaction. Each primer is
+    scored for how well it binds each template, degenerate bases are allowed,
+    the amino acids of the region to express are kept, and primer dimers and
+    unwanted products are repaired. For every template that is not covered the
+    package reports why. Antibody primer sets designed with openPrimeR v1 were
+    tested experimentally (Kreer et al. 2020 <doi:10.1016/j.jim.2020.112752>).
+    The computations run in a C++ core that is part of the package.
 Depends:
     R (>= 4.6.0)
 License: GPL-2
