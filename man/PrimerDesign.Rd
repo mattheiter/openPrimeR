@@ -46,63 +46,83 @@ design_primers(
 \item{template.df}{A \code{Templates} object containing the template
 sequences with annotated primer target binding regions.}
 
-\item{primer.lengths}{Numeric vector of length 2 providing the 
+\item{primer.lengths}{Numeric vector of length 2 providing the
 minimal and maximal allowed lengths for generated primers.}
 
-\item{mode.directionality}{The template strand for which primers shall be designed.
-Primers can be designed either for forward strands ("fw"), 
-for reverse strands ("rev"), or for both strands ("both"). The default setting
+\item{mode.directionality}{The template strand for which primers shall be
+designed.
+Primers can be designed either for forward strands ("fw"),
+for reverse strands ("rev"), or for both strands ("both"). The default
+setting
 is "both".}
 
 \item{allowed.region.definition}{A character vector providing the definition
 of region where primers are to be constructed.
-If \code{allowed.region.definition} is "within", constructed primers lie within the allowed binding region.
-If \code{allowed.region.definition} is "any", primers overlap with the allowed binding region.
+If \code{allowed.region.definition} is "within", constructed primers lie
+within the allowed binding region.
+If \code{allowed.region.definition} is "any", primers overlap with the
+allowed binding region.
 The default is "within".}
 
 \item{init.algo}{The algorithm to be used for initializing primers.
-There is one workflow, whatever the value: primers are the substrings of the allowed binding regions of the
-input template sequences, and degenerate primers (at most \code{max.degen} variants) are merged from
-similar substrings where that covers more templates. \code{"naive"} and \code{"tree"} are accepted
+There is one workflow, whatever the value: primers are the substrings of the
+allowed binding regions of the
+input template sequences, and degenerate primers (at most \code{max.degen}
+variants) are merged from
+similar substrings where that covers more templates. \code{"naive"} and
+\code{"tree"} are accepted
 for compatibility; \code{"tree"} gives a message and does not use MAFFT.}
 
-\item{max.degen}{The maximal degeneracy of primer candidates, that is the number of
-variants of an ambiguous primer. The default setting is \code{16}, which means
+\item{max.degen}{The maximal degeneracy of primer candidates, that is the
+number of
+variants of an ambiguous primer. The default setting is \code{16}, which
+means
 that at most 4 maximally degenerate positions are allowed per primer.}
 
 \item{conservation}{No longer used; kept for compatibility.}
 
-\item{updateProgress}{Shiny progress callback function. The default is \code{NULL}
+\item{updateProgress}{Shiny progress callback function. The default is
+\code{NULL}
 such that no progress is logged.}
 
-\item{cluster.mismatches}{Windows of the binding regions within this many mismatches of each
-other are merged into degenerate candidates (0 to 4, default \code{2}); \code{-1} gives the plain
+\item{cluster.mismatches}{Windows of the binding regions within this many
+mismatches of each
+other are merged into degenerate candidates (0 to 4, default \code{2});
+\code{-1} gives the plain
 windows only. The merged primer has no degenerate last base.}
 
-\item{settings}{A \code{DesignSettings} object specifying the constraint settings for designing primers.}
+\item{settings}{A \code{DesignSettings} object specifying the constraint
+settings for designing primers.}
 
-\item{opti.algo}{The algorithm to be used for solving the primer set covering problem. 
+\item{opti.algo}{The algorithm to be used for solving the primer set covering
+problem.
 A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
 and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".}
 
-\item{required.cvg}{The desired ratio of of covered template sequences. 
+\item{required.cvg}{The desired ratio of of covered template sequences.
 If the target coverage ratio cannot be reached, the best set that was found
 is returned together with a report; no constraint is relaxed.
-The default \code{required.cvg} is set to 1, indicating that 100\% of the templates are to be covered.}
+The default \code{required.cvg} is set to 1, indicating that 100\% of the
+templates are to be covered.}
 
 \item{timeout}{Seconds after which \code{design_primers} stops with an error.
 It is checked between the steps and within the long computations of a step,
 so a call can end somewhat later.
 The default is \code{Inf}, which does not limit the runtime.}
 
-\item{sample.name}{An identifier for the primer design task. The default setting is
-\code{NULL}, which means that the run identifier provided in \code{template.df} is used.}
+\item{sample.name}{An identifier for the primer design task. The default
+setting is
+\code{NULL}, which means that the run identifier provided in
+\code{template.df} is used.}
 
-\item{cur.results.loc}{Directory for storing the results of the primer design procedure.
+\item{cur.results.loc}{Directory for storing the results of the primer design
+procedure.
 The default setting is \code{NULL} such that no output is stored.}
 
-\item{primer.df}{An optional \code{Primers} object. If an evaluated \code{primer.df} is provided,
-the primer design procedure only optimizes \code{primer.df} and does not perform
+\item{primer.df}{An optional \code{Primers} object. If an evaluated
+\code{primer.df} is provided,
+the primer design procedure only optimizes \code{primer.df} and does not
+perform
 the initialization and filtering steps. The default is \code{NULL} such that
 primers are initialized and filtered from scratch.}
 
@@ -166,13 +186,13 @@ selection stopped.}
 \description{
 \describe{
 \item{\code{design_primers}}{Designs a primer set maximizing the number
-of covered templates using the smallest possible number of primers. 
+of covered templates using the smallest possible number of primers.
 The design aims at a coverage ratio of \code{required.cvg}. It does not
 relax constraints: candidates beyond the limits of the settings are
 rejected, and if the target cannot be reached, the best set is returned with
 a report.}
-\item{\code{get_initial_primers}}{Creates a set of primer candidates 
-based on the input template sequences. This set of primers can 
+\item{\code{get_initial_primers}}{Creates a set of primer candidates
+based on the input template sequences. This set of primers can
 be used to create custom primer design algorithms.}
 }
 }
@@ -205,8 +225,10 @@ package; a message says which. A stored maximal degeneracy applies when
 \code{max.degen} is omitted.
 }
 \note{
-Some constraints can only be computed if additional software is installed,
-please see the documentation of \code{\link{DesignSettings}} for more information.
+Some constraints can only be computed if additional software is
+installed,
+please see the documentation of \code{\link{DesignSettings}} for more
+information.
 }
 \examples{
 
