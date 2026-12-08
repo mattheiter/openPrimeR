@@ -73,10 +73,11 @@ build_evaluation <- function(primer.df, template.df, settings) {
     if ("constraints_passed" %in% colnames(primer.df)) {
         tables$primers$passed <- as.logical(primer.df$constraints_passed)
     }
-    structure(list(events = tables$events, templates = tables$templates,
+    parts <- list(events = tables$events, templates = tables$templates,
         primers = tables$primers,
         constraints = constraint_table(primer.df, settings),
-        set = tables$set, settings = settings), class = "Evaluation")
+        set = tables$set, settings = settings)
+    structure(parts, class = "Evaluation")
 }
 
 #' Evaluate a Primer Set
