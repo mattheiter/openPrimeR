@@ -662,6 +662,7 @@ read.sequences <- function(fasta.file, gap.character) {
 #'
 #' # Annotate the coverage of the templates
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' template.df <- update_template_cvg(template.df, primer.df)
 update_template_cvg <- function(template.df, primer.df, 
                                 mode.directionality = NULL) {

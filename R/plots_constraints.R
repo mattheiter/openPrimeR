@@ -335,10 +335,14 @@ string.to.IQR <- function(string.values) {
 #' 
 #' # Plot histogram of constraints for a single primer set
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p <- plot_constraint(primer.df, settings, 
 #'                      active.constraints = c("gc_clamp", "gc_ratio"))
 #' # Compare constraints across multiple primer sets
 #' data(Comparison)
+#' template.data <- template.data[1:5]
+#' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+#'                    MoreArgs = list(settings = settings))
 #' p.cmp <- plot_constraint(primer.data[1:3], settings, 
 #'                          active.constraints = c("gc_clamp", "gc_ratio"))
 setGeneric("plot_constraint", 
@@ -706,7 +710,9 @@ setMethod("plot_cvg_constraints",
             # constraint is not present
             df <- data.frame()
         }
-        df[, missing.cols] <- NA
+        for (col in missing.cols) {
+            df[[col]] <- rep(NA, nrow(df))
+        }
         new.data[[i]] <- df
     }
     out.con.columns <- as.list(con.columns)

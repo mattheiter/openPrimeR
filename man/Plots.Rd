@@ -262,35 +262,51 @@ if (length(template.df) != 0) {
 
 # Primer binding regions of a single primer set
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 p <- plot_primer_binding_regions(primer.df, template.df)
 # Primer binding regions of multiple primer sets
 data(Comparison)
+template.data <- template.data[1:5]
+primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+                   MoreArgs = list(settings = settings))
 p.comp <- plot_primer_binding_regions(primer.data[1:3], template.data[1:3])
 
 # Plot histogram of constraints for a single primer set
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 p <- plot_constraint(primer.df, settings, 
                      active.constraints = c("gc_clamp", "gc_ratio"))
 # Compare constraints across multiple primer sets
 data(Comparison)
+template.data <- template.data[1:5]
+primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+                   MoreArgs = list(settings = settings))
 p.cmp <- plot_constraint(primer.data[1:3], settings, 
                          active.constraints = c("gc_clamp", "gc_ratio"))
 
 # Plot coverage vs primer set size
 data(Comparison)
+template.data <- template.data[1:5]
+primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+                   MoreArgs = list(settings = settings))
 p <- plot_cvg_vs_set_size(primer.data, template.data)
 
 # Plot of individual primer binding positions
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 p <- plot_primer(primer.df[1,], template.df[1:30,])
 
 # Visualize the template coverage of a single primer set
 data(Ippolito)
+primer.df <- check_constraints(primer.df, template.df, settings)
 p.cvg <- plot_template_cvg(primer.df, template.df)
 # Stratify by allowed mismatches:
 p.mm.cvg <- plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
 # Compare the coverage of multiple primer sets
 data(Comparison)
+template.data <- template.data[1:5]
+primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+                   MoreArgs = list(settings = settings))
 p.cmp.cvg <- plot_template_cvg(primer.data[1:2], template.data[1:2])
 # Stratify by allowed mismatches:
 p.cmp.cvg.mm <- plot_template_cvg(primer.data[1:2], template.data[1:2], 

@@ -494,6 +494,11 @@ template.files <- rep(system.file("extdata", "IMGT_data", "comparison", "templat
                               "IGH_templates.csv", package = "openPrimeR"), 
                               length(primer.data))
 template.data <- read_templates(template.files)
+# The files hold primers and templates only: evaluate every set
+primer.data <- Map(function(primers, templates) {
+    check_constraints(primers, templates, settings,
+        active.constraints = names(constraints(settings)))
+}, primer.data, template.data)
 ```
 
 Both, `primer.data` and `template.data` are lists containing primer and template data frames, respectively. Note that these lists should always have the same lengths, that is, every primer set should have an associated template set and vice versa. Having loaded the primer and template data sets, we can create an overview of the primer sets and of the ratios at which their primers fulfill the constraints:

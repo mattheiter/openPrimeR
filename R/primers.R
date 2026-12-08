@@ -777,9 +777,13 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
 #' 
 #' # Primer binding regions of a single primer set
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p <- plot_primer_binding_regions(primer.df, template.df)
 #' # Primer binding regions of multiple primer sets
 #' data(Comparison)
+#' template.data <- template.data[1:5]
+#' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
+#'                    MoreArgs = list(settings = settings))
 #' p.comp <- plot_primer_binding_regions(primer.data[1:3], template.data[1:3])
 setGeneric("plot_primer_binding_regions", 
     function(primers, templates, direction = c("both", "fw", "rev"), 
@@ -1550,6 +1554,7 @@ get.analysis.mode <- function(primers) {
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- check_constraints(primer.df, template.df, settings)
 #' # Determine the overall coverage
 #' cvg.ratio <- get_cvg_ratio(primer.df, template.df)
 #' # Determine the identitity coverage ratio 

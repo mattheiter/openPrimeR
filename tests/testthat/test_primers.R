@@ -17,12 +17,13 @@ test_that("Primer CSV Input", {
 test_that("Primer Set Significance", {
     # check that significance computations provide reasonable results
     data(Ippolito)
+    primer.df <- evaluated(primer.df, template.df, settings)
     primer.location <- system.file("extdata", "IMGT_data", "primers", "IGHV", 
                         "Ippolito2012.fasta", package = "openPrimeR")
     primers <- read_primers(primer.location, "_fw", "_rev")
     expect_warning(primer_significance(primers)) # nothing evaluated -> warning
     expect_warning(primer_significance(primer.df, active.constraints = "primer_coverage"))
-    p <- primer_significance(primer.df) # should not be significant
+    p <- suppressWarnings(primer_significance(primer.df)) # not significant
     expect_gt(as.numeric(p), 5e-2)
 })
 
@@ -32,7 +33,7 @@ test_that("Primer fw+rev", {
     primer.location <- system.file("extdata", "IMGT_data", "primers", "Test", 
                         "test_both.fasta", package = "openPrimeR")
     primers <- read_primers(primer.location, "_fw", "_rev")
-    constraint.df <- check_constraints(primers[1:2,], template.df, settings)
+    constraint.df <- evaluated(primers[1:2, ], template.df, settings)
     expect_equal(nrow(constraint.df), 2)
 })
 

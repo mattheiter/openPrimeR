@@ -3,6 +3,7 @@ context("Primer Design")
 test_that("primer_filtering_constraints", {
     # check that the filtering procedure excludes the correct primers
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     constraints(settings)$primer_length <- c("min" = 18, "max" = 22)
     constraints(settings)$gc_clamp <- c("min" = 1, "max" = 2)
     constraints(settings)$gc_ratio <- c("min" = 0.4, "max" = 0.6)
@@ -37,6 +38,7 @@ test_that("primer_degeneration", {
 })
 test_that("primer_initialization_naive", {
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     allowed.fw <- c(20,50)
     allowed.rev <- c(10,40)
     template.df <- assign_binding_regions(template.df, fw = allowed.fw, rev = allowed.rev)
@@ -126,6 +128,7 @@ test_that("primer_initialization_naive", {
     # test tree primer creation
     primer.lengths <- 30
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     template.df <- assign_binding_regions(template.df, fw = allowed.fw, rev = allowed.rev)
     max.degen <- 1
     idx <- 50:52
@@ -135,6 +138,7 @@ test_that("primer_initialization_naive", {
 test_that("a design with only length and coverage reaches full coverage", {
     skip_on_bioc() # design tests require a long time even for small sets
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]
     constraints(settings) <- list("primer_coverage" = c("min" = 1),
                                   "primer_length" = c("min" = 18, "max" = 18))
@@ -147,6 +151,7 @@ test_that("full_design_function", {
     skip_unless_integration()
     skip_on_bioc() # design tests require a long time even for small sets
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]
     constraints(settings)$primer_length[2] <- 18
     # test design without melting temp range but with melting temp diff:
@@ -182,6 +187,7 @@ test_that("full_design_function", {
     expect_equal(cvg.ratio, 1.0) # 100% cvg?
     # test for ILP: use required.cvg arg
     data(Ippolito)
+    template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]
     # ramp up the constraints a bit to ensure we don't get a too high cvg
     constraints(settings)$no_runs <- c("min" = 2, "max" = 2)
