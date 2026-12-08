@@ -33,7 +33,8 @@ set_finding <- function(severity, check, ids, what, advice = "") {
 #' that lies outside its template. Warnings are findings that distort a result
 #' and that you should look at:
 #' \describe{
-#' \item{ambiguous}{Bases other than A, C, G and T inside a binding region.}
+#' \item{ambiguous}{Bases other than A, C, G and T inside a binding region.
+#' A warning if more than 20 percent of the templates have them, else a note.}
 #' \item{identical}{Identical sequences, which count several times in the
 #' coverage.}
 #' \item{length}{Lengths far from the median of the set (partial records, or
@@ -150,7 +151,9 @@ check_regions <- function(template.df, side) {
     advice <- paste("A primer base matches such a base if it matches any base",
         "it stands for, and a mismatch in a coding region counts only if no",
         "possible base changes an amino acid. Coverage there is a best case.")
-    more <- set_finding("warning", "ambiguous", ids[inside][ambiguous], what,
+    # a few templates change little; many make the coverage a best case
+    severity <- if (mean(ambiguous) > 0.2) "warning" else "note"
+    more <- set_finding(severity, "ambiguous", ids[inside][ambiguous], what,
         advice)
     rbind(out, more)
 }
