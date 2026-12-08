@@ -236,8 +236,6 @@ the active constraints.
 The list may contain the following fields:
 \describe{
 \item{primer_coverage:}{The required number of covered template sequences per primer.}
-\item{primer_specificity:}{The required required specificity of 
-                           primers in terms of a ratio in the interval [0,1].}
 \item{primer_length:}{The required lengths of primer sequences.}
 \item{gc_clamp:}{The desired number of GCs at primer 3' termini.}
 \item{gc_ratio:}{The desired ratio of GCs in primers 
@@ -283,9 +281,6 @@ in order to indicate the minimal and maximal allowed values,
 respectively. 
 The following identifiers can be used as coverage constraints:
 \describe{
-\item{\code{primer_efficiency}:}{The desired efficiencies of primer-template amplification events 
-in order to be considered as \emph{covered}. \code{primer_efficiency} provides a value in the interval [0,1],
-which is based on \pkg{DECIPHER}'s thermodynamic model, which considers the impact of 3' terminal mismatches.}
 \item{\code{annealing_DeltaG}:}{The desired free energies of annealing for putative
 coverage events between primers and templates, in kcal/mol at 37 degrees
 Celsius, computed with the thermodynamics code of Primer3 for the primer and
@@ -305,11 +300,6 @@ where the last base in a primer is indicated by position \code{1}.
 For example, setting the minimal value of \code{terminal_mismatch_pos} 
 to \code{7} means that only coverage events that do not have a terminal mismatch
 within the last 6 bases of the primer are allowed.}
-\item{\code{coverage_model}:}{Use a logistic regression model combining the free energy of annealing and 3' terminal mismatch positions
-to determine the expected rate of false positive coverage calls. 
-Using \code{coverage_model}, you can specify the allowed ratio of falsely predicted coverage events.
-Typically, one would limit the maximal allowed rate of false positives. Note that setting a
-small false positive rate will reduce the sensitivity of the coverage calls (i.e. true positives will be missed).}
 }
 
 For \code{ConstraintOptions}, a named list with constraint options.
@@ -324,15 +314,6 @@ event with mismatches in an expressed binding region counts only if it changes n
 amino acid, which includes a new stop codon (see \code{assign_binding_regions}). \code{0} switches the rule off for all
 templates, so that every event up to \code{allowed_mismatches} counts, as in version 1. Use it to
 reproduce results of version 1.}
-\item{allowed_other_binding_ratio:}{Ratio of allowed binding events
-outside the target binding ratio. This value should be in the interval
-[0,1]. If the specified value is greater than zero, all coverage events
-outside the primer binding region are reported. If, however, the
-identified ratio of off-target events should exceed the allowed ratio,
-a warning is issued. If \code{allowed_other_binding_ratio} is set to \code{0},
-only on-target primer binding events are reported.
-The setting of \code{allowed_other_binding_ratio} is ignored when designing primers, 
-which always uses a value of 0.}
 \item{allowed_region_definition:}{The definition of the target
 binding regions that is used for evaluating the coverage.
 In case that \code{allowed_region_definition} is \code{within}, primers have to lie within the allowed binding region.
@@ -348,7 +329,7 @@ hexamer complementarity does not guarantee template coverage.}
 The following external programs are required for computing the coverage constraints:
 \describe{
 \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for 
-computing the coverage constraints \code{primer_efficiency} and \code{coverage_model}}
+computing the coverage constraint \code{annealing_DeltaG}}
 }
 }
 \section{primer_coverage}{
@@ -360,15 +341,6 @@ determines the minimal and maximal number of coverage events per primer
 that are required. The computation of primer coverage is governed
 by the coverage constraints postulated via \code{\link{CoverageConstraints}}
 and the constraint options defined via \code{\link{ConstraintOptions}}.
-}
-
-\section{primer_specificity}{
-
-Primer specificity is automatically determined during the primer coverage
-computations but the constraint is only checked when the \code{primer_specificity}
-field is available. The specificity of a primer is defined as its ratio of
-on-target vs total coverage events (including off-target coverage). Low-specificity
-primers should be excluded as they may not amplify the target region effectively.
 }
 
 \section{primer_length}{
@@ -500,15 +472,15 @@ cvg.constraints <- new("CoverageConstraints")
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 cvg_constraints(settings)
 # Modifying the coverage constraints
-cvg_constraints(settings)$primer_efficiency["min"] <- 0.001
+cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
 
 # Initialize a new 'ConstraintOptions' object:
 constraint.options <- new("ConstraintOptions")
 # Retrieve the constraint options from a 'DesignSettings' object:
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 conOptions(settings)
-# Prevent off-target binding:
-conOptions(settings)$allowed_other_binding_ratio <- 0
+# Allow fewer mismatches:
+conOptions(settings)$allowed_mismatches <- 3
 
 # Initialize a new 'PCR_Conditions' object:
 PCR.conditions <- new("PCR_Conditions")
@@ -527,7 +499,7 @@ constraints(settings)$gc_clamp["min"] <- 0
 # Modify the constraint limits for designing primers
 constraintLimits(settings)$gc_clamp["max"] <- 6
 # Modify the coverage constraints
-cvg_constraints(settings)$primer_efficiency["min"] <- 0.001
+cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
 # Modify the PCR conditions
 PCR(settings)$Na_concentration <- 0.0001
 # Modify the constraint options
@@ -546,8 +518,8 @@ settings
 data(Ippolito)
 # View all active coverage constraints
 cvg_constraints(settings)
-# Increase the maximal false positive rate to increase the sensitiviity of coverage predictions
-cvg_constraints(settings)$coverage_model <- c("max" = 0.1) 
+# Require a stronger free energy of annealing for a coverage event
+cvg_constraints(settings)$annealing_DeltaG <- c("max" = -5)
 # View available coverage constraints:
 settings
 

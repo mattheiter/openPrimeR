@@ -64,7 +64,7 @@ filter_primers <- function(primer.df, template.df, settings,
 order_by_cost <- function(constraints) {
     cost <- c(primer_length = 0, gc_clamp = 0, gc_ratio = 0, no_runs = 0,
         no_repeats = 0, secondary_structure = 1, self_dimerization = 2,
-        melting_temp_range = 3, primer_coverage = 4, primer_specificity = 5,
+        melting_temp_range = 3, primer_coverage = 4,
         melting_temp_diff = 6, cross_dimerization = 7)
     rank <- unname(cost[constraints])
     # unknown constraints, such as coverage conditions, go with coverage

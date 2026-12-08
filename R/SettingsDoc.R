@@ -70,8 +70,6 @@
 #' The list may contain the following fields:
 #' \describe{
 #' \item{primer_coverage:}{The required number of covered template sequences per primer.}
-#' \item{primer_specificity:}{The required required specificity of 
-#'                            primers in terms of a ratio in the interval [0,1].}
 #' \item{primer_length:}{The required lengths of primer sequences.}
 #' \item{gc_clamp:}{The desired number of GCs at primer 3' termini.}
 #' \item{gc_ratio:}{The desired ratio of GCs in primers 
@@ -117,9 +115,6 @@
 #' respectively. 
 #' The following identifiers can be used as coverage constraints:
 #' \describe{
-#' \item{\code{primer_efficiency}:}{The desired efficiencies of primer-template amplification events 
-#' in order to be considered as \emph{covered}. \code{primer_efficiency} provides a value in the interval [0,1],
-#' which is based on \pkg{DECIPHER}'s thermodynamic model, which considers the impact of 3' terminal mismatches.}
 #' \item{\code{annealing_DeltaG}:}{The desired free energies of annealing for putative
 #' coverage events between primers and templates, in kcal/mol at 37 degrees
 #' Celsius, computed with the thermodynamics code of Primer3 for the primer and
@@ -139,11 +134,6 @@
 #' For example, setting the minimal value of \code{terminal_mismatch_pos} 
 #' to \code{7} means that only coverage events that do not have a terminal mismatch
 #' within the last 6 bases of the primer are allowed.}
-#' \item{\code{coverage_model}:}{Use a logistic regression model combining the free energy of annealing and 3' terminal mismatch positions
-#' to determine the expected rate of false positive coverage calls. 
-#' Using \code{coverage_model}, you can specify the allowed ratio of falsely predicted coverage events.
-#' Typically, one would limit the maximal allowed rate of false positives. Note that setting a
-#' small false positive rate will reduce the sensitivity of the coverage calls (i.e. true positives will be missed).}
 #' }
 #' 
 #' For \code{ConstraintOptions}, a named list with constraint options.
@@ -158,15 +148,6 @@
 #' amino acid, which includes a new stop codon (see \code{assign_binding_regions}). \code{0} switches the rule off for all
 #' templates, so that every event up to \code{allowed_mismatches} counts, as in version 1. Use it to
 #' reproduce results of version 1.}
-#' \item{allowed_other_binding_ratio:}{Ratio of allowed binding events
-#' outside the target binding ratio. This value should be in the interval
-#' [0,1]. If the specified value is greater than zero, all coverage events
-#' outside the primer binding region are reported. If, however, the
-#' identified ratio of off-target events should exceed the allowed ratio,
-#' a warning is issued. If \code{allowed_other_binding_ratio} is set to \code{0},
-#' only on-target primer binding events are reported.
-#' The setting of \code{allowed_other_binding_ratio} is ignored when designing primers, 
-#' which always uses a value of 0.}
 #' \item{allowed_region_definition:}{The definition of the target
 #' binding regions that is used for evaluating the coverage.
 #' In case that \code{allowed_region_definition} is \code{within}, primers have to lie within the allowed binding region.

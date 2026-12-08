@@ -33,12 +33,23 @@ merges these plots into fewer views.
 
 \section{Settings}{
 
+\code{hexamer_coverage}, \code{stop_codon} and \code{substitution}.
+\code{read_settings} reports them for files other than the ones shipped with
+the package.
+}
+
+\section{Removed settings}{
+
 \code{primer_efficiency}, \code{off_primer_efficiency},
-\code{coverage_model}, \code{off_coverage_model},
-\code{hexamer_coverage}, \code{primer_specificity},
-\code{allowed_other_binding_ratio}, \code{stop_codon} and
-\code{substitution}. \code{read_settings} reports them for files other than
-the ones shipped with the package.
+\code{coverage_model}, \code{off_coverage_model}, \code{primer_specificity}
+and \code{allowed_other_binding_ratio} no longer exist. The efficiency and
+coverage model constraints and the specificity were removed with the models
+behind them; the off-target check of primer sets replaces the specificity.
+\code{read_settings} leaves these entries out of a file and says so. Without
+\code{allowed_other_binding_ratio} only binding events in the allowed region
+count as coverage, as in the design settings of version 1; evaluation settings
+of version 1 counted events outside the region when the ratio was not 0, so
+their coverage can be lower now.
 }
 
 \section{Changed behaviour}{

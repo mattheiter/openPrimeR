@@ -79,7 +79,7 @@ The coverage constraints determine under which circumstances a primer is conside
 cvg_constraints(settings)
 ```
 
-We see that the maximal false positive rate for calling coverage events is set to `r paste0(round(cvg_constraints(settings)$coverage_model * 100, 2), "%")`. This means that only coverage events whose estimated probability of being false positives is below `r paste0(round(cvg_constraints(settings)$coverage_model * 100, 2), "%")` are retained, while all other events are removed. `stop_codon` and `substitution` are codon design constraints, where 1 denominates coverage events inducing stop codons or substitutions and 0 indicates the absence of such events. Since the maxima of both constraints are set to 1, we do not filter coverage events according to these events at the moment. To learn about other possible coverage constraints, we refer to the openPrimeR manual or the output of viewing the `DesignSettings` object, which indicates the inactive constraints.
+We see that `annealing_DeltaG` limits the free energy of annealing that a binding event may have. `stop_codon` and `substitution` are codon design constraints, where 1 denominates coverage events inducing stop codons or substitutions and 0 indicates the absence of such events. Since the maxima of both constraints are set to 1, we do not filter coverage events according to these events at the moment. To learn about other possible coverage constraints, we refer to the openPrimeR manual or the output of viewing the `DesignSettings` object, which indicates the inactive constraints.
 
 ### Modifying the constraint options
 
@@ -95,12 +95,11 @@ The constraint options define additional options for the computation of some con
 conOptions(settings)
 ```
 
-In the constraint options, `allowed_mismatches` provides the maximal number of mismatches between primers and templates, `allowed_other_binding_ratio` sets the maximal ratio of off-target binding events, and `allowed_region_definition` determines whether primers are required to bind within the specified binding region or may also only overlap with the target region. 
+In the constraint options, `allowed_mismatches` provides the maximal number of mismatches between primers and templates, and `allowed_region_definition` determines whether primers are required to bind within the specified binding region or may also only overlap with the target region. 
 
 Please specify the following settings now:
 
 * Set `allowed_mismatches` to 0 to ensure that only fully complementary primers are considered to cover the templates
-* Set `allowed_other_binding_ratio` to 0 to ensure that only primers binding to the target region are considered to cover the templates
 * Set `allowed_region_definition` to `any` to consider the coverage of primers that only overlap with the target region
 
 ```{r con_options_mod, exercise = TRUE, exercise.setup = "settings_config"}
@@ -109,7 +108,6 @@ Please specify the following settings now:
 
 ```{r con_options_mod-solution}
 conOptions(settings)$allowed_mismatches <- 0
-conOptions(settings)$allowed_other_binding_ratio <- 0
 conOptions(settings)$allowed_region_definition <- "any"
 conOptions(settings)
 ```
@@ -121,7 +119,6 @@ settings <- read_settings(xml.file)
 constraints(settings) <- constraints(settings)[names(constraints(settings)) != "gc_clamp"]
 constraints(settings)$primer_coverage <- c("min" = 5)
 conOptions(settings)$allowed_mismatches <- 0
-conOptions(settings)$allowed_other_binding_ratio <- 0
 conOptions(settings)$allowed_region_definition <- "any"
 ```
 

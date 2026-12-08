@@ -1,9 +1,9 @@
 testthat::local_edition(3)
 
 basic_cvg <- function(templates, primers, mode = "both", mismatches = 1,
-    other = 0, definition = "within") {
+    definition = "within") {
     openPrimeR:::evaluate.basic.cvg(templates, primers, mode, mismatches,
-        other, definition)
+        definition)
 }
 
 # two templates of 40 nt: 11 has a forward site at 3 to 12 and a reverse site at
@@ -50,15 +50,13 @@ test_that("basic coverage reports sites on and off target", {
     expect_identical(result$Off_Nbr_of_mismatches_fw, c("1", "", ""))
     expect_identical(result$Off_Mismatch_pos_fw, c("(4)", "", ""))
     expect_identical(result$Off_Binding_Region_Allowed, c("FALSE", "", ""))
-    expect_identical(result$primer_specificity, c(0.5, 1, 1))
 })
 
-test_that("sites outside the region count as coverage if allowed to", {
-    result <- basic_cvg(sites_templates(), sites_primers(), other = 1)
-    expect_identical(result$Covered_Seqs[1], "11,12")
-    expect_identical(result$Binding_Region_Allowed[1], "TRUE,FALSE")
-    expect_identical(result$Mismatch_pos_fw[1], "(),(4)")
+test_that("sites outside the region are off-target, not coverage", {
+    result <- basic_cvg(sites_templates(), sites_primers())
+    expect_identical(result$Covered_Seqs[1], "11")
     expect_identical(result$Off_Covered_Seqs[1], "12")
+    expect_false("primer_specificity" %in% colnames(result))
 })
 
 test_that("only the directions asked for are searched", {
@@ -74,7 +72,6 @@ test_that("primers without any site give empty entries", {
     expect_identical(result$primer_coverage, 0L)
     expect_identical(result$Covered_Seqs, "")
     expect_identical(result$Mismatch_pos_fw, "")
-    expect_identical(result$primer_specificity, 0)
 })
 
 test_that("primers that cannot be searched are named", {
@@ -172,8 +169,6 @@ test_that("coverage of a published primer set is the same as in v1", {
     for (column in setdiff(colnames(expected), "primer_specificity")) {
         expect_identical(as.character(result[[column]]), expected[[column]])
     }
-    expect_equal(result$primer_specificity,
-        as.numeric(expected$primer_specificity))
 })
 
 test_that("the amino_acid_rule option reproduces the counting of v1", {
@@ -193,13 +188,13 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
     cvg <- function(rule) {
         basic <- openPrimeR:::evaluate.basic.cvg
         quiet <- function(...) suppressWarnings(basic(...))
-        quiet(templates, primers, "fw", 7, 0, "within",
+        quiet(templates, primers, "fw", 7, "within",
             amino.acid.rule = rule)$primer_coverage
     }
     # the rule removes events by design, and the option brings them back
     expect_lt(sum(cvg(TRUE)), sum(cvg(FALSE)))
     off <- assign(templates, expressed.fw = FALSE, expressed.rev = FALSE)
-    expected <- openPrimeR:::evaluate.basic.cvg(off, primers, "fw", 7, 0,
+    expected <- openPrimeR:::evaluate.basic.cvg(off, primers, "fw", 7,
         "within")
     expect_equal(cvg(FALSE), expected$primer_coverage)
     # the option of the settings does the same, and is off by default

@@ -11,13 +11,12 @@ test_that("primer_filtering_constraints", {
     constraints(settings)$melting_temp_range <- c("min" = 55, "max" = 65)
     constraints(settings)$melting_temp_diff <- c("min" = 0, "max" = 5)
     constraints(settings)$primer_coverage <- c("min" = 1)
-    constraints(settings)$primer_specificity <- c("min" = 0.9, "max" = 1)
     conOptions(settings)$allowed_mismatches <- 5
     cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = -5))
     # evaluate constraints first to have reference values
     active.constraints <- c("primer_length", "gc_clamp", "gc_ratio", 
                             "no_runs", "no_repeats", 
-                            "primer_coverage", "primer_specificity")
+                            "primer_coverage")
     filter.result <- suppressWarnings(cascaded.filter.quick(primer.df, template.df, settings,
                         to.compute.constraints = active.constraints))
     excluded.df <- filter.result$excluded
@@ -25,7 +24,7 @@ test_that("primer_filtering_constraints", {
     filter.reasons <- rep(NA, nrow(primer.df))
     filter.reasons[1:2] <- "primer_length"
     filter.reasons[3:7] <- "gc_clamp"
-    filter.reasons[8] <- "primer_specificity"
+    filter.reasons[8] <- "primer_coverage"
     expect_equal(filter.reasons, excluded.df$Exclusion_Reason)
 })
 test_that("primer_degeneration", {

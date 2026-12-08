@@ -75,8 +75,6 @@ library(openPrimeR)
 xml.file <- system.file("extdata", "settings", "B_Taq_PCR_evaluate.xml",
               package = "openPrimeR")
 settings <- read_settings(xml.file)
-# don't consider specificity: we don't want to interpret this here ..
-constraints(settings) <- constraints(settings)[names(constraints(settings)) != "primer_specificity"]
 sel.sets <- c("Glas", "Rubinstein", "Persson", "Ippolito", "Scheid")
 primer.files <- list.files(path = system.file("extdata", "IMGT_data", "comparison", 
                            "primer_sets", "IGH", package = "openPrimeR"),

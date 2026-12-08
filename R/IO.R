@@ -160,7 +160,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
         return(NULL) 
     }
     cvg.constraints <- cvg_constraints(settings)
-    constraints <- names(cvg.constraints)[names(cvg.constraints) %in% c("primer_efficiency", "annealing_DeltaG")]
+    constraints <- names(cvg.constraints)[names(cvg.constraints) %in% "annealing_DeltaG"]
     constraints <- constraints[constraints %in% colnames(primer.df)]
     if (length(constraints) > 1) {
         warning("Only one constraint possible at a time. Selecting the first one.")
@@ -239,13 +239,9 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
         match.rule <- "==1"
         mismatch.rule <- "==0"
     } else {
-        if (constraints == "primer_efficiency") {
-            match.rule <- paste0(">=", cvg.constraints[[constraints]]["min"])
-            mismatch.rule <- paste0("<", cvg.constraints[[constraints]]["min"])
-        } else { # annealing
-            match.rule <- paste0("<=", cvg.constraints[[constraints]]["max"])
-            mismatch.rule <- paste0(">", cvg.constraints[[constraints]]["max"])
-        }
+        # annealing
+        match.rule <- paste0("<=", cvg.constraints[[constraints]]["max"])
+        mismatch.rule <- paste0(">", cvg.constraints[[constraints]]["max"])
     }
     openxlsx::conditionalFormatting(wb, 1, cols = c, rows = r, rule = match.rule, style = coveredStyle)
     openxlsx::conditionalFormatting(wb, 1, cols = c, rows = r, rule = mismatch.rule, style = uncoveredStyle)

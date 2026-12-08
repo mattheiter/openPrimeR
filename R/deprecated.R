@@ -27,6 +27,39 @@ without_deprecation <- function(expr) {
     })
 }
 
+#' Settings of Version 1 that Were Removed.
+#'
+#' The coverage model, the efficiency constraints, the specificity and the
+#' ratio of allowed off-target binding. Settings files that name them load
+#' without them; objects saved with version 1 ignore them.
+#'
+#' @keywords internal
+removed.settings <- c("primer_efficiency", "off_primer_efficiency",
+    "coverage_model", "off_coverage_model", "primer_specificity",
+    "allowed_other_binding_ratio")
+
+#' Drops Removed Entries of a Settings File.
+#'
+#' Says which entries were left out. The files shipped with the package have
+#' none.
+#'
+#' @param filename Path of the settings file.
+#' @param con.setting The parsed settings, a list of named lists.
+#' @return The settings without the removed entries.
+#' @keywords internal
+drop_removed_settings <- function(filename, con.setting) {
+    found <- intersect(removed.settings, unlist(lapply(con.setting, names)))
+    if (length(found) == 0) {
+        return(con.setting)
+    }
+    message("The settings entries ", paste(sQuote(found), collapse = ", "),
+        " no longer exist in openPrimeR 2 and were left out of ",
+        basename(filename), ". See help(\"openPrimeR-deprecated\").")
+    lapply(con.setting, function(entries) {
+        entries[!names(entries) %in% removed.settings]
+    })
+}
+
 #' Warns About Deprecated Entries of a Settings File.
 #'
 #' The files shipped with the package are not reported.
@@ -40,10 +73,7 @@ check_deprecated_settings <- function(filename, con.setting) {
     if (normalizePath(dirname(filename)) == normalizePath(shipped)) {
         return(invisible(NULL))
     }
-    deprecated <- c("primer_efficiency", "off_primer_efficiency",
-        "coverage_model", "off_coverage_model", "hexamer_coverage",
-        "primer_specificity", "allowed_other_binding_ratio", "stop_codon",
-        "substitution")
+    deprecated <- c("hexamer_coverage", "stop_codon", "substitution")
     found <- intersect(deprecated, unlist(lapply(con.setting, names)))
     if (length(found) != 0) {
         deprecate_v2(
@@ -131,12 +161,21 @@ note_changed_settings <- function(filename, con.setting) {
 #' }
 #'
 #' @section Settings:
+#' \code{hexamer_coverage}, \code{stop_codon} and \code{substitution}.
+#' \code{read_settings} reports them for files other than the ones shipped with
+#' the package.
+#'
+#' @section Removed settings:
 #' \code{primer_efficiency}, \code{off_primer_efficiency},
-#' \code{coverage_model}, \code{off_coverage_model},
-#' \code{hexamer_coverage}, \code{primer_specificity},
-#' \code{allowed_other_binding_ratio}, \code{stop_codon} and
-#' \code{substitution}. \code{read_settings} reports them for files other than
-#' the ones shipped with the package.
+#' \code{coverage_model}, \code{off_coverage_model}, \code{primer_specificity}
+#' and \code{allowed_other_binding_ratio} no longer exist. The efficiency and
+#' coverage model constraints and the specificity were removed with the models
+#' behind them; the off-target check of primer sets replaces the specificity.
+#' \code{read_settings} leaves these entries out of a file and says so. Without
+#' \code{allowed_other_binding_ratio} only binding events in the allowed region
+#' count as coverage, as in the design settings of version 1; evaluation settings
+#' of version 1 counted events outside the region when the ratio was not 0, so
+#' their coverage can be lower now.
 #'
 #' @section Changed behaviour:
 #' In openPrimeR 2, primers are by default not allowed to change amino acids in

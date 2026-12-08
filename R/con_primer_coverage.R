@@ -267,24 +267,6 @@ update.cvg.data <- function(filtered.df, sel, template.df, mode = c("on_target",
                 updated.df$mean_annealing_DeltaG <- mean.DeltaG
             }
         }
-        # update mean efficiency
-        if ("primer_efficiency" %in% colnames(updated.df) && "primer_efficiency" %in% active.constraints) {
-            updated.df$mean_primer_efficiency <- unlist(lapply(strsplit(updated.df$primer_efficiency, split = ","), function(x) mean(as.numeric(x)))) 
-            updated.df$mean_primer_efficiency[is.na(updated.df$mean_primer_efficiency)] <- 0
-        }
-    }
-    # update specificity only for off-target update -> true off-target events are known now!
-    if (mode == "off_target") {
-        # n.b.: specificity is not perfectly accurate since we store only the best binding event in the target region -> the actual specificity could be higher than the computed one.
-        off.cvg <- sapply(strsplit(updated.df$Off_Covered_Seqs, split = ","), function(x) length(unique(x))) # unique off-covered seqs to be on the same scale as the on-target coverage, which is also unique
-        TP <- sapply(strsplit(updated.df$Binding_Region_Allowed, split = ","), function(x) length(which(as.logical(x)))) # on-target cvg count
-        #print("TP")
-        #print(TP) 
-        #print("off")
-        #print(off.cvg)
-        updated.df$primer_specificity <- TP / (TP + off.cvg)
-        # if there's not binding events -> 0 specificity
-        updated.df$primer_specificity[is.na(updated.df$primer_specificity)] <- 0
     }
     return(updated.df)
 }
@@ -410,9 +392,6 @@ evaluate.diff.primer.cvg <- function(primers, excluded.seqs, template.df) {
 #' @param primers Primer data frame.
 #' @param mode.directionality Primer directionality.
 #' @param allowed.mismatches The number of allowed mismatches per binding event.
-#' @param allowed.other.binding.ratio Ratio of primers that are allowed to bind to non-allowed regions.
-#' If \code{allowed.other.binding.ratio} >0 primers are allowed to bind at any location within the templates.
-#' However, a warning is given if the ratio of primers binding to non-target regions exceeds the \code{allowed.other.binding.ratio}.
 #' @param allowed.region.definition Definition of the target binding sites used for evaluating the coverage.
 #' If \code{allowed.region.definition} is \code{within}, primers have to lie within the allowed binding region.
 #' If \code{allowed.region.definition} is \code{any}, primers have to overlap with the allowed binding region.
@@ -423,7 +402,7 @@ evaluate.diff.primer.cvg <- function(primers, excluded.seqs, template.df) {
 #' @return Primer data frame with information on the covered template sequences.
 #' @keywords internal
 evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
-                               allowed.mismatches, allowed.other.binding.ratio, 
+                               allowed.mismatches,
                                allowed.region.definition = c("within", "any"), updateProgress = NULL,
                                amino.acid.rule = TRUE) {
 
@@ -457,21 +436,12 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
     })
     details <- lapply(c(on = "on_target", off = "off_target"), function(mode) {
         selected <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
-            select_sites(sites[[direction]], direction, mode,
-                allowed.other.binding.ratio)
+            select_sites(sites[[direction]], direction, mode)
         })
         basic_coverage_columns(selected$fw, selected$rev, primers, template.df)
     })
     colnames(details$off) <- paste0("Off_", colnames(details$off))
     cvg.df <- cbind(details$on, details$off)
-    ################
-    # E: Specificity
-    ################
-    off.cvg <- unlist(lapply(covered.seqs.to.idx(cvg.df$Off_Covered_Seqs, template.df), function(x) length(unique(x))))
-    TP <- unlist(lapply(strsplit(cvg.df$Binding_Region_Allowed, split = ","), function(x) length(which(as.logical(x)))))
-    specificity <- TP / (TP + off.cvg)
-    specificity[is.na(specificity)] <- 0
-    cvg.df$primer_specificity <- specificity
     return(cvg.df)
 }
 
@@ -492,7 +462,6 @@ evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("f
     # determine basic coverage: string matching with mismatches
     basic.cvg.df <- evaluate.basic.cvg(template.df, primers, mode.directionality = mode.directionality, 
                                        conOptions(settings)$allowed_mismatches,
-                                       conOptions(settings)$allowed_other_binding_ratio,
                                        conOptions(settings)$allowed_region_definition,
                                        updateProgress = updateProgress,
                                        amino.acid.rule = !isFALSE(as.logical(
@@ -668,35 +637,6 @@ pcr_concentrations <- function(pcr) {
             concentration, numeric(1)))
     unname(concentrations)
 }
-#' Free Binding Energies as of Version 1
-#'
-#' Computes duplex free energies with OligoArrayAux, for the coverage model of
-#' version 1, which was fitted to these values at the annealing temperature.
-#'
-#' @param primer.df A \code{Primers} object.
-#' @param template.df A \code{Templates} object.
-#' @param settings A \code{DesignSettings} object.
-#' @param annealing.temp The annealing temperatures of the primers.
-#' @param mode Whether on-target or off-target events are taken.
-#'
-#' @return As \code{\link{get.duplex.energies}}.
-#' @keywords internal
-model_duplex_energies <- function(primer.df, template.df, settings,
-    annealing.temp, mode) {
-    ions <- compute.sodium.equivalent.conc(PCR(settings)$Na_concentration,
-        PCR(settings)$Mg_concentration, PCR(settings)$K_concentration,
-        PCR(settings)$Tris_concentration)
-    energy <- function(rows, primers, sites) {
-        strands <- as.character(Biostrings::reverseComplement(
-            Biostrings::DNAStringSet(sites)))
-        found <- get.dimer.data(primers, strands, annealing.temp[rows], ions,
-            no.structures = TRUE)
-        # the lowest over the variants
-        as.numeric(tapply(found$DeltaG,
-            factor(found$Idx1, seq_along(primers)), min))
-    }
-    get.duplex.energies(primer.df, template.df, settings, mode, energy)
-}
 #' Identification of Mutations Induced by Mismatch Binding Events.
 #'
 #' Identifies whether mutations are induced by mismatch binding events.
@@ -747,133 +687,4 @@ mismatch.mutation.check <- function(primer.df, template.df, mutation.types = c("
         list(stop.check)
     }
     return(stop.list)
-}
-get_feature_matrix <- function(primer.df, template.df, mode = c("on_target", "off_target")) {
-    # transform to a long-data frame of primer-coverage events
-    mode <- match.arg(mode)
-    if (!"primer_coverage" %in% colnames(primer.df)) {
-        stop("Primer coverage required for model.")
-    }
-    if (mode == "on_target") {
-        if (!"annealing_DeltaG" %in% colnames(primer.df)) {
-            stop("Annealing free energy required for model.")
-        }
-    } else {
-        if (!"off_annealing_DeltaG" %in% colnames(primer.df)) {
-            stop("Annealing free energy required for model.")
-        }
-    }
-    full.df <- prepare_mm_plot(primer.df, template.df, mode = mode)
-    # consider all identified events (this is constrained here, as we use the 'basic coverage entries' (not filtered yet!)
-    full.df <- full.df[full.df$Coverage_Type == "constrained",]
-    # select unique binding event for all mismatch contacts:
-    # the minimal deltaG is selected to ensure that we consider the
-    # disambiguated primer with the least nbr of mismatches
-    df <- ddply(full.df, c("Primer", "Template", "Group"), summarize,
-                        annealing_DeltaG = min(substitute(annealing_DeltaG)),
-                        Number_of_mismatches = min(substitute(Number_of_mismatches)),
-                        Position_3terminus = min(substitute(Position_3terminus)),
-                        Position_3terminusLocal = max(substitute(Position_3terminusLocal)))
-    if (length(df) != 0 && nrow(df) != 0 && (any(is.na(df$annealing_DeltaG) | is.na(df$Position_3terminusLocal)))) {
-        warning("Some values of the coverage model feature matrix were NA; this shouldn't happen!")
-    }
-    return(df)
-}
-#' Prediction of Primer Coveragee.
-#'
-#' Predicts primer coverage using a logistic regression model.
-#' Converts coverage probabilities to expected false positive rate
-#' for a given probability.
-#'
-#' @param primer.df A \code{Primers} data frame.
-#' @param template.df A \code{Templates} data frame.
-#' @param settings A \code{DesignSettings} object.
-#' @param mode Whether on-target or off-target events shall be considered.
-#' @return The predictions for primer coverage
-#' @keywords internal
-predict_coverage <- function(primer.df, template.df, settings, mode = c("on_target", "off_target"), updateProgress = NULL) {
-    ##################
-    # sysdata used:
-        # CVG_MODEL (the predictive model)
-        # FPR_TABLE (probability to FPR conversion for predictions)
-    #########
-    if (length(mode) == 0) {
-        mode <- "on_target"
-    } else {
-        mode <- match.arg(mode)
-    }
-    if (!is(primer.df, "Primers")) {
-        stop("Please input a primer data frame.")
-    }
-    if (!is(template.df, "Templates")) {
-        stop("Please provide a valid template data frame.")
-    }
-    mode.directionality <- get.analysis.mode(primer.df)
-    # the model was fitted to the energies of version 1 at the annealing
-    # temperature, so it keeps using those
-    pcr <- PCR(settings)
-    annealing.temp <- pcr$annealing_temp
-    if (length(annealing.temp) == 1) {
-        annealing.temp <- rep(annealing.temp, nrow(primer.df))
-    }
-    if (length(annealing.temp) == 0) {
-        annealing.temp <- compute_annealing_temp(primer.df, mode.directionality,
-            template.df, pcr$Na_concentration, pcr$Mg_concentration,
-            pcr$K_concentration, pcr$Tris_concentration,
-            pcr$primer_concentration, pcr_concentrations(pcr)[5])
-    }
-    energies <- model_duplex_energies(primer.df, template.df, settings,
-        annealing.temp, mode)
-    column <- if (mode == "on_target") {
-        "annealing_DeltaG"
-    } else {
-        "off_annealing_DeltaG"
-    }
-    primer.df[[column]] <- vapply(energies, paste, character(1),
-        collapse = ",")
-    pred.matrix <- get_feature_matrix(primer.df, template.df, mode = mode)
-    if (length(pred.matrix) != 0 && nrow(pred.matrix) != 0) {
-        pred <- try(predict(CVG_MODEL, newdata = pred.matrix, type = "response"))
-    } else {
-        # if 'newdata' is NULL, the training data would be predicted ..
-        pred <- NULL
-    }
-    if (is(pred, "try-error")) {
-        stop("Could not predict coverage using the logistic model. Maybe some columns are missing in the data frame? Provided columns were: ", colnames(pred.matrix), ". Dimension of matrix:", dim(pred.matrix))
-    }
-    # check whether predictions are available for all primer coverage events
-    if (length(pred) != 0 && any(is.na(pred))) {
-        idx <- which(is.na(pred))
-        warning("No prediction available for: ", paste(pred.matrix$Primer[idx], collapse = ","))
-    }
-    #print(pred)
-    # transform coverage probabilities to FPR
-    idx <- unlist(lapply(pred, function(x) which.min(abs(x - FPR_TABLE$Cutoff))))
-    fpr <- FPR_TABLE$FPR[idx]
-    # check function
-    #summary <- data.frame("Coverage_Probability" = round(pred, 3), "FPR" = round(fpr, 3))
-    #print(summary)
-    # need to output values as a list, one for each primer; one entry for every coverage event
-    if (mode == "on_target") {
-        idx <- covered.seqs.to.idx(primer.df$Covered_Seqs, template.df)
-    } else {
-        idx <- covered.seqs.to.idx(primer.df$Off_Covered_Seqs, template.df)
-    }
-    pred.idx <- match(pred.matrix$Template, template.df$ID) # idx of templates in the template data frame 
-    # annotate each primer with its FPR vector
-    if (length(pred.matrix) != 0) {
-        out <- lapply(seq_len(nrow(primer.df)), function(x) {
-            p.idx <- which(as.character(pred.matrix$Primer) == as.character(primer.df$ID[x]))
-            t.idx.pred <- pred.idx[p.idx] # template idx
-            t.idx.p <- idx[[x]]
-            m <- match(t.idx.pred, t.idx.p)
-            if (any(is.na(m))) {
-                stop("Fatal error in predict_coverage: could not find coverage event! Maybe the template IDs were non-unique?!")
-            }
-            fpr[p.idx][m]
-        })
-    } else {
-        out <- vector("list", nrow(primer.df))
-    }
-    return(out)
 }

@@ -108,7 +108,6 @@ Collate:
     'con_dimerization.R'
     'con_melting_temperature.R'
     'con_primer_coverage.R'
-    'con_primer_efficiency.R'
     'con_primer_secondary_structures.R'
     'config.R'
     'constraints.R'

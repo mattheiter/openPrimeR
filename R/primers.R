@@ -458,8 +458,6 @@ check_restriction_sites_single <- function(primer.seqs, template.seqs, adapter.a
 #' for forward and reverse coverage events, respectively. Mismatch
 #' positions are reported relative to the 3' end, that is, position
 #' 1 indicates a mismatch in the last base of a primer.}
-#' \item{\code{primer_specificity}}{The specificity of a primer
-#' as determined by its ratio of off-target binding events.}
 #' }
 #' 
 #' @section Constraint-related columns:
@@ -1220,12 +1218,10 @@ read_primers_csv <- function(file) {
     fix.cvg.cols <- c(fix.cvg.cols.constrained, fix.cvg.cols.basic)
     fix.cols <- c(fix.cvg.cols,
                    # coverage constraints:
-                   c("primer_efficiency", "T_EVAL_primer_efficiency", 
-                     "terminal_mismatch_pos", "annealing_DeltaG",
-                     "stop_codon", "substitution", "coverage_model",
+                   c("terminal_mismatch_pos", "annealing_DeltaG",
+                     "stop_codon", "substitution",
                   "Forward", "Reverse", "constraints_passed_T", "Direction", "Run"))
-    numeric.fix.cols <- c("primer_length_fw", "primer_length_rev",
-                        "mean_primer_efficiency", "primer_specificity")
+    numeric.fix.cols <- c("primer_length_fw", "primer_length_rev")
     factor.fix.cols <- c("ID", "Identifier")
     p <- try(read.csv(file, stringsAsFactors = FALSE, row.names = NULL), silent = TRUE)
     if (is(p, "try-error")) {

@@ -87,7 +87,7 @@ test_that("B6: the allowed region is checked against the event's template", {
     primer.df <- data.frame(ID = "p", Identifier = "p",
         Forward = "acgtacgtacgtacgtac", Reverse = "", Direction = "fw",
         stringsAsFactors = FALSE)
-    result <- evaluate.basic.cvg(template.df, primer.df, "fw", 0, 0, "within")
+    result <- evaluate.basic.cvg(template.df, primer.df, "fw", 0, "within")
     # fixed with the native binding search (E3-07)
     expect_equal(result$Covered_Seqs, "12")
     expect_equal(result$Off_Covered_Seqs, "11")

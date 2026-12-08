@@ -22,7 +22,7 @@ get.coverage.matrix <- function(primer.df, template.df, constraints = NULL) {
         return(NULL)
     }
     template.coverage <- get.covered.templates(primer.df, template.df)
-    if (any(!constraints %in% c("primer_efficiency", "annealing_DeltaG"))) {
+    if (any(!constraints %in% "annealing_DeltaG")) {
         stop("Incorrect coverage constraint: ", constraints)
     }
     if (length(constraints) > 1) {

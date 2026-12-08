@@ -105,7 +105,6 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         max.degen <- resolved$options$max_degen
     }
     message("Using ", resolved$source, ".")
-    conOptions(settings)$allowed_other_binding_ratio <- 0
     mode.directionality <- match.arg(mode.directionality)
     opti.algo <- match.arg(opti.algo)
     if (opti.algo == "ILP") {

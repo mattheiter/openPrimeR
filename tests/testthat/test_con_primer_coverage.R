@@ -1,5 +1,15 @@
 context("Primer coverage")
 
+# the whole template is allowed: only binding events in the allowed region
+# count as coverage
+allow_whole <- function(templates) {
+    templates$Allowed_Start_fw <- 1L
+    templates$Allowed_End_fw <- templates$Sequence_Length
+    templates$Allowed_Start_rev <- 1L
+    templates$Allowed_End_rev <- templates$Sequence_Length
+    templates
+}
+
 test_that("mismatches count only if they change no amino acid", {
     data(Ippolito)
     template.df <- template.df[1:3, ]
@@ -79,6 +89,7 @@ test_that("frames are detected where only one has no stop codon", {
 
 test_that("Free energy filter", {
     data(Ippolito)
+    template.df <- allow_whole(template.df)
     primer.df <- primer.df[1:2, ]
     covered <- function(df) {
         strsplit(as.character(df$Covered_Seqs), ",")
@@ -101,36 +112,10 @@ test_that("Free energy filter", {
     expect_lt(sum(filtered$primer_coverage), sum(all.events$primer_coverage))
 })
 
-test_that("Efficiency Filter", {
-    # check whether binding events are filtered correctly according to their efficiencies
-    if (!check.tool.function()["OligoArrayAux"]) {
-        # cannot test without OligoArrayAux
-        skip("OligoArrayAux not available.")
-    }
-    data(Ippolito)
-    primer.df <- primer.df[1:2,]
-    # get baseline results if we don't filter
-    cvg_constraints(settings) <- list("primer_efficiency" = c("min" = 0)) # no filtering
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
-    # decide for a cutoff:
-    eff.cutoff <- 0.1 # everything smalelr than 0.1 efficiency should be filtered
-    # retrieve observed values
-    eff.values <- lapply(strsplit(constraint.df$primer_efficiency, split = ","), as.numeric)
-    sel.idx <- lapply(eff.values, function(x) which(x >= eff.cutoff))
-    filtered.cvd.seqs <- sapply(seq_along(sel.idx), function(x) paste0(strsplit(constraint.df$Covered_Seqs[x], split = ",")[[1]][sel.idx[[x]]], collapse = ","))
-    filtered.cvg <- sapply(sel.idx, length)
-    # determine results from tool:
-    cvg_constraints(settings) <- list("primer_efficiency" = c("min" = eff.cutoff)) # filter
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
-    expect_equal(filtered.cvg, constraint.df$primer_coverage) 
-    expect_equal(filtered.cvd.seqs, constraint.df$Covered_Seqs)
-})
-
 test_that("3prime mismatches", {
     # check filtering for mismatches at the 3' ends
     data(Ippolito)
+    template.df <- allow_whole(template.df)
     primer.df <- primer.df[1:2,]
     # get baseline results if we don't filter
     cvg_constraints(settings) <- list("terminal_mismatch_pos" = c("min" = 0)) # no filtering
@@ -161,6 +146,7 @@ test_that("basic_coverage", {
         # coverage count
     data(Ippolito)
     primer.df <- primer.df[1:2,]
+    template.df <- allow_whole(template.df)
     template.df <- template.df[template.df$Identifier %in% c(4,5,8,9)]
     cvg_constraints(settings) <- list() # no advanced cvg requirements
     conOptions(settings)$allowed_mismatches <- 0

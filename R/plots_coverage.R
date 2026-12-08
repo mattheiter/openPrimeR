@@ -392,7 +392,7 @@ prepare_mm_plot <- function(primer.df, template.df,
     if (mode == "off_target") {
         all.cvg.cols <- paste0("Off_", all.cvg.cols)
     }
-    cvg.criteria <- c("off_annealing_DeltaG", "annealing_DeltaG", "off_primer_efficiency", "primer_efficiency", "coverage_model", "off_coverage_model")
+    cvg.criteria <- c("off_annealing_DeltaG", "annealing_DeltaG")
     # get constrained coverage data:
     cvg.defs <- c("constrained", "basic")
     dfs <- vector("list", length(cvg.defs))

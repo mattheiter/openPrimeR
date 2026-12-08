@@ -9,7 +9,6 @@ settings <- read_settings(xml.file)
 constraints(settings) <- constraints(settings)[names(constraints(settings)) != "gc_clamp"]
 constraints(settings)$primer_coverage <- c("min" = 5)
 conOptions(settings)$allowed_mismatches <- 7
-conOptions(settings)$allowed_other_binding_ratio <- 0
 conOptions(settings)$allowed_region_definition <- "any"
 
 fasta.file <- system.file("extdata", "IMGT_data", "templates", 
@@ -50,7 +49,6 @@ settings <- read_settings(xml.file)
 constraints(settings) <- constraints(settings)[names(constraints(settings)) != "gc_clamp"]
 constraints(settings)$primer_coverage <- c("min" = 5)
 conOptions(settings)$allowed_mismatches <- 7
-conOptions(settings)$allowed_other_binding_ratio <- 0
 conOptions(settings)$allowed_region_definition <- "any"
 
 fasta.file <- system.file("extdata", "IMGT_data", "templates", 
@@ -94,7 +92,6 @@ settings <- read_settings(xml.file)
 constraints(settings) <- constraints(settings)[names(constraints(settings)) != "gc_clamp"]
 constraints(settings)$primer_coverage <- c("min" = 5)
 conOptions(settings)$allowed_mismatches <- 7
-conOptions(settings)$allowed_other_binding_ratio <- 0
 conOptions(settings)$allowed_region_definition <- "any"
 
 fasta.file <- system.file("extdata", "IMGT_data", "templates", 

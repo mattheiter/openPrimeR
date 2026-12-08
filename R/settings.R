@@ -30,7 +30,7 @@
 #' # Modify the constraint limits for designing primers
 #' constraintLimits(settings)$gc_clamp["max"] <- 6
 #' # Modify the coverage constraints
-#' cvg_constraints(settings)$primer_efficiency["min"] <- 0.001
+#' cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
 #' # Modify the PCR conditions
 #' PCR(settings)$Na_concentration <- 0.0001
 #' # Modify the constraint options
@@ -667,13 +667,17 @@ setReplaceMethod("constraints", c("DesignSettings", "list"),
 #' Options Added Since an Object was Made
 #'
 #' Objects saved by earlier versions lack the optional options that were added
-#' since. They are added as inactive, so the objects stay valid.
+#' since. They are added as inactive, so the objects stay valid. Entries that
+#' were removed are dropped.
 #'
 #' @param x An \code{AbstractConstraintSettings} object.
 #' @return The object, with all options of its class in the status.
 #' @keywords internal
 add_new_options <- function(x) {
     known <- methods::new(class(x))@status
+    # entries that version 2 removed are dropped
+    x@status <- x@status[!names(x@status) %in% removed.settings]
+    x@settings <- x@settings[!names(x@settings) %in% removed.settings]
     missing <- setdiff(names(known), names(x@status))
     if (length(missing) != 0) {
         x@status <- c(x@status, stats::setNames(rep(FALSE, length(missing)),
@@ -688,6 +692,7 @@ add_new_options <- function(x) {
 setReplaceMethod("constraints", c("AbstractConstraintSettings", "list"),
     function(x, value) {
         x <- add_new_options(x)
+        value <- value[!names(value) %in% removed.settings]
         m <- match(names(value), names(x@status))
         if (any(is.na(m))) {
             warning("The following constraints were ignored due to invalidity: ",
@@ -720,8 +725,8 @@ setReplaceMethod("constraints", c("AbstractConstraintSettings", "list"),
 #' data(Ippolito)
 #' # View all active coverage constraints
 #' cvg_constraints(settings)
-#' # Increase the maximal false positive rate to increase the sensitiviity of coverage predictions
-#' cvg_constraints(settings)$coverage_model <- c("max" = 0.1) 
+#' # Require a stronger free energy of annealing for a coverage event
+#' cvg_constraints(settings)$annealing_DeltaG <- c("max" = -5)
 #' # View available coverage constraints:
 #' settings
 setGeneric("cvg_constraints<-", function(x, value) standardGeneric("cvg_constraints<-"))
@@ -933,6 +938,7 @@ read_settings <- function(filename = list.files(
         msg <- "Error while parsing settings XML file. Please check your input."
         my.error("XML_Parsing_Error", msg)
     }
+    con.setting <- drop_removed_settings(filename, con.setting)
     check_deprecated_settings(filename, con.setting)
     note_changed_settings(filename, con.setting)
     # convert active/inactive to boolean
@@ -1458,20 +1464,9 @@ build.tool.overview <- function(AVAILABLE.TOOLS, for.shiny = FALSE) {
 #' @return A vector of useable constraint identifiers.
 #' @keywords internal
 select.constraints <- function(active.constraints) {
-    tool.info <- build.tool.overview(check.tool.function(), for.shiny = FALSE)
-    # check for each tool:
-    oligo.available <- tool.info[tool.info$Tool == "OligoArrayAux", "Status"] == "Available"
-    rm.constraints <- NULL
-    # melting temperatures, hairpins and dimers are computed natively; only
-    # these constraints of version 1 still use OligoArrayAux
-    oligo.constraints <- c("primer_efficiency", "coverage_model")
-    if (!oligo.available) {
-        #message("OligoArrayAux not available")
-        rm.constraints <- c(rm.constraints, oligo.constraints)
-    }
-    ignore.constraints <- intersect(active.constraints, rm.constraints)
-    new.constraints <- setdiff(active.constraints, ignore.constraints)
-    return(new.constraints)
+    # every constraint is computed natively: no external tool is required;
+    # entries of objects saved with version 1 that were removed are skipped
+    return(setdiff(active.constraints, removed.settings))
 }
 
 #' Quick Selection of Constraints.
@@ -1496,7 +1491,6 @@ tool.info <- get.static.tool.info()
 #' @keywords internal
 format.constraints <- function(constraints) {
     mapping <- list("primer_coverage" = "Coverage", 
-        "primer_specificity" = "Specificity",
         "primer_length" = "Length",
         "gc_clamp" = "GC clamp",
         "gc_ratio" = "GC ratio",
@@ -1508,12 +1502,10 @@ format.constraints <- function(constraints) {
         "secondary_structure" = "Structures",
         "melting_temp_diff" = "Tm deviation",
         # coverage constraints
-        "primer_efficiency" = "Efficiency",
         "annealing_DeltaG" = "Annealing",
         "stop_codon" = "Stop codons",
         "substitution" = "Substitutions",
         "terminal_mismatch_pos" = "3' Mismatch Position",
-        "coverage_model" = "Coverage Model FPR",
         # PCR settings
         "use_taq_polymerase" = "Taq polymerase",
         "Na_concentration" = "[Na]",
@@ -1527,7 +1519,6 @@ format.constraints <- function(constraints) {
         "annealing_temp" = "Annealing temperature",
         # Other options
         "allowed_mismatches" = "Allowed mismatches",
-        "allowed_other_binding_ratio" = "Allowed off-target binding ratio",
         "allowed_region_definition" = "Binding region definition")
     m <- match(constraints, names(mapping))
     idx <- which(is.na(m))

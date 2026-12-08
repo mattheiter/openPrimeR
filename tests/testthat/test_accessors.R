@@ -18,8 +18,12 @@ test_that("the accessors agree with the previous results", {
     for (set in c("fw", "rev", "both", "mixed")) {
         primers <- ref$inputs$primers[[set]]
         out <- function(kind) ref$outputs[[paste0(kind, ".syn_", set)]]
+        # the column of the coverage model is gone with the model
+        reference_mm <- out("mm")
+        keep <- colnames(reference_mm) != "coverage_model"
+        reference_mm <- reference_mm[, keep]
         expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
-            out("mm"))
+            reference_mm)
         # the numbers of primers were counted from the first template of a
         # group only (fixed, tested below)
         expect_equal(counts_dropped(get_cvg_stats(primers, templates)),

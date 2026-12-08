@@ -7,8 +7,7 @@
 select_sites(
   sites,
   direction = c("fw", "rev"),
-  mode = c("on_target", "off_target"),
-  allowed.other.binding.ratio
+  mode = c("on_target", "off_target")
 )
 }
 \arguments{
@@ -18,9 +17,6 @@ site in the allowed region first.}
 \item{direction}{\code{fw} or \code{rev}, the direction of the sites.}
 
 \item{mode}{\code{on_target} or \code{off_target}.}
-
-\item{allowed.other.binding.ratio}{If not 0, sites outside the allowed
-region count as on-target too.}
 }
 \value{
 At most one site per primer and template.
