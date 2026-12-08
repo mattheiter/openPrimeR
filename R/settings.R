@@ -1423,31 +1423,6 @@ get.static.tool.info <- function() {
     result <- data.frame("Tool" = names(purposes), "Purpose" = purposes, "Executable" = tool.ex, "URL" = tool.URLs)
     return(result)
 }
-#' Creation of an Overview of Third-Party Tools.
-#'
-#' Creates a table of required third-party tools and their installation status.
-#'
-#' @param AVAILABLE.TOOLS A vector whose names give the required tools and whose
-#' entries give their installation status as logicals.
-#' @param for.shiny If \code{TRUE}, provide the URLs for the tool using HTML.
-#' @return A data frame with information on third-part tools.
-#' @keywords internal
-build.tool.overview <- function(AVAILABLE.TOOLS, for.shiny = FALSE) {
-    status <- ifelse(AVAILABLE.TOOLS, "Available", "Unavailable")
-    tool.info <- get.static.tool.info()
-    m <- match(tool.info$Tool, names(status))
-    status <- status[m]
-    tool.df <- data.frame(Tool = tool.info$Tool, Status = status, Purpose = tool.info$Purpose, 
-                          Executable = tool.info$Executable, URL = tool.info$URL, stringsAsFactors = FALSE)
-    if (for.shiny) {
-        # add URLs to names
-        tool.names <- paste0("<a href='", tool.info$URL, "' target='_blank'>", tool.info$URL, "</a>")
-        tool.df$Tool <- tool.names
-        # remove URL column
-        tool.df <- tool.df[,colnames(tool.df) != "URL"]
-    }
-    return(tool.df)
-}
 #' Selection of Constraints.
 #'
 #' Selects constraints that can be computed according to installed third-party software.

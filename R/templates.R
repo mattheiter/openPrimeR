@@ -974,6 +974,12 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
         deprecate_v2("The use of 'primer.length'",
             "Binding regions are no longer optimized.")
     }
+    if (isTRUE(optimize.region)) {
+        stop("'optimize.region = TRUE' is no longer supported: binding ",
+            "regions are not adjusted to secondary structures of the ",
+            "templates. Choose the binding regions with 'regions'.",
+            call. = FALSE)
+    }
     if (!is.null(regions)) {
         if (!is.null(fw) || !is.null(rev)) {
             stop("Give the regions either as 'regions' or as 'fw' and 'rev', ",
@@ -990,12 +996,6 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
         instead <- paste("Use 'regions': a table, made with",
             "regions_from_annotation(), or one interval for all templates.")
         deprecate_v2(what, instead)
-    }
-    if (isTRUE(optimize.region)) {
-        stop("'optimize.region = TRUE' is no longer supported: binding ",
-            "regions are not adjusted to secondary structures of the ",
-            "templates. Choose the binding regions with 'fw' and 'rev'.",
-            call. = FALSE)
     }
     if (is.data.frame(fw) || is.data.frame(rev)) {
         # regions that were located in the templates

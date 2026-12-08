@@ -125,15 +125,6 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
    return(p)
 }
 
-#' @export
-cbind.fill <- function(...){
-    nm <- list(...) 
-    nm <- lapply(nm, as.matrix)
-    n <- max(sapply(nm, nrow)) 
-    do.call(cbind, lapply(nm, function (x) 
-        rbind(x, matrix(, n-nrow(x), ncol(x))))) 
-}
-
 #' Primer Binding Region Data
 #'
 #' Collects all data concerning primer binding regions.

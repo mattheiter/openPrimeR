@@ -320,3 +320,52 @@ merge.primer.entries.single <- function(seqs, merge.idx) {
     return(as.character(new.seqs))
 }
 
+#' @rdname Scoring
+#' @name Scoring
+#' @aliases score_degen
+#' @details
+#' \code{score_degen} computes the degeneration of an ambiguous sequence
+#' by considering the number of unambiguous sequences that
+#' are represented by the the ambiguous sequence.
+#' Let a sequence \code{S} of length \code{n} be represented by a collection of sets such that
+#' \deqn{S = {s_1, s_2, \ldots, s_n}}
+#' where \eqn{s_i} indicates the set of unambiguous bases found
+#' at position \eqn{i} of the primer. Then the degeneracy \eqn{D} of a primer
+#' can be defined as 
+#' \deqn{D = \prod_i{|s_i|}}
+#' where \eqn{|s_i|} provides the number of disambiguated bases at position \eqn{i}.
+#'
+#' @return \code{score_degen} finds the number of unambiguous sequences
+#' that are represented by \code{seq}.
+#' @export
+#' @examples
+#' # Compute degeneration for sequences with differing number of ambiguous bases
+#' seq <- strsplit(c("ctggaattacggtacc", "taggaaccggrtaagc", "rtaaasrygtar"), split = "")
+#' degen <- score_degen(seq)
+score_degen <- function(seq, gap.char = "-") {
+    if (length(seq) == 0) {
+        return(NA)
+    }
+    if (!is(seq, "list")) {
+        stop("'seq' should be a list of split characters.")
+    }
+    gapped.codemap <- IUPAC_CODE_MAP
+	if (length(gap.char) != 0 && nchar(gap.char) == 1) {
+		gapped.codemap[gap.char] <- gap.char
+	}
+    degen <- unlist(lapply(seq, function(x) prod(nchar(gapped.codemap[toupper(x)]))))
+    return(degen)
+}
+# score_degen of whole sequences; those of A, C, G and T alone have one variant
+# and are not split into characters
+sequence_degeneracies <- function(sequences) {
+    if (length(sequences) == 0) {
+        return(score_degen(list()))
+    }
+    degeneracies <- rep(1, length(sequences))
+    odd <- !grepl("^[ACGTacgt]*$", sequences, perl = TRUE)
+    if (any(odd)) {
+        degeneracies[odd] <- score_degen(strsplit(sequences[odd], split = ""))
+    }
+    degeneracies
+}
