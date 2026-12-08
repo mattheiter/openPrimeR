@@ -93,12 +93,31 @@ amplicon length, the cutoffs for cross dimers and off-target sites, the penalty 
 `seed` and `merge_delta`. Version 1 files without them take the defaults. `design_primers()` without `settings` uses the
 stored configuration (`setup_wizard()`), otherwise the shipped settings, and says which.
 
+Further changes of settings files, which load without error:
+
+* The limits for relaxing constraints (`constraintLimits()`) no longer relax anything; they set the tolerance of the
+  penalty and the point beyond which a candidate is rejected.
+* The 3' hexamer rule (`hexamer_coverage`) is not carried over; a file that sets it gets a message.
+* `allowed_other_binding_ratio` and the `primer_specificity` constraint are gone: only binding events inside the
+  allowed region count as coverage. Off-target binding is checked on the templates you provide and penalizes a
+  primer; there is no strict mode.
+* `stop_codon` and `substitution` no longer decide about amino acid changes; the rule for expressed regions does.
+
 # Templates and binding regions
 
 Binding regions are assumed to be expressed. `assign_binding_regions()` has the arguments `expressed.fw`,
 `expressed.rev`, `reading.frame` and `coding.start` for the amino acid rule. Without a frame, the only frame without a
 stop codon is used. Set `expressed.fw = FALSE` (or `expressed.rev`) where the region is not translated, such as a leader that your vector
-replaces. Templates that have no frame without a stop codon cannot have mismatched events count.
+replaces. Templates that have no frame without a stop codon cannot have mismatched events count. Windows with long runs of `N`
+are not binding sites. If a primer binds a template at several sites, the best site that meets all rules is kept.
+The binding strength of a covering event is scored: perfect matches with stronger binding count for more, reported
+separately from the coverage. `optimize.region` (template secondary structure) is not carried over.
+
+# Size and speed
+
+Version 2 supports up to 5,000 templates; there is no approximate mode. The calculations use all physical cores by
+default (`parallel_setup()` changes this) and return the same results for any number of threads. A design needs no
+external program.
 
 # Data and examples
 
