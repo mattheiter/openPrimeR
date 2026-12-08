@@ -12,23 +12,24 @@ bibentry(bibtype = "Article",
                     person("Florian", "Klein")),
          journal = "Journal of Immunological Methods",
          year = "2020",
+         volume = "480",
          pages = "112752",
-         publisher = "Elsevier",
-         url = "https://bioconductor.org/packages/release/bioc/html/openPrimeR.html"
+         doi = "10.1016/j.jim.2020.112752",
+         publisher = "Elsevier"
 )
 
 bibentry(bibtype = "Article",
-         title = "{Modeling the Amplification of Immunoglobulins through Machine Learning on Sequence-Specific Features}",
+         title = "Modeling the Amplification of Immunoglobulins through Machine Learning on Sequence-Specific Features",
          author = c(person("Matthias", "Döring"),
                     person("Christoph", "Kreer"),
                     person("Nathalie", "Lehnen"),
                     person("Florian", "Klein"),
                     person("Nico", "Pfeifer")),
-        year = "2019",
-        journal = "{Scientific Reports}",
-        volume = "{9}",
-        number = "{1}",
-        pages = "{1--11}",
-        publisher = "{Nature Publishing Group}"
+         year = "2019",
+         journal = "Scientific Reports",
+         volume = "9",
+         number = "1",
+         pages = "10748",
+         doi = "10.1038/s41598-019-47173-w",
+         publisher = "Nature Publishing Group"
 )
-
