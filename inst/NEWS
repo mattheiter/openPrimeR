@@ -24,6 +24,13 @@
   elsewhere do not bind ("not at the start of the anchored region"), and candidates start at the anchor. Regions given as
   intervals or files stay windows; declare them with expressed.fw = FALSE where the vector replaces the region. A stop
   codon at the end of a template no longer prevents detecting the reading frame.
+- Binding regions that are windows come from one table: assign_binding_regions(templates, regions = table), with one row
+  for each template and direction (columns template, direction, start, end, optionally expressed). regions_from_annotation()
+  makes the table from a GFF3 or BED file (the GFF3 files of the showcase data give the same regions as the leader FASTA
+  files). Mistakes in a table are errors that name the templates; a summary says how many templates got a region.
+- assign_binding_regions(templates, expressed.rev = TRUE, coding.end = ) is the counterpart of coding.start: the reverse primer of an anchored
+  region ends at the last base to express (a 3' UTR after it, or the base before the stop codon for a C-terminal tag), and
+  the reading frame is detected on the sequence up to it. Default: the last base of the template.
 - The amplicon limits are hard in design and evaluation, and the default longest amplicon is 5000 bp (before 1000 bp in
   the shipped settings; the design default was 1000 bp too), so that long templates such as HIV-1 pol (about 3000 bp)
   can be amplified as a whole. A design in both directions warns when templates cannot give an amplicon within the limits

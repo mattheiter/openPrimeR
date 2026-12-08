@@ -22,7 +22,9 @@ assign_binding_regions(
   expressed.fw = NULL,
   expressed.rev = NULL,
   reading.frame = NULL,
-  coding.start = NULL
+  coding.start = NULL,
+  coding.end = NULL,
+  regions = NULL
 )
 
 select_regions_by_conservation(
@@ -70,6 +72,18 @@ region is expressed.}
 3.}
 
 \item{coding.start}{The position at which the coding sequence starts.}
+
+\item{coding.end}{The position at which the coding sequence ends, the last
+base to express: the reverse primer of an anchored region ends there. By
+default it is the last base of the template; set it where the template
+continues with a 3' UTR, or to end before the stop codon (a C-terminal tag).}
+
+\item{regions}{A table of binding regions that are windows, with one row
+for each template and direction and the columns \code{template} (the ID),
+\code{direction} (\code{fw} or \code{rev}), \code{start} and \code{end}
+(positions in the template as given, counted from its first base for both
+directions), and optionally \code{expressed}. Make it with
+\code{\link{regions_from_annotation}}, or use your own data frame.}
 
 \item{win.len}{The extent of the desired primer binding region.
 This should be smaller than the \code{allowed.region}. The default is 30.}
@@ -142,12 +156,15 @@ regions.
 
 \strong{Two kinds of binding regions.} A region that is expressed has no
 range of its own: the forward primer starts at the first base to express and
-the reverse primer ends at the last base of the template, only the length of
-the primer varies (within the primer length limits of the settings).
+the reverse primer ends at the last base to express (the end of the template,
+or \code{coding.end}), only the length of the primer varies (within the primer length limits of the settings).
 \code{assign_binding_regions(template.df)}, without any other argument,
 anchors both directions, and so does \code{expressed.fw = TRUE} or
-\code{expressed.rev = TRUE} without regions; \code{coding.start} moves the
-anchor of the forward primers. A mismatch of such a primer must not change an
+\code{expressed.rev = TRUE} without regions; \code{coding.start} and
+\code{coding.end} move the anchors of the forward and the reverse primers
+(give them with \code{expressed.fw = TRUE} or \code{expressed.rev = TRUE};
+without it, they only say where the codons begin and end in the regions
+that are set). A mismatch of such a primer must not change an
 amino acid. A region that is not expressed (a leader that the vector
 replaces, a UTR) is a window that you give with \code{fw} and \code{rev}:
 primers may lie anywhere in it and any mismatch up to the limit counts. Declare

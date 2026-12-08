@@ -170,3 +170,38 @@ test_that("an empty amplicon_max means no upper limit", {
         design_primers(templates, "both", settings)))
     expect_equal(result$score$components[["coverage"]], 1)
 })
+
+test_that("the coding end moves the anchor of the reverse primers", {
+    utr <- "TAGTGATAATAGCCCCTTTTAAAGGGTAGTAATGA"
+    file <- system.file("extdata", "HIV1", "HIV1_subtype_B_pol_complete.fasta",
+        package = "openPrimeR")
+    seqs <- Biostrings::readDNAStringSet(file)[1:6]
+    ends <- Biostrings::width(seqs)
+    longer <- Biostrings::DNAStringSet(paste0(as.character(seqs), utr))
+    names(longer) <- names(seqs)
+    path <- tempfile(fileext = ".fasta")
+    Biostrings::writeXStringSet(longer, path)
+    templates <- suppressWarnings(suppressMessages(read_templates(path)))
+    anchored <- assign_binding_regions(templates, expressed.rev = TRUE,
+        coding.end = ends)
+    expect_true(all(anchored$Anchored_rev))
+    expect_equal(anchored$Allowed_End_rev, as.integer(ends))
+    first <- pmax(1L, anchored$Allowed_End_rev - 99L)
+    expect_equal(anchored$Allowed_Start_rev, first)
+    expect_equal(anchored$Coding_End, as.integer(ends))
+    # without it the primers end at the end of the template
+    plain <- assign_binding_regions(templates)
+    expect_equal(plain$Allowed_End_rev, templates$Sequence_Length)
+    # stop codons in the UTR do not hide the reading frame
+    coding <- openPrimeR:::template_coding(anchored, "rev")
+    expect_true(all(coding$source == "detected"))
+    unaware <- openPrimeR:::template_coding(plain, "rev")
+    expect_false(all(unaware$source == "detected"))
+    # bad values are named
+    expect_error(assign_binding_regions(templates, coding.end = 1e6),
+        "coding.end")
+    backwards <- function() {
+        assign_binding_regions(templates, coding.start = 100, coding.end = 50)
+    }
+    expect_error(backwards(), "before 'coding.start'")
+})

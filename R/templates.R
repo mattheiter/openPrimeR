@@ -897,12 +897,15 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #'
 #' \strong{Two kinds of binding regions.} A region that is expressed has no
 #' range of its own: the forward primer starts at the first base to express and
-#' the reverse primer ends at the last base of the template, only the length of
-#' the primer varies (within the primer length limits of the settings).
+#' the reverse primer ends at the last base to express (the end of the template,
+#' or \code{coding.end}), only the length of the primer varies (within the primer length limits of the settings).
 #' \code{assign_binding_regions(template.df)}, without any other argument,
 #' anchors both directions, and so does \code{expressed.fw = TRUE} or
-#' \code{expressed.rev = TRUE} without regions; \code{coding.start} moves the
-#' anchor of the forward primers. A mismatch of such a primer must not change an
+#' \code{expressed.rev = TRUE} without regions; \code{coding.start} and
+#' \code{coding.end} move the anchors of the forward and the reverse primers
+#' (give them with \code{expressed.fw = TRUE} or \code{expressed.rev = TRUE};
+#' without it, they only say where the codons begin and end in the regions
+#' that are set). A mismatch of such a primer must not change an
 #' amino acid. A region that is not expressed (a leader that the vector
 #' replaces, a UTR) is a window that you give with \code{fw} and \code{rev}:
 #' primers may lie anywhere in it and any mismatch up to the limit counts. Declare
@@ -931,6 +934,16 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' @param reading.frame The first position of the first complete codon, 1, 2 or
 #' 3.
 #' @param coding.start The position at which the coding sequence starts.
+#' @param regions A table of binding regions that are windows, with one row
+#' for each template and direction and the columns \code{template} (the ID),
+#' \code{direction} (\code{fw} or \code{rev}), \code{start} and \code{end}
+#' (positions in the template as given, counted from its first base for both
+#' directions), and optionally \code{expressed}. Make it with
+#' \code{\link{regions_from_annotation}}, or use your own data frame.
+#' @param coding.end The position at which the coding sequence ends, the last
+#' base to express: the reverse primer of an anchored region ends there. By
+#' default it is the last base of the template; set it where the template
+#' continues with a 3' UTR, or to end before the stop codon (a C-terminal tag).
 #' @return \code{assign_binding_regions} returns an object of class \code{Templates} with newly assigned binding regions.
 #' @export
 #' @examples
@@ -948,7 +961,17 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.region = FALSE, 
                                    primer.length = 20, gap.char = "-",
                                    expressed.fw = NULL, expressed.rev = NULL,
-                                   reading.frame = NULL, coding.start = NULL) {
+                                   reading.frame = NULL, coding.start = NULL,
+                                   coding.end = NULL, regions = NULL) {
+    if (!is.null(regions)) {
+        if (!is.null(fw) || !is.null(rev)) {
+            stop("Give the regions either as 'regions' or as 'fw' and 'rev', ",
+                "not both.", call. = FALSE)
+        }
+        return(assign_regions_table(template.df, regions, gap.char,
+            expressed.fw, expressed.rev, reading.frame, coding.start,
+            coding.end))
+    }
     if (isTRUE(optimize.region)) {
         stop("'optimize.region = TRUE' is no longer supported: binding ",
             "regions are not adjusted to secondary structures of the ",
@@ -967,7 +990,7 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
         return(assign_binding_regions.data.frame(template.df, fw, rev,
             gap.char = gap.char, expressed.fw = expressed.fw,
             expressed.rev = expressed.rev, reading.frame = reading.frame,
-            coding.start = coding.start))
+            coding.start = coding.start, coding.end = coding.end))
     }
     if (is.null(fw) && !is.null(rev)) {
         fw <- eval(parse(text = paste(class(rev), "(0)", sep = "")))
@@ -975,7 +998,7 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
         rev <- eval(parse(text = paste(class(fw), "(0)", sep = "")))
     } else if (is.null(fw) && is.null(rev)) {
         coding <- list(expressed.fw, expressed.rev, reading.frame,
-            coding.start)
+            coding.start, coding.end)
         if (!is(template.df, "Templates")) {
             stop("Please supply a valid template data frame.")
         }
@@ -985,10 +1008,10 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
         }
         anchor <- c(fw = isTRUE(expressed.fw[1]), rev = isTRUE(expressed.rev[1]))
         template.df <- set_coding_columns(template.df, expressed.fw,
-            expressed.rev, reading.frame, coding.start)
+            expressed.rev, reading.frame, coding.start, coding.end)
         if (any(anchor)) {
             template.df <- anchor_regions(template.df, names(anchor)[anchor],
-                gap.char, coding.start)
+                gap.char, coding.start, coding.end)
         }
         return(template.df)
     }
@@ -1001,12 +1024,12 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
 # Anchored binding regions (E9-26): an expressed region has no range of its
 # own. The forward primer starts at the first base to express (coding.start, by
 # default the first base of the template) and the reverse primer ends at the
-# last base of the template. The stored region is the stretch of the template
+# last base to express (coding.end, by default the last base of the template). The stored region is the stretch of the template
 # that a primer can reach; the sites that start elsewhere are not counted
 # (find_binding_events), and candidates start at the anchor
 # (enumerate_candidates, initial_candidates).
 anchor_regions <- function(template.df, directions = c("fw", "rev"),
-    gap.char = "-", coding.start = NULL) {
+    gap.char = "-", coding.start = NULL, coding.end = NULL) {
     span <- 100L
     shortest <- min(nchar(ungap_sequence(template.df$InputSequence, gap.char)))
     span <- min(span, shortest)
@@ -1030,6 +1053,15 @@ anchor_regions <- function(template.df, directions = c("fw", "rev"),
         template.df$Allowed_End_fw <- last
         template.df$Allowed_fw <- substr(template.df$Sequence, first, last)
     }
+    if ("rev" %in% directions && !is.null(coding.end)) {
+        size <- nchar(template.df$Sequence)
+        last <- as.integer(rep_len(coding.end, nrow(template.df)))
+        last[is.na(last)] <- size[is.na(last)]
+        first <- pmax(1L, last - span + 1L)
+        template.df$Allowed_Start_rev <- first
+        template.df$Allowed_End_rev <- last
+        template.df$Allowed_rev <- substr(template.df$Sequence, first, last)
+    }
     template.df
 }
 #' Numeric Assignment of Binding Regions.
@@ -1048,7 +1080,7 @@ anchor_regions <- function(template.df, directions = c("fw", "rev"),
 assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region = FALSE, 
                                            primer.length = 20, gap.char = "-",
     expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
-    coding.start = NULL) {
+    coding.start = NULL, coding.end = NULL) {
 
     if (missing(rev)) {
         rev <- NULL
@@ -1061,7 +1093,7 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
     l.seq <- create.uniform.leaders(fw, rev, template.df, gap.char)
     template.df <- add.uniform.leaders.to.seqs(template.df, l.seq)
     return(set_coding_columns(template.df, expressed.fw, expressed.rev,
-        reading.frame, coding.start))
+        reading.frame, coding.start, coding.end))
 }
 #' Character Assignment of Binding Regions
 #'
@@ -1080,14 +1112,14 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
 assign_binding_regions.character <- function(template.df, fw, rev, optimize.region = FALSE, 
                                     primer.length = 20, gap.char = "-",
     expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
-    coding.start = NULL) {
+    coding.start = NULL, coding.end = NULL) {
 
     fw.df <- read.leaders(fw, "fw", gap.character = gap.char)
     rev.df <- read.leaders(rev, "rev", gap.character = gap.char)
     uni.leaders <- unify.leaders(fw.df, rev.df, template.df, gap.char)
     template.df <- get.leader.exon.regions(template.df, uni.leaders)
     return(set_coding_columns(template.df, expressed.fw, expressed.rev,
-        reading.frame, coding.start))
+        reading.frame, coding.start, coding.end))
 }
 #' Ungapping of Sequences.
 #'
