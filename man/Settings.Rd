@@ -334,7 +334,11 @@ cutoff of the coverage is the maximum of the coverage constraint
 the same cutoff.
 \describe{
 \item{amplicon_min, amplicon_max:}{The allowed length of an amplicon in
-base pairs (70 and 1000).}
+base pairs (70 and 5000, what standard Taq polymerase manages; a long
+PCR needs a higher maximum and a suitable polymerase). The limits are hard: a
+template that no pair of binding sites can amplify within them is not
+covered. An empty \code{amplicon_max} (\code{NA_real_}) removes the upper
+limit, for a long PCR with a suitable polymerase.}
 \item{cross_dimer_cutoff:}{The free energy below which a pair of primers of
 the set is repaired (-11).}
 \item{cross_dimer_outer_cutoff:}{The free energy that a replacement of a

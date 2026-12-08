@@ -18,7 +18,8 @@ A named list.
 binding quality, \code{alpha} the weight of the worst deviation of a primer,
 \code{gate} the free energy cutoff of the coverage in kcal/mol at 37 degrees
 Celsius, \code{saturation} the free energy from which the binding quality is
-1. \code{amplicon} is the allowed length of the amplicon (bp). \code{beta}
+1. \code{amplicon} is the allowed length of the amplicon (bp; \code{Inf}
+as the longest one when \code{amplicon_max} is empty). \code{beta}
 (2) and \code{lambda} (0.3) are set from designs on antibody leaders, and
 checked on other template sets; there is no lab data, so all are
 provisional. \code{cross.dimer} is the free energy (kcal/mol, 37

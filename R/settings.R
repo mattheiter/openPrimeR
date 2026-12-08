@@ -865,8 +865,9 @@ parse.constraints <- function(xml_data) {
                 names(settings) <- con.type
             } else {
                 settings <- suppressWarnings(as.numeric(vals))
-                if (is.na(settings)) {
-                  # vals was string (active/inactive setting)
+                if (is.na(settings) && !identical(trimws(vals), "NA")) {
+                  # vals was string (active/inactive setting); an empty value
+                  # (NA, such as no longest amplicon) stays a missing number
                   settings <- vals  # don't transform to numeric
                 }
             }
