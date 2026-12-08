@@ -10,6 +10,9 @@
 - New example data: inst/extdata/HIV1/HIV1_subtype_B_pol_complete.fasta, 901 unique complete HIV-1 subtype B pol coding
   sequences from complete GenBank genomes (annotated pol CDS; only unambiguous bases, in frame, one terminal stop codon).
   Use the first and last 40 bases as binding regions to design primers at the ends of the gene.
+- New example data in inst/extdata/showcase: coding sequences and leaders (first coding exon) of the human T cell receptor
+  alpha (45) and beta (73) V genes and the mouse immunoglobulin heavy chain V genes (115), from Ensembl. The leader files
+  give the forward binding region per template: assign_binding_regions(templates, leader_file, NULL, expressed.fw = FALSE).
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,
