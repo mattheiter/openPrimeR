@@ -45,8 +45,9 @@ and the \code{reason} why it is not covered.}
 \item{\code{primer_coverage}}{One row per primer: \code{n_covered},
 \code{coverage} (ratio from 0 to 1), \code{n_unique}, \code{n_off_target},
 \code{mean_mismatches} and whether the primer \code{passed} all constraints.}
-\item{\code{constraint_values}}{One row per primer and property: \code{value},
-the limits \code{min} and \code{max} and whether it \code{passed}.}
+\item{\code{constraint_values}}{One row per primer and property:
+\code{value}, the limits \code{min} and \code{max} and whether it
+\code{passed}.}
 \item{\code{set_summary}}{A list for the whole set: \code{coverage},
 \code{by_group}, \code{uncovered} (the number of templates by reason) and
 the \code{rules} applied.}
