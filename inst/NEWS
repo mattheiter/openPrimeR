@@ -33,6 +33,8 @@
   for each template and direction (columns template, direction, start, end, optionally expressed). regions_from_annotation()
   makes the table from a GFF3 or BED file (the GFF3 files of the showcase data give the same regions as the leader FASTA
   files). Mistakes in a table are errors that name the templates; a summary says how many templates got a region.
+- Fewer hidden conditions and no printouts: show_config() and the wizard write messages instead of printing; a report that
+  cannot be rendered warns with the error of the renderer; a failing alignment or header parse is handled explicitly.
 - assign_binding_regions(templates, regions = c(1, 30)) takes one interval for all templates (the first bases for forward
   and, counted from the end, the last bases for reverse primers; a list with fw and rev names one direction). Giving the
   binding regions as the arguments fw and rev (intervals or region FASTA files) still works but is deprecated.

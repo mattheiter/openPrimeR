@@ -423,3 +423,19 @@ test_that("only pairs that can merge within the limit are considered", {
         }
     }
 })
+
+test_that("a design and an evaluation print nothing to the console", {
+    data(Ippolito, envir = environment())
+    templates <- template.df[1:6, ]
+    templates$Allowed_Start_fw <- 1L
+    templates$Allowed_End_fw <- 60L
+    templates$Allowed_Start_rev <- 1L
+    templates$Allowed_End_rev <- 60L
+    printed <- utils::capture.output({
+        result <- suppressMessages(suppressWarnings(
+            design_primers(templates, "fw", settings, check = "none")))
+        evaluated <- suppressMessages(suppressWarnings(
+            evaluate_set(result$opti, templates, settings, check = "none")))
+    })
+    expect_length(printed, 0)
+})

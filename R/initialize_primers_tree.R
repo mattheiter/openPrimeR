@@ -25,9 +25,10 @@ align.seqs <- function(seqs, names) {
         stop("Cannot align sequences since MAFFT is not installed on your system.")
     }
     system(call)  #, ignore.stderr = TRUE) # cannot be called with suppressed output ..
-    seq.ali <- try(seqinr::read.alignment(out.loc, format = "fasta"), silent = FALSE)
-    if (is(seq.ali, "try-error")) {
-        # alignment not possible
+    seq.ali <- tryCatch(seqinr::read.alignment(out.loc, format = "fasta"),
+        error = function(e) NULL)
+    if (is.null(seq.ali)) {
+        # MAFFT wrote no alignment that can be read
         warning("MAFFT wasn't able to align the templates. Returning.")
         return(NULL)
     }
@@ -288,7 +289,7 @@ select.primer.region.by.conservation <- function(primer.range, ali.entropy,
     allowed.gaps <- 0
     sel.idx <- NULL
     selected <- FALSE
-    # TODO: check region detection for 'rev'
+    # (the detection of regions for 'rev' is not tested: the function is deprecated)
     while (!selected) { 
         #print(gap.idx)
         sel.idx <- which(unlist(lapply(gap.idx, function(x) length(x) <= allowed.gaps)))

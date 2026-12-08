@@ -62,11 +62,15 @@ render_report <- function(params, report_template, out.file) {
     if (rmarkdown::pandoc_available()) {
         dir.create(dirname(out.file), showWarnings = FALSE, recursive = TRUE)
         out.file <- file.path(normalizePath(dirname(out.file)), basename(out.file))
-        res <- try(rmarkdown::render(tempReport, output_file = out.file, 
-            params = params, envir = new.env(parent = globalenv()),
-            quiet = TRUE))
-        if (is(res, "try-error")) {
-            warning("No PDF file was produced, please check the console output and whether all Latex dependencies are installed (Texlive available?).")
+        rendered <- tryCatch({
+            rmarkdown::render(tempReport, output_file = out.file,
+                params = params, envir = new.env(parent = globalenv()),
+                quiet = TRUE)
+            NULL
+        }, error = function(e) conditionMessage(e))
+        if (!is.null(rendered)) {
+            warning("No PDF file was produced (are the LaTeX dependencies ",
+                "installed?). The error was: ", rendered, call. = FALSE)
         }
     } else {
         msg <- paste0("Pandoc for rmarkdown is not available on your system.", 
