@@ -16,10 +16,10 @@
 #' MAFFT: a novel method for rapid multiple sequence alignment based
 #' on fast Fourier transform. 
 align.seqs <- function(seqs, names) {
-    runID <- digest::digest(seqs, "md5")
-    file.loc <- tempfile(paste0("in_ali_templates_", runID), fileext = ".fasta")
-    seqinr::write.fasta(as.list(seqs), file.out = file.loc, names = as.list(names))
-    out.loc <- tempfile(paste0("out_ali_templates_", runID), fileext = ".fasta")
+    require_packages("seqinr", "aligning sequences")
+    file.loc <- tempfile("in_ali_templates_", fileext = ".fasta")
+    write_fasta(seqs, names, file.loc)
+    out.loc <- tempfile("out_ali_templates_", fileext = ".fasta")
     call <- paste("mafft", " --auto --quiet ", file.loc, " > ", out.loc, sep = "")
     if (Sys.which("mafft") == "") {
         stop("Cannot align sequences since MAFFT is not installed on your system.")
@@ -334,9 +334,13 @@ hclust.tree <- function(primer.candidates) {
     s <- as.character(primer.candidates)
     seqs <- unlist(lapply(seq_len(nrow(s)), function(x) paste(s[x,], collapse = "")))
     names(seqs) <- rownames(primer.candidates)
-    # don't parallelize here -> nthread =1, otherwise foreach loop hangs 
-    dist <- stringdist::stringdistmatrix(seqs, method = "hamming",
-                                        useNames = "names", nthread = 1) 
+    require_packages("ape", "merging primers into a tree")
+    n <- nrow(s)
+    mismatches <- matrix(0, n, n, dimnames = list(names(seqs), names(seqs)))
+    for (column in seq_len(ncol(s))) {
+        mismatches <- mismatches + outer(s[, column], s[, column], "!=")
+    }
+    dist <- stats::as.dist(mismatches)
     #dist <- cluster::daisy(data.frame(as.character(primer.candidates)), metric = "gower")
     clusters <- hclust(dist)
     tree <- ape::as.phylo(clusters)

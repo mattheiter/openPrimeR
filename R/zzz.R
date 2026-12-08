@@ -3,22 +3,16 @@
 ######
 #' @useDynLib openPrimeR, .registration = TRUE
 #' @importFrom Rcpp evalCpp
-#' @import ggplot2 methods
-#' @importFrom reshape2 melt dcast
-#' @importFrom plyr ddply summarize arrange . here catcolwise rbind.fill numcolwise
-#' @importFrom foreach foreach %dopar% getDoParRegistered getDoParWorkers
-#' @importFrom IRanges IRanges as.matrix Views findOverlaps overlapsAny CharacterList
-#' @importFrom Biostrings DNAStringSet IUPAC_CODE_MAP extractAt reverseComplement mergeIUPACLetters DNAStringSetList vmatchPattern matchPattern width DNA_BASES
-#' @importFrom pwalign nucleotideSubstitutionMatrix pairwiseAlignment mismatch compareStrings
-#' @importFrom RColorBrewer brewer.pal 
+#' @import methods
+#' @importFrom Biostrings DNAStringSet IUPAC_CODE_MAP GENETIC_CODE extractAt reverseComplement mergeIUPACLetters DNAStringSetList vmatchPattern matchPattern DNA_BASES
 #' @importFrom grDevices colorRampPalette
-#' @importFrom S4Vectors metadata metadata<-
 #' @importFrom BiocGenerics unlist start end
-#' @importFrom magrittr %>%
 #' @importFrom stats na.omit qnorm quantile sd ave fisher.test p.adjust as.formula reshape predict hclust
 #' @importFrom utils head read.csv read.delim setTxtProgressBar tail txtProgressBar write.csv write.table
-#' @importFrom GenomicRanges GRanges
 NULL # need to have some evaluated code here
+
+# the pronoun of the data in aes() of ggplot2
+utils::globalVariables(".data")
 
 #' Determination if Selenium is installed.
 #'
@@ -151,17 +145,5 @@ check.tool.function <- function(frontend = FALSE) {
 		if (Sys.which("pdflatex") == "") {
 			warning("'Pandoc' is non-functional, since 'pdflatex' is not installed on your system.")
 		}
-    }
-    # set the default number of cores to use
-    foreach.available <- requireNamespace("foreach", quietly = TRUE)
-    # register parallel backend if not registered already
-    if (foreach.available && !getDoParRegistered()) { 
-        default.nbr.cores <- 2
-        if (Sys.info()["sysname"] != "Windows") {
-            # do not call parallel_setup for windows machines
-            # it seems that registering parallel workers leads to
-            # firewall issues -> TIMEOUT when loading the package
-		    register_workers(default.nbr.cores)
-        }
     }
 }

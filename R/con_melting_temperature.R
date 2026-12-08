@@ -123,30 +123,4 @@ get.melting.temp.diff <- function(Tm.fw, Tm.rev) {
     temp.diff <- sapply(seq_along(temp.diff.fw), function(x) max(c(temp.diff.fw[x], temp.diff.rev[x])))
     return(temp.diff)
 }
-#' Sodium-equivalent Concentration
-#'
-#' Computes the sodium-equivalent concentration for the input ion concentrations.
-#'
-#' @param na_salt_conc Sodium ion concentration.
-#' @param mg_salt_conc Magensium ion concentration.
-#' @param k_salt_conc Potassium ion concentration.
-#' @param tris_salt_conc Tris buffer concentration.
-#' @return The sodium-equivalent concentration of the input ion concentrations.
-#' @references
-#' Record, M. Thomas. "Effects of Na+ and Mg++ ions on the helix–coil transition of DNA." 
-#' Biopolymers 14.10 (1975): 2137-2158.
-#'
-#' Owczarzy, Richard, et al. "Predicting stability of DNA duplexes in solutions containing magnesium and monovalent cations." 
-#' Biochemistry 47.19 (2008): 5336-5353.
-#'
-#' Peyret, Nicolas. Prediction of nucleic acid hybridization: parameters and algorithms. 
-#' Detroit: Wayne State University, 2000.
-#' @keywords internal
-compute.sodium.equivalent.conc <- function(na_salt_conc, mg_salt_conc, k_salt_conc, 
-    tris_salt_conc) {
-    # beta: correction factor from Peyret (2000)
-    beta <- 3.3
-    na_salt_eq <- beta * sqrt(mg_salt_conc) + na_salt_conc + k_salt_conc + tris_salt_conc / 2 # sodium equivalent concentration
-    return(na_salt_eq)
-}
 

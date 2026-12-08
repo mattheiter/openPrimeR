@@ -247,35 +247,35 @@ plot_primer.comparison.box <- function(primer.data,
     }
     plot.df$Run <- abbreviate(plot.df$Run, getOption("openPrimeR.plot_abbrev"))
     plot.df$Run <- factor(plot.df$Run, levels = unique(plot.df$Run)[order(as.character(unique(plot.df$Run)))])
-    p <- ggplot(plot.df, aes(x = .data[["Run"]], y = .data[["Value"]], colour = .data[["Run"]])) + 
-        theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
-        ggtitle(title) + ylab("Value") +
-        geom_boxplot(outlier.shape = NA) +
-        guides(colour = "none") # remove legend: is redundant here
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Run"]], y = .data[["Value"]], colour = .data[["Run"]])) + 
+        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)) +
+        ggplot2::ggtitle(title) + ggplot2::ylab("Value") +
+        ggplot2::geom_boxplot(outlier.shape = NA) +
+        ggplot2::guides(colour = "none") # remove legend: is redundant here
     if (length(con.identifier) > 1) {
         # multiple constraints are plotted
-        p <- p + facet_wrap(as.formula("~Constraint"), 
+        p <- p + ggplot2::facet_wrap(as.formula("~Constraint"), 
                 scales = "free_y", ncol = nfacets, 
                 labeller = ggplot2::label_parsed)
     } else {
         # a single constraint is plotted
-        p <- p + ylab(con.identifier[[1]])
+        p <- p + ggplot2::ylab(con.identifier[[1]])
     }
     if (show.points) {
-        p <- p + geom_point(alpha = 0.25, position = position_jitter(width = 0.25, 
+        p <- p + ggplot2::geom_point(alpha = 0.25, position = ggplot2::position_jitter(width = 0.25, 
             height = 0))
     }
     # set colors:
     pal <- getOption("openPrimeR.plot_colors")["Run"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer.pal(8, pal))(length(unique(plot.df$Run)))
-    p <- p + scale_colour_manual(values = colors)
+    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df$Run)))
+    p <- p + ggplot2::scale_colour_manual(values = colors)
     if (length(boundary.data) != 0) {
-        p <- p + geom_hline(data = boundary.data, aes(yintercept = .data[["Z"]]),
+        p <- p + ggplot2::geom_hline(data = boundary.data, ggplot2::aes(yintercept = .data[["Z"]]),
                     linewidth = 0.25, 
                     colour = "red", linetype = 2)
     }
     if (length(y.limits) != 0) {
-        p <- p + coord_cartesian(ylim = y.limits)  # don't lose bars outside of limits
+        p <- p + ggplot2::coord_cartesian(ylim = y.limits)  # don't lose bars outside of limits
     }
     annotation.constraints <- c("cross_dimerization", "self_dimerization", "secondary_structure")
     if (length(con.cols) == 1 && names(con.cols)[1] %in% annotation.constraints) {
@@ -294,19 +294,19 @@ plot_primer.comparison.box <- function(primer.data,
         high.pos <- max(plot.df$Value, na.rm = TRUE) + 0.1 * min(plot.df$Value, na.rm=TRUE)
         low.pos <- min(plot.df$Value, na.rm = TRUE) - 0.1 * min(plot.df$Value, na.rm= TRUE)
         #######
-        p <- p + theme(plot.margin = unit(c(1,1,1,6), "lines")) +
-        annotation_custom(text_high, ymin = high.pos, ymax = high.pos, xmin=x.pos,xmax=x.pos) + 
-        annotation_custom(text_low,ymin = low.pos, ymax = low.pos,xmin=x.pos,xmax=x.pos) +
-        scale_x_discrete(expand = c(0.1,0.0)) +
-        geom_segment(aes(x = x.pos, y = high.pos + 0.25 * min(plot.df$Value, na.rm = TRUE), xend = x.pos, 
+        p <- p + ggplot2::theme(plot.margin = grid::unit(c(1,1,1,6), "lines")) +
+        ggplot2::annotation_custom(text_high, ymin = high.pos, ymax = high.pos, xmin=x.pos,xmax=x.pos) + 
+        ggplot2::annotation_custom(text_low,ymin = low.pos, ymax = low.pos,xmin=x.pos,xmax=x.pos) +
+        ggplot2::scale_x_discrete(expand = c(0.1,0.0)) +
+        ggplot2::geom_segment(ggplot2::aes(x = x.pos, y = high.pos + 0.25 * min(plot.df$Value, na.rm = TRUE), xend = x.pos, 
                     yend = low.pos - 0.25 * min(plot.df$Value, na.rm = TRUE)), color = label.col, linewidth = 1.25,
-                    arrow = arrow(length = unit(0.03, "npc")))
+                    arrow = grid::arrow(length = grid::unit(0.03, "npc")))
     }
     if (length(highlight.set) != 0) {
         # highlight selected sets
         sel <- levels(plot.df$Run) %in% highlight.set
-        p <- p + theme(
-                axis.text.x = element_text(
+        p <- p + ggplot2::theme(
+                axis.text.x = ggplot2::element_text(
                     face=ifelse(sel, "bold","plain"),
                     colour = ifelse(sel, 
                             "grey20", "grey30")))

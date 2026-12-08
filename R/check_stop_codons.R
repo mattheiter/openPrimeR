@@ -84,13 +84,14 @@ get.ORFs <- function(template.df) {
     # consider all possible reading frames:
     frames <- 0:2
     k <- NULL
-    reading.frames <- foreach (k = seq_along(frames), .combine = "c") %dopar% {
+    reading.frames <- lapply(seq_along(frames), function(k) {
         f <- frames[k] # current reading frame
-        seq.aa <- unlist(lapply(S, function(x) paste(seqinr::translate(x, frame = f, sens = "F", 
-                                    NAstring = "X", ambiguous = TRUE), collapse = "")))
+        seq.aa <- unlist(lapply(S, function(x) {
+            paste(translate_dna(x, f), collapse = "")
+        }))
         sel <- !grepl("\\*", seq.aa) # true if there's no stop codon in the translated seq
-        list(data.frame("No_Stop_Codon" = sel, "Translation" = seq.aa, stringsAsFactors = FALSE))
-    }
+        data.frame("No_Stop_Codon" = sel, "Translation" = seq.aa, stringsAsFactors = FALSE)
+    })
     frame.df <- do.call(cbind, lapply(reading.frames, function(x) x$No_Stop_Codon)) # one column for every ORF
     non.stop.counts <- apply(frame.df, 1, function(x) length(which(x)))
     # if non.stop.count is 1 -> only possible frame found
@@ -118,7 +119,7 @@ get.ORFs <- function(template.df) {
             cur.idx <- missing.idx[k]
             cur.translations <- sapply(reading.frames, function(x) x$Translation[cur.idx])
             # determine best fit to any other correctly translated sequence
-            dists <- unlist(lapply(cur.translations, function(test.seq) min(as.vector(stringdist::stringdistmatrix(test.seq, seq.aa, method = "lv")))))
+            dists <- unlist(lapply(cur.translations, function(test.seq) min(as.vector(utils::adist(test.seq, seq.aa)))))
             #print(dists) # for stop codon seq, it may not be clear which frame to choose ..
             min.idx <- which.min(dists)
             ORFs[cur.idx] <- min.idx - 1

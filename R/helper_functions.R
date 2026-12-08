@@ -86,19 +86,106 @@ my_rbind <- function(...) {
     }
     return(df)
 }
-#' Conversion of Positions to Ranges.
-#' 
-#' Converts two numeric values to a range.
+
+#' Translation of Nucleotides.
 #'
-#' @param pos1 The first value.
-#' @param pos2 The second value.
-#' @return A character vector range.
+#' Translates a sequence in the given reading frame. A codon with IUPAC codes
+#' gives the amino acid if all its variants give the same one, and \code{X}
+#' otherwise.
+#'
+#' @param seq Character vector of single nucleotides (any case).
+#' @param frame Number of nucleotides to skip at the start (0, 1 or 2).
+#' @return Character vector of amino acids, \code{*} for a stop codon.
 #' @keywords internal
-pos.to.range <- function(pos1, pos2) {
-    s1 <- strsplit(pos1, split = ",")
-    s2 <- strsplit(pos2, split = ",")
-    res <- unlist(lapply(seq_along(s1), function(x) if (length(s1[[x]]) != 0 && length(s2[[x]]) != 
-        0) 
-        paste(s1[[x]], " to ", s2[[x]], collapse = ",", sep = "") else ""))
-    return(res)
+translate_dna <- function(seq, frame = 0) {
+    seq <- tolower(seq)
+    n <- (length(seq) - frame) %/% 3
+    if (n < 1) {
+        return(character(0))
+    }
+    starts <- frame + 3 * (seq_len(n) - 1) + 1
+    codons <- paste0(seq[starts], seq[starts + 1], seq[starts + 2])
+    unique.codons <- unique(codons)
+    amino <- vapply(unique.codons, function(codon) {
+        variants <- tryCatch(expand_iupac(codon),
+            error = function(e) NA_character_)
+        if (anyNA(variants)) {
+            return("X")
+        }
+        found <- unique(unname(GENETIC_CODE[toupper(variants)]))
+        if (length(found) == 1) found else "X"
+    }, character(1))
+    unname(amino[match(codons, unique.codons)])
+}
+
+#' Matches of a Regular Expression and Its Groups.
+#'
+#' @param x Character vector.
+#' @param pattern Regular expression with groups.
+#' @return Character matrix with a row per element of \code{x}: the match and
+#' the text of each group; \code{NA} where there is no match.
+#' @keywords internal
+match_groups <- function(x, pattern) {
+    found <- regmatches(x, regexec(pattern, x))
+    width <- max(c(1L, lengths(found)))
+    do.call(rbind, lapply(found, function(match) {
+        if (length(match) == 0) rep(NA_character_, width) else match
+    }))
+}
+
+#' Check for Optional Packages.
+#'
+#' Stops with the packages to install if one of them is missing.
+#'
+#' @param packages Names of the packages.
+#' @param what What the packages are needed for.
+#' @return \code{TRUE}, invisibly.
+#' @keywords internal
+require_packages <- function(packages, what) {
+    missing <- packages[!vapply(packages, requireNamespace, logical(1),
+        quietly = TRUE)]
+    if (length(missing) != 0) {
+        stop("For ", what, ", please install the package",
+            if (length(missing) > 1) "s " else " ",
+            paste(sQuote(missing), collapse = ", "), ".", call. = FALSE)
+    }
+    invisible(TRUE)
+}
+
+#' Colours of the Plots.
+#'
+#' The first eight colours of five qualitative and sequential palettes of
+#' ColorBrewer (https://colorbrewer2.org), so that the plots need no extra
+#' package.
+#'
+#' @param n Number of colours, at most 8.
+#' @param name Name of the palette: \code{"Accent"}, \code{"Blues"},
+#' \code{"Set1"}, \code{"Set2"} or \code{"Set3"}.
+#' @return Character vector of hex codes.
+#' @keywords internal
+brewer_colors <- function(n, name) {
+    palettes <- list(
+        Accent = c("#7FC97F", "#BEAED4", "#FDC086", "#FFFF99", "#386CB0",
+            "#F0027F", "#BF5B17", "#666666"),
+        Blues = c("#F7FBFF", "#DEEBF7", "#C6DBEF", "#9ECAE1", "#6BAED6",
+            "#4292C6", "#2171B5", "#084594"),
+        Set1 = c("#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00",
+            "#FFFF33", "#A65628", "#F781BF"),
+        Set2 = c("#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854",
+            "#FFD92F", "#E5C494", "#B3B3B3"),
+        Set3 = c("#8DD3C7", "#FFFFB3", "#BEBADA", "#FB8072", "#80B1D3",
+            "#FDB462", "#B3DE69", "#FCCDE5"))
+    if (!name %in% names(palettes)) {
+        stop("Unknown palette '", name, "'.")
+    }
+    palettes[[name]][seq_len(min(n, 8))]
+}
+
+#' Percent Labels for Plot Axes.
+#'
+#' @param x Numeric vector of ratios.
+#' @return Character vector such as \code{"45\%"}.
+#' @keywords internal
+percent_labels <- function(x) {
+    paste0(format(round(100 * x, 1), trim = TRUE, drop0trailing = TRUE), "%")
 }

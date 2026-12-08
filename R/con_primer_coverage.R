@@ -43,22 +43,6 @@ covered.seqs.to.idx <- function(covered.seqs, template.df) {
     })
     return(idx)
 }
-#' Conversion of Template Coverage Indices to ID string
-#'
-#' Converts the input coverage indices to a comma-separated string with the template IDs.
-#'
-#' @param covered.seqs Indices of covered template sequences.
-#' @param template.df Template data frame.
-#' @return A string containing the covered template IDs.
-#' @keywords internal
-covered.seqs.to.ID.string <- function(covered.seqs, template.df) {
-    if (length(covered.seqs) == 0) {
-        return("")
-    }
-    ID <- lapply(strsplit(as.character(covered.seqs), split = ","), function(x) paste(template.df[match(as.numeric(x), 
-        template.df$Identifier), "ID"], collapse = ","))
-    return(ID)
-}
 #' Covered Templates
 #'
 #' Get the indices of covered templates.
@@ -242,7 +226,8 @@ update.cvg.data <- function(filtered.df, sel, template.df, mode = c("on_target",
         rev.col <- grepl("rev", cvg.cols[[i]])
         special.col <- cvg.cols[[i]] %in% special.cols  # no differentiation necessary (full mismatch bracket is removed)
         if (special.col) {
-            s <- stringr::str_extract_all(filtered.df[, cvg.cols[i]], "(\\([^()]*\\))")
+            column <- as.character(filtered.df[, cvg.cols[i]])
+            s <- regmatches(column, gregexpr("(\\([^()]*\\))", column))
         } else {
             s <- strsplit(filtered.df[, cvg.cols[i]], split = ",")
         }
@@ -328,10 +313,8 @@ check.mutations <- function(primer.seq, pos.start, pos.end, template.df, covered
     for (k in seq_along(S)) {
         frame <- cur.ORF[[k]]
         # compare translated amplicon (primer mismatches) and nt seqs
-        seq.aa <- paste(seqinr::translate(S[[k]], frame = frame, sens = "F", ambiguous = TRUE), 
-                        collapse = "")
-        primer.aa <- paste(seqinr::translate(P[[k]], frame = frame, sens = "F", ambiguous = TRUE), 
-                                    collapse = "")
+        seq.aa <- paste(translate_dna(S[[k]], frame), collapse = "")
+        primer.aa <- paste(translate_dna(P[[k]], frame), collapse = "")
         highlight.aa <- highlight.mismatch(tolower(seq.aa), tolower(primer.aa))
         types <- highlight.aa$type
         #print(seq.aa)
@@ -363,8 +346,7 @@ evaluate.diff.primer.cvg <- function(primers, excluded.seqs, template.df) {
     }
     # need to update the string with covered seqs in the primer data frame
     s <- strsplit(primers$Covered_Seqs, split = ",")
-    i <- NULL
-    updated.seqs <- foreach(i = seq_along(s), .combine = rbind) %dopar% {
+    updated.seqs <- do.call(rbind, lapply(seq_along(s), function(i) {
         seqs <- as.numeric(s[[i]])
         m <- match(seqs, excluded.seqs)
         rm.idx <- which(!is.na(m))
@@ -374,9 +356,9 @@ evaluate.diff.primer.cvg <- function(primers, excluded.seqs, template.df) {
         # turn vectors into strings again
         cvg.count <- length(seqs)
         seqs <- paste(seqs, collapse = ",", sep = "")
-        r <- data.frame(Covered_Seqs = seqs, primer_coverage = cvg.count, Coverage_Ratio = cvg.count/nrow(template.df), 
+        data.frame(Covered_Seqs = seqs, primer_coverage = cvg.count, Coverage_Ratio = cvg.count/nrow(template.df), 
             stringsAsFactors = FALSE)
-    }
+    }))
     # update the input data frame
     primers[, colnames(updated.seqs)] <- updated.seqs
     # order again by cvg count
@@ -665,7 +647,7 @@ mismatch.mutation.check <- function(primer.df, template.df, mutation.types = c("
     primer.ends.rev <- lapply(strsplit(primer.df$Binding_Position_End_rev, split = ","), as.numeric)
     x <- NULL
     #for (x in seq_i
-    stop.list <- foreach(x = seq_len(nrow(primer.df)), .combine = "c") %dopar% {
+    stop.list <- unlist(lapply(seq_len(nrow(primer.df)), function(x) {
         covered.seqs <- all.covered.seqs[[x]]
         stop.check.fw <- check.mutations(primer.df$Forward[x], primer.starts.fw[[x]], primer.ends.fw[[x]],
                                            template.df, covered.seqs, ORF.data, "fw", mutation.types)
@@ -687,6 +669,6 @@ mismatch.mutation.check <- function(primer.df, template.df, mutation.types = c("
         # output 1 for stop codon and 0 for no stop codon
         stop.check <- 1 * stop.check # numeric
         list(stop.check)
-    }
+    }), recursive = FALSE)
     return(stop.list)
 }

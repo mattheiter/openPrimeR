@@ -35,37 +35,25 @@ Encoding: UTF-8
 Imports:
     Rcpp (>= 1.1.0),
     Biostrings (>= 2.38.4),
-    pwalign,
-    XML (>= 3.98-1.4),
-    scales (>= 0.4.0),
-    reshape2 (>= 1.4.1),
-    seqinr (>= 3.3-3),
     IRanges (>= 2.4.8),
-    GenomicRanges (>= 1.22.4),
-    ggplot2 (>= 3.4.0),
-    plyr (>= 1.8.4),
-    dplyr (>= 0.5.0),
-    stringdist (>= 0.9.4.1),
-    stringr (>= 1.0.0),
-    RColorBrewer (>= 1.1-2),
-    DECIPHER (>= 1.16.1),
-    digest (>= 0.6.9),
-    Hmisc (>= 3.17-4),
-    ape (>= 3.5),
     BiocGenerics (>= 0.16.1),
-    S4Vectors (>= 0.8.11),
-    foreach (>= 1.4.3),
-    magrittr (>= 1.5),
-    uniqtag (>= 1.0),
-    openxlsx (>= 4.0.17),
-    grid (>= 3.1.0),
-    grDevices (>= 3.1.0),
-    stats (>= 3.1.0),
-    utils (>= 3.1.0),
-    methods (>= 3.1.0)
+    XML (>= 3.98-1.4),
+    methods,
+    stats,
+    utils,
+    grDevices,
+    parallel
 LinkingTo:
     Rcpp
 Suggests:
+    ggplot2 (>= 3.4.0),
+    scales,
+    RColorBrewer,
+    openxlsx,
+    ape,
+    seqinr,
+    pwalign,
+    grid,
     testthat (>= 1.0.2),
     knitr (>= 1.13),
     rmarkdown (>= 1.0),
@@ -114,6 +102,7 @@ Collate:
     'constraints_eval.R'
     'core.R'
     'coverage_core.R'
+    'data_frames.R'
     'deprecated.R'
     'design_greedy.R'
     'design_native.R'
