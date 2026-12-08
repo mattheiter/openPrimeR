@@ -1604,16 +1604,16 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
     if (!is(templates, "Templates")) {
         stop("Please input a valid template data frame.")
     }
-    # an evaluation of these primers on these templates is the source
-    if (is.infinite(allowed.mismatches) &&
-        identical(match.arg(cvg.definition), "constrained")) {
-        ev <- evaluation_if_possible(primers)
-        if (!is.null(ev)) {
-            if (identical(ev$templates$template, templates$ID)) {
-                return(format_cvg_stats(
-                    cvg_stats_from_tables(ev, total.percentages), for.viewing))
-            }
+    # an evaluation of these primers on these templates is the source; with
+    # the sites that the evaluation holds, "basic" and "constrained" coincide
+    match.arg(cvg.definition)
+    ev <- evaluation_if_possible(primers)
+    if (!is.null(ev) && identical(ev$templates$template, templates$ID)) {
+        if (is.finite(allowed.mismatches)) {
+            ev <- evaluation_at(primers, allowed.mismatches)
         }
+        return(format_cvg_stats(
+            cvg_stats_from_tables(ev, total.percentages), for.viewing))
     }
     if (!"Covered_Seqs" %in% colnames(primers) || !"primer_coverage" %in% colnames(primers)) {
         warning("get_cvg_stats: Primer/template coverage not available.")

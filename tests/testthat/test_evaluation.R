@@ -147,6 +147,29 @@ test_that("the statistics from the tables are those of get_cvg_stats", {
     }
 })
 
+test_that("coverage at fewer mismatches agrees with the columns", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    sets <- reference_sets()[c("fw", "rev", "both")]
+    for (name in names(sets)) {
+        primers <- sets[[name]]
+        plain <- primers
+        attr(plain, "evaluation") <- NULL
+        for (k in c(0, 1, 2)) {
+            for (definition in c("constrained", "basic")) {
+                old <- get_cvg_stats(plain, templates, allowed.mismatches = k,
+                    cvg.definition = definition)
+                new <- get_cvg_stats(primers, templates, allowed.mismatches = k,
+                    cvg.definition = definition)
+                columns <- intersect(colnames(old), colnames(new))
+                expect_equal(old[, columns], new[, columns],
+                    check.attributes = FALSE,
+                    info = paste(name, k, definition))
+            }
+        }
+    }
+})
+
 test_that("get_cvg_stats reads the evaluation and has a fallback", {
     primers <- reference_sets()$fw
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))

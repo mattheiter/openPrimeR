@@ -306,3 +306,21 @@ evaluation_if_possible <- function(primers) {
             NULL
         })
 }
+
+# The tables of an evaluation if only sites with at most this many mismatches
+# bind: the coverage at fewer mismatches than the settings allow.
+evaluation_at <- function(primers, max.mismatches) {
+    state <- attr(primers, "evaluation")
+    ev <- evaluation_if_possible(primers)
+    if (is.null(ev) || !is.environment(state)) {
+        return(NULL)
+    }
+    events <- ev$events
+    too_many <- events$status == "binds" & events$mismatches > max.mismatches
+    events$status[too_many] <- "rejected"
+    events$reason[too_many] <- "more mismatches than allowed"
+    tables <- result_tables(state$primers, state$templates, state$settings,
+        events = events)
+    tables$constraints <- ev$constraints
+    structure(tables, class = "Evaluation")
+}
