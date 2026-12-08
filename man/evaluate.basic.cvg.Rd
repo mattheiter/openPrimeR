@@ -9,7 +9,6 @@ evaluate.basic.cvg(
   primers,
   mode.directionality = c("fw", "rev", "both"),
   allowed.mismatches,
-  allowed.other.binding.ratio,
   allowed.region.definition = c("within", "any"),
   updateProgress = NULL,
   amino.acid.rule = TRUE
@@ -23,10 +22,6 @@ evaluate.basic.cvg(
 \item{mode.directionality}{Primer directionality.}
 
 \item{allowed.mismatches}{The number of allowed mismatches per binding event.}
-
-\item{allowed.other.binding.ratio}{Ratio of primers that are allowed to bind to non-allowed regions.
-If \code{allowed.other.binding.ratio} >0 primers are allowed to bind at any location within the templates.
-However, a warning is given if the ratio of primers binding to non-target regions exceeds the \code{allowed.other.binding.ratio}.}
 
 \item{allowed.region.definition}{Definition of the target binding sites used for evaluating the coverage.
 If \code{allowed.region.definition} is \code{within}, primers have to lie within the allowed binding region.

@@ -116,27 +116,17 @@ direction_binding_sites <- function(primers, template.df,
 #' site in the allowed region first.
 #' @param direction \code{fw} or \code{rev}, the direction of the sites.
 #' @param mode \code{on_target} or \code{off_target}.
-#' @param allowed.other.binding.ratio If not 0, sites outside the allowed
-#' region count as on-target too.
 #'
 #' @return At most one site per primer and template.
 #' @keywords internal
 select_sites <- function(sites, direction = c("fw", "rev"),
-    mode = c("on_target", "off_target"), allowed.other.binding.ratio) {
+    mode = c("on_target", "off_target")) {
     direction <- match.arg(direction)
     mode <- match.arg(mode)
     if (mode == "off_target") {
         return(sites[!sites$in_region, , drop = FALSE])
     }
-    if (allowed.other.binding.ratio == 0) {
-        return(sites[sites$in_region, , drop = FALSE])
-    }
-    # the fewer mismatches, wherever it is; ties go to the first start in the
-    # direction of the primer
-    first <- if (direction == "rev") -sites$start else sites$start
-    best <- order(sites$primer, sites$template, sites$mismatches, first)
-    sites <- sites[best, , drop = FALSE]
-    sites[!duplicated(sites[, c("primer", "template")]), , drop = FALSE]
+    sites[sites$in_region, , drop = FALSE]
 }
 
 #' Binding Sites of Primer Pairs

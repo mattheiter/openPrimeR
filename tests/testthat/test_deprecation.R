@@ -63,7 +63,7 @@ test_that("only settings files of the user are reported", {
     file.copy(shipped("A_Taq_PCR_design.xml"), copy)
     found <- notices(read_settings(copy))
     expect_length(found, 1)
-    expect_match(found, "primer_specificity")
+    expect_match(found, "stop_codon")
 })
 
 test_that("calls of the package itself stay silent", {

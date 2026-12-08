@@ -189,6 +189,8 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     used.measure <- "IQR"  # IQR (inter-quartile range) or CI (confidence interval)
     eval.col.names <- colnames(primer.df)[grep("^EVAL_", colnames(primer.df))]
     eval.cols <- gsub("EVAL_", "", eval.col.names)
+    # sets saved with version 1 may carry evaluations of removed constraints
+    eval.cols <- setdiff(eval.cols, removed.settings)
     col.idx <- get.constraint.value.idx(eval.cols, primer.df)
     if (length(col.idx) == 0) {
         warning("No properties available to display stats for: ", primer.df$Run[1])
@@ -274,7 +276,7 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     binding.df <- data.frame(Binding_Range_fw = binding.pos.fw, Binding_Range_rev = binding.pos.rev,
                              stringsAsFactors = FALSE)
                             
-    string.constraints <- c("primer_efficiency", "annealing_DeltaG", "coverage_model")
+    string.constraints <- c("annealing_DeltaG")
     if (mode.directionality == "both") {
         string.constraints <- c("Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev", string.constraints)
     } else if (mode.directionality == "fw") {

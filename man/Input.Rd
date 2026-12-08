@@ -284,8 +284,6 @@ of forward and reverse primer coverage events, respectively.}
 for forward and reverse coverage events, respectively. Mismatch
 positions are reported relative to the 3' end, that is, position
 1 indicates a mismatch in the last base of a primer.}
-\item{\code{primer_specificity}}{The specificity of a primer
-as determined by its ratio of off-target binding events.}
 }
 }
 

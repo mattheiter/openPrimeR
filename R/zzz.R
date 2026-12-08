@@ -100,10 +100,10 @@ check.tool.function <- function(frontend = FALSE) {
     # order in which constraints are computed (least runtime to highest)
     con.order <- c("primer_length", "gc_clamp", "gc_ratio", "no_runs", "no_repeats", 
                "melting_temp_range", "self_dimerization", "secondary_structure", 
-               "primer_coverage", "primer_specificity", 
+               "primer_coverage",
                "melting_temp_diff", "cross_dimerization")
     # order in which constraints are relaxed (start with least important constraint)
-    relax.order <- c("primer_length", "primer_coverage", "no_repeats", "no_runs", "gc_clamp", "primer_specificity", "secondary_structure", "self_dimerization", "cross_dimerization", "gc_ratio", "melting_temp_range", "melting_temp_diff")
+    relax.order <- c("primer_length", "primer_coverage", "no_repeats", "no_runs", "gc_clamp", "secondary_structure", "self_dimerization", "cross_dimerization", "gc_ratio", "melting_temp_range", "melting_temp_diff")
     available.constraints <- select.constraints(con.order) # select constraints that can be computed by installed software
     # message("Available constraints:", available.constraints)
     con.order <- con.order[con.order %in% available.constraints]

@@ -6,7 +6,6 @@ example_set <- function() {
     env <- new.env()
     data(Ippolito, envir = env)
     settings <- env$settings
-    conOptions(settings)$allowed_other_binding_ratio <- 0
     conOptions(settings)$amino_acid_rule <- 0
     templates <- env$template.df
     # the whole template is allowed, so that the primers bind
@@ -22,7 +21,7 @@ test_that("the view with the columns of version 1 agrees with the v1 columns", {
     tables <- result_tables(x$primers, x$templates, x$settings)
     view <- v1_columns(tables, x$primers, x$templates)
     reference <- suppressWarnings(openPrimeR:::evaluate.basic.cvg(
-        x$templates, x$primers, "fw", 5, 0, "within", amino.acid.rule = FALSE))
+        x$templates, x$primers, "fw", 5, "within", amino.acid.rule = FALSE))
     for (name in names(view)) {
         expect_identical(as.character(view[[name]]),
             as.character(reference[[name]]), info = name)

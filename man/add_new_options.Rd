@@ -14,6 +14,7 @@ The object, with all options of its class in the status.
 }
 \description{
 Objects saved by earlier versions lack the optional options that were added
-since. They are added as inactive, so the objects stay valid.
+since. They are added as inactive, so the objects stay valid. Entries that
+were removed are dropped.
 }
 \keyword{internal}

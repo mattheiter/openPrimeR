@@ -301,11 +301,14 @@ print(primer.df[, c("ID", "Forward")])
 ```
 
 ## Evaluation of biochemical constraints
-To determine which biochemical constraints are fulfilled by the loaded primers, we can use `check_constraints()`, which requires only the set of primers, a set of templates, and a settings object. Since we want to determine the coverage of the primers along the full template sequence, we will set the allowed ratio of off-coverage events to 100% by modifying the constraint settings. We then call `check_constraints()` in order to determine all constraints defined in `settings`:
+To determine which biochemical constraints are fulfilled by the loaded primers, we can use `check_constraints()`, which requires only the set of primers, a set of templates, and a settings object. Since we want to determine the coverage of the primers along the full template sequence, we will allow the whole template as the binding region. Only binding events inside the allowed region count as coverage. We then call `check_constraints()` in order to determine all constraints defined in `settings`:
 
 ```{r check_constraints, message = FALSE, warning = FALSE}
-# Allow off-target coverage
-conOptions(settings)$allowed_other_binding_ratio <- c("max" = 1.0)
+# Allow binding anywhere in the templates
+template.df$Allowed_Start_fw <- 1L
+template.df$Allowed_End_fw <- template.df$Sequence_Length
+template.df$Allowed_Start_rev <- 1L
+template.df$Allowed_End_rev <- template.df$Sequence_Length
 # Evaluate all constraints found in 'settings'
 constraint.df <- check_constraints(primer.df, template.df, 
                  settings, active.constraints = names(constraints(settings)))
@@ -426,8 +429,6 @@ constraint.df$gc_clamp_fw[!constraint.df$EVAL_gc_clamp]
 constraints(settings)$gc_clamp
 ```
 
-If you are wondering why the specificity of all evaluated primer seems so low, this can be explained by the binding regions of the primers. As we have seen earlier, all primers bind outside the target binding region. Therefore, the specificity of every primer is 0% and the constraint on the specificity of the primers is never fulfilled.
-
 We can not only can visualize whether a primer passed a specific constraint, but also view the distribution of values corresponding to a specific property. For example, let us take a look at the number of terminal GCs in the primers by creating a histogram:
 
 ```{r plot_constraint_qualitative, fig.show='hold', fig.width=5, fig.height=5, message = FALSE, warning = FALSE}
@@ -499,7 +500,7 @@ Both, `primer.data` and `template.data` are lists containing primer and template
 
 ```{r comparison_overview, message = FALSE, warning = FALSE}
 overview <- get_comparison_table(template.data, primer.data)
-knitr::kable(overview[, c("Primers", "Nbr Primers", "GC clamp", "GC ratio", "Specificity")],
+knitr::kable(overview[, c("Primers", "Nbr Primers", "GC clamp", "GC ratio")],
              row.names = FALSE)
 ```
 
@@ -513,7 +514,7 @@ plot_constraint(primer.data, settings, active.constraints = c("gc_ratio", "melti
 
 In the boxplot, each dot corresponds to a single primer and the boxes show the 1st, 2nd, and 3rd quartiles, from bottom to top. Since we have provided the current constraint settings to the plotting function, the desired ranges for GC ratios and melting temperatures are indicated as horizontal dashed lines in the plot. The plot shows that the GC ratios from the primers in the set from Cardona et al. (1995) are all in the desired range and have a small spread, while the GC ratios of other primer sets have much larger spreads, for example those from the set of Glas et al. (1999). The visualization reveals the association between GC ratios and melting temperatures. The primer sets from Cardona, Persson, and Rubinstein all have small deviations in their GC ratios effecting small deviations in their melting temperatures, while the other primer sets exhibit high variances for both properties.
 
-Remember that the overview table revealed that most of the loaded primer sets failed the specificity constraint. By plotting the binding regions for each of the primer sets through `plot_primer_binding_regions()` we can find out why this is the case: 
+By plotting the binding regions for each of the primer sets through `plot_primer_binding_regions()` we can see where the primers bind relative to the target binding region: 
 
 ```{r comparison_primer_binding, fig.show='hold', fig.width=7, fig.height=7, message = FALSE}
 plot_primer_binding_regions(primer.data, template.data)

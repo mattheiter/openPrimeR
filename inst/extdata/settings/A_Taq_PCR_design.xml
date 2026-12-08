@@ -22,10 +22,6 @@
 <values>min=18,max=22</values>
 </constraint>
 <constraint>
-<name>primer_specificity</name>
-<values>min=1,max=1</values>
-</constraint>
-<constraint>
 <name>gc_clamp</name>
 <values>min=1,max=3</values>
 </constraint>
@@ -73,10 +69,6 @@
 <values>min=18,max=22</values>
 </constraint>
 <constraint>
-<name>primer_specificity</name>
-<values>min=0.8,max=1</values>
-</constraint>
-<constraint>
 <name>gc_clamp</name>
 <values>min=0,max=4</values>
 </constraint>
@@ -103,10 +95,6 @@
 </constraint_set>
 <constraint_set>
 <name>Coverage_Constraints</name>
-<constraint>
-<name>coverage_model</name>
-<values>max=0.00</values>
-</constraint>
 <constraint>
 <name>stop_codon</name>
 <values>min=0,max=1</values>
@@ -160,10 +148,6 @@
 <constraint>
 <name>allowed_mismatches</name>
 <values>3</values>
-</constraint>
-<constraint>
-<name>allowed_other_binding_ratio</name>
-<values>0</values>
 </constraint>
 <constraint>
 <name>allowed_region_definition</name>

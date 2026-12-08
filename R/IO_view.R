@@ -79,7 +79,6 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
                    "Relative_Reverse_Binding_Position_Start_rev",
                   "melting_temp", "melting_temp_diff", "Self_Dimer_DeltaG",
                   "Cross_Dimer_DeltaG", "Structure_deltaG", 
-                  "primer_specificity", "mean_primer_efficiency",
                   "gc_ratio_fw", "gc_ratio_rev", "gc_clamp_fw",
                   "gc_clamp_rev", "no_repeats_fw", "no_repeats_rev", 
                   "no_runs_fw", "no_runs_rev",
@@ -97,8 +96,7 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
     # remove unimportant cols from table
     view.df <- view.df[, colnames(view.df) %in% col.order]
     # percent format some columns:
-    percent.format.cols <- c("Coverage_Ratio", "gc_ratio_fw", "gc_ratio_rev",
-                             "mean_primer_efficiency", "primer_specificity")
+    percent.format.cols <- c("Coverage_Ratio", "gc_ratio_fw", "gc_ratio_rev")
     for (i in seq_along(percent.format.cols)) {
         col <- percent.format.cols[i]
         if (col %in% colnames(view.df)) {
@@ -117,7 +115,7 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
     format.cols <- c("Binding_Position_Start_fw", "Binding_Position_Start_rev", 
         "Relative_Forward_Binding_Position_Start_fw", "Relative_Reverse_Binding_Position_Start_rev", "Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev", 
         "Binding_Region_Allowed", "Binding_Region_Allowed_fw", "Binding_Region_Allowed_rev", 
-        "T_EVAL_primer_efficiency", "constraints_passed_T")
+        "constraints_passed_T")
     if (view.cvg.individual == "inactive") {
         for (i in seq_along(format.cols)) {
             if (format.cols[i] %in% colnames(view.df)) {
@@ -206,7 +204,6 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
                           "no_repeats", "no_repeats_fw", "no_Repeats_rev",
                           "no_runs", "no_runs_fw", "no_runs_rev", 
                           "Structure", "Structure_fw", "Structure_rev",
-                          "mean_primer_efficiency", "primer_specificity",
                           "Binding_Position_Start",
                           "Binding_Position_Start_fw", 
                           "Binding_Position_Start_rev", 
@@ -225,7 +222,6 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
                     "Run count", "Run count_fw", "Run count_rev", 
                     "Secondary structure", "Secondary structure_fw",
                     "Secondary structure_rev", 
-                    "efficiency", "specificity",
                     "Template_Binding_Range", 
                     "Template_Binding_Range_fw", "Template_Binding_Range_rev", 
                     "Relative_Binding_Range",
@@ -240,7 +236,6 @@ view.cvg.primers <- function(primer.df, template.df, mode.directionality,
                     "Run count", "Run count_fw", "Run count_rev", 
                     "Secondary structure", "Secondary structure_fw",
                     "Secondary structure_rev", 
-                    "efficiency", "specificity",
                     "Template_Binding_Range", 
                     "Template_Binding_Range_fw", "Template_Binding_Range_rev", 
                     "Relative_Binding_Range",

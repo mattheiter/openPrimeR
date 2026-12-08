@@ -1,4 +1,12 @@
 ## Version 1.99.0
+- Removed: the coverage model (`coverage_model`, `off_coverage_model`), the efficiency constraints
+  (`primer_efficiency`, `off_primer_efficiency`), the computed `primer_specificity` and the option
+  `allowed_other_binding_ratio`, with the model and its data. Settings files of version 1 that name them still load:
+  read_settings() leaves these entries out and says so. Only binding events in the allowed region count as coverage
+  (the design settings of version 1 already did this); evaluation settings of version 1 counted events outside the
+  region when the ratio was not 0, so their coverage can be lower now. Use assign_binding_regions() to allow more of a
+  template. The off-target check of a primer set replaces the specificity. The shipped settings files and the
+  replaced R code (GC clamp, GC ratio, repeats, runs, filtering plots) are gone with their man pages.
 - design_primers() runs on the native core and does not relax constraints: candidates that exceed a limit of the
   settings are rejected, the others are penalized by their distance from the constraints, coverage counts sites that
   meet the mismatch rules and bind with at most -11 kcal/mol at 37 degrees Celsius (provisional), and the set is chosen

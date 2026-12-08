@@ -27,13 +27,6 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' by the coverage constraints postulated via \code{\link{CoverageConstraints}}
 #' and the constraint options defined via \code{\link{ConstraintOptions}}. 
 #'
-#' @section primer_specificity:
-#' Primer specificity is automatically determined during the primer coverage
-#' computations but the constraint is only checked when the \code{primer_specificity}
-#' field is available. The specificity of a primer is defined as its ratio of
-#' on-target vs total coverage events (including off-target coverage). Low-specificity
-#' primers should be excluded as they may not amplify the target region effectively.
-#' 
 #' @section primer_length:
 #' The length of a primer is defined by its number of bases. Typical
 #' primers have lengths between 18 and 22. Longer primers may guarantee higher
@@ -147,7 +140,7 @@ ConstraintSettings <- setClass("ConstraintSettings", contains="AbstractConstrain
     # define initial values using prototype
     prototype = prototype(status = {
             possible.constraints <- c("primer_coverage", "primer_length", 
-                "primer_specificity", "gc_clamp", "gc_ratio","no_runs",
+                "gc_clamp", "gc_ratio","no_runs",
                        "no_repeats", "self_dimerization", "melting_temp_diff",
                        "melting_temp_range", "cross_dimerization", 
                        "secondary_structure")
@@ -216,10 +209,12 @@ check_constraint_settings_validity <- function(object) {
     # possible constraints should always stay the same:
     # objects of earlier versions lack the optional options added since
     new.options <- setdiff(names(ref.object@status), names(object@status))
+    # entries that version 1 knew and version 2 removed are tolerated
+    known <- c(names(ref.object@status), removed.settings)
     if (length(names(object@status)) == 0 ||
-    any(!names(object@status) %in% names(ref.object@status)) ||
+    any(!names(object@status) %in% known) ||
     any(ref.object@status[new.options])) {
-        m <- match(names(object@status), names(ref.object@status))
+        m <- match(names(object@status), known)
         idx <- which(is.na(m))
         error <- paste0("'status' was modified from the default.",
                     "Unknown constraint: ",
@@ -235,7 +230,7 @@ check_constraint_settings_validity <- function(object) {
     # if a constraint has a setting, it should be active
     setting.cons <- names(object@settings)
     if (length(setting.cons) != 0 &&
-        any(!setting.cons %in% names(ref.object@status))) {
+        any(!setting.cons %in% known)) {
         error <- "Constraint with setting wasnt' active."    
         errors <- c(errors, error)
     }
@@ -307,7 +302,7 @@ check_constraint_settings_validity <- function(object) {
 #' The following external programs are required for computing the coverage constraints:
 #' \describe{
 #' \item{OligoArrayAux (http://unafold.rna.albany.edu/OligoArrayAux.php):}{Thermodynamic computations used for 
-#' computing the coverage constraints \code{primer_efficiency} and \code{coverage_model}}
+#' computing the coverage constraint \code{annealing_DeltaG}}
 #' }
 #' @export
 #' @examples
@@ -318,12 +313,11 @@ check_constraint_settings_validity <- function(object) {
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 #' cvg_constraints(settings)
 #' # Modifying the coverage constraints
-#' cvg_constraints(settings)$primer_efficiency["min"] <- 0.001
+#' cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
 CoverageConstraints <- setClass("CoverageConstraints", contains="AbstractConstraintSettings",
     prototype = prototype(status = {
-            possible.constraints <- c("coverage_model", "stop_codon", "substitution", 
-                "terminal_mismatch_pos", "primer_efficiency", "annealing_DeltaG", 
-                "coverage_model")
+            possible.constraints <- c("stop_codon", "substitution", 
+                "terminal_mismatch_pos", "annealing_DeltaG")
             cons <- rep(FALSE, length(possible.constraints))
             names(cons) <- possible.constraints
             cons
@@ -358,18 +352,18 @@ setMethod("initialize", "CoverageConstraints",
 #' # Retrieve the constraint options from a 'DesignSettings' object:
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 #' conOptions(settings)
-#' # Prevent off-target binding:
-#' conOptions(settings)$allowed_other_binding_ratio <- 0
+#' # Allow fewer mismatches:
+#' conOptions(settings)$allowed_mismatches <- 3
 ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintSettings",
     prototype = prototype(status = {
         # set mandatory options to TRUE
-        option.status <- c("allowed_mismatches" = TRUE, "allowed_other_binding_ratio" = TRUE,
+        option.status <- c("allowed_mismatches" = TRUE,
                           "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
                           "amino_acid_rule" = FALSE)
         option.status
     }, 
     # ensure that 'settings' reflects the option status (mandatory should be present in default):
-    settings = list("allowed_mismatches" = 7, "allowed_other_binding_ratio" = 1, 
+    settings = list("allowed_mismatches" = 7,
                     "allowed_region_definition" = "within")
    ),
    validity=function(object) {

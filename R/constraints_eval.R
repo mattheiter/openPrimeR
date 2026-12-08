@@ -170,18 +170,16 @@ string.rep <- function(values) {
 #' @return A data frame with columns for each constraint in \code{active.constraints}.
 #' @keywords internal
 compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", "both"), template.df, settings,
-    active.constraints = c("primer_coverage", "primer_length", "primer_specificity",
+    active.constraints = c("primer_coverage", "primer_length",
                             "gc_clamp", "gc_ratio", "no_runs", "no_repeats", "self_dimerization", 
                             "cross_dimerization", "melting_temp_range", 
                             "melting_temp_diff", "secondary_structure", 
                             # coverage conditions:
-                            "primer_efficiency", "annealing_DeltaG",
+                            "annealing_DeltaG",
                             "stop_codon", "terminal_mismatch_pos",
                             "substitution", "hexamer_coverage",
-                            "coverage_model",
                             # off-target cvg constraints
-                            "off_primer_efficiency", "off_annealing_DeltaG",
-                            "off_coverage_model"),
+                            "off_annealing_DeltaG"),
     no.structures = FALSE, for.shiny = FALSE, updateProgress = NULL) {
     if (length(active.constraints) == 0) {
         return(NULL)
@@ -200,9 +198,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         # ensure that every primer has an individual annealing temperature
         annealing.temp <- rep(annealing.temp, nrow(primer.df))
     }
-    taqEfficiency <- PCR(settings)$use_taq_polymerase
     allowed.mismatches <- conOptions(settings)$allowed_mismatches
-    allowed.other.binding.ratio <- conOptions(settings)$allowed_other_binding_ratio
     allowed.region.definition <- conOptions(settings)$allowed_region_definition 
     ##################
     if (length(active.constraints) != 0) { # don't match if there are no constraints
@@ -242,22 +238,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             constraint.values <- cbind(constraint.values, melting.temps)
         }
     }
-    # determine annealing temp if required but not available
-    annealing.required <- any(active.constraints %in% c("primer_efficiency", 
-                                                        "off_primer_efficiency"))
-    if (length(annealing.temp) == 0 && annealing.required) {
-        annealing.temp <- compute_annealing_temp(primer.df, mode.directionality, 
-                  template.df, na_salt_conc, mg_salt_conc, k_salt_conc, 
-                  tris_salt_conc, primer_conc, dntp_conc)
-    }
-    #print("Ta is:")
-    #print(annealing.temp)
-    cvg.required <- FALSE
-    if ("primer_coverage" %in% active.constraints || "primer_specificity" %in% active.constraints && !"primer_specificity" %in% colnames(primer.df)) {
-        # only trigger cvg computation for specificity purposes if coverage is explicitly required by constraints, otherwise use existing entries.
-        cvg.required <- TRUE
-    }
-    if (cvg.required) {
+    if ("primer_coverage" %in% active.constraints) {
         # covered templates by primers
         if (is.function(updateProgress)) {
             detail <- "primer coverage"
@@ -356,72 +337,6 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         hex.str <- string.rep(hex.check)
         constraint.values$hexamer_coverage <- hex.str
     }
-    if ("coverage_model" %in% active.constraints) {
-        #######
-        # Logistic regression model for predicting coverage
-        ########
-        if (is.function(updateProgress)) {
-            detail <- "Coverage model"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        preds <- predict_coverage(primer.df, template.df, settings,
-                                  updateProgress = updateProgress)
-        pred.string <- string.rep(preds)
-        constraint.values$coverage_model <- pred.string
-    }
-    if ("off_coverage_model" %in% active.constraints) {
-        #######
-        # Logistic regression model for predicting coverage
-        ########
-        if (is.function(updateProgress)) {
-            detail <- "Coverage model"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        preds <- predict_coverage(primer.df, template.df, settings, mode = "off_target",
-                                  updateProgress = updateProgress)
-        pred.string <- string.rep(preds)
-        constraint.values$off_coverage_model <- pred.string
-    }
-    if ("primer_efficiency" %in% active.constraints) {
-        ############
-        # Thermodynamic model of annealing + 3' terminal mismatch model (for taq) 
-        #############
-        if (is.function(updateProgress)) {
-            detail <- "Primer efficiency"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        eff_taq <- compute.primer.efficiencies(primer.df, template.df, 
-                            annealing.temp, taqEfficiency = TRUE, 
-                            PCR(settings)$primer_concentration,
-                            PCR(settings)$Na_concentration,
-                            PCR(settings)$Mg_concentration,
-                            PCR(settings)$K_concentration,
-                            PCR(settings)$Tris_concentration,
-                            mode = "on_target")
-        eff.string <- string.rep(eff_taq)
-        eff.mean <- sapply(eff_taq, function(x) ifelse(length(x) == 0, 0, mean(x)))
-        constraint.values$primer_efficiency <- eff.string
-        constraint.values$mean_primer_efficiency <- eff.mean
-    }
-    if ("off_primer_efficiency" %in% active.constraints) {
-        ############
-        # Off-target binding events: Thermodynamic model of annealing + 3' terminal mismatch model (for taq) 
-        #############
-        if (is.function(updateProgress)) {
-            detail <- "Primer efficiency"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        eff_off <- compute.primer.efficiencies(primer.df, template.df, 
-                            annealing.temp, taqEfficiency = TRUE, 
-                            PCR(settings)$primer_concentration,
-                            PCR(settings)$Na_concentration,
-                            PCR(settings)$Mg_concentration,
-                            PCR(settings)$K_concentration,
-                            PCR(settings)$Tris_concentration,
-                            mode = "off_target")
-        eff.string <- string.rep(eff_off)
-        constraint.values$off_primer_efficiency <- eff.string
-    }
     if ("annealing_DeltaG" %in% active.constraints) {
         ######################
         # Duplex binding energies
@@ -463,13 +378,6 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         } else {
             constraint.values <- cbind(constraint.values, structs)
         }
-    }
-    if ("primer_specificity" %in% active.constraints) {
-        # primer specificity
-        if (length(primer.df$primer_specificity) != 0) {
-            # look at existing data
-            constraint.values$primer_specificity <- primer.df$primer_specificity
-        } 
     }
     if ("self_dimerization" %in% active.constraints) {
         if (is.function(updateProgress)) {
@@ -598,31 +506,6 @@ evaluate.template.constraints <- function(constraint.values, constraint.settings
     }
     mode.directionality <- match.arg(mode.directionality)
     template.constraints <- list()  # constraints on template-specific level (lists)
-    if ("coverage_model" %in% active.constraints) {
-        cvg.model <- apply.constraint.list(constraint.values$coverage_model, 
-            constraint.values$coverage_model, constraint.settings[["coverage_model"]]["min"], 
-            constraint.settings[["coverage_model"]]["max"], NULL, NULL, mode.directionality)
-        template.constraints[["T_EVAL_coverage_model"]] <- cvg.model
-    }
-    if ("off_coverage_model" %in% active.constraints) {
-        model.FPR <- apply.constraint.list(constraint.values$off_coverage_model, 
-            constraint.values$off_coverage_model, constraint.settings[["off_coverage_model"]]["min"],
-            constraint.settings[["off_coverage_model"]]["max"], NULL, NULL, mode.directionality)
-        template.constraints[["T_off_EVAL_coverage_model"]] <- model.FPR
-    }
-
-    if ("primer_efficiency" %in% active.constraints) {
-        primer.eff <- apply.constraint.list(constraint.values$primer_efficiency, 
-            constraint.values$primer_efficiency, constraint.settings[["primer_efficiency"]]["min"], 
-            constraint.settings[["primer_efficiency"]]["max"], NULL, NULL, mode.directionality)
-        template.constraints[["T_EVAL_primer_efficiency"]] <- primer.eff
-    }
-    if ("off_primer_efficiency" %in% active.constraints) { # off-target events
-        primer.eff <- apply.constraint.list(constraint.values$off_primer_efficiency, 
-            constraint.values$off_primer_efficiency, constraint.settings[["off_primer_efficiency"]]["min"], 
-            constraint.settings[["off_primer_efficiency"]]["max"], NULL, NULL, mode.directionality)
-        template.constraints[["T_off_EVAL_primer_efficiency"]] <- primer.eff
-    }
     if ("annealing_DeltaG" %in% active.constraints) {
         annealing.deltaG <- apply.constraint.list(constraint.values$annealing_DeltaG, 
             constraint.values$annealing_DeltaG, constraint.settings[["annealing_DeltaG"]]["min"],
@@ -843,7 +726,7 @@ check_cvg_constraints <- function(primer.df, template.df, settings,
     # consider off-target binding constraints to update primer specificities
     ########
     # only check efficiency & deltaG constraints for off coverage events
-    off.constraints <- active.constraints[active.constraints %in% c("primer_efficiency", "annealing_DeltaG", "coverage_model")]
+    off.constraints <- active.constraints[active.constraints %in% c("annealing_DeltaG")]
     off.constraint.settings <- cvg_constraints(settings)[off.constraints]
     if (length(off.constraint.settings) != 0) {
         off.constraints <- paste0("off_", off.constraints) # compute constraints for off-target events 
@@ -886,7 +769,6 @@ get.constraint.value.idx <- function(active.constraints, constraint.df) {
     # important: mapping from constraints to entries in constraint.df
     CONSTRAINTS.TO.VALUE.MAPPING <- list(primer_coverage = "primer_coverage", 
         primer_length = c("primer_length_fw", "primer_length_rev"), 
-        primer_specificity = "primer_specificity", 
         gc_clamp = c("gc_clamp_fw", "gc_clamp_rev"), 
         gc_ratio = c("gc_ratio_fw", "gc_ratio_rev"), 
         no_runs = c("no_runs_fw", "no_runs_rev"), 
@@ -897,12 +779,10 @@ get.constraint.value.idx <- function(active.constraints, constraint.df) {
         melting_temp_diff = "melting_temp_diff",
         secondary_structure = "Structure_deltaG", 
         # coverage constraints:
-        primer_efficiency = "primer_efficiency",
         annealing_DeltaG = "annealing_DeltaG",
         stop_codon = "stop_codon",
         substitution = "substitution",
-        terminal_mismatch_pos = "terminal_mismatch_pos",
-        coverage_model = "coverage_model")
+        terminal_mismatch_pos = "terminal_mismatch_pos")
     if (!all(active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING))) {
         msg <- paste(active.constraints[!active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING)], collapse = ",")
         stop(paste("active.constraints: incorrect values. The following ",
@@ -969,7 +849,7 @@ eval.constraints <- function(constraint.df, constraint.settings, active.constrai
     }
     mode.directionality <- match.arg(mode.directionality)
     # exclude constraints that shouldn't be checked
-    template.constraints <- c("primer_efficiency", "annealing_DeltaG", "stop_codon", "substitution", "terminal_mismatch_pos", "hexamer_coverage", "coverage_model")
+    template.constraints <- c("annealing_DeltaG", "stop_codon", "substitution", "terminal_mismatch_pos", "hexamer_coverage")
     active.constraints <- active.constraints[!active.constraints %in% template.constraints]
     if (length(active.constraints) == 0) {
         return(NULL)
