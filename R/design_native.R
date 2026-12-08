@@ -234,6 +234,26 @@ design_hard_limits <- function(settings) {
     out
 }
 
+# The allowed region of each template, 1-based. In an anchored region only a
+# site at the anchor counts, as in the evaluation (shifted_sites): the region
+# is the anchor base itself, and a site that touches it is a site ("any").
+anchor_bounds <- function(template.df, direction) {
+    start <- as.integer(template.df[[paste0("Allowed_Start_", direction)]])
+    end <- as.integer(template.df[[paste0("Allowed_End_", direction)]])
+    anchored <- anchored_templates(template.df, direction)
+    if (direction == "fw") {
+        end[anchored] <- start[anchored]
+    } else {
+        start[anchored] <- end[anchored]
+    }
+    list(start = start, end = end)
+}
+
+# the region rule of one direction: an anchored region needs "any"
+design_region_rule <- function(template.df, direction, rule) {
+    if (any(anchored_templates(template.df, direction))) "any" else rule
+}
+
 # templates as the core reads them for one direction: the allowed regions
 # counted on the strand that is searched
 design_regions <- function(template.df, direction) {
@@ -241,8 +261,9 @@ design_regions <- function(template.df, direction) {
         stats::setNames(as.character(template.df$Sequence), template.df$ID),
         "template")
     width <- nchar(sequences)
-    begin <- as.integer(template.df[[paste0("Allowed_Start_", direction)]]) - 1L
-    end <- as.integer(template.df[[paste0("Allowed_End_", direction)]])
+    bounds <- anchor_bounds(template.df, direction)
+    begin <- bounds$start - 1L
+    end <- bounds$end
     if (direction == "rev") {
         mirrored <- width - end
         end <- width - begin
@@ -296,7 +317,8 @@ design_prepare <- function(template.df, direction, candidates, settings,
     prep$templates <- design_regions(template.df, direction)
     other <- conOptions(settings)
     prep$mismatches <- other$allowed_mismatches
-    prep$region <- other$allowed_region_definition
+    prep$region <- design_region_rule(template.df, direction,
+        other$allowed_region_definition)
     prep$coding <- NULL
     if (prep$mismatches > 0) {
         prep$coding <- template_coding(template.df, direction)
@@ -999,9 +1021,8 @@ design_explain <- function(prep, uncovered, template.df, options) {
     named <- stats::setNames(sequences[present], paste0("c", present))
     texts <- stats::setNames(as.character(chosen$Sequence), chosen$ID)
     sites <- function(gate) {
-        core_binding_sites(named, texts,
-            chosen[[paste0("Allowed_Start_", direction)]],
-            chosen[[paste0("Allowed_End_", direction)]], direction,
+        bounds <- anchor_bounds(chosen, direction)
+        core_binding_sites(named, texts, bounds$start, bounds$end, direction,
             as.integer(prep$mismatches), prep$region, coding = coding,
             gate = gate)$sites
     }
