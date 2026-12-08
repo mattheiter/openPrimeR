@@ -1404,25 +1404,22 @@ create.PCR.table <- function(other.settings,
 #' @return A data frame with information about the required tools.
 #' @keywords internal
 get.static.tool.info <- function() {
-    tools <- c("OligoArrayAux", "MAFFT",
+    tools <- c("MAFFT",
               "Selenium", "Pandoc", "PhantomJS")
     blank <- rep(NA, length(tools))
     names(blank) <- tools
     purposes <- blank
-    purposes["OligoArrayAux"] <- "Primer efficiencies and coverage model"
     purposes["MAFFT"] <- "Multiple sequence alignments"
     purposes["Selenium"] <- "IMGT queries"
     purposes["Pandoc"] <- "PDF reports"
     purposes["PhantomJS"] <- "IMGT queries"
     tool.ex <- blank
-    tool.ex["OligoArrayAux"] <- "hybrid-min"
     tool.ex["MAFFT"] <- "mafft"
     tool.ex["Selenium"] <- "Python"
     tool.ex["Pandoc"] <- "Pandoc"
     tool.ex["PhantomJS"] <- "phantomjs"
     locations <- sapply(tool.ex, Sys.which)
     tool.URLs <- blank
-    tool.URLs["OligoArrayAux"] <- "http://unafold.rna.albany.edu/OligoArrayAux.php"
     tool.URLs["MAFFT"] <- "http://mafft.cbrc.jp/alignment/software/"
     tool.URLs["Selenium"] <- "http://selenium-python.readthedocs.io/"
     tool.URLs["Pandoc"] <- "http://pandoc.org"

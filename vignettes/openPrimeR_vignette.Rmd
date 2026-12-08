@@ -52,13 +52,7 @@ The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing
 - [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305): For computing multiple sequence alignments of templates, for example to rank binding regions.
 - [Pandoc](http://pandoc.org) (>= 1.19.1): For creating PDF reports.
 
-openPrimeR checks for these tools and informs you about missing ones when the package is attached:
-
-```{r check_dependencies, message = FALSE, warning = FALSE, eval = FALSE}
-library(openPrimeR)
-```
-
-Note that the package is fully functional without them, except for the features named above.
+A function that needs one of these tools stops with a message if it is missing. The package is fully functional without them, except for the features named above.
 
 Binding is only checked within the templates that you provide. Binding to other sequences, such as the rest of a genome or transcriptome, is not checked.
 

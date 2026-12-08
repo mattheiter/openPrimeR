@@ -62,10 +62,8 @@ Suggests:
     doParallel (>= 1.0.10),
     pander (>= 0.6.0),
     learnr (>= 0.9)
-SystemRequirements: C++20,
-    MAFFT (>= 7.305),
-    OligoArrayAux (>= 3.8),
-    Pandoc (>= 1.12.3)
+SystemRequirements: C++20, optional: MAFFT (>= 7.305) for alignments, Pandoc
+    (>= 1.12.3) for PDF reports
 biocViews: Software, Technology, Coverage, MultipleComparison
 VignetteBuilder: knitr
 Collate: 
