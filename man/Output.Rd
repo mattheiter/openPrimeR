@@ -12,7 +12,7 @@
 \usage{
 write_templates(template.df, fname, ftype = c("FASTA", "CSV"))
 
-write_primers(primer.df, fname, ftype = c("FASTA", "CSV"))
+write_primers(primer.df, fname, ftype = c("FASTA", "CSV"), variants = FALSE)
 
 create_coverage_xls(primer.df, template.df, fname, settings)
 
@@ -38,6 +38,11 @@ This can either be "FASTA" or "CSV" (default: "FASTA").}
 
 \item{primer.df}{An object of class \code{Primers}.}
 
+\item{variants}{Whether to write every unambiguous variant of a degenerate
+primer on its own (FASTA files only), for example to order them separately.
+The variants of a primer are labelled with the identifier of the primer and
+a running number. By default, primers are written with their IUPAC codes.}
+
 \item{settings}{A \code{DesignSettings} object to be stored to disk.}
 
 \item{primers}{To create a report for a single primer set, please provide
@@ -62,7 +67,9 @@ the relaxed settings are not shown in the report.}
 \value{
 \code{write_templates} stores templates to \code{fname}.
 
-\code{write_primers} stores primers to disk.
+\code{write_primers} stores primers to disk. A forward and a reverse
+primer of the same row are labelled with the identifier and the suffix
+\code{_fw} or \code{_rev} if the identifier does not already end in it.
 
 \code{create_coverage_xls} stores information on the
 primer coverage in a spreadsheet.
@@ -107,6 +114,8 @@ data(Ippolito)
 # Store primers as FASTA
 fname.fasta <- tempfile("my_primers", fileext = ".fasta")
 write_primers(primer.df, fname.fasta)
+# Store every variant of the degenerate primers
+write_primers(primer.df, fname.fasta, variants = TRUE)
 # Store primers as CSV
 fname.csv <- tempfile("my_primers", fileext = ".csv")
 write_primers(primer.df, fname.csv, "CSV")

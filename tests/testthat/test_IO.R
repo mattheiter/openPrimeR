@@ -19,3 +19,99 @@ test_that("Settings IO Consistency", {
     }
 }) 
  
+
+context("Export")
+
+fasta_labels <- function(file) {
+    lines <- readLines(file)
+    sub("^>", "", lines[startsWith(lines, ">")])
+}
+
+test_that("IUPAC codes are expanded without DECIPHER", {
+    expect_equal(openPrimeR:::expand_iupac("acg"), "acg")
+    expect_setequal(openPrimeR:::expand_iupac("ar"), c("aa", "ag"))
+    expect_length(openPrimeR:::expand_iupac("nnn"), 64)
+    expect_error(openPrimeR:::expand_iupac("ax"), "IUPAC")
+    expect_error(openPrimeR:::expand_iupac(strrep("n", 8)), "variants")
+    same <- Biostrings::DNAStringSet("ayg")
+    expect_setequal(openPrimeR:::expand_iupac("ayg"),
+        unlist(openPrimeR:::convert.from.iupac("ayg")))
+})
+
+test_that("primers are written with their codes or as variants", {
+    input <- tempfile(fileext = ".fasta")
+    writeLines(c(">a_fw", "acgtr", ">b_fw", "ccggaa"), input)
+    primers <- read_primers(input, "_fw")
+    file <- tempfile(fileext = ".fasta")
+    write_primers(primers, file)
+    expect_equal(readLines(file), c(">a_fw", "acgtr", ">b_fw", "ccggaa"))
+    write_primers(primers, file, variants = TRUE)
+    expect_equal(readLines(file), c(">a_fw_1", "acgta", ">a_fw_2", "acgtg",
+        ">b_fw", "ccggaa"))
+    # the file reads back as the variants
+    expect_equal(nrow(read_primers(file, "_fw")), 3)
+    # csv keeps the rows
+    csv <- tempfile(fileext = ".csv")
+    write_primers(primers, csv, "CSV")
+    expect_equal(nrow(read.csv(csv)), 2)
+})
+
+test_that("forward and reverse primers of a pair get distinct labels", {
+    input <- tempfile(fileext = ".fasta")
+    writeLines(c(">p_fw", "acgtacgtac", ">p_rev", "ggccttaagg"), input)
+    primers <- read_primers(input, "_fw", "_rev")
+    file <- tempfile(fileext = ".fasta")
+    write_primers(primers, file)
+    expect_equal(fasta_labels(file), c("p_fw", "p_rev"))
+    expect_equal(nrow(read_primers(file, "_fw", "_rev")), nrow(primers))
+})
+
+test_that("templates are written as FASTA in lines of 60", {
+    data(Ippolito, envir = environment())
+    file <- tempfile(fileext = ".fasta")
+    write_templates(template.df[1:3, ], file)
+    lines <- readLines(file)
+    expect_equal(sum(startsWith(lines, ">")), 3)
+    expect_true(all(nchar(lines[!startsWith(lines, ">")]) <= 60))
+    back <- Biostrings::readDNAStringSet(file)
+    expect_equal(as.character(back[[1]]), toupper(template.df$Sequence[1]))
+})
+
+test_that("a spreadsheet is written for a run with a long name", {
+    skip_if_not_installed("openxlsx")
+    data(Ippolito, envir = environment())
+    primers <- evaluated(primer.df, template.df, settings)
+    primers$Run <- "A_very_long_run_name_that_has_more_than_31_characters"
+    file <- tempfile(fileext = ".xlsx")
+    covered <- unique(unlist(strsplit(primers$Covered_Seqs[3], ",")))
+    sub <- template.df[match(covered, template.df$Identifier), ]
+    suppressWarnings(create_coverage_xls(primers[3, ], sub, file, settings))
+    expect_true(file.exists(file))
+})
+
+test_that("missing tools are named", {
+    data(Ippolito, envir = environment())
+    primers <- evaluated(primer.df, template.df, settings)
+    local_mocked_bindings(check_report_deps = function() {
+        c(Pandoc = FALSE, LateX = TRUE)
+    }, .package = "openPrimeR")
+    file <- tempfile(fileext = ".pdf")
+    expect_warning(create_report(primers, template.df, file, settings),
+        "Pandoc")
+    expect_false(file.exists(file))
+})
+
+test_that("reports are created for one set and for several", {
+    skip_unless_integration()
+    skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc or LaTeX missing")
+    data(Comparison, envir = environment())
+    sets <- Map(evaluated, primer.data[1:2], template.data[1:2],
+        MoreArgs = list(settings = settings))
+    file <- tempfile(fileext = ".pdf")
+    expect_no_warning(create_report(sets[[1]], template.data[[1]], file,
+        settings))
+    expect_true(file.exists(file))
+    file <- tempfile(fileext = ".pdf")
+    expect_no_warning(create_report(sets, template.data[1:2], file, settings))
+    expect_true(file.exists(file))
+})
