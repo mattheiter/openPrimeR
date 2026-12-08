@@ -26,6 +26,8 @@ constraint_table <- function(primer.df, settings) {
             passed <- rep.int(NA, nrow(primer.df))
         }
         bounds <- limits[[name]]
+        lower <- if ("min" %in% names(bounds)) bounds[["min"]] else NA_real_
+        upper <- if ("max" %in% names(bounds)) bounds[["max"]] else NA_real_
         for (column in columns) {
             direction <- NA_character_
             if (grepl("_fw$", column)) {
@@ -36,8 +38,7 @@ constraint_table <- function(primer.df, settings) {
             rows[[length(rows) + 1]] <- data.frame(primer = primer.df$ID,
                 constraint = name, direction = direction,
                 value = suppressWarnings(as.numeric(primer.df[[column]])),
-                min = if ("min" %in% names(bounds)) bounds[["min"]] else NA_real_,
-                max = if ("max" %in% names(bounds)) bounds[["max"]] else NA_real_,
+                min = lower, max = upper,
                 passed = as.logical(passed), stringsAsFactors = FALSE)
         }
     }
@@ -68,10 +69,9 @@ lazy_evaluation <- function(primer.df, template.df, settings) {
 # the evaluation of a primer set that went through check_constraints
 build_evaluation <- function(primer.df, template.df, settings) {
     tables <- result_tables(primer.df, template.df, settings)
-    tables$primers$passed <- if ("constraints_passed" %in% colnames(primer.df)) {
-        as.logical(primer.df$constraints_passed)
-    } else {
-        NA
+    tables$primers$passed <- NA
+    if ("constraints_passed" %in% colnames(primer.df)) {
+        tables$primers$passed <- as.logical(primer.df$constraints_passed)
     }
     structure(list(events = tables$events, templates = tables$templates,
         primers = tables$primers,
@@ -111,8 +111,8 @@ evaluate_set <- function(primer.df, template.df, settings, ...) {
 #' \describe{
 #' \item{\code{binding_events}}{One row per site where a primer can bind a
 #' template: \code{primer}, \code{template}, \code{direction}, \code{start},
-#' \code{end}, \code{mismatches}, \code{free_energy}, \code{status} (\code{binds},
-#' \code{rejected} or \code{off target}) and \code{reason}.}
+#' \code{end}, \code{mismatches}, \code{free_energy}, \code{status}
+#' (\code{binds}, \code{rejected} or \code{off target}) and \code{reason}.}
 #' \item{\code{template_coverage}}{One row per template: \code{covered},
 #' \code{n_primers}, the \code{primers} that cover it, \code{amplicon_length}
 #' and the \code{reason} why it is not covered.}

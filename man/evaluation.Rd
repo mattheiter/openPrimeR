@@ -37,8 +37,8 @@ The tables of an evaluation, linked by the IDs of primers and templates:
 \describe{
 \item{\code{binding_events}}{One row per site where a primer can bind a
 template: \code{primer}, \code{template}, \code{direction}, \code{start},
-\code{end}, \code{mismatches}, \code{free_energy}, \code{status} (\code{binds},
-\code{rejected} or \code{off target}) and \code{reason}.}
+\code{end}, \code{mismatches}, \code{free_energy}, \code{status}
+(\code{binds}, \code{rejected} or \code{off target}) and \code{reason}.}
 \item{\code{template_coverage}}{One row per template: \code{covered},
 \code{n_primers}, the \code{primers} that cover it, \code{amplicon_length}
 and the \code{reason} why it is not covered.}
