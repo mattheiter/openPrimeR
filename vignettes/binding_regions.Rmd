@@ -85,6 +85,9 @@ direction:
 | `start`, `end` | first and last position of the window, counted from the first base of the template as given, for both directions |
 | `expressed` | optional; `FALSE` for a region that is not expressed |
 
+One interval for all templates needs no table: `assign_binding_regions(templates, regions = c(1, 40))` takes the
+first 40 bases for forward primers and the last 40 for reverse primers (a list `list(fw = c(1, 40))` takes one direction).
+
 ```{r window}
 table <- data.frame(template = templates$ID, direction = "fw", start = 1,
     end = 40, expressed = FALSE, stringsAsFactors = FALSE)
@@ -173,6 +176,8 @@ head(validate_binding_regions(windows, "fw"), 3)
 
 # 7. Coming from openPrimeR 1
 
-The region FASTA file and the arguments `fw` and `rev` as intervals still work, so version 1 scripts run. They are
-replaced by the table (`regions =`) for windows and by `assign_binding_regions(templates)` for expressed regions.
+The region FASTA file and the arguments `fw` and `rev` as intervals still work, so version 1 scripts run, but they give a
+deprecation notice. They are replaced by the table (`regions =`) for windows, by one interval for all templates
+(`regions = c(1, 30)`: the first 30 bases for forward and the last 30 for reverse primers, as before) and by
+`assign_binding_regions(templates)` for expressed regions.
 `optimize.region` is no longer supported. See the migration guide.

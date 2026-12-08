@@ -17,8 +17,8 @@ test_that("mismatches count only if they change no amino acid", {
     template.df$InputSequence <- c("agatacacccccccccccccc",
                                    "agatacagattacagattaca",
                                    "agataaagattacagattaca")
-    template.df <- assign_binding_regions(template.df, fw = c(1, 14),
-        rev = c(1, 5))
+    template.df <- assign_binding_regions(template.df,
+        regions = list(fw = c(1, 14), rev = c(1, 5)))
     # gataga and gataaa differ from gatac in the codon tac and make it a stop;
     # gatgaa turns the stop taa into tga
     seqs <- c("gataga", "gataaa", "gatgaa")
@@ -64,7 +64,7 @@ test_that("coding arguments are checked and reported", {
         FALSE)), "one value")
     expect_error(assign_binding_regions(templates, reading.frame = 1,
         coding.start = 1), "disagree")
-    set <- assign_binding_regions(templates, fw = c(1, 30),
+    set <- assign_binding_regions(templates, regions = list(fw = c(1, 30)),
         coding.start = c(1, 5, NA), reading.frame = c(NA, NA, 2),
         expressed.rev = FALSE)
     coding <- openPrimeR:::template_coding(set, "fw")

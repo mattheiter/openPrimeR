@@ -17,9 +17,9 @@ test_that("the leader files locate the leaders in the templates", {
             info = name)
         expect_false(any(duplicated(as.character(seqs))), info = name)
         found <- suppressWarnings(suppressMessages(read_templates(templates)))
-        found <- suppressMessages(
+        found <- suppressWarnings(suppressMessages(
             assign_binding_regions(found, leaders, NULL, expressed.fw = FALSE)
-        )
+        ))
         expect_equal(nrow(found), sets[[name]])
         expect_true(all(found$Allowed_Start_fw == 1L), info = name)
         # the allowed region is the leader of the same template

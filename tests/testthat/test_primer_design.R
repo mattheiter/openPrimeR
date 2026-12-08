@@ -41,7 +41,8 @@ test_that("primer_initialization_naive", {
     template.df <- leader_templates(template.df)
     allowed.fw <- c(20,50)
     allowed.rev <- c(10,40)
-    template.df <- assign_binding_regions(template.df, fw = allowed.fw, rev = allowed.rev)
+    template.df <- assign_binding_regions(template.df,
+        regions = list(fw = allowed.fw, rev = allowed.rev))
     # nb: position check may fail by accident if primer binds earlier/later in some sequence by chance than intended ..
     # -> don't change selected templates!
     template.df <- template.df[c(1, 3),]
@@ -129,7 +130,8 @@ test_that("primer_initialization_naive", {
     primer.lengths <- 30
     data(Ippolito)
     template.df <- leader_templates(template.df)
-    template.df <- assign_binding_regions(template.df, fw = allowed.fw, rev = allowed.rev)
+    template.df <- assign_binding_regions(template.df,
+        regions = list(fw = allowed.fw, rev = allowed.rev))
     max.degen <- 1
     idx <- 50:52
 })

@@ -25,12 +25,12 @@ test_that("a call without regions anchors both ends of the template", {
     # the region is the reach of the primers, not a choice
     expect_true(all(templates$Allowed_End_fw == 100L))
     # a window stays a window
-    window <- assign_binding_regions(pol_templates(), c(1, 40), c(1, 40))
+    window <- assign_binding_regions(pol_templates(), regions = c(1, 40))
     expect_null(window$Anchored_fw)
 })
 
 test_that("only the expressed direction named is anchored", {
-    templates <- assign_binding_regions(pol_templates(), c(1, 40), c(1, 40))
+    templates <- assign_binding_regions(pol_templates(), regions = c(1, 40))
     templates <- assign_binding_regions(templates, expressed.fw = TRUE,
         expressed.rev = FALSE)
     expect_true(all(templates$Anchored_fw))
@@ -84,7 +84,7 @@ test_that("a site that starts later does not bind in an anchored region", {
     expect_equal(later$status, "off target")
     expect_equal(later$reason, "not at the start of the anchored region")
     # the same primer binds in a window
-    window <- assign_binding_regions(pol_templates(4), c(1, 40), c(1, 40),
+    window <- assign_binding_regions(pol_templates(4), regions = c(1, 40),
         expressed.fw = FALSE)
     open <- suppressWarnings(suppressMessages(
         openPrimeR:::find_binding_events(primers, window[1, ], settings)))

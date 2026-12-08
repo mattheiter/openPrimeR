@@ -214,11 +214,49 @@ describe_regions <- function(template.df, regions) {
     }
 }
 
+# The table of one interval for all templates: regions = c(start, end) or
+# list(fw = c(start, end), rev = c(start, end)). A forward interval counts from
+# the first base of a template, a reverse interval from the last one (as in
+# version 1: c(1, 30) is the last 30 bases), and is cut at the template.
+regions_from_interval <- function(template.df, regions) {
+    if (is.numeric(regions)) {
+        regions <- list(fw = regions, rev = regions)
+    }
+    named <- is.list(regions) && !is.null(names(regions)) &&
+        all(names(regions) %in% c("fw", "rev"))
+    numbers <- named && all(vapply(regions, is.numeric, logical(1)))
+    if (!numbers || any(lengths(regions) != 2L)) {
+        stop("'regions' must be a table, one interval c(start, end) for all ",
+            "templates, or a list of such intervals named fw and rev.",
+            call. = FALSE)
+    }
+    size <- nchar(template.df$InputSequence)
+    rows <- lapply(names(regions), function(direction) {
+        interval <- regions[[direction]]
+        if (anyNA(interval) || interval[1] < 1 || interval[1] > interval[2]) {
+            stop("An interval needs 1 <= start <= end.", call. = FALSE)
+        }
+        if (direction == "fw") {
+            start <- rep(interval[1], length(size))
+            end <- pmin(interval[2], size)
+        } else {
+            start <- pmax(1, size - interval[2] + 1)
+            end <- size - interval[1] + 1
+        }
+        data.frame(template = template.df$ID, direction = direction,
+            start = start, end = end, stringsAsFactors = FALSE)
+    })
+    do.call(rbind, rows)
+}
+
 # the part of assign_binding_regions that takes a table of regions
 assign_regions_table <- function(template.df, regions, gap.char, expressed.fw,
     expressed.rev, reading.frame, coding.start, coding.end) {
     if (!is(template.df, "Templates")) {
         stop("Please supply a valid template data frame.")
+    }
+    if (!is.data.frame(regions)) {
+        regions <- regions_from_interval(template.df, regions)
     }
     check_region_table(regions, template.df)
     part <- function(direction) {

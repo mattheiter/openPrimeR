@@ -939,7 +939,12 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' \code{direction} (\code{fw} or \code{rev}), \code{start} and \code{end}
 #' (positions in the template as given, counted from its first base for both
 #' directions), and optionally \code{expressed}. Make it with
-#' \code{\link{regions_from_annotation}}, or use your own data frame.
+#' \code{\link{regions_from_annotation}}, or use your own data frame. One
+#' interval \code{c(start, end)}, or a list of intervals named \code{fw} and
+#' \code{rev}, applies to all templates: a forward interval counts from the
+#' first base, a reverse interval from the last base (\code{c(1, 30)} is the
+#' last 30 bases), and is cut at the end of short templates. \code{fw} and
+#' \code{rev} as intervals or region files are deprecated.
 #' @param coding.end The position at which the coding sequence ends, the last
 #' base to express: the reverse primer of an anchored region ends there. By
 #' default it is the last base of the template; set it where the template
@@ -948,12 +953,16 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' @export
 #' @examples
 #' data(Ippolito)
-#' # Assignment of individual binding regions
-#' l.fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-#'      "Homo_sapiens_IGH_functional_leader.fasta", package = "openPrimeR")
-#' template.df.individual <- assign_binding_regions(template.df, l.fasta.file, NULL)
+#' # Individual binding regions from an annotation file
+#' showcase <- function(name) {
+#'     system.file("extdata", "showcase", name, package = "openPrimeR")
+#' }
+#' leaders <- read_templates(showcase("Homo_sapiens_TRAV_templates.fasta"))
+#' table <- regions_from_annotation(
+#'     showcase("Homo_sapiens_TRAV_regions.gff3"), "signal_peptide")
+#' leaders <- assign_binding_regions(leaders, regions = table)
 #' # Assign the first/last 30 bases as forward/reverse binding regions
-#' template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
+#' template.df.uniform <- assign_binding_regions(template.df, regions = c(1, 30))
 #' # Declare the reverse binding regions as not expressed
 #' template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
 #' # Express the whole gene: primers start at the first and end at the last base
@@ -963,6 +972,10 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
                                    expressed.fw = NULL, expressed.rev = NULL,
                                    reading.frame = NULL, coding.start = NULL,
                                    coding.end = NULL, regions = NULL) {
+    if (!missing(primer.length)) {
+        deprecate_v2("The use of 'primer.length'",
+            "Binding regions are no longer optimized.")
+    }
     if (!is.null(regions)) {
         if (!is.null(fw) || !is.null(rev)) {
             stop("Give the regions either as 'regions' or as 'fw' and 'rev', ",
@@ -972,15 +985,19 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
             expressed.fw, expressed.rev, reading.frame, coding.start,
             coding.end))
     }
+    if (is.numeric(fw) || is.numeric(rev) || is.character(fw) ||
+            is.character(rev)) {
+        what <- paste("Giving the binding regions as 'fw' and 'rev' (intervals",
+            "or region files)")
+        instead <- paste("Use 'regions': a table, made with",
+            "regions_from_annotation(), or one interval for all templates.")
+        deprecate_v2(what, instead)
+    }
     if (isTRUE(optimize.region)) {
         stop("'optimize.region = TRUE' is no longer supported: binding ",
             "regions are not adjusted to secondary structures of the ",
             "templates. Choose the binding regions with 'fw' and 'rev'.",
             call. = FALSE)
-    }
-    if (!missing(primer.length)) {
-        deprecate_v2("The use of 'primer.length'",
-            "Binding regions are no longer optimized.")
     }
     if (is.data.frame(fw) || is.data.frame(rev)) {
         # regions that were located in the templates
@@ -1074,13 +1091,15 @@ anchor_regions <- function(template.df, directions = c("fw", "rev"),
 #' @param optimize.region Not supported: must be \code{FALSE}.
 #' @param primer.length Not used.
 #' @inheritParams set_coding_columns
+#' @param regions Not used by this method, see
+#' \code{\link{assign_binding_regions}}.
 #' @return The template data frame with assigned binding regions.
 #' @export
 #' @keywords internal
 assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region = FALSE, 
                                            primer.length = 20, gap.char = "-",
     expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
-    coding.start = NULL, coding.end = NULL) {
+    coding.start = NULL, coding.end = NULL, regions = NULL) {
 
     if (missing(rev)) {
         rev <- NULL
@@ -1106,13 +1125,15 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
 #' @param primer.length Not used.
 #' @param gap.char The gap character for aligned sequences.
 #' @inheritParams set_coding_columns
+#' @param regions Not used by this method, see
+#' \code{\link{assign_binding_regions}}.
 #' @return Template data frame with assigned binding regions.
 #' @export
 #' @keywords internal
 assign_binding_regions.character <- function(template.df, fw, rev, optimize.region = FALSE, 
                                     primer.length = 20, gap.char = "-",
     expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
-    coding.start = NULL, coding.end = NULL) {
+    coding.start = NULL, coding.end = NULL, regions = NULL) {
 
     fw.df <- read.leaders(fw, "fw", gap.character = gap.char)
     rev.df <- read.leaders(rev, "rev", gap.character = gap.char)

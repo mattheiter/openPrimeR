@@ -390,7 +390,8 @@ modify.col.rep <- function(template.df, for.shiny = TRUE) {
     # replace underscores in columns:
     colnames(template.df) <- gsub("_", " ", colnames(template.df))
     # upper case first letter
-    colnames(template.df) <- Hmisc::capitalize(colnames(template.df))
+    colnames(template.df) <- sub("^(.)", "\\U\\1", colnames(template.df),
+        perl = TRUE)
     return(template.df)
 }
 #' Format a String List.

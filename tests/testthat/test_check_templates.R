@@ -80,7 +80,7 @@ test_that("errors are found where a result would be meaningless", {
     odd$Sequence[3] <- "ATGXXXATG"
     expect_equal(found(check_templates(odd), "input", "error"), 1)
     six <- make_templates(variants(random_gene(), 6))
-    outside <- assign_binding_regions(six, c(1, 30), c(1, 30))
+    outside <- assign_binding_regions(six, regions = c(1, 30))
     outside$Allowed_End_fw[2] <- 500L
     expect_equal(found(check_templates(outside), "regions", "error"), 1)
 })
@@ -88,13 +88,13 @@ test_that("errors are found where a result would be meaningless", {
 test_that("ambiguous bases in the binding region are a warning", {
     sequences <- variants(random_gene(120), 6)
     substr(sequences[4], 20, 20) <- "N"
-    templates <- assign_binding_regions(make_templates(sequences), c(1, 40),
-        c(1, 40))
+    made <- make_templates(sequences)
+    templates <- assign_binding_regions(made, regions = c(1, 40))
     table <- check_templates(templates, "fw")
     expect_equal(found(table, "ambiguous", "warning"), 1)
     # outside the region it does not matter
-    templates <- assign_binding_regions(make_templates(sequences), c(1, 15),
-        c(1, 15))
+    made <- make_templates(sequences)
+    templates <- assign_binding_regions(made, regions = c(1, 15))
     expect_equal(found(check_templates(templates, "fw"), "ambiguous"), 0)
 })
 
@@ -104,8 +104,8 @@ test_that("identical sequences and odd lengths are found", {
     templates <- assign_binding_regions(make_templates(sequences))
     expect_equal(found(check_templates(templates), "identical"), 1)
     short <- c(variants(base, 7), substr(base, 1, 40))
-    templates <- assign_binding_regions(make_templates(short), c(1, 30),
-        c(1, 30))
+    made <- make_templates(short)
+    templates <- assign_binding_regions(made, regions = c(1, 30))
     table <- check_templates(templates, "fw")
     expect_equal(found(table, "length", "warning"), 1)
     expect_match(table$message[table$check == "length"], "median length")
@@ -118,12 +118,12 @@ test_that("partial sequences differ at the ends", {
         substr(complete[1], from, from + 200)
     }, character(1))
     templates <- assign_binding_regions(make_templates(c(complete, partial)),
-        c(1, 30), c(1, 30))
+        regions = c(1, 30))
     table <- check_templates(templates, "fw")
     expect_equal(found(table, "ends", "warning"), 1)
     expect_match(table$message[table$check == "ends"], "3 templates")
     expect_equal(found(check_templates(assign_binding_regions(
-        make_templates(complete), c(1, 30), c(1, 30)), "fw"), "ends"), 0)
+        make_templates(complete), regions = c(1, 30)), "fw"), "ends"), 0)
 })
 
 test_that("expressed regions need a frame and whole codons", {
@@ -178,7 +178,7 @@ test_that("design_primers and evaluate_set signal the findings", {
 test_that("a design keeps the findings in its result", {
     base <- random_gene(150)
     templates <- assign_binding_regions(
-        make_templates(c(variants(base, 5), base, base)), c(1, 40), c(1, 40),
+        make_templates(c(variants(base, 5), base, base)), regions = c(1, 40),
         expressed.fw = FALSE, expressed.rev = FALSE)
     file <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
         package = "openPrimeR")

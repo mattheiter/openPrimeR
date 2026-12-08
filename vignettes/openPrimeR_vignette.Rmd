@@ -132,7 +132,7 @@ In the following sections, we describe two ways in which the primer binding regi
 To assign a uniform target binding region to all templates, you can specify positional intervals indicating the binding regions for forward and reverse primers. For forward primers, the interval is specified relative to the template 5' end, while for reverse primers, the interval is specified relative to the 3' end. In the following example, we set the binding region of forward primers (`fw`) to the first 50 template bases and to the last 40 bases for reverse primers (`rev`):
 
 ```{r assign_uniform_binding, message = FALSE, warning = FALSE}
-template.df.uni <- assign_binding_regions(seq.df, fw = c(1,50), rev = c(1,40))
+template.df.uni <- assign_binding_regions(seq.df, regions = list(fw = c(1,50), rev = c(1,40)))
 ```
 
 Note that we have supplied the interval [1,40] to allow binding in the last 40 bases of the templates for reverse primers. This is because the binding region for reverse primers is provided relative to the 3' end, while the binding region of forward primers is provided relative to the 5' end. In this way, the reverse binding region can be annotated independent of the length of individual templates.
@@ -147,7 +147,8 @@ template.df.uni$Allowed_rev[1]
 ```
 
 ### Individual binding regions
-Individual binding regions can be assigned to each template by providing a FASTA file for each primer direction containing the target binding regions for the primers. The FASTA headers of these files should match the headers in the template FASTA file that was provided earlier. In the following example, we use a FASTA file that is provided with the package to define the individual binding regions for the forward primers only. In this case, the FASTA file specifies the leaders of the human heavy chain immunoglobulin sequences that have been loaded in `seq.df`:
+(Providing region FASTA files as `fw` and `rev` still works but is deprecated: describe the regions as a table, see the
+vignette "Where the primers bind".) Individual binding regions can be assigned to each template by providing a FASTA file for each primer direction containing the target binding regions for the primers. The FASTA headers of these files should match the headers in the template FASTA file that was provided earlier. In the following example, we use a FASTA file that is provided with the package to define the individual binding regions for the forward primers only. In this case, the FASTA file specifies the leaders of the human heavy chain immunoglobulin sequences that have been loaded in `seq.df`:
 
 ```{r assign_individual_binding, message = FALSE, warning = FALSE}
 l.fasta.file <- system.file("extdata", "IMGT_data", "templates", 
