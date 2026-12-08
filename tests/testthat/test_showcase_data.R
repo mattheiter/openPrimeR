@@ -14,8 +14,8 @@ test_that("the HIV-1 pol templates are complete coding sequences", {
     counts <- Biostrings::alphabetFrequency(seqs, baseOnly = TRUE)
     expect_true(all(counts[, "other"] == 0))
     protein <- as.character(Biostrings::translate(seqs))
-    expect_true(all(lengths(regmatches(protein, gregexpr("*", protein,
-        fixed = TRUE))) == 1))
+    found <- gregexpr("*", protein, fixed = TRUE)
+    expect_true(all(lengths(found) == 1))
     expect_true(all(endsWith(protein, "*")))
     # the binding regions at the two ends are assigned as for a gene to express
     templates <- suppressWarnings(suppressMessages(read_templates(file)))
