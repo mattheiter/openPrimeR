@@ -9,7 +9,8 @@
 #' binding quality, \code{alpha} the weight of the worst deviation of a primer,
 #' \code{gate} the free energy cutoff of the coverage in kcal/mol at 37 degrees
 #' Celsius, \code{saturation} the free energy from which the binding quality is
-#' 1. \code{amplicon} is the allowed length of the amplicon (bp). \code{beta}
+#' 1. \code{amplicon} is the allowed length of the amplicon (bp; \code{Inf}
+#' as the longest one when \code{amplicon_max} is empty). \code{beta}
 #' (2) and \code{lambda} (0.3) are set from designs on antibody leaders, and
 #' checked on other template sets; there is no lab data, so all are
 #' provisional. \code{cross.dimer} is the free energy (kcal/mol, 37
@@ -64,9 +65,18 @@ design_options <- function(settings = NULL) {
     amplicon <- options$amplicon
     ends <- c(min = 1L, max = 2L)
     for (name in names(ends)) {
-        value <- given[[paste0("amplicon_", name)]]
+        key <- paste0("amplicon_", name)
+        value <- given[[key]]
         if (length(value) == 1L && is.numeric(value) && !is.na(value)) {
-            amplicon[ends[[name]]] <- as.integer(value)
+            amplicon[ends[[name]]] <- if (is.finite(value)) {
+                as.integer(value)
+            } else {
+                Inf
+            }
+        } else if (name == "max" && key %in% names(given) &&
+                length(value) == 1L && is.na(value)) {
+            # a longest amplicon that is set but empty: no upper limit
+            amplicon[2] <- Inf
         }
     }
     options$amplicon <- amplicon
@@ -108,6 +118,14 @@ gate_cutoff <- function(settings) {
         }
     }
     default_gate
+}
+
+# the allowed amplicon lengths as text; no longest amplicon is no upper limit
+amplicon_text <- function(amplicon) {
+    if (is.finite(amplicon[2])) {
+        return(paste0(amplicon[1], " to ", amplicon[2], " bp"))
+    }
+    paste0("at least ", amplicon[1], " bp")
 }
 
 # stops with what is wrong with design values from settings
@@ -1232,15 +1250,15 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         if (!all(reach$reachable)) {
             universe <- reach$reachable
             message("#  ", sum(!reach$reachable), " templates cannot give an ",
-                "amplicon of ", options$amplicon[1], " to ",
-                options$amplicon[2], " bp and are not designed for.")
+                "amplicon of ", amplicon_text(options$amplicon),
+                " and are not designed for.")
             bad <- utils::head(which(!reach$reachable), 3)
             shown <- paste0(reach$template[bad], " (", reach$shortest[bad],
                 " to ", reach$longest[bad], " bp)", collapse = ", ")
             report_reach <- if (any(reach$reachable)) warning else stop
             report_reach(sum(!reach$reachable), " templates cannot give an ",
-                "amplicon within the allowed lengths (", options$amplicon[1],
-                " to ", options$amplicon[2], " bp), for example ", shown,
+                "amplicon within the allowed lengths (",
+                amplicon_text(options$amplicon), "), for example ", shown,
                 ". Raise 'amplicon_max' in the settings ",
                 "(a long PCR needs a suitable polymerase) or change the ",
                 "binding regions. Templates out of reach stay uncovered.",
@@ -1379,7 +1397,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         both <- pairs$forward & pairs$reverse
         message("#  ", sum(both), " templates are covered by both directions, ",
             sum(both & pairs$amplicon_ok), " with an amplicon of ",
-            options$amplicon[1], " to ", options$amplicon[2], " bp.")
+            amplicon_text(options$amplicon), ".")
         if (any(both & !pairs$amplicon_ok)) {
             warning(sum(both & !pairs$amplicon_ok), " templates are covered ",
                 "by both directions but not within the allowed amplicon ",

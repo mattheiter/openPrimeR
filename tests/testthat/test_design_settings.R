@@ -67,7 +67,7 @@ test_that("old settings without the values take the defaults", {
 
 test_that("values that do not fit are refused", {
     settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
-    conOptions(settings)$amplicon_min <- 1200
+    conOptions(settings)$amplicon_min <- 6000
     expect_error(openPrimeR:::design_options(settings), "amplicon")
     settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
     conOptions(settings)$cross_dimer_outer_cutoff <- -5

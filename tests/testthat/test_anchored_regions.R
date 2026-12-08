@@ -150,3 +150,23 @@ test_that("the amplicon limit applies only to sets with both directions", {
         evaluate_set(fw$opti, templates, settings)))
     expect_true(all(evaluated$templates$covered))
 })
+
+test_that("an empty amplicon_max means no upper limit", {
+    settings <- design_settings()
+    conOptions(settings)$amplicon_max <- NA_real_
+    options <- openPrimeR:::design_options(settings)
+    expect_equal(options$amplicon, c(70, Inf))
+    # it survives the settings file
+    file <- tempfile(fileext = ".xml")
+    write_settings(settings, file)
+    again <- suppressWarnings(suppressMessages(read_settings(file)))
+    expect_equal(openPrimeR:::design_options(again)$amplicon, c(70, Inf))
+    expect_match(openPrimeR:::amplicon_text(options$amplicon), "at least 70")
+    # a template of any length is reachable, and the design covers it
+    templates <- assign_binding_regions(pol_templates(6))
+    reach <- openPrimeR:::amplicon_reach(templates, options$amplicon, 20L)
+    expect_true(all(reach$reachable))
+    result <- suppressWarnings(suppressMessages(
+        design_primers(templates, "both", settings)))
+    expect_equal(result$score$components[["coverage"]], 1)
+})

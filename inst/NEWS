@@ -27,7 +27,8 @@
 - The amplicon limits are hard in design and evaluation, and the default longest amplicon is 5000 bp (before 1000 bp in
   the shipped settings; the design default was 1000 bp too), so that long templates such as HIV-1 pol (about 3000 bp)
   can be amplified as a whole. A design in both directions warns when templates cannot give an amplicon within the limits
-  (it stops when none can), lists some of them, and leaves them uncovered. Raise amplicon_max for a long PCR.
+  (it stops when none can), lists some of them, and leaves them uncovered. Raise amplicon_max for a long PCR, or set
+  conOptions(settings)$amplicon_max <- NA_real_ to remove the upper limit.
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,
