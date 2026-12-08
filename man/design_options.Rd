@@ -4,7 +4,11 @@
 \alias{design_options}
 \title{Provisional Defaults of the Design}
 \usage{
-design_options()
+design_options(settings = NULL)
+}
+\arguments{
+\item{settings}{A \code{DesignSettings} object, or \code{NULL} for the
+defaults.}
 }
 \value{
 A named list.
@@ -32,5 +36,11 @@ tried for one primer, \code{weak} the binding
 quality below which a covered template counts as weakly covered, and
 \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
 score (\code{\link{score_primer_set}}).
+}
+\details{
+These values are settings (ticket E9-19). The gate is the maximum of the
+coverage constraint \code{annealing_DeltaG}, and the others are options of
+the settings (see \code{\link{ConstraintOptions}}); what a settings object
+does not name takes the default.
 }
 \keyword{internal}

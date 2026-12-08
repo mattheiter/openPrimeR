@@ -460,12 +460,14 @@ evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("f
                                 settings, updateProgress = NULL) {
 
     # determine basic coverage: string matching with mismatches
-    basic.cvg.df <- evaluate.basic.cvg(template.df, primers, mode.directionality = mode.directionality, 
-                                       conOptions(settings)$allowed_mismatches,
-                                       conOptions(settings)$allowed_region_definition,
-                                       updateProgress = updateProgress,
-                                       amino.acid.rule = !isFALSE(as.logical(
-                                           conOptions(settings)$amino_acid_rule)))
+    basic.cvg.df <- with_gate(gate_cutoff(settings), settings,
+        evaluate.basic.cvg(template.df, primers,
+                           mode.directionality = mode.directionality, 
+                           conOptions(settings)$allowed_mismatches,
+                           conOptions(settings)$allowed_region_definition,
+                           updateProgress = updateProgress,
+                           amino.acid.rule = !isFALSE(as.logical(
+                               conOptions(settings)$amino_acid_rule))))
     out.df <- basic.cvg.df
     colnames(out.df) <- paste0("Basic_", colnames(out.df))
     # annotate primers with cvg:

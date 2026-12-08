@@ -3,22 +3,17 @@
 
 # The rules that decide whether a binding event counts as coverage. Taken from
 # the coverage constraints of the settings when they are active; without them
-# there is no rule on the 3' end and none on the free energy (kcal/mol at
-# 37 C).
+# there is no rule on the 3' end, and the free energy (kcal/mol at 37 C) is
+# limited by the gate of the design (E9-19).
 coverage_rules <- function(settings) {
     cvg <- cvg_constraints(settings)
-    min_3prime <- 1
+    # a mismatch at the last base of the primer never counts, as in design
+    min_3prime <- 2
     if ("terminal_mismatch_pos" %in% names(cvg)) {
         min_3prime <- as.numeric(cvg$terminal_mismatch_pos["min"])
     }
-    cutoff <- NA_real_
-    if ("annealing_DeltaG" %in% names(cvg)) {
-        cutoff <- as.numeric(cvg$annealing_DeltaG["max"])
-    }
-    # inside `with_gate` the gate of the design is the cutoff
-    if (is.na(cutoff) && !is.na(gate_state()$cutoff)) {
-        cutoff <- gate_state()$cutoff
-    }
+    # the gate of the coverage is the same for design and evaluation
+    cutoff <- gate_cutoff(settings)
     options <- conOptions(settings)
     list(allowed.mismatches = options$allowed_mismatches,
         region = options$allowed_region_definition,
@@ -49,8 +44,16 @@ binding_events <- function(primer.df, template.df, settings,
     rules <- coverage_rules(settings)
     found <- core_off_targets(primer.df, template.df,
         rules$allowed.mismatches, rules$region, max.sites = max.sites,
-        max.free.energy = rules$max.free.energy, pcr = PCR(settings))
+        max.free.energy = rules$max.free.energy, stretch.3prime = 1,
+        pcr = PCR(settings))
     sites <- found$sites
+    # Every site whose last base pairs has an energy (stretch.3prime = 1), so
+    # that the gate judges them all as design does. Sites that the search did
+    # not report before, with many mismatches and no 3' stretch, are left out.
+    last <- sites$mismatch_3prime
+    many <- sites$mismatches > rules$allowed.mismatches
+    keep <- !many | is.na(last) | last > 10
+    sites <- sites[keep & !(many & sites$on_target), , drop = FALSE]
     ordered <- order(sites$primer, sites$direction, sites$template,
         sites$start)
     sites <- sites[ordered, , drop = FALSE]

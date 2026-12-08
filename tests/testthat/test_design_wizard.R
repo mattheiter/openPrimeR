@@ -61,8 +61,10 @@ test_that("an interval, a motif and a suggestion define the regions", {
 
 test_that("an empty answer designs both directions", {
     data(Ippolito)
-    answers <- c("", "keep", "keep", "yes", "", "", "", "", tempfile("w"),
-        "yes")
+    # directions, two regions, expressed, mismatches, degeneracy, primers,
+    # coverage, the two amplicon lengths, folder, confirmation
+    answers <- c("", "keep", "keep", "yes", "", "", "", "", "", "",
+        tempfile("w"), "yes")
     run <- function() {
         design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
     }
@@ -70,4 +72,22 @@ test_that("an empty answer designs both directions", {
     script <- readLines(made$files[["script"]])
     wanted <- "design_primers(templates, \"both\""
     expect_true(any(grepl(wanted, script, fixed = TRUE)))
+})
+
+test_that("the wizard asks for the amplicon length and stores it", {
+    data(Ippolito)
+    answers <- c("", "keep", "keep", "yes", "", "", "", "", "100", "600",
+        tempfile("w"), "yes")
+    run <- function() {
+        design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
+    }
+    made <- suppressMessages(suppressWarnings(run()))
+    expect_equal(conOptions(made$settings)$amplicon_min, 100)
+    expect_equal(conOptions(made$settings)$amplicon_max, 600)
+    stored <- suppressMessages(read_settings(made$files[["settings"]]))
+    expect_equal(design_options(stored)$amplicon, c(100L, 600L))
+    # the two lengths have to fit
+    answers <- c("", "keep", "keep", "yes", "", "", "", "", "900", "100",
+        tempfile("w"), "yes")
+    expect_error(suppressMessages(suppressWarnings(run())), "amplicon")
 })

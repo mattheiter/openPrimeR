@@ -10,11 +10,11 @@ test_that("a non-interactive session never asks and never stores", {
 
 test_that("empty answers keep the defaults and need confirmation", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    expect_message(out <- setup_wizard(answers = c(rep("", 11), "no")),
+    expect_message(out <- setup_wizard(answers = c(rep("", 13), "no")),
         "Nothing was stored")
     expect_null(out)
     expect_false(dir.exists(config_dir()))
-    suppressMessages(path <- setup_wizard(answers = c(rep("", 11), "yes")))
+    suppressMessages(path <- setup_wizard(answers = c(rep("", 13), "yes")))
     expect_true(file.exists(path))
     expect_identical(dirname(path), config_dir())
     stored <- read_config()
@@ -27,7 +27,7 @@ test_that("answers are stored and used by resolve_settings", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
     # preset questions: Mg, K, Na, Tris, dNTP, primer, mismatches,
     # expressed, max_degen, max_primers, threads
-    answers <- c("2.5", rep("", 5), "3", "no", "8", "12", "2", "yes")
+    answers <- c("2.5", rep("", 5), "3", "no", "8", "12", "2", "", "", "yes")
     suppressMessages(setup_wizard(answers = answers))
     stored <- read_config()
     expect_equal(PCR(stored$settings)$Mg_concentration, 2.5e-3)
@@ -43,13 +43,13 @@ test_that("answers are stored and used by resolve_settings", {
 
 test_that("invalid answers keep the default with a message", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    answers <- c("abc", rep("", 10), "no")
+    answers <- c("abc", rep("", 12), "no")
     expect_message(setup_wizard(answers = answers), "not valid")
 })
 
 test_that("settings supplied by the user take precedence", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    suppressMessages(setup_wizard(answers = c("2.5", rep("", 10), "yes")))
+    suppressMessages(setup_wizard(answers = c("2.5", rep("", 12), "yes")))
     file <- system.file("extdata", "settings", "B_Taq_PCR_evaluate.xml",
         package = "openPrimeR")
     own <- suppressMessages(read_settings(file))
@@ -69,7 +69,7 @@ test_that("without stored configuration the shipped settings are used", {
 
 test_that("reset_config removes only after confirmation", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    suppressMessages(setup_wizard(answers = c(rep("", 11), "yes")))
+    suppressMessages(setup_wizard(answers = c(rep("", 13), "yes")))
     expect_message(expect_false(reset_config(answers = "no")), "Nothing")
     expect_false(is.null(read_config()))
     expect_message(expect_true(reset_config(answers = "yes")), "removed")
