@@ -164,6 +164,8 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' @param settings A \code{DesignSettings} object. The allowed mismatches, the
 #' region definition, the 3' rule and the free energy cutoff (at 37 C) are taken
 #' from it.
+#' @param events The binding events of these primers and templates if they are
+#' known (see \code{find_binding_events}); they are searched for otherwise.
 #'
 #' @return A list with the data frames \code{events} (see
 #' \code{find_binding_events}), \code{templates} (\code{template}, \code{group},
@@ -182,8 +184,10 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' tables <- result_tables(primer.df, template.df, settings)
 #' tables$set$coverage
 #' head(tables$templates)
-result_tables <- function(primer.df, template.df, settings) {
-    events <- find_binding_events(primer.df, template.df, settings)
+result_tables <- function(primer.df, template.df, settings, events = NULL) {
+    if (is.null(events)) {
+        events <- find_binding_events(primer.df, template.df, settings)
+    }
     own <- covering_matrix(events, primer.df, template.df)
     # what counts towards the coverage of the set
     cover <- attr(own, "amplifying")
