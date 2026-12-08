@@ -4,7 +4,7 @@
 \alias{result_tables}
 \title{Result Tables of an Evaluation}
 \usage{
-result_tables(primer.df, template.df, settings)
+result_tables(primer.df, template.df, settings, events = NULL)
 }
 \arguments{
 \item{primer.df}{Primer data frame.}
@@ -14,6 +14,9 @@ result_tables(primer.df, template.df, settings)
 \item{settings}{A \code{DesignSettings} object. The allowed mismatches, the
 region definition, the 3' rule and the free energy cutoff (at 37 C) are taken
 from it.}
+
+\item{events}{The binding events of these primers and templates if they are
+known (see \code{find_binding_events}); they are searched for otherwise.}
 }
 \value{
 A list with the data frames \code{events} (see
