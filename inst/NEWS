@@ -24,6 +24,11 @@
   elsewhere do not bind ("not at the start of the anchored region"), and candidates start at the anchor. Regions given as
   intervals or files stay windows; declare them with expressed.fw = FALSE where the vector replaces the region. A stop
   codon at the end of a template no longer prevents detecting the reading frame.
+- check_templates() looks for what is wrong with the templates before a design or an evaluation (no templates, duplicate
+  IDs, regions outside the template, ambiguous bases in a region, identical sequences, odd lengths, ends that resemble no
+  other template as in partial sequences, no reading frame) and returns a table of findings. design_primers() and
+  evaluate_set() call it with check = "warn" (default; "error", "none"; option openPrimeR.check) and warn once with the
+  classed condition openPrimeR_input_warning; the findings of a design are in result$input_checks.
 - Binding regions that are windows come from one table: assign_binding_regions(templates, regions = table), with one row
   for each template and direction (columns template, direction, start, end, optionally expressed). regions_from_annotation()
   makes the table from a GFF3 or BED file (the GFF3 files of the showcase data give the same regions as the leader FASTA

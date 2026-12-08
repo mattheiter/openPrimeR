@@ -90,6 +90,7 @@ Collate:
     'binding_regions.R'
     'candidates.R'
     'check_stop_codons.R'
+    'check_templates.R'
     'coding.R'
     'con_annealing_temperature.R'
     'con_dimerization.R'
