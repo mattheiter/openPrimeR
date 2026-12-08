@@ -46,7 +46,7 @@ design_options <- function(settings = NULL) {
         gate = default_gate, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 5000L),
-        weight.from = 20L, weight.to = 40L,
+        weight.from = 30L, weight.to = 50L,
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
         off.target = -9, off.target.length = 3000L, repair.off.target = TRUE,

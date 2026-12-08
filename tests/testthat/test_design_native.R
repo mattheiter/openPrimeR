@@ -460,9 +460,9 @@ test_that("the log of a design says how many templates the primers cover", {
 
 test_that("the weight of the binding quality falls as the set grows", {
     options <- design_options()
-    expect_equal(options$weight.from, 20L)
-    expect_equal(options$weight.to, 40L)
-    size <- c(1, 19, 20, 30, 40, 70)
+    expect_equal(options$weight.from, 30L)
+    expect_equal(options$weight.to, 50L)
+    size <- c(1, 29, 30, 40, 50, 90)
     beta <- vapply(size, design_beta, numeric(1), options = options)
     expect_equal(beta, options$beta * c(1, 1, 1, 0.5, 0, 0))
 })
