@@ -169,3 +169,13 @@ TEST_CASE("a frame is detected only if it is the only one without a stop") {
     CHECK(!detected("GCTANGCTAGGC").has_value());
     CHECK(!detected("AC").has_value());
 }
+
+TEST_CASE("a stop codon at the end of the sequence does not hide the frame") {
+    // GTG ACT AGA TAA: frame 0 with its stop codon at the end; the other
+    // frames have stops inside
+    CHECK(detected("GTGACTAGATAA") == std::optional<std::uint8_t>{0});
+    // C CTG AGT AGA TGA: the same for frame 1
+    CHECK(detected("CCTGAGTAGATGA") == std::optional<std::uint8_t>{1});
+    // a stop codon inside is still a stop
+    CHECK(!detected("GTGTAAAGATAA").has_value());
+}

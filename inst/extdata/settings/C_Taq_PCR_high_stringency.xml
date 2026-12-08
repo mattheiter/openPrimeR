@@ -167,7 +167,7 @@
 </constraint>
 <constraint>
 <name>amplicon_max</name>
-<values>1000</values>
+<values>5000</values>
 </constraint>
 <constraint>
 <name>cross_dimer_cutoff</name>

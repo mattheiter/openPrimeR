@@ -140,6 +140,21 @@ to alignment columns with \code{\link{reference_columns}}, and
 \code{\link{validate_binding_regions}} reports missing, short and outlying
 regions.
 
+\strong{Two kinds of binding regions.} A region that is expressed has no
+range of its own: the forward primer starts at the first base to express and
+the reverse primer ends at the last base of the template, only the length of
+the primer varies (within the primer length limits of the settings).
+\code{assign_binding_regions(template.df)}, without any other argument,
+anchors both directions, and so does \code{expressed.fw = TRUE} or
+\code{expressed.rev = TRUE} without regions; \code{coding.start} moves the
+anchor of the forward primers. A mismatch of such a primer must not change an
+amino acid. A region that is not expressed (a leader that the vector
+replaces, a UTR) is a window that you give with \code{fw} and \code{rev}:
+primers may lie anywhere in it and any mismatch up to the limit counts. Declare
+it with \code{expressed.fw = FALSE} or \code{expressed.rev = FALSE}. Sites
+that start one base later than the anchor do not count in an anchored
+region, because they lose a base of what is to be expressed.
+
 The binding regions are no longer optimized for secondary structures of the
 templates: \code{optimize.region = TRUE} is an error.
 
@@ -183,6 +198,8 @@ template.df.individual <- assign_binding_regions(template.df, l.fasta.file, NULL
 template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
 # Declare the reverse binding regions as not expressed
 template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
+# Express the whole gene: primers start at the first and end at the last base
+template.df.gene <- assign_binding_regions(template.df)
 data(Ippolito)
 new.template.df <- select_regions_by_conservation(template.df)
 }

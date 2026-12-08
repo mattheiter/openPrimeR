@@ -895,6 +895,21 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' \code{\link{validate_binding_regions}} reports missing, short and outlying
 #' regions.
 #'
+#' \strong{Two kinds of binding regions.} A region that is expressed has no
+#' range of its own: the forward primer starts at the first base to express and
+#' the reverse primer ends at the last base of the template, only the length of
+#' the primer varies (within the primer length limits of the settings).
+#' \code{assign_binding_regions(template.df)}, without any other argument,
+#' anchors both directions, and so does \code{expressed.fw = TRUE} or
+#' \code{expressed.rev = TRUE} without regions; \code{coding.start} moves the
+#' anchor of the forward primers. A mismatch of such a primer must not change an
+#' amino acid. A region that is not expressed (a leader that the vector
+#' replaces, a UTR) is a window that you give with \code{fw} and \code{rev}:
+#' primers may lie anywhere in it and any mismatch up to the limit counts. Declare
+#' it with \code{expressed.fw = FALSE} or \code{expressed.rev = FALSE}. Sites
+#' that start one base later than the anchor do not count in an anchored
+#' region, because they lose a base of what is to be expressed.
+#'
 #' The binding regions are no longer optimized for secondary structures of the
 #' templates: \code{optimize.region = TRUE} is an error.
 #'
@@ -928,6 +943,8 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' template.df.uniform <- assign_binding_regions(template.df, c(1,30), c(1,30))
 #' # Declare the reverse binding regions as not expressed
 #' template.df.utr <- assign_binding_regions(template.df, expressed.rev = FALSE)
+#' # Express the whole gene: primers start at the first and end at the last base
+#' template.df.gene <- assign_binding_regions(template.df)
 assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.region = FALSE, 
                                    primer.length = 20, gap.char = "-",
                                    expressed.fw = NULL, expressed.rev = NULL,
@@ -959,14 +976,20 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
     } else if (is.null(fw) && is.null(rev)) {
         coding <- list(expressed.fw, expressed.rev, reading.frame,
             coding.start)
-        if (!all(vapply(coding, is.null, logical(1)))) {
-            if (!is(template.df, "Templates")) {
-                stop("Please supply a valid template data frame.")
-            }
-            return(set_coding_columns(template.df, expressed.fw, expressed.rev,
-                reading.frame, coding.start))
+        if (!is(template.df, "Templates")) {
+            stop("Please supply a valid template data frame.")
         }
-        warning("'fw' and 'rev' were both NULL. No binding regions were annotated.")
+        if (all(vapply(coding, is.null, logical(1)))) {
+            # no region and no declaration: the whole gene is to be expressed
+            return(anchor_regions(template.df, c("fw", "rev"), gap.char))
+        }
+        anchor <- c(fw = isTRUE(expressed.fw[1]), rev = isTRUE(expressed.rev[1]))
+        template.df <- set_coding_columns(template.df, expressed.fw,
+            expressed.rev, reading.frame, coding.start)
+        if (any(anchor)) {
+            template.df <- anchor_regions(template.df, names(anchor)[anchor],
+                gap.char, coding.start)
+        }
         return(template.df)
     }
     if (!is(template.df, "Templates")) {
@@ -975,6 +998,40 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
     UseMethod("assign_binding_regions", fw)
 }
 
+# Anchored binding regions (E9-26): an expressed region has no range of its
+# own. The forward primer starts at the first base to express (coding.start, by
+# default the first base of the template) and the reverse primer ends at the
+# last base of the template. The stored region is the stretch of the template
+# that a primer can reach; the sites that start elsewhere are not counted
+# (find_binding_events), and candidates start at the anchor
+# (enumerate_candidates, initial_candidates).
+anchor_regions <- function(template.df, directions = c("fw", "rev"),
+    gap.char = "-", coding.start = NULL) {
+    span <- 100L
+    shortest <- min(nchar(ungap_sequence(template.df$InputSequence, gap.char)))
+    span <- min(span, shortest)
+    fresh <- assign_binding_regions.numeric(template.df, c(1, span),
+        c(1, span), gap.char = gap.char)
+    for (direction in directions) {
+        columns <- grep(paste0("^Allowed_.*", direction), names(fresh),
+            value = TRUE)
+        for (column in columns) {
+            template.df[[column]] <- fresh[[column]]
+        }
+        template.df[[paste0("Anchored_", direction)]] <- TRUE
+        template.df[[paste0("Expressed_", direction)]] <- TRUE
+    }
+    if ("fw" %in% directions && !is.null(coding.start)) {
+        first <- as.integer(rep_len(coding.start, nrow(template.df)))
+        first[is.na(first)] <- 1L
+        size <- nchar(template.df$Sequence)
+        last <- pmin(size, first + span - 1L)
+        template.df$Allowed_Start_fw <- first
+        template.df$Allowed_End_fw <- last
+        template.df$Allowed_fw <- substr(template.df$Sequence, first, last)
+    }
+    template.df
+}
 #' Numeric Assignment of Binding Regions.
 #'
 #' Numeric S3 generic case for assigning binding regions.

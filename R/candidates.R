@@ -1,6 +1,40 @@
 # R side of the native candidate enumeration (src/core/candidates.cpp).
 # Internal functions only; get_initial_primers uses them (ticket E6-08).
 
+# Whether the binding regions of one direction are anchored (the primer starts
+# at the first base of the region, in the orientation of the primer), per
+# template. Templates without the column have windows.
+anchored_templates <- function(template.df, direction) {
+    column <- paste0("Anchored_", direction)
+    flags <- template.df[[column]]
+    if (is.null(flags)) {
+        return(rep(FALSE, nrow(template.df)))
+    }
+    flags <- as.logical(flags)
+    flags[is.na(flags)] <- FALSE
+    flags
+}
+
+# Candidates in anchored regions: a window of every length that starts at the
+# anchor. One call of the core per length, because a window of a given length
+# may start at any position of the region, but an anchored one at the first.
+anchored_runs <- function(first, size, lengths, call) {
+    runs <- lapply(seq(lengths[1], lengths[2]), function(len) {
+        call(as.integer(first - 1L), as.integer(pmin(size, first - 1L + len)),
+            as.integer(len), as.integer(len))
+    })
+    runs
+}
+
+check_anchoring <- function(anchored) {
+    if (any(anchored) && !all(anchored)) {
+        stop("Some templates have an anchored binding region and some a ",
+            "window in the same direction. Use one kind per direction.",
+            call. = FALSE)
+    }
+    all(anchored) && length(anchored) > 0
+}
+
 #' Candidate primers of the templates
 #'
 #' Enumerates the distinct windows of the allowed binding regions at the
@@ -71,12 +105,28 @@ enumerate_candidates <- function(
         }
         values[(bounds[[name]] - 1) * 2 + 1:2] <- as.numeric(limits[[name]])
     }
-    result <- rcpp_enumerate_candidates(
-        sequences, as.integer(first - 1), as.integer(last),
-        as.integer(primer.lengths[1]), as.integer(primer.lengths[2]),
-        rule == "any", as.numeric(max.degen), values,
-        core_threads(), as.numeric(timeout)
-    )
+    pinned <- check_anchoring(anchored_templates(template.df, direction))
+    call <- function(begin, end, shortest, longest) {
+        rcpp_enumerate_candidates(
+            sequences, begin, end, as.integer(shortest),
+            as.integer(longest), rule == "any", as.numeric(max.degen), values,
+            core_threads(), as.numeric(timeout)
+        )
+    }
+    if (pinned) {
+        runs <- anchored_runs(first, size, primer.lengths, call)
+        result <- list(
+            sequence = unlist(lapply(runs, `[[`, "sequence")),
+            template = unlist(lapply(runs, `[[`, "template")),
+            position = unlist(lapply(runs, `[[`, "position")),
+            template_count = unlist(lapply(runs, `[[`, "template_count")),
+            windows = sum(vapply(runs, function(r) sum(r$windows), 0)),
+            distinct = sum(vapply(runs, function(r) sum(r$distinct), 0))
+        )
+    } else {
+        result <- call(as.integer(first - 1), as.integer(last),
+            primer.lengths[1], primer.lengths[2])
+    }
     out <- data.frame(
         Sequence = result$sequence, Template = result$template,
         Position = result$position, Templates = result$template_count,
@@ -137,12 +187,27 @@ initial_candidates <- function(
     first[is.na(first)] <- 1
     last[is.na(last)] <- size[is.na(last)]
     names(sequences) <- NULL
-    result <- rcpp_initial_candidates(
-        sequences, as.integer(first - 1), as.integer(last),
-        as.integer(primer.lengths[1]), as.integer(primer.lengths[2]),
-        rule == "any", as.numeric(max.degen), as.integer(mismatches), 0.1, 1L,
-        core_threads(), as.numeric(timeout)
-    )
+    pinned <- check_anchoring(anchored_templates(template.df, direction))
+    call <- function(begin, end, shortest, longest) {
+        rcpp_initial_candidates(
+            sequences, begin, end, as.integer(shortest),
+            as.integer(longest), rule == "any", as.numeric(max.degen),
+            as.integer(mismatches), 0.1, 1L, core_threads(), as.numeric(timeout)
+        )
+    }
+    if (pinned) {
+        runs <- anchored_runs(first, size, primer.lengths, call)
+        join <- function(part) {
+            fields <- names(runs[[1]][[part]])
+            stats::setNames(lapply(fields, function(f) {
+                unlist(lapply(runs, function(r) r[[part]][[f]]))
+            }), fields)
+        }
+        result <- list(windows = join("windows"), merged = join("merged"))
+    } else {
+        result <- call(as.integer(first - 1), as.integer(last),
+            primer.lengths[1], primer.lengths[2])
+    }
     windows <- data.frame(
         Sequence = result$windows$sequence,
         Template = result$windows$template,

@@ -11,6 +11,13 @@
 # The binding sites of sequences on both strands. `reverse` says which are
 # meant for the reverse strand; `slot` is the number of the sequence.
 off_target_sites <- function(sequences, reverse, strands, settings, options) {
+    if (length(sequences) == 0) {
+        # nothing designed, so nothing binds off target
+        empty <- data.frame(slot = integer(0), template = character(0),
+            plus = logical(0), start = integer(0), end = integer(0),
+            on_target = logical(0), own = logical(0), energy = numeric(0))
+        return(empty)
+    }
     rules <- coverage_rules(settings)
     primers <- data.frame(ID = paste0("s", seq_along(sequences)),
         Forward = ifelse(reverse, "", sequences),
