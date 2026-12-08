@@ -955,9 +955,9 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' showcase <- function(name) {
 #'     system.file("extdata", "showcase", name, package = "openPrimeR")
 #' }
-#' leaders <- read_templates(showcase("Homo_sapiens_TRAV_templates.fasta"))
+#' leaders <- read_templates(showcase("Homo_sapiens_TRBV_templates.fasta"))
 #' table <- regions_from_annotation(
-#'     showcase("Homo_sapiens_TRAV_regions.gff3"), "signal_peptide")
+#'     showcase("Homo_sapiens_TRBV_regions.gff3"), "signal_peptide")
 #' leaders <- assign_binding_regions(leaders, regions = table)
 #' # Assign the first/last 30 bases as forward/reverse binding regions
 #' template.df.uniform <- assign_binding_regions(template.df, regions = c(1, 30))

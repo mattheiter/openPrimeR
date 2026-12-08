@@ -62,7 +62,7 @@ not start with a start codon is a note only: fragments of proteins do not.}
 }
 \examples{
 file <- system.file("extdata", "showcase",
-    "Homo_sapiens_TRAV_templates.fasta", package = "openPrimeR")
+    "Homo_sapiens_TRBV_templates.fasta", package = "openPrimeR")
 templates <- assign_binding_regions(read_templates(file))
 check_templates(templates)
 }
