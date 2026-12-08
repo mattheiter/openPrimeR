@@ -36,7 +36,8 @@ design_primers(
   updateProgress = NULL,
   max.primers = 0,
   repair.dimers = TRUE,
-  repair.off.target = TRUE
+  repair.off.target = TRUE,
+  check = getOption("openPrimeR.check", "warn")
 )
 }
 \arguments{
@@ -117,7 +118,12 @@ it, and the pairs are reported either way.}
 \item{repair.off.target}{Whether primers whose binding outside the allowed
 regions of the templates can give unintended products are replaced where
 the coverage can be kept (default \code{TRUE}). Only the provided templates
-are checked; \code{FALSE} reports the binding without acting on it.
+are checked; \code{FALSE} reports the binding without acting on it.}
+
+\item{check}{What to do about findings of \code{\link{check_templates}}:
+\code{"warn"} (the default, and the option \code{openPrimeR.check} sets it
+for a session) warns once, \code{"error"} stops, \code{"none"} does not
+check. Errors of the check (no templates, duplicate IDs) always stop.
 
 In version 2 the design runs on the native core. Candidates are all
 substrings of the allowed binding regions with degenerate merges
@@ -148,6 +154,8 @@ Each list entry corresponds to an optimal primer set for a given
 melting temperature.}
 \item{\code{all_used_constraints}:}{A list containing \code{DesignSettings} object for each optimized set in \code{all_results}.}
 \item{\code{filtered}:}{The report of each direction (as \code{report}).}
+\item{\code{input_checks}:}{The findings of \code{\link{check_templates}}
+(\code{NULL} if \code{check = "none"}).}
 \item{\code{report}:}{For each direction: the number of candidates and of
 rejected candidates by limit, the size of the set and of the greedy set, a lower
 bound of the number of primers, the coverage by number of primers, the best

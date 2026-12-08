@@ -4,7 +4,13 @@
 \alias{evaluate_set}
 \title{Evaluate a Primer Set}
 \usage{
-evaluate_set(primer.df, template.df, settings, ...)
+evaluate_set(
+  primer.df,
+  template.df,
+  settings,
+  ...,
+  check = getOption("openPrimeR.check", "warn")
+)
 }
 \arguments{
 \item{primer.df}{A \code{Primers} object.}
@@ -14,6 +20,10 @@ evaluate_set(primer.df, template.df, settings, ...)
 \item{settings}{A \code{DesignSettings} object.}
 
 \item{...}{Further arguments of \code{\link{check_constraints}}.}
+
+\item{check}{What to do about findings of \code{\link{check_templates}}:
+\code{"warn"} (default; the option \code{openPrimeR.check} sets it),
+\code{"error"} or \code{"none"}.}
 }
 \value{
 An \code{Evaluation}: a list of the tables \code{events},

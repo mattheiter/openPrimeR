@@ -95,6 +95,9 @@ build_evaluation <- function(primer.df, template.df, settings) {
 #' @param template.df A \code{Templates} object.
 #' @param settings A \code{DesignSettings} object.
 #' @param ... Further arguments of \code{\link{check_constraints}}.
+#' @param check What to do about findings of \code{\link{check_templates}}:
+#' \code{"warn"} (default; the option \code{openPrimeR.check} sets it),
+#' \code{"error"} or \code{"none"}.
 #' @return An \code{Evaluation}: a list of the tables \code{events},
 #' \code{templates}, \code{primers}, \code{constraints}, \code{set} and the
 #' \code{settings} used. See \code{\link{evaluation}} for the tables.
@@ -104,7 +107,11 @@ build_evaluation <- function(primer.df, template.df, settings) {
 #' data(Ippolito)
 #' ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
 #' set_summary(ev)$coverage
-evaluate_set <- function(primer.df, template.df, settings, ...) {
+evaluate_set <- function(primer.df, template.df, settings, ...,
+    check = getOption("openPrimeR.check", "warn")) {
+    if (is(template.df, "Templates")) {
+        run_template_checks(template.df, "both", check)
+    }
     evaluation(check_constraints(primer.df, template.df, settings, ...))
 }
 

@@ -43,6 +43,10 @@
 #' regions of the templates can give unintended products are replaced where
 #' the coverage can be kept (default \code{TRUE}). Only the provided templates
 #' are checked; \code{FALSE} reports the binding without acting on it.
+#' @param check What to do about findings of \code{\link{check_templates}}:
+#' \code{"warn"} (the default, and the option \code{openPrimeR.check} sets it
+#' for a session) warns once, \code{"error"} stops, \code{"none"} does not
+#' check. Errors of the check (no templates, duplicate IDs) always stop.
 #'
 #' In version 2 the design runs on the native core. Candidates are all
 #' substrings of the allowed binding regions with degenerate merges
@@ -69,6 +73,8 @@
 #' melting temperature.}
 #' \item{\code{all_used_constraints}:}{A list containing \code{DesignSettings} object for each optimized set in \code{all_results}.}
 #' \item{\code{filtered}:}{The report of each direction (as \code{report}).}
+#' \item{\code{input_checks}:}{The findings of \code{\link{check_templates}}
+#' (\code{NULL} if \code{check = "none"}).}
 #' \item{\code{report}:}{For each direction: the number of candidates and of
 #' rejected candidates by limit, the size of the set and of the greedy set, a lower
 #' bound of the number of primers, the coverage by number of primers, the best
@@ -91,7 +97,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      required.cvg = 1.0, timeout = Inf, max.degen = 16, conservation = 1.0,
      sample.name = NULL, cur.results.loc = NULL, 
      primer.df = NULL, updateProgress = NULL, max.primers = 0,
-     repair.dimers = TRUE, repair.off.target = TRUE) {
+     repair.dimers = TRUE, repair.off.target = TRUE,
+     check = getOption("openPrimeR.check", "warn")) {
   
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
@@ -116,6 +123,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (!is(template.df, "Templates")) {
         stop("Please supply a valid template data frame.")
     }
+    input_checks <- run_template_checks(template.df, mode.directionality,
+        check)
     check_template_count(nrow(template.df))
     if (required.cvg < 0 || required.cvg > 1) {
         stop("Required coverage should be in [0,1].")
@@ -167,9 +176,13 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     options <- design_options(settings)
     options$repair.dimers <- repair.dimers
     options$repair.off.target <- repair.off.target
-    design_primers_native(template.df, mode.directionality, settings,
-        required.cvg, timeout, max.degen, primer.df, sample.name, max.primers,
-        options = options, progress = updateProgress)
+    result <- design_primers_native(template.df, mode.directionality,
+        settings, required.cvg, timeout, max.degen, primer.df, sample.name,
+        max.primers, options = options, progress = updateProgress)
+    if (is.list(result)) {
+        result$input_checks <- input_checks
+    }
+    result
 }
 #' Augmentation of Optimized Primer Data.
 #'
