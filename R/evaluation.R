@@ -336,7 +336,7 @@ evaluation_at <- function(primers, max.mismatches) {
 # string matching in the allowed region. NULL without an evaluation.
 mismatch_sites <- function(primers, templates) {
     ev <- evaluation_if_possible(primers)
-    if (is.null(ev) || !all(ev$templates$template %in% templates$ID)) {
+    if (is.null(ev) || !all(templates$ID %in% ev$templates$template)) {
         return(NULL)
     }
     events <- ev$events[ev$events$on_target, , drop = FALSE]
@@ -363,6 +363,7 @@ mismatch_sites <- function(primers, templates) {
             Position_3prime = x$mismatch_3prime,
             Position_3terminus = x$mismatch_3prime,
             Number_of_mismatches = x$mismatches,
+            Start = x$start, End = x$end,
             Coverage_Type = rep.int(type, nrow(x)),
             stringsAsFactors = FALSE)
     }
@@ -372,4 +373,109 @@ mismatch_sites <- function(primers, templates) {
     out$Coverage_Type <- factor(out$Coverage_Type,
         levels = intersect(c("constrained", "basic"), out$Coverage_Type))
     out
+}
+
+# The binding positions of the sites that cover templates, relative to the
+# allowed region of the template: from its end for forward primers ("fw"), from
+# its start for reverse primers ("rev"). One row per site, forward sites first.
+binding_regions_from_sites <- function(sites, primers, templates, direction,
+    relation) {
+    sites <- sites[sites$Coverage_Type == "constrained", , drop = FALSE]
+    sites <- sites[sites$Template %in% templates$ID, , drop = FALSE]
+    wanted <- if (direction == "both") c("fw", "rev") else direction
+    sites <- sites[sites$Direction %in% wanted, , drop = FALSE]
+    row <- match(sites$Template, templates$ID)
+    if (relation == "fw") {
+        end <- as.integer(templates$Allowed_End_fw)[row]
+        start <- sites$Start - end - 1L
+        finish <- sites$End - end - 1L
+    } else {
+        begin <- as.integer(templates$Allowed_Start_rev)[row]
+        start <- begin - sites$End - 1L
+        finish <- begin - sites$Start - 1L
+    }
+    shown <- match(as.character(sites$Primer), as.character(primers$ID))
+    first <- order(match(sites$Direction, wanted), shown, row)
+    if (length(first) == 0) {
+        return(NULL)
+    }
+    out <- data.frame(ID = primers$ID[shown][first],
+        Direction = as.character(primers$Direction)[shown][first],
+        Start = start[first], End = finish[first], stringsAsFactors = FALSE)
+    if (relation == "rev") {
+        # the columns keep their places, the names are swapped
+        out <- out[, c("ID", "Direction", "End", "Start")]
+        colnames(out) <- c("ID", "Direction", "End", "Start")
+    }
+    out
+}
+
+# The data of the primer plot from the sites that cover templates: one row for
+# every template, followed by one row for every primer that covers it, and the
+# positions of the sites relative to the allowed region, as for
+# \code{binding_regions_from_sites}.
+plot_primer_data_from_sites <- function(sites, primers, templates, relation) {
+    chosen <- sites$Coverage_Type == "constrained" &
+        sites$Primer %in% primers$ID
+    sites <- sites[chosen, , drop = FALSE]
+    n <- nrow(templates)
+    row <- match(sites$Template, templates$ID)
+    primer.row <- match(as.character(sites$Primer), as.character(primers$ID))
+    if (relation == "fw") {
+        end <- as.integer(templates$Allowed_End_fw)[row]
+        low <- sites$Start - end - 1L
+        high <- sites$End - end - 1L
+    } else {
+        begin <- as.integer(templates$Allowed_Start_rev)[row]
+        low <- begin - sites$Start - 1L
+        high <- begin - sites$End - 1L
+    }
+    is.fw <- sites$Direction == "fw"
+    # a primer covers a template with the sites of its directions
+    pairs <- unique(data.frame(template = row, primer = primer.row))
+    pairs <- pairs[order(pairs$template, pairs$primer), , drop = FALSE]
+    key <- paste(pairs$template, pairs$primer)
+    at <- function(direction, values) {
+        found <- sites$Direction == direction
+        values[found][match(key, paste(row, primer.row)[found])]
+    }
+    p.fw <- primers$Forward != ""
+    p.rev <- primers$Reverse != ""
+    # templates are covered by a pair if a forward and a reverse primer bind
+    mode <- get.analysis.mode(primers)
+    n.fw <- tabulate(pairs$template[p.fw[pairs$primer]], n)
+    n.rev <- tabulate(pairs$template[p.rev[pairs$primer]], n)
+    n.any <- tabulate(pairs$template, n)
+    covered <- if (mode == "both") pmin(n.fw, n.rev) != 0 else n.any != 0
+    # layout: a row per template, then a row per covering primer
+    per.template <- 1L + n.any
+    y.template <- c(0L, cumsum(per.template))[seq_len(n)] + 1L
+    template.data <- data.frame(ID = as.character(templates$ID), y = y.template,
+        Type = ifelse(covered, "Covered Sequence", "Not-covered Sequence"),
+        stringsAsFactors = FALSE)
+    if (relation == "fw") {
+        start <- -as.integer(templates$Allowed_End_fw)
+        stop <- nchar(as.character(templates$Sequence)) -
+            as.integer(templates$Allowed_End_fw) - 1L
+    } else {
+        start <- as.integer(templates$Allowed_Start_rev) -
+            nchar(as.character(templates$Sequence))
+        stop <- nchar(as.character(templates$Sequence)) - start - 1L
+    }
+    template.data$x_start <- start
+    template.data$x_end <- stop
+    template.data$x_start_rev <- NA_real_
+    template.data$x_end_rev <- NA_real_
+    primer.data <- NULL
+    if (nrow(pairs) > 0) {
+        offset <- ave(seq_len(nrow(pairs)), pairs$template, FUN = seq_along)
+        primer.data <- data.frame(ID = as.character(primers$ID)[pairs$primer],
+            y = y.template[pairs$template] + offset, Type = "Primer",
+            x_start = at("fw", low), x_end = at("fw", high),
+            x_start_rev = at("rev", high), x_end_rev = at("rev", low),
+            stringsAsFactors = FALSE)
+    }
+    long <- rbind(template.data, primer.data)
+    long <- long[order(long$y), , drop = FALSE]
+    primer_plot_table(long)
 }

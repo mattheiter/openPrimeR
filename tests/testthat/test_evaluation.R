@@ -230,3 +230,41 @@ test_that("the mismatch plots give the same data from the evaluation", {
         }
     }
 })
+
+test_that("the binding position plots give the same data from the evaluation", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    sets <- reference_sets()
+    regions <- openPrimeR:::primer.binding.regions.data
+    plot_data <- openPrimeR:::get_plot_primer_data
+    same <- function(f, ...) {
+        with <- primers
+        without <- primers
+        attr(without, "evaluation") <- NULL
+        expect_equal(suppressWarnings(f(with, ...)),
+            suppressWarnings(f(without, ...)), info = info)
+    }
+    for (name in names(sets)) {
+        primers <- sets[[name]]
+        for (relation in c("fw", "rev")) {
+            for (direction in c("both", "fw", "rev")) {
+                info <- paste(name, relation, direction)
+                same(regions, templates, direction, NULL, relation)
+            }
+            for (id in list(NULL, primers$Identifier[1])) {
+                info <- paste(name, relation, length(id))
+                same(plot_data, templates[1:40, ], id, relation)
+            }
+        }
+    }
+})
+
+test_that("binding positions of a group name the directions of the primers", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    primers <- reference_sets()$fw
+    found <- suppressWarnings(openPrimeR:::primer.binding.regions.data(
+        primers, ref$inputs$templates, "fw", c("IGHV1", "IGHV4"), "fw"))
+    expect_gt(nrow(found), 0)
+    expect_false(anyNA(found$Direction))
+    expect_true(all(found$Direction == "fw"))
+})

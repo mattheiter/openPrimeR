@@ -165,6 +165,11 @@ primer.binding.regions.data <- function(primer.df, template.df,
         idx <- which(template.df$Group %in% group)
         template.df <- template.df[idx,]
     }
+    sites <- mismatch_sites(primer.df, template.df)
+    if (!is.null(sites)) {
+        return(binding_regions_from_sites(sites, primer.df, template.df,
+            direction, relation))
+    }
     use.location.cols <- NULL
     if (relation == "fw") {
         use.location.cols <- c("Relative_Forward_Binding_Position_Start_fw", "Relative_Forward_Binding_Position_End_fw", 
@@ -763,6 +768,11 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
         # nothing to plot
         return(NULL)
     }
+    sites <- mismatch_sites(primer.df, template.df)
+    if (!is.null(sites)) {
+        return(plot_primer_data_from_sites(sites, primer.df[m, ], template.df,
+            relation))
+    }
     primer.info <- primer.df[m, ]  # info about selected primers
     s.idx <- lapply(covered.seqs.to.idx(primer.info$Covered_Seqs, template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})  # idx of of covered seqs per primer
     sel.idx <- which(!is.na(unlist(covered.seqs.to.idx(primer.info$Covered_Seqs, 
@@ -924,10 +934,16 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
     #plot.data$x_start_rev <- sapply(plot.data$x_start_rev, function(x) max(x, x.lim[1]))
     #plot.data$x_end_rev <- sapply(plot.data$x_end_rev, function(x) min(x, x.lim[2]))
     ########## 
+    primer_plot_table(plot.data)
+}
+
+# The table of the primer plot, one row per sequence or primer with its
+# positions, from the long table of the plot.
+primer_plot_table <- function(plot.data) {
     cur.plot.df <- plot.data
     cur.plot.df$ID <- as.character(cur.plot.df$ID)
-    # plot only the templates
-    rel.cols <- c("ID", "y", "Type", "x_start", "x_end", "x_start_rev", "x_end_rev")
+    rel.cols <- c("ID", "y", "Type", "x_start", "x_end", "x_start_rev",
+        "x_end_rev")
     m <- melt(cur.plot.df[, rel.cols], id = c("y", "Type", "ID"))
     # remove NA entries
     na.idx <- which(is.na(m[, "value"]))
@@ -935,12 +951,12 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
         m <- m[-na.idx, ]
     }
     # update types
-    types <- ifelse(m$variable == "x_start_rev" | m$variable == "x_end_rev", "Reverse Primer", 
+    reverse <- m$variable == "x_start_rev" | m$variable == "x_end_rev"
+    types <- ifelse(reverse, "Reverse Primer",
         ifelse(m$Type == "Primer", "Forward Primer", as.character(m$Type)))
     m$Type <- types
     m$variable <- ifelse(grepl("start", m$variable), "x_start", "x_end")
-    d <- dcast(m, ID + y + Type ~ variable)
-    return(d)
+    dcast(m, ID + y + Type ~ variable)
 }
 #' @rdname Plots
 #' @name Plots
