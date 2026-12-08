@@ -820,6 +820,9 @@ setMethod("plot_primer_binding_regions",
         if (!is(primers, "Primers")) {
             stop("Please input a valid primers object.")
         }
+        if (covers_nothing(primers)) {
+            return(NULL)
+        }
         primer.data <- list(primers)
         names(primer.data) <- unique(primers$Run)
         p <- plot_primer_binding_regions(primer.data, list(templates),
@@ -992,7 +995,7 @@ setMethod("plot_primer_binding_regions",
                         ymin=.data[["ymin"]], ymax=.data[["ymax"]], fill = .data[["Region"]]),
             alpha = 0.5,
             colour = "#3d3835", 
-            size = 0.3, show.legend = FALSE)
+            linewidth = 0.3, show.legend = FALSE)
     if (length(unique(plot.df$Run)) > 1) {
         # show facets and don't show individual primer legend
         p <- p + facet_wrap(~Run, ncol = 2) +
@@ -1000,9 +1003,11 @@ setMethod("plot_primer_binding_regions",
     } else {
         # only show rectangle text for single plot
         p <- p + geom_text(data=region.df, 
-            aes_string(x = "xmin+(xmax-xmin)/2", 
-                       y = "ymin+(ymax-ymin)/2", 
-                       label = "Region"), size = 4)
+            aes(x = .data[["xmin"]] +
+                          (.data[["xmax"]] - .data[["xmin"]]) / 2,
+                      y = .data[["ymin"]] +
+                          (.data[["ymax"]] - .data[["ymin"]]) / 2,
+                      label = .data[["Region"]]), size = 4)
 
     }
     if (length(unique(plot.df$ID)) > 15) {

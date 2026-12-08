@@ -51,7 +51,7 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
     }))
     #print(fulfilled.rate)
     plot.df$Constraint_Fulfillment_Rate <- fulfilled.rate
-    p <- ggplot(plot.df, aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], size = .data[["Constraint_Fulfillment_Rate"]]), key = substitute(Run)) + 
+    p <- ggplot(plot.df, aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], size = .data[["Constraint_Fulfillment_Rate"]])) + 
     # trans = scales::probability_trans("exp")
         scale_radius(limits = c(0,1), range = c(1,10),
             labels = scales::percent, 
@@ -263,6 +263,29 @@ group_codes <- function(x) {
     match(x, sort(unique(x)))
 }
 
+#' Tells Whether a Primer Set Covers Nothing.
+#'
+#' Plots of binding events have nothing to show for a set without any binding
+#' event. The plot functions say so and return \code{NULL}.
+#'
+#' @param primers A \code{Primers} object with evaluated coverage.
+#' @return \code{TRUE} if no primer covers a template; a message is shown.
+#' @keywords internal
+covers_nothing <- function(primers) {
+    cols <- intersect(c("Covered_Seqs", "Basic_Covered_Seqs"), names(primers))
+    found <- function(col) {
+        x <- as.character(primers[[col]])
+        any(!is.na(x) & nzchar(x))
+    }
+    nothing <- length(cols) != 0 && !any(vapply(cols, found, logical(1)))
+    if (nothing) {
+        message("No primer covers a template with these settings, ",
+            "so there is nothing to plot. Check the allowed binding region ",
+            "and the number of allowed mismatches.")
+    }
+    nothing
+}
+
 #' Events Summarized per Combination of Keys.
 #'
 #' One row for every combination of the key columns, with the values that the
@@ -279,6 +302,12 @@ mm_summary <- function(df, keys, values = c("Position_3terminus",
     "Number_of_mismatches")) {
     combine <- function(codes) {
         Reduce(function(a, b) a * (max(b, 0) + 1) + b, codes)
+    }
+    if (nrow(df) == 0) {
+        # no events: the same columns without rows
+        out <- df[, c(keys, values), drop = FALSE]
+        colnames(out)[colnames(out) == "Position_3terminus"] <- "Position"
+        return(out)
     }
     key.code <- combine(lapply(df[keys], group_codes))
     value.code <- lapply(df[values], function(v) match(v, unique(v)))
@@ -668,7 +697,7 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
                                 title = "Coverage type")) +
         scale_fill_manual(values = colors) +
         geom_point(data = subset.df, size = 1.5, aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], colour = .data[["Type"]]))  +
-        geom_line(data = subset.df, size = 1, aes(x = .data[["Set_Size"]], 
+        geom_line(data = subset.df, linewidth = 1, aes(x = .data[["Set_Size"]], 
                   y = .data[["Coverage"]], colour = .data[["Type"]])) +
         xlab("Subset size") + ylab("Coverage of templates") + 
         ggtitle("Primer subset coverage") + 
@@ -923,6 +952,9 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
         stop("Need 2 region names.")
     }
     relation <- match.arg(relation)
+    if (covers_nothing(primer.df)) {
+        return(NULL)
+    }
     d <- get_plot_primer_data(primer.df, template.df, identifier = identifier, relation = relation)
     # region annotation:
     y.val <- 0.05 * nrow(d)
@@ -982,14 +1014,14 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
     ggplot() + 
         # need show.legend = FALSE for the segment, otherwise arrow shows
         geom_segment(data = primer.data, show.legend = FALSE,
-            lineend = "butt", size = arrow.size,  
+            lineend = "butt", linewidth = arrow.size,  
             aes(x = .data[["x_start"]], xend = .data[["x_end"]], y = .data[["y"]], 
                        yend = .data[["y"]], colour = .data[["Type"]]),
             arrow = arrow(angle = arrow.angle, ends = "last", type = "closed")) + 
              geom_segment(data = template.data, 
                      aes(x = .data[["x_start"]], xend = .data[["x_end"]], 
                                 y = .data[["y"]], yend = .data[["y"]], colour = .data[["Type"]]), 
-                    lineend = "square", size = segment.size) + 
+                    lineend = "square", linewidth = segment.size) + 
 
         # x-axis rectangles to annotate binding/amplification region:
         geom_rect(data = region.df, 
@@ -997,12 +1029,14 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
                         ymin=.data[["ymin"]], ymax=.data[["ymax"]]), 
             fill = r.colors, alpha = 0.5,
             colour = "#3d3835", 
-            size = segment.size) +
+            linewidth = segment.size) +
         # text for region annotation
         geom_text(data=region.df, 
-                  aes_string(x = "xmin+(xmax-xmin)/2", 
-                             y = "ymin+(ymax-ymin)/2", 
-                             label = "Region"), 
+                  aes(x = .data[["xmin"]] +
+                          (.data[["xmax"]] - .data[["xmin"]]) / 2,
+                      y = .data[["ymin"]] +
+                          (.data[["ymax"]] - .data[["ymin"]]) / 2,
+                      label = .data[["Region"]]), 
                   size = 4) +
         ggtitle(title) + 
         xlab("Relative primer position") + 
@@ -1073,6 +1107,9 @@ setMethod("plot_template_cvg",
     }
     if (!is(templates, "Templates")) {
         stop("Please input a valid template data frame.")
+    }
+    if (covers_nothing(primers)) {
+        return(NULL)
     }
     if (per.mismatch) {
         # stratify by mismatches
@@ -1250,7 +1287,8 @@ plot_template_cvg_mismatches <- function(primer.df, template.df, groups = NULL,
     colors <- c(cols.1[1], cols.2, cols.1[2])
     names(colors) <- levels(plot.df$Status)
     p <- ggplot(plot.df) + 
-        geom_bar(aes(x = .data[["Group"]], y = .data[["Count"]], fill = "Status"),
+        geom_bar(aes(x = .data[["Group"]], y = .data[["Count"]],
+                     fill = .data[["Status"]]),
                  position = "dodge", stat = "identity") + 
         xlab(xlab) + ggtitle(title) + 
         ylab(ylab) + 
@@ -1375,8 +1413,7 @@ plot_template_cvg_comparison_unstratified <- function(primers, templates, highli
         ylab("Coverage") +
         scale_fill_manual(values = colors) + 
         # add coverage above bars:
-        geom_text(aes(label = plot.df$Label),
-        #geom_text(aes(label = substitute(Label)),
+        geom_text(aes(label = .data[["Label"]]),
                     size = 5, 
                     position = position_stack(vjust = 0.5),
                     check_overlap = FALSE)

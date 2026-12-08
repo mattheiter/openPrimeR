@@ -293,7 +293,7 @@ plot_primer.comparison.box <- function(primer.data,
         annotation_custom(text_low,ymin = low.pos, ymax = low.pos,xmin=x.pos,xmax=x.pos) +
         scale_x_discrete(expand = c(0.1,0.0)) +
         geom_segment(aes(x = x.pos, y = high.pos + 0.25 * min(plot.df$Value, na.rm = TRUE), xend = x.pos, 
-                    yend = low.pos - 0.25 * min(plot.df$Value, na.rm = TRUE)), color = label.col, size = 1.25,
+                    yend = low.pos - 0.25 * min(plot.df$Value, na.rm = TRUE)), color = label.col, linewidth = 1.25,
                     arrow = arrow(length = unit(0.03, "npc")))
     }
     if (length(highlight.set) != 0) {

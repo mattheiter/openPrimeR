@@ -1,4 +1,7 @@
 ## Version 1.99.0
+- Plots: plot_template_cvg(per.mismatch = TRUE) now colours the bars by status (it drew one colour), plots of a set
+  that covers no template say so instead of failing, plot_constraint() says how many values were not computed, and
+  the plots no longer use functions that ggplot2 deprecated. ggplot2 3.4.0 or later is required.
 - Primers, templates and settings saved with version 1 load and work. `updateObject()` removes from them what only the
   removed models used (columns of coverage models, efficiencies, specificity and off-target ratios; removed settings
   entries). `score_conservation()`, `select_regions_by_conservation()` and `plot_conservation()` are deprecated; use

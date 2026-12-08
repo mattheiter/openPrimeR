@@ -124,9 +124,17 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
                                 Z = bound)
         boundary.data <- rbind(boundary.data, cur.bound)
     }
+    # values that were not computed cannot be drawn: say how many
+    missing <- is.na(plot.df$Value)
+    plot.df <- plot.df[!missing, , drop = FALSE]
+    caption <- if (any(missing)) {
+        paste(sum(missing), "values that were not computed are not shown")
+    } else {
+        NULL
+    }
     p <- ggplot(plot.df, aes(x = .data[["Value"]], fill = .data[["Direction"]])) +
         xlab("Value") + 
-        ylab("Count") + ggtitle("Constraints") + 
+        ylab("Count") + ggtitle("Constraints", subtitle = caption) + 
         scale_fill_manual(values = plot.colors) + 
         geom_histogram()
     if (length(con.identifier) > 1) {
@@ -141,7 +149,7 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
     if (length(boundary.data) != 0) {
         p <- p + geom_vline(data = boundary.data, 
                     aes(xintercept = .data[["Z"]]),
-                    size = 0.25, colour = "red", linetype = 2)
+                    linewidth = 0.25, colour = "red", linetype = 2)
     }
     if (length(x.limits) != 0) {
         # don't lose bars outside of limits
