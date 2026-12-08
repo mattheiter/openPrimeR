@@ -1,7 +1,8 @@
 context("Showcase data")
 
 test_that("the HIV-1 pol templates are complete coding sequences", {
-    file <- system.file("extdata", "HIV1", "HIV1_subtype_B_pol_complete.fasta",
+    file <- system.file("extdata", "showcase",
+        "HIV1_subtype_B_pol_templates.fasta",
         package = "openPrimeR")
     expect_true(nzchar(file))
     seqs <- Biostrings::readDNAStringSet(file)
@@ -25,4 +26,25 @@ test_that("the HIV-1 pol templates are complete coding sequences", {
     expect_true(all(templates$Allowed_End_fw == 40L))
     expect_equal(templates$Allowed_End_rev, templates$Sequence_Length)
     expect_equal(templates$Allowed_Start_rev, templates$Sequence_Length - 39L)
+})
+
+test_that("the coxsackievirus A10 VP1 templates are complete and anchor", {
+    file <- system.file("extdata", "showcase",
+        "Coxsackievirus_A10_VP1_templates.fasta", package = "openPrimeR")
+    expect_true(nzchar(file))
+    seqs <- Biostrings::readDNAStringSet(file)
+    expect_length(seqs, 106)
+    expect_false(any(duplicated(as.character(seqs))))
+    expect_false(any(duplicated(names(seqs))))
+    expect_true(all(Biostrings::width(seqs) == 894))
+    counts <- Biostrings::alphabetFrequency(seqs, baseOnly = TRUE)
+    expect_true(all(counts[, "other"] == 0))
+    # a coding sequence of VP1 without a stop codon
+    protein <- as.character(Biostrings::translate(seqs))
+    expect_false(any(grepl("*", protein, fixed = TRUE)))
+    templates <- suppressWarnings(suppressMessages(read_templates(file)))
+    templates <- assign_binding_regions(templates)
+    expect_true(all(templates$Anchored_fw))
+    expect_true(all(templates$Anchored_rev))
+    expect_equal(templates$Allowed_End_rev, templates$Sequence_Length)
 })

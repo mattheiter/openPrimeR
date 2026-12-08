@@ -14,3 +14,11 @@ Homo_sapiens_TRBV, Mus_musculus_IGHV
   *_regions.gff3: the same leaders as an annotation (GFF3, one signal_peptide feature per template, seqid = template ID,
   Direction=fw, Expressed=false). It is the reference for the annotation format of assign_binding_regions: whatever reads
   an annotation file has to give the regions of this file (see tests/testthat/test_showcase_leaders.R).
+
+Coxsackievirus_A10_VP1, HIV1_subtype_B_pol (templates only)
+  Complete coding sequences of the VP1 capsid protein of coxsackievirus A10 (106 unique sequences, 894 nt) and of
+  the pol gene of HIV-1 subtype B (901 unique sequences, 2991-3039 nt, with the stop codon), IDs are the GenBank accessions.
+  They have no leader to bind in and no region file: the whole gene is expressed, so the binding regions are anchored
+  (assign_binding_regions(templates)), forward primers at the first and reverse primers at the last base, and the
+  design of both directions needs an amplicon limit above the length of the gene (amplicon_max).
+  Source: NCBI Nucleotide (GenBank, complete genomes, annotated CDS), retrieved on 2026-12-08.

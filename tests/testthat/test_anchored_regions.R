@@ -7,7 +7,8 @@ design_settings <- function() {
 }
 
 pol_templates <- function(n = 12) {
-    file <- system.file("extdata", "HIV1", "HIV1_subtype_B_pol_complete.fasta",
+    file <- system.file("extdata", "showcase",
+        "HIV1_subtype_B_pol_templates.fasta",
         package = "openPrimeR")
     seqs <- Biostrings::readDNAStringSet(file)[seq_len(n)]
     path <- tempfile(fileext = ".fasta")
@@ -173,7 +174,8 @@ test_that("an empty amplicon_max means no upper limit", {
 
 test_that("the coding end moves the anchor of the reverse primers", {
     utr <- "TAGTGATAATAGCCCCTTTTAAAGGGTAGTAATGA"
-    file <- system.file("extdata", "HIV1", "HIV1_subtype_B_pol_complete.fasta",
+    file <- system.file("extdata", "showcase",
+        "HIV1_subtype_B_pol_templates.fasta",
         package = "openPrimeR")
     seqs <- Biostrings::readDNAStringSet(file)[1:6]
     ends <- Biostrings::width(seqs)
@@ -207,7 +209,8 @@ test_that("the coding end moves the anchor of the reverse primers", {
 })
 
 test_that("a design does not count a site that starts later as coverage", {
-    file <- system.file("extdata", "HIV1", "HIV1_subtype_B_pol_complete.fasta",
+    file <- system.file("extdata", "showcase",
+        "HIV1_subtype_B_pol_templates.fasta",
         package = "openPrimeR")
     seqs <- Biostrings::readDNAStringSet(file)[1:6]
     # three templates start three bases later than the others
