@@ -78,3 +78,16 @@ test_that("calls of the package itself stay silent", {
         openPrimeR:::deprecate_v2("'x'", "")))
     expect_warning(openPrimeR:::without_deprecation(warning("other")), "other")
 })
+
+test_that("the tutorial is deprecated and starts through learnr", {
+    skip_if_not_installed("learnr")
+    called <- FALSE
+    testthat::local_mocked_bindings(
+        run_tutorial = function(...) {
+            called <<- TRUE
+            invisible(NULL)
+        },
+        .package = "learnr")
+    expect_length(notices(runTutorial()), 1)
+    expect_true(called)
+})
