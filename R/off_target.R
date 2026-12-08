@@ -123,8 +123,8 @@ core_off_targets <- function(primer.df, template.df, allowed.mismatches = 3,
     # of an expressed region (as for coverage)
     code <- function(direction) {
         if (is.null(coding)) {
-            return(list(state = integer(), begin = integer(),
-                phase = integer()))
+            none <- integer()
+            return(list(state = none, begin = none, phase = none))
         }
         coding[[direction]]
     }

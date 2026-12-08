@@ -299,8 +299,8 @@ TEST_CASE("a site on target says whether its mismatches keep the amino acids") {
     data.intended.assign(data.texts.size(), Strand::plus);
     const Region everything{0, sequence.size()};
     data.plus.push_back({sequence, everything});
-    data.minus.push_back({openprimer::reverse_complement(sequence, "template"),
-                          everything});
+    data.minus.push_back(
+        {openprimer::reverse_complement(sequence, "template"), everything});
     OffTargetRules rules;
     rules.max_mismatches = 1;
     const auto flags = [&](const OffTargetReport &report) {

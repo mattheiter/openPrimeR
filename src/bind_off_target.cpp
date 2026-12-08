@@ -55,21 +55,18 @@ SEXP rcpp_prepare_strands(const Rcpp::CharacterVector &plus,
 // energy; the concentrations are those of rcpp_binding_energies, or empty for
 // the defaults.
 // [[Rcpp::export(rng = false)]]
-Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
-                            const Rcpp::LogicalVector &reverse, SEXP strands,
-                            const std::string &region_definition,
-                            int max_mismatches, int max_product_length,
-                            int max_product_mismatches, double max_sites,
-                            double max_products, bool summarize,
-                            double max_free_energy, int stretch_3prime,
-                            const Rcpp::NumericVector &concentrations,
-                            const Rcpp::IntegerVector &plus_state,
-                            const Rcpp::IntegerVector &plus_begin,
-                            const Rcpp::IntegerVector &plus_phase,
-                            const Rcpp::IntegerVector &minus_state,
-                            const Rcpp::IntegerVector &minus_begin,
-                            const Rcpp::IntegerVector &minus_phase,
-                            int threads) {
+Rcpp::List rcpp_off_targets(
+    const Rcpp::CharacterVector &primers, const Rcpp::LogicalVector &reverse,
+    SEXP strands, const std::string &region_definition, int max_mismatches,
+    int max_product_length, int max_product_mismatches, double max_sites,
+    double max_products, bool summarize, double max_free_energy,
+    int stretch_3prime, const Rcpp::NumericVector &concentrations,
+    const Rcpp::IntegerVector &plus_state,
+    const Rcpp::IntegerVector &plus_begin,
+    const Rcpp::IntegerVector &plus_phase,
+    const Rcpp::IntegerVector &minus_state,
+    const Rcpp::IntegerVector &minus_begin,
+    const Rcpp::IntegerVector &minus_phase, int threads) {
     if (max_mismatches < 0 || max_product_length < 0 ||
         max_product_mismatches < 0 || stretch_3prime < 0) {
         Rcpp::stop("mismatches, product length and 3' stretch must not be "
@@ -100,10 +97,12 @@ Rcpp::List rcpp_off_targets(const Rcpp::CharacterVector &primers,
     rules.max_sites = static_cast<std::size_t>(max_sites);
     rules.max_products = static_cast<std::size_t>(max_products);
     rules.summarize = summarize;
-    rules.coding_plus = openprimer::r::codings(plus_state, plus_begin,
-                                               plus_phase, static_cast<R_xlen_t>(set.plus.size()));
-    rules.coding_minus = openprimer::r::codings(minus_state, minus_begin,
-                                                minus_phase, static_cast<R_xlen_t>(set.plus.size()));
+    rules.coding_plus =
+        openprimer::r::codings(plus_state, plus_begin, plus_phase,
+                               static_cast<R_xlen_t>(set.plus.size()));
+    rules.coding_minus =
+        openprimer::r::codings(minus_state, minus_begin, minus_phase,
+                               static_cast<R_xlen_t>(set.plus.size()));
     if (!std::isnan(max_free_energy)) {
         openprimer::EnergyRules energy;
         energy.conditions = openprimer::thermo_conditions(
