@@ -1298,8 +1298,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             # the reverse primers serve the templates the forward ones cover
             universe <- found$covered
         }
-        message("#  ", length(found$set), " primers, ", found$coverable,
-            " of ", nrow(template.df), " templates can be covered.")
+        message("#  ", length(found$set), " primers cover ",
+            sum(found$covered), " of ", nrow(template.df), " templates (",
+            found$coverable, " are within reach of the candidates).")
     }
     if (all(c("fw", "rev") %in% names(state$founds))) {
         state <- design_repair_pairs(state, run_gated, windows)
