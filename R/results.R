@@ -39,7 +39,7 @@ coverage_rules <- function(settings) {
 #' (\code{binds}, \code{rejected} or \code{off target}) and \code{reason}. The
 #' rules that were applied are in the attribute \code{rules}.
 #' @keywords internal
-binding_events <- function(primer.df, template.df, settings,
+find_binding_events <- function(primer.df, template.df, settings,
     max.sites = 1e6) {
     rules <- coverage_rules(settings)
     found <- core_off_targets(primer.df, template.df,
@@ -149,7 +149,7 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' from it.
 #'
 #' @return A list with the data frames \code{events} (see
-#' \code{binding_events}), \code{templates} (\code{template}, \code{group},
+#' \code{find_binding_events}), \code{templates} (\code{template}, \code{group},
 #' \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
 #' primers that cover it, \code{amplicon_length}, for the first covering pair,
 #' and \code{reason}), \code{primers} (\code{primer}, \code{direction},
@@ -166,7 +166,7 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' tables$set$coverage
 #' head(tables$templates)
 result_tables <- function(primer.df, template.df, settings) {
-    events <- binding_events(primer.df, template.df, settings)
+    events <- find_binding_events(primer.df, template.df, settings)
     cover <- covering_matrix(events, primer.df, template.df)
     reason <- uncovered_reasons(events, primer.df, template.df, cover)
     n_templates <- nrow(template.df)

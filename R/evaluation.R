@@ -1,0 +1,235 @@
+# The evaluation of a primer set: linked tables with accessors (ticket E9-17).
+
+# the constraints that are judged per binding event or template, not per
+# primer: their values are in the events and template tables
+event_constraints <- c("primer_coverage", "annealing_DeltaG", "stop_codon",
+    "substitution", "terminal_mismatch_pos")
+
+#' Constraint Values of Primers as a Table
+#'
+#' @param primer.df An evaluated primer data frame (see
+#' \code{check_constraints}).
+#' @param settings A \code{DesignSettings} object with the limits.
+#' @return A data frame with one row per primer and constraint value:
+#' \code{primer}, \code{constraint}, \code{direction} (\code{fw}, \code{rev},
+#' or \code{NA} for properties of the pair or the set), \code{value},
+#' \code{min}, \code{max} and \code{passed}.
+#' @keywords internal
+constraint_table <- function(primer.df, settings) {
+    limits <- constraints(settings)
+    rows <- list()
+    for (name in setdiff(names(limits), event_constraints)) {
+        columns <- constraint_value_columns[[name]]
+        columns <- columns[columns %in% colnames(primer.df)]
+        passed <- primer.df[[paste0("EVAL_", name)]]
+        if (is.null(passed)) {
+            passed <- rep.int(NA, nrow(primer.df))
+        }
+        bounds <- limits[[name]]
+        lower <- if ("min" %in% names(bounds)) bounds[["min"]] else NA_real_
+        upper <- if ("max" %in% names(bounds)) bounds[["max"]] else NA_real_
+        for (column in columns) {
+            direction <- NA_character_
+            if (grepl("_fw$", column)) {
+                direction <- "fw"
+            } else if (grepl("_rev$", column)) {
+                direction <- "rev"
+            }
+            rows[[length(rows) + 1]] <- data.frame(primer = primer.df$ID,
+                constraint = name, direction = direction,
+                value = suppressWarnings(as.numeric(primer.df[[column]])),
+                min = lower, max = upper,
+                passed = as.logical(passed), stringsAsFactors = FALSE)
+        }
+    }
+    if (length(rows) == 0) {
+        empty <- data.frame(primer = character(), constraint = character(),
+            direction = character(), stringsAsFactors = FALSE)
+        empty[c("value", "min", "max")] <- list(numeric(), numeric(), numeric())
+        empty$passed <- logical()
+        return(empty)
+    }
+    table <- do.call(rbind, rows)
+    rownames(table) <- NULL
+    table
+}
+
+# What check_constraints attaches: the inputs of the evaluation, in an
+# environment, so that the tables are computed on first use (they need the
+# energies of all binding sites, which a plain check does not) and once.
+lazy_evaluation <- function(primer.df, template.df, settings) {
+    attr(primer.df, "evaluation") <- NULL
+    attr(primer.df, "score") <- NULL
+    state <- new.env(parent = emptyenv())
+    state$primers <- primer.df
+    state$templates <- template.df
+    state$settings <- settings
+    state$value <- NULL
+    state
+}
+
+# the evaluation of a primer set that went through check_constraints
+build_evaluation <- function(primer.df, template.df, settings) {
+    tables <- result_tables(primer.df, template.df, settings)
+    tables$primers$passed <- NA
+    if ("constraints_passed" %in% colnames(primer.df)) {
+        tables$primers$passed <- as.logical(primer.df$constraints_passed)
+    }
+    parts <- list(events = tables$events, templates = tables$templates,
+        primers = tables$primers,
+        constraints = constraint_table(primer.df, settings),
+        set = tables$set, settings = settings)
+    structure(parts, class = "Evaluation")
+}
+
+#' Evaluate a Primer Set
+#'
+#' Computes the properties of the primers, checks them against the constraints
+#' of the settings, determines which templates the primers cover, and returns
+#' the result as linked tables. \code{check_constraints} does the same and
+#' attaches the result to the primers it returns; the tables are computed when
+#' they are first read, because the energies of all binding sites take longer
+#' than the check itself.
+#'
+#' @param primer.df A \code{Primers} object.
+#' @param template.df A \code{Templates} object.
+#' @param settings A \code{DesignSettings} object.
+#' @param ... Further arguments of \code{\link{check_constraints}}.
+#' @return An \code{Evaluation}: a list of the tables \code{events},
+#' \code{templates}, \code{primers}, \code{constraints}, \code{set} and the
+#' \code{settings} used. See \code{\link{evaluation}} for the tables.
+#' @seealso \code{\link{evaluation}}
+#' @export
+#' @examples
+#' data(Ippolito)
+#' ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
+#' set_summary(ev)$coverage
+evaluate_set <- function(primer.df, template.df, settings, ...) {
+    evaluation(check_constraints(primer.df, template.df, settings, ...))
+}
+
+#' The Evaluation of a Primer Set
+#'
+#' The tables of an evaluation, linked by the IDs of primers and templates:
+#' \describe{
+#' \item{\code{binding_events}}{One row per site where a primer can bind a
+#' template: \code{primer}, \code{template}, \code{direction}, \code{start},
+#' \code{end}, \code{mismatches}, \code{free_energy}, \code{status}
+#' (\code{binds}, \code{rejected} or \code{off target}) and \code{reason}.}
+#' \item{\code{template_coverage}}{One row per template: \code{covered},
+#' \code{n_primers}, the \code{primers} that cover it, \code{amplicon_length}
+#' and the \code{reason} why it is not covered.}
+#' \item{\code{primer_coverage}}{One row per primer: \code{n_covered},
+#' \code{coverage} (ratio from 0 to 1), \code{n_unique}, \code{n_off_target},
+#' \code{mean_mismatches} and whether the primer \code{passed} all constraints.}
+#' \item{\code{constraint_values}}{One row per primer and property:
+#' \code{value}, the limits \code{min} and \code{max} and whether it
+#' \code{passed}.}
+#' \item{\code{set_summary}}{A list for the whole set: \code{coverage},
+#' \code{by_group}, \code{uncovered} (the number of templates by reason) and
+#' the \code{rules} applied.}
+#' }
+#' Ratios are between 0 and 1, counts start with \code{n_}, and a missing value
+#' means that it was not computed.
+#'
+#' @param x An \code{Evaluation} from \code{\link{evaluate_set}}, or primers
+#' returned by \code{\link{check_constraints}}.
+#' @return \code{evaluation} returns the \code{Evaluation}; the other
+#' functions return the table they are named for.
+#' @name evaluation
+#' @aliases binding_events template_coverage primer_coverage constraint_values
+#' set_summary uncovered
+#' @export
+#' @examples
+#' data(Ippolito)
+#' ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
+#' head(template_coverage(ev))
+#' head(primer_coverage(evaluation(ev)))
+evaluation <- function(x) {
+    if (inherits(x, "Evaluation")) {
+        return(x)
+    }
+    found <- attr(x, "evaluation")
+    if (is.environment(found)) {
+        if (is.null(found$value)) {
+            found$value <- build_evaluation(found$primers, found$templates,
+                found$settings)
+        }
+        found <- found$value
+    }
+    if (is.null(found)) {
+        stop("No evaluation is attached. Run evaluate_set() or ",
+            "check_constraints() on the primers; subsetting or combining ",
+            "primers removes it.", call. = FALSE)
+    }
+    found
+}
+
+#' @rdname evaluation
+#' @export
+binding_events <- function(x) evaluation(x)$events
+
+#' @rdname evaluation
+#' @export
+template_coverage <- function(x) evaluation(x)$templates
+
+#' @rdname evaluation
+#' @export
+primer_coverage <- function(x) {
+    table <- evaluation(x)$primers
+    names(table)[names(table) == "covered"] <- "n_covered"
+    names(table)[names(table) == "unique"] <- "n_unique"
+    names(table)[names(table) == "off_target"] <- "n_off_target"
+    table
+}
+
+#' @rdname evaluation
+#' @export
+constraint_values <- function(x) evaluation(x)$constraints
+
+#' @rdname evaluation
+#' @export
+set_summary <- function(x) evaluation(x)$set
+
+#' @rdname evaluation
+#' @export
+uncovered <- function(x) {
+    table <- evaluation(x)$templates
+    table[!table$covered, c("template", "group", "reason"), drop = FALSE]
+}
+
+#' Coverage as Text
+#'
+#' @param n Number of covered templates.
+#' @param total Number of templates.
+#' @return Text such as \code{"24 of 25 (96\%)"}.
+#' @keywords internal
+format_coverage <- function(n, total) {
+    paste0(n, " of ", total, " (", round(100 * n / total, 2), "%)")
+}
+
+#' @export
+print.Evaluation <- function(x, ...) {
+    set <- x$set
+    cat("Evaluation of ", set$primers, " primers on ", set$templates,
+        " templates\n", sep = "")
+    covered <- round(set$coverage * set$templates)
+    cat("Coverage: ", format_coverage(covered, set$templates), "\n", sep = "")
+    if (length(set$uncovered) > 0) {
+        why <- paste0(names(set$uncovered), " (", as.integer(set$uncovered),
+            ")", collapse = ", ")
+        cat("Not covered: ", why, "\n", sep = "")
+    }
+    checked <- x$constraints$passed
+    failed <- x$constraints[!is.na(checked) & !checked, ]
+    cat("Constraints not met: ", length(unique(failed$primer)), " of ",
+        set$primers, " primers\n", sep = "")
+    cat("Tables: binding_events(), template_coverage(), primer_coverage(), ",
+        "constraint_values(), set_summary()\n", sep = "")
+    invisible(x)
+}
+
+#' @export
+summary.Evaluation <- function(object, ...) {
+    object$set
+}

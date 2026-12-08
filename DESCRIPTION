@@ -110,6 +110,7 @@ Collate:
     'design_off_target.R'
     'design_wizard.R'
     'errors.R'
+    'evaluation.R'
     'filters.R'
     'helper_functions.R'
     'initialize_primers.R'

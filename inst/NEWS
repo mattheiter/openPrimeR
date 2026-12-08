@@ -1,4 +1,9 @@
 ## Version 1.99.0
+- New evaluate_set() and evaluation(): the result of an evaluation as linked tables (binding events, templates,
+  primers, constraint values, set summary) with the accessors binding_events(), template_coverage(),
+  primer_coverage(), constraint_values(), set_summary() and uncovered(). check_constraints() attaches the evaluation
+  to the primers it returns (computed when first read); subsetting or combining primers removes it. Ratios are
+  numbers between 0 and 1; coverage as text ("24 of 25 (96%)") is only made for display.
 - New vignette "Migrating from openPrimeR 1 to openPrimeR 2": which results differ and why, what is deprecated or removed,
   and how to revise settings files.
 - Dependencies: openPrimeR imports only Rcpp, Biostrings, IRanges, BiocGenerics, XML and base packages. plyr, reshape2,

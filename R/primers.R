@@ -591,6 +591,7 @@ setMethod("summary", "Primers", function(object) {
 #' primer.df <- cbind(primer.df, primer.df)
 cbind.Primers <- function(...) {
     df <- cbind.data.frame(...)
+    attr(df, "evaluation") <- NULL  # it described the parts
     df <- Primers(df)
     return(df)
 }
@@ -611,6 +612,7 @@ setMethod("cbind2", c(x = "Primers", y = "ANY"),
     # need this in case of S3 dispatch fails.
     function(x, y, ...) {
         df <- cbind.data.frame(x, y, ...) # packages should not call .Internal()?
+        attr(df, "evaluation") <- NULL  # it described the parts
         df <- Primers(df)
         return(df)
     }
@@ -627,6 +629,7 @@ setMethod("rbind2", c(x = "Primers", y = "ANY"),
     # need this in case of S3 dispatch fails.
     function(x, y, ...) {
         df <- rbind.data.frame(x, y, ...)
+        attr(df, "evaluation") <- NULL  # it described the parts
         df <- Primers(df)
         return(df)
     }
@@ -644,6 +647,7 @@ setMethod("rbind2", c(x = "Primers", y = "ANY"),
 #' primer.df <- rbind(primer.df, primer.df)
 rbind.Primers <- function(...) {
     df <- rbind.data.frame(...)
+    attr(df, "evaluation") <- NULL  # it described the parts
     df <- Primers(df)
     return(df)
 }
@@ -673,6 +677,8 @@ setMethod("[", c("Primers", "ANY", "ANY"),
             df <- asS3(x)[i, j, ..., drop = drop]
         }
         if (is(df, "data.frame")) {
+            # the evaluation describes the whole set, not a subset
+            attr(df, "evaluation") <- NULL
             # only set my class if we haven't simplified.
             #options("show.error.messages" = FALSE)
             p.df <- suppressWarnings(try(Primers(df), silent = TRUE))

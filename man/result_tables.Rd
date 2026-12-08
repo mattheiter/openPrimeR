@@ -17,7 +17,7 @@ from it.}
 }
 \value{
 A list with the data frames \code{events} (see
-\code{binding_events}), \code{templates} (\code{template}, \code{group},
+\code{find_binding_events}), \code{templates} (\code{template}, \code{group},
 \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
 primers that cover it, \code{amplicon_length}, for the first covering pair,
 and \code{reason}), \code{primers} (\code{primer}, \code{direction},

@@ -651,6 +651,8 @@ check_constraints <- function(primer.df, template.df, settings,
     constraint.pass <- rep(TRUE, nrow(constraint.df))
     constraint.pass[not.fulfilled.idx] <- FALSE
     constraint.df$constraints_passed <- constraint.pass
+    attr(constraint.df, "evaluation") <- lazy_evaluation(constraint.df,
+        template.df, settings)
     if (isTRUE(score)) {
         attr(constraint.df, "score") <- set_score(constraint.df, template.df,
             settings)
@@ -762,6 +764,23 @@ check_cvg_constraints <- function(primer.df, template.df, settings,
 }
 
 
+# The columns of a primer data frame that hold the value of a constraint.
+constraint_value_columns <- list(primer_coverage = "primer_coverage",
+    primer_length = c("primer_length_fw", "primer_length_rev"),
+    gc_clamp = c("gc_clamp_fw", "gc_clamp_rev"),
+    gc_ratio = c("gc_ratio_fw", "gc_ratio_rev"),
+    no_runs = c("no_runs_fw", "no_runs_rev"),
+    no_repeats = c("no_repeats_fw", "no_repeats_rev"),
+    self_dimerization = "Self_Dimer_DeltaG",
+    cross_dimerization = "Cross_Dimer_DeltaG",
+    melting_temp_range = "melting_temp",
+    melting_temp_diff = "melting_temp_diff",
+    secondary_structure = "Structure_deltaG",
+    annealing_DeltaG = "annealing_DeltaG",
+    stop_codon = "stop_codon",
+    substitution = "substitution",
+    terminal_mismatch_pos = "terminal_mismatch_pos")
+
 #' Retrive Constraint Indices.
 #'
 #' Gets the index of the required constraint columns in the primer data frame.
@@ -772,22 +791,7 @@ check_cvg_constraints <- function(primer.df, template.df, settings,
 #' @keywords internal
 get.constraint.value.idx <- function(active.constraints, constraint.df) {
     # important: mapping from constraints to entries in constraint.df
-    CONSTRAINTS.TO.VALUE.MAPPING <- list(primer_coverage = "primer_coverage", 
-        primer_length = c("primer_length_fw", "primer_length_rev"), 
-        gc_clamp = c("gc_clamp_fw", "gc_clamp_rev"), 
-        gc_ratio = c("gc_ratio_fw", "gc_ratio_rev"), 
-        no_runs = c("no_runs_fw", "no_runs_rev"), 
-        no_repeats = c("no_repeats_fw", "no_repeats_rev"), 
-        self_dimerization = "Self_Dimer_DeltaG", 
-        cross_dimerization = "Cross_Dimer_DeltaG", 
-        melting_temp_range = "melting_temp", 
-        melting_temp_diff = "melting_temp_diff",
-        secondary_structure = "Structure_deltaG", 
-        # coverage constraints:
-        annealing_DeltaG = "annealing_DeltaG",
-        stop_codon = "stop_codon",
-        substitution = "substitution",
-        terminal_mismatch_pos = "terminal_mismatch_pos")
+    CONSTRAINTS.TO.VALUE.MAPPING <- constraint_value_columns
     if (!all(active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING))) {
         msg <- paste(active.constraints[!active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING)], collapse = ",")
         stop(paste("active.constraints: incorrect values. The following ",
