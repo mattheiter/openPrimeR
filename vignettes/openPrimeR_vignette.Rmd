@@ -19,7 +19,7 @@ ggplot2::theme_set(ggplot2::theme_grey(base_size = 12))
 openPrimeR provides functionalities for designing and analyzing multiplex polymerase chain reaction (PCR) primers. In the following, we introduce typical workflows for three application scenarios, namely designing primers, analyzing primers, and comparing primer sets.
 
 # Overview of the package
-openPrimeR was developed to provide a rational approach for evaluating and designing primers for multiplex PCR such that multiple template sequences are amplified at the same time. The concept of *coverage* is of critical importance for multiplex PCR as it describes the number of templates that can be amplified with a set of primers. This package was specifically developed to enable researchers to evaluate the coverage of existing sets of primers as well as to design novel primer sets that maximize the coverage with a minimal number of primers. To provide a user-friendly tool, we created a Shiny app, which is available through the *openPrimeRui* package. The *openPrimeR* package enables the computation of the most important PCR-related physicochemical properties of primers to gauge whether a set of primers can provide high yields. The following list provides research questions that may be answered using openPrimeR:
+openPrimeR was developed to provide a rational approach for evaluating and designing primers for multiplex PCR such that multiple template sequences are amplified at the same time. The concept of *coverage* is of critical importance for multiplex PCR as it describes the number of templates that can be amplified with a set of primers. This package was specifically developed to enable researchers to evaluate the coverage of existing sets of primers as well as to design novel primer sets that maximize the coverage with a minimal number of primers. The *openPrimeR* package enables the computation of the most important PCR-related physicochemical properties of primers to gauge whether a set of primers can provide high yields. The following list provides research questions that may be answered using openPrimeR:
 
 ## Which templates are amplified by the primers? 
 * Where do the primers bind? Do the primers bind specifically to the target region?
@@ -45,28 +45,20 @@ openPrimeR was developed to provide a rational approach for evaluating and desig
 
 # Preliminaries
 
-The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing) are computed by openPrimeR itself.
-Some features need external programs. Please make sure you have the following tools installed on your system such that they are in your system's path:
+The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing) are computed by openPrimeR itself, and no external program is needed to evaluate or design primers. Two optional tools extend the package. Please make sure they are in your system's path if you need them:
 
-- [OligoArrayAux](http://unafold.rna.albany.edu/OligoArrayAux.php) (>= 3.8): For the primer efficiency of [DECIPHER](https://bioconductor.org/packages/release/bioc/html/DECIPHER.html) and the coverage model of version 1 only.
-- [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305): For computing multiple sequence alignments.
+- [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305): For computing multiple sequence alignments of templates, for example to rank binding regions.
 - [Pandoc](http://pandoc.org) (>= 1.19.1): For creating PDF reports.
 
-If you would like to be able to access the immunoglobulin repository [IMGT](http://www.imgt.org/) from the openPrimeR Shiny app, you should additionally fulfill the following dependencies:
-
-- [PhantomJS](http://phantomjs.org/) (>= 2.1): For headless website calls.
-- [Python](http://www.python.org) (>=2.7.9) and the [selenium](http://selenium-python.readthedocs.io/) (>=3.0.1) module: For data extraction scripts.
-
-openPrimeR will automatically check for all dependencies and inform you about any missing dependencies when the package is attached:
+openPrimeR checks for these tools and informs you about missing ones when the package is attached:
 
 ```{r check_dependencies, message = FALSE, warning = FALSE, eval = FALSE}
 library(openPrimeR)
 ```
 
-Note that the tool is still functional if there are missing external programs. However, we recommend that all dependencies are fulfilled to guarantee the best user experience.
+Note that the package is fully functional without them, except for the features named above.
 
-# Using the Shiny app
-If you would like to use the openPrimer shiny application, please install the *openPrimeRui* package and consider its documentation. In the following, we will solely focus on the *openPrimeR* package itself and not on the frontend.
+Binding is only checked within the templates that you provide. Binding to other sequences, such as the rest of a genome or transcriptome, is not checked.
 
 # Loading data
 In order to design primers, we only need to load a set of template sequences and define the target binding regions. To analyze and compare the properties of existing primer sets, we also need to load one or multiple sets of primers. The following table summarizes the possible input data formats for each task:
@@ -213,7 +205,7 @@ tabl <- "
 cat(tabl) # output the table in a format good for HTML/PDF/docx conversion
 ```
 
-Since the `settings` object contains all the relevant information for the analysis of primers, you should review and possibly customize the settings before starting an analysis. Note that free energies (annealing, dimers, hairpins) are stated at 37 degrees Celsius, whatever the annealing temperature, and that a value of about -9 kcal/mol or lower marks a structure as stable as a binding event that counts as coverage; see the section 'Thermodynamic values' of `?ConstraintSettings`. Particularly make sure that the PCR conditions specified in the settings agree with your experimental conditions. For example, the PCR sodium ion concentration can be accessed via `PCR(settings)$Na_concentration`. Moreover, the coverage constraints should typically contain one constraint (e.g. `coverage_model`, `primer_efficiency`, or `annealing_DeltaG`). Moreover, for designing primers, you should select a coverage constraint that provides highly specific coverage calls. For the purpose of this vignette, however, we will not apply any coverage constraints and instead stringently limit the number of mismatches between primers and templates:
+Since the `settings` object contains all the relevant information for the analysis of primers, you should review and possibly customize the settings before starting an analysis. Note that free energies (annealing, dimers, hairpins) are stated at 37 degrees Celsius, whatever the annealing temperature, and that a value of about -9 kcal/mol or lower marks a structure as stable as a binding event that counts as coverage; see the section 'Thermodynamic values' of `?ConstraintSettings`. Particularly make sure that the PCR conditions specified in the settings agree with your experimental conditions. For example, the PCR sodium ion concentration can be accessed via `PCR(settings)$Na_concentration`. Moreover, the coverage constraints decide which binding events count as coverage; the shipped settings limit the free energy of annealing (`annealing_DeltaG`). For the purpose of this vignette, however, we will not apply any coverage constraints and instead stringently limit the number of mismatches between primers and templates:
 
 ```{r cvg_constraint_setup, message = FALSE, warning = FALSE}
 # No constraints on primer coverage (not recommended!)
@@ -352,7 +344,7 @@ cvg.stats <- get_cvg_stats(constraint.df, template.df, for.viewing = TRUE)
 knitr::kable(cvg.stats[, !(grepl("_fw", colnames(cvg.stats)) | grepl("_rev", colnames(cvg.stats)))], row.names = FALSE)
 ```
 
-In this case, we see that all but a single template of IGHV3 does not seem to be covered by the primer set. A visualization of the coverage can be obtained via
+In this case, we see which groups are well covered and which are not; for example, none of the IGHV5 templates is covered. A visualization of the coverage can be obtained via
 
 ```{r template_cvg_plot, fig.show='hold', fig.width=5, fig.height=5}
 plot_template_cvg(constraint.df, template.df)
@@ -364,7 +356,29 @@ This plot shows three bars:
 * **Expected Coverage:** The expected ratio of covered templates under the current conditions for computing the coverage
 * **Available Templates:** The number of available template sequences per group of templates
 
-For the loaded set of primers, the identity coverage is nearly as high as the expected coverage, which indicates that the analyzed primer set should have a high amplification fidelity. Note that for IGHV5, the identity coverage is 0%, while the expected coverage is 100%. This just shows that there is no primer that is fully complementary to any of the IGHV5 templates, however, according to the coverage conditions there are primers that are expected to cover all of the IGHV5 templates via mismatch binding.
+Compare the identity coverage with the expected coverage: the larger the gap, the more the coverage of the set depends on binding with mismatches.
+
+#### Reading the evaluation
+
+`check_constraints()` attaches the full evaluation to the primers. It consists of a few plain tables, which you can read with accessor functions instead of searching the columns of the primer data frame. The one-line summary of the set gives the ratio of covered templates, the coverage per group of templates, the reasons why templates are uncovered and the rules that were applied:
+
+```{r evaluation_summary, message = FALSE, warning = FALSE}
+set_summary(constraint.df)[c("coverage", "primers", "templates")]
+```
+
+The other tables have one row per primer (`primer_coverage()`), per template (`template_coverage()`), per binding site (`binding_events()`) and per constraint of a primer (`constraint_values()`). For example, `uncovered()` lists the templates that no primer covers, together with the reason:
+
+```{r evaluation_uncovered, message = FALSE, warning = FALSE}
+head(uncovered(constraint.df), 3)
+```
+
+Every binding site has a status (`binds`, `rejected` or `off target`) and, if rejected, the rule that rejected it:
+
+```{r evaluation_events, message = FALSE, warning = FALSE}
+table(binding_events(constraint.df)$status)
+```
+
+To evaluate primers without the columns of version 1, `evaluate_set(primers, templates, settings)` returns the same tables directly.
 
 #### Optimal primer subsets
 Typically one wants to avoid large primer sets for reasons of cost and priming efficiency. We provide a method for reducing the size of an existing primer set by 
