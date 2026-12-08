@@ -247,7 +247,7 @@ The next time we want to perform an analysis, we can simply load the stored sett
 
 # Designing primers
 
-Since the loaded template sequences contain only the variable region of the human immunoglobulins and not the constant region, we will restrict ourselves to designing only forward primers. To design primers, we need only a single function, namely `design_primers()`, which requires the settings specified in `design.settings` and the templates and binding regions provided in `template.df`. By setting `mode.directionality` to 'fw', we specify that we want to design forward primers only. The other possible choices are `rev` for designing only reverse primers and `both` for designing both forward and reverse primers. 
+Since the loaded template sequences contain only the variable region of the human immunoglobulins and not the constant region, we will restrict ourselves to designing only forward primers. To design primers, we need a single function, `design_primers()`, which requires the templates with their binding regions in `template.df` and the settings in `design.settings`. By setting `mode.directionality` to 'fw', we specify that we want to design forward primers only. The other possible choices are 'rev' for designing only reverse primers and 'both' for designing both forward and reverse primers.
 Moreover, we subset `template.df` to the first two template sequences to limit the runtime of the design procedure for this example:
 
 ```{r design_primers, message = FALSE, warning = FALSE, eval = TRUE}
@@ -256,13 +256,33 @@ optimal.primers <- design_primers(template.df[1:2,], mode.directionality = "fw",
                                   settings = design.settings)
 ```
 
-`optimal.primers` is a list in which the optimal primers are stored in `optimal.primers$opti` and the corresponding filtered primers are stored in `optimal.primers$filtered`. The optimal primer sets for all evaluated melting temperatures are stored in `optimal.primers$all_results`. 
+`optimal.primers$opti` is a `Primers` object with the designed set. Because the design runs one workflow with the same rules that evaluate a set, we can evaluate the result with `evaluate_set()` and read the coverage as for any other primer set:
 
-The primer design function can be customized in many ways. The `init.algo` argument can be used to specify how the initial set of primers is generated. By default, this is done by extracting substrings from the template sequences ('naive'). A tree-based initialization strategy producing degenerate primers can be activated by setting `init.algo` to 'tree', which is favorable for related template sequences.
+```{r design_evaluation, message = FALSE, warning = FALSE}
+designed <- evaluate_set(optimal.primers$opti, template.df[1:2,], design.settings)
+set_summary(designed)$coverage
+```
 
-Another important argument is `required.cvg`, which defines the desired coverage ratio of the templates. By default, this is set to 1 indicating that 100% of templates should be covered. If the desired coverage cannot be reached with a primer set fulfilling all properties specified via the `settings` argument, the constraints are relaxed in order to reach the target coverage. This behavior can be deactivated by setting `required.cvg` to 0. 
+The design does not relax constraints to reach a target. If the required coverage cannot be reached, the best set is returned together with a report. For each direction, `optimal.primers$report` states the number of candidates and how many were rejected by which limit, the size of the set and a lower bound for the number of primers that any set needs, the coverage by number of primers, the best subset of each smaller size, and which templates stay uncovered:
 
-The `opti.algo` argument specifies the algorithm that is used for optimizing the primer sets. This is a greedy algorithm ('Greedy'), which provides an approximate solution in polynomial runtime. The integer linear program ('ILP') of earlier versions was removed; selecting it is deprecated and uses the greedy algorithm.
+```{r design_report, message = FALSE, warning = FALSE}
+report <- optimal.primers$report$fw
+c(candidates = report$candidates, primers = report$size,
+  lower_bound = report$lower_bound, templates_coverable = report$coverable)
+```
+
+Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `repair.off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept. Binding outside the provided templates is not checked.
+
+### Guided setup
+
+If you design for a new set of templates, two functions ask the questions that matter and keep the answers. `setup_wizard()` stores your preferred settings and design values for later sessions. `design_wizard()` takes you through the choice of directions, binding regions, allowed mismatches, degeneracy and required coverage. It validates the binding regions, estimates the design, and writes the settings, the templates and an R script that repeats the run. Both need an interactive session:
+
+```{r wizards, eval = FALSE}
+setup_wizard()
+design_wizard("my_templates.fasta")
+```
+
+The binding region of a template follows from the protein you want to express. To find stretches of a region that are suitable for primers, `suggest_binding_regions()` ranks them by conservation and `validate_binding_regions()` checks the regions that you assigned.
 
 To conclude the primer design task, let's store the designed primers as a FASTA file:
 
