@@ -1412,7 +1412,3 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         all_used_constraints = list(settings), filtered = reports,
         report = reports, score = reports$score)
 }
-
-`%||%` <- function(a, b) {
-    if (is.null(a)) b else a
-}

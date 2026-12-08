@@ -147,7 +147,9 @@ check_regions <- function(template.df, side) {
     ambiguous <- grepl("[^ACGT]", region)
     what <- paste0("have bases other than A, C, G, T in the ", side,
         " binding region")
-    advice <- "Primers cannot bind there as they do to unambiguous bases."
+    advice <- paste("A primer base matches such a base if it matches any base",
+        "it stands for, and a mismatch in a coding region counts only if no",
+        "possible base changes an amino acid. Coverage there is a best case.")
     more <- set_finding("warning", "ambiguous", ids[inside][ambiguous], what,
         advice)
     rbind(out, more)
