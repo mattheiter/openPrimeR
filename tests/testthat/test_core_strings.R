@@ -23,7 +23,7 @@ test_that("forward and reverse primers are treated alike", {
         stringsAsFactors = FALSE
     )
     constraints <- c("gc_clamp", "gc_ratio", "no_runs", "no_repeats")
-    values <- openPrimeR:::compute.constraints(primer.df, "both", NULL,
+    values <- openPrimeR:::compute_constraints(primer.df, "both", NULL,
         settings, active.constraints = constraints)
     for (constraint in constraints) {
         expect_identical(

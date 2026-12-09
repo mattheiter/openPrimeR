@@ -13,7 +13,7 @@
 #' @return TRUE, if primers of the desired length can be constructed, 
 #' @keywords internal
 #' FALSE otherwise.
-check.init.primer.length <- function(template.df, 
+check_init_primer_length <- function(template.df, 
     allowed.region.definition = c("within", "any"), primer.lengths, 
     mode.directionality = c("fw", "rev", "both")) {
 
@@ -33,15 +33,15 @@ check.init.primer.length <- function(template.df,
     }
     check <- NULL
     if (mode.directionality == "fw") {
-        check <- check.init.primer.length.single(template.df$Allowed_fw, allowed.region.definition, 
+        check <- check_init_primer_length_single(template.df$Allowed_fw, allowed.region.definition, 
             min(primer.lengths))
     } else if (mode.directionality == "rev") {
-        check <- check.init.primer.length.single(template.df$Allowed_rev, allowed.region.definition, 
+        check <- check_init_primer_length_single(template.df$Allowed_rev, allowed.region.definition, 
             min(primer.lengths))
     } else {
-        check.fw <- check.init.primer.length.single(template.df$Allowed_fw, allowed.region.definition, 
+        check.fw <- check_init_primer_length_single(template.df$Allowed_fw, allowed.region.definition, 
             min(primer.lengths))
-        check.rev <- check.init.primer.length.single(template.df$Allowed_rev, allowed.region.definition, 
+        check.rev <- check_init_primer_length_single(template.df$Allowed_rev, allowed.region.definition, 
             min(primer.lengths))
         check <- check.fw && check.rev
     }
@@ -57,7 +57,7 @@ check.init.primer.length <- function(template.df,
 #' @return TRUE if primers of the desired length can be constructed,
 #' FALSE otherwise.
 #' @keywords internal
-check.init.primer.length.single <- function(allowed, 
+check_init_primer_length_single <- function(allowed, 
     allowed.region.definition = c("within", "any"), min.len) {
     # allowed: allowed binding region min.len: minimal primer length required by user
     if (length(allowed.region.definition) == 0) {
@@ -89,7 +89,7 @@ check.init.primer.length.single <- function(allowed,
 #' degenerate candidates; \code{-1} creates plain windows only.
 #' @return An initialized data frame of candidate primers.
 #' @keywords internal
-create.initial.primer.set <- function(template.df, primer.lengths, mode.directionality = c("fw", "rev"), 
+create_initial_primer_set <- function(template.df, primer.lengths, mode.directionality = c("fw", "rev"), 
     sample, allowed.region.definition = c("within", "any"), 
     init.algo = c("naive", "tree"), max.degen, conservation, updateProgress = NULL,
     cluster.mismatches = 2) {
@@ -249,7 +249,7 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
         cluster.mismatches < -1 || cluster.mismatches > 4) {
         stop("'cluster.mismatches' has to be -1 (no merging) or between 0 and 4.")
     }
-    primer.set <- create.initial.primer.set(template.df, primer.lengths, mode.directionality, 
+    primer.set <- create_initial_primer_set(template.df, primer.lengths, mode.directionality, 
         sample, allowed.region.definition, init.algo, max.degen, conservation, updateProgress,
         cluster.mismatches)
     if (is.function(updateProgress)) {
@@ -303,7 +303,7 @@ occurrence_number <- function(first, second, third) {
 }
 
 # The Primers object of the candidates of one direction, named by their unique
-# identifiers. read_primers.internal gives the same for such names, but parses
+# identifiers. read_primers_internal gives the same for such names, but parses
 # them to find the directions, which takes seconds for large candidate sets.
 candidate_table <- function(primers, direction, sample.name) {
     if (length(primers) == 0) {

@@ -236,7 +236,7 @@ test_that("the binding position plots give the same data from the evaluation", {
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     templates <- ref$inputs$templates
     sets <- reference_sets()
-    regions <- openPrimeR:::primer.binding.regions.data
+    regions <- openPrimeR:::primer_binding_regions_data
     plot_data <- openPrimeR:::get_plot_primer_data
     same <- function(f, ...) {
         with <- primers
@@ -263,7 +263,7 @@ test_that("the binding position plots give the same data from the evaluation", {
 test_that("binding positions of a group name the directions of the primers", {
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     primers <- reference_sets()$fw
-    found <- suppressWarnings(openPrimeR:::primer.binding.regions.data(
+    found <- suppressWarnings(openPrimeR:::primer_binding_regions_data(
         primers, ref$inputs$templates, "fw", c("IGHV1", "IGHV4"), "fw"))
     expect_gt(nrow(found), 0)
     expect_false(anyNA(found$Direction))
@@ -322,8 +322,8 @@ test_that("the covered templates come from the evaluation without the column", {
     primers <- reference_sets()$fw
     bare <- primers
     bare$Covered_Seqs <- NULL
-    expect_equal(unname(get.coverage.matrix(bare, templates)),
-        unname(get.coverage.matrix(primers, templates)))
+    expect_equal(unname(get_coverage_matrix(bare, templates)),
+        unname(get_coverage_matrix(primers, templates)))
     plain <- bare[1:2, c("ID", "Forward", "Reverse")]
     expect_error(covered_indices(plain, templates), "No evaluation")
 })
@@ -331,9 +331,9 @@ test_that("the covered templates come from the evaluation without the column", {
 test_that("the statistics of a set need no binding columns", {
     for (name in names(reference_sets())) {
         primers <- reference_sets()[[name]]
-        mode <- get.analysis.mode(primers)
+        mode <- get_analysis_mode(primers)
         with_columns <- suppressWarnings(
-            primer.set.parameter.stats(primers, mode, NULL))
+            primer_set_parameter_stats(primers, mode, NULL))
         bare <- primers
         pattern <- "^Relative_|^Nbr_of_mismatches|^Mismatch_pos|^Basic_|^Off_"
         gone <- grep(pattern, colnames(bare), value = TRUE)
@@ -341,7 +341,7 @@ test_that("the statistics of a set need no binding columns", {
             bare[[column]] <- NULL
         }
         without <- suppressWarnings(
-            primer.set.parameter.stats(bare, mode, NULL))
+            primer_set_parameter_stats(bare, mode, NULL))
         wanted <- c("Binding_Range_fw", "Binding_Range_rev",
             "Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev")
         shown <- intersect(colnames(with_columns), wanted)
@@ -503,9 +503,9 @@ test_that("sites read from saved columns equal those of the events", {
 test_that("a report table of primers of both directions shows the pairs", {
     sets <- reference_sets()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
-    tab <- openPrimeR:::view.primers.report(sets$both, ref$inputs$templates)
+    tab <- openPrimeR:::view_primers_report(sets$both, ref$inputs$templates)
     expect_equal(colnames(tab), c("ID", "Forward", "Reverse", "Coverage"))
-    single <- openPrimeR:::view.primers.report(sets$fw, ref$inputs$templates)
+    single <- openPrimeR:::view_primers_report(sets$fw, ref$inputs$templates)
     expect_equal(colnames(single)[1:5],
         c("ID", "Sequence", "Coverage", "Mismatches", "Position"))
 })

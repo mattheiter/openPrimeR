@@ -18,7 +18,7 @@ test_that("primer_filtering_constraints", {
     active.constraints <- c("primer_length", "gc_clamp", "gc_ratio", 
                             "no_runs", "no_repeats", 
                             "primer_coverage")
-    filter.result <- suppressWarnings(cascaded.filter.quick(primer.df, template.df, settings,
+    filter.result <- suppressWarnings(cascaded_filter_quick(primer.df, template.df, settings,
                         to.compute.constraints = active.constraints))
     excluded.df <- filter.result$excluded
     # filtered by primer length:
@@ -48,7 +48,7 @@ test_that("primer_initialization_naive", {
     template.df <- template.df[c(1, 3),]
     # naive primer initialization fw
     primer.lengths <- 18:20
-    primers <- create.initial.primer.set(template.df, primer.lengths, 
+    primers <- create_initial_primer_set(template.df, primer.lengths, 
                 mode.directionality = "fw", "test", allowed.region.definition = "within",
                 init.algo = "naive", 16, 1, cluster.mismatches = -1)
     # ensure that all primers are unique
@@ -73,7 +73,7 @@ test_that("primer_initialization_naive", {
         expect_lte(max(binding.pos.e), allowed.fw[2])
     }
     # check for "any" positions
-    primers <- create.initial.primer.set(template.df, primer.lengths, 
+    primers <- create_initial_primer_set(template.df, primer.lengths, 
                 mode.directionality = "fw", "test", allowed.region.definition = "any",
                 init.algo = "naive", 16, 1, cluster.mismatches = -1)
     min.pos.s <- 1000
@@ -102,7 +102,7 @@ test_that("primer_initialization_naive", {
     expect_lt(min.pos.s, allowed.fw[1]) # there should be at least one primer binding earlier
     expect_gt(max.pos.e, allowed.fw[2]) # there should be at least one primer binding later
     # naive rev
-    primers <- create.initial.primer.set(template.df, primer.lengths, 
+    primers <- create_initial_primer_set(template.df, primer.lengths, 
                 mode.directionality = "rev", "test", allowed.region.definition = "within",
                 init.algo = "naive", 16, 1, cluster.mismatches = -1)
     for (i in seq_along(primers)) {
@@ -122,7 +122,7 @@ test_that("primer_initialization_naive", {
         expect_lte(max(binding.pos.e), allowed.rev[2])
     }
     # check for MAFFT:
-    if (!check.tool.function()["MAFFT"]) {
+    if (!check_tool_function()["MAFFT"]) {
         # cannot test without OligoArrayAux
         skip("MAFFT not available.")
     }

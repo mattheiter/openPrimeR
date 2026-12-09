@@ -11,7 +11,7 @@
 #'
 #' @return Transforms the input temperature to the specified \code{temp.scale}.
 #' @keywords internal
-convert.temperature <- function(temp, temp.scale = c("K", "C")) {
+convert_temperature <- function(temp, temp.scale = c("K", "C")) {
     # scale: kelvin -> convert to kelvin scale: celsius -> convert to celsius
     if (length(temp.scale) == 0) {
         stop("Please supply the 'temp.scale' parameter.")
@@ -66,7 +66,7 @@ native_melting_temperatures <- function(sequences, pcr) {
 #' \code{melting_temp_diff}. For ambiguous primers, the variant with the lowest
 #' melting temperature counts.
 #' @keywords internal
-compute.melting.temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_conc,
+compute_melting_temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_conc,
     k_salt_conc, tris_salt_conc, mode.directionality = c("fw", "rev", "both"),
     dntp_conc = 8e-4) {
 
@@ -82,7 +82,7 @@ compute.melting.temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_
     columns <- function(rows, direction) {
         found <- both[rows, , drop = FALSE]
         out <- data.frame(found$enthalpy, found$entropy, found$lowest,
-            convert.temperature(found$lowest, "K"))
+            convert_temperature(found$lowest, "K"))
         colnames(out) <- paste0(c("DeltaH", "DeltaS", "Tm_C", "Tm_K"), "_", direction)
         out
     }
@@ -91,7 +91,7 @@ compute.melting.temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_
     # the lower of both, NA if there is none
     used.Tm <- pmin(Tm.fw$Tm_C_fw, Tm.rev$Tm_C_rev, na.rm = TRUE)
     temp.diff <- if (n == 0) numeric(0) else
-        get.melting.temp.diff(Tm.fw$Tm_C_fw, Tm.rev$Tm_C_rev)
+        get_melting_temp_diff(Tm.fw$Tm_C_fw, Tm.rev$Tm_C_rev)
     cbind(Tm.fw, Tm.rev, melting_temp = used.Tm, melting_temp_diff = temp.diff)
 }
 #' Computation of Maximal Melting Temperature Differences.
@@ -100,7 +100,7 @@ compute.melting.temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_
 #' @param Tm.rev The melting temperatures of reverse primers.
 #' @return The worst-case melting temperature difference, for every primer.
 #' @keywords internal
-get.melting.temp.diff <- function(Tm.fw, Tm.rev) {
+get_melting_temp_diff <- function(Tm.fw, Tm.rev) {
     if (length(Tm.fw) != 0) {
         fw.idx <- which(!is.na(Tm.fw))
     } else {

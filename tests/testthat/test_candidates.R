@@ -1,7 +1,7 @@
 context("Candidate enumeration")
 
 # The naive initialization of version 1 (create.primers.naive and the
-# orientation in create.initial.primer.set), kept here as the reference.
+# orientation in create_initial_primer_set), kept here as the reference.
 candidates_v1 <- function(
     template.df, direction, rule, lengths = c(18, 22), max.degen = 16) {
     seqs <- template.df$Sequence

@@ -216,7 +216,7 @@ covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
     # pair, so a primer without a partner binds, but covers no template: the
     # rows of "amplifying" are those that count towards the coverage of the set.
     amplifying <- result
-    if (identical(get.analysis.mode(primer.df), "both")) {
+    if (identical(get_analysis_mode(primer.df), "both")) {
         # A forward and a reverse primer in separate rows work together (a
         # template needs a site of each, and the two sites an amplicon of an
         # allowed length); a primer row with both sequences works alone.

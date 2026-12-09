@@ -54,7 +54,7 @@ native_hairpins <- function(sequences, temperature, pcr = NULL,
 #' \code{NA}.
 #' @return Data frame with secondary structure information.
 #' @keywords internal
-compute.secondary.structures <- function(primer.df, mode.directionality = c("fw", "rev", "both"),
+compute_secondary_structures <- function(primer.df, mode.directionality = c("fw", "rev", "both"),
     annealing.temperature, pcr = NULL, structures = FALSE) {
     if (!is(primer.df, "Primers")) {
         stop("Please supply a valid set of primers.")

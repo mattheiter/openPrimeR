@@ -57,7 +57,7 @@ render_report <- function(params, report_template, out.file) {
                             package = "openPrimeR")
     # copy report file to temporary directory to make sure we can write
     generation.dir <- tempdir() # dir where report is generated
-    dir.copy(report.template.dir, generation.dir, overwrite = TRUE)
+    dir_copy(report.template.dir, generation.dir, overwrite = TRUE)
     tempReport <- file.path(generation.dir, report_template)
     if (rmarkdown::pandoc_available()) {
         dir.create(dirname(out.file), showWarnings = FALSE, recursive = TRUE)
@@ -88,7 +88,7 @@ render_report <- function(params, report_template, out.file) {
 #' @param NTs The allowed set of nucleotides.
 #' @return List with vectors of chars.
 #' @keywords internal
-my.read.fasta <- function(fasta.file, NTs) {
+my_read_fasta <- function(fasta.file, NTs) {
     # NTs: supported NTs
     if (!file.exists(fasta.file)) {
         stop(paste("The input fasta.file did not exist at: '",
@@ -118,7 +118,7 @@ my.read.fasta <- function(fasta.file, NTs) {
         loc <- paste(sapply(idx, function(x) attr(seqs[[x]], "name")), collapse = ", ")
         pre <- "The sequences with the following headers contained non-supported characters: "
         msg <- paste(msg, sup, ". ", pre, loc, sep = "")
-        my.error("FastaAlphabetError", msg)
+        my_error("FastaAlphabetError", msg)
     }
     return(seqs)
 }
@@ -227,13 +227,13 @@ coverage_matrix_at <- function(primer.df, template.df, allowed,
     })
     cur.t.df <- update_template_cvg(template.df, cur.df)
     if (length(constraint) == 0) {
-        return(t(get.coverage.matrix(cur.df, cur.t.df)))
+        return(t(get_coverage_matrix(cur.df, cur.t.df)))
     }
     split.vals <- strsplit(primer.df[, constraint], split = ",")
     cur.df[, constraint] <- vapply(seq_along(split.vals), function(x) {
         paste(split.vals[[x]][allowed.idx[[x]]], collapse = ",")
     }, character(1))
-    t(get.coverage.matrix(cur.df, cur.t.df, constraints = constraint))
+    t(get_coverage_matrix(cur.df, cur.t.df, constraints = constraint))
 }
 
 #' @rdname Output
@@ -394,7 +394,7 @@ setGeneric("create_report",
 #' and LaTeX (http://latex-project.org).
 setMethod("create_report", c("Primers", "Templates"), function(primers, templates, 
              fname, settings, sample.name, used.settings, required.cvg = 1) {
-    mode.directionality <- get.analysis.mode(primers)
+    mode.directionality <- get_analysis_mode(primers)
     if (length(templates) == 0 || nrow(templates) == 0 ||
         !is(templates, "Templates")) {
         warning("No available templates for creating a report; returning.")
@@ -451,7 +451,7 @@ setMethod("create_report", c("list", "list"), function(primers, templates,
              fname, settings, 
              sample.name = NULL, 
              used.settings = NULL) {
-    mode.directionality <- sapply(primers, function(x) get.analysis.mode(x))
+    mode.directionality <- sapply(primers, function(x) get_analysis_mode(x))
     # check type of primer and template data
     if (length(primers) == 0 || length(templates) == 0) {
         stop("No primer/template data was inputted.")

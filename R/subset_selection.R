@@ -17,11 +17,11 @@
 #' At its default setting (\code{NULL}), the 0/1 encoding is used.
 #' @return The binary coverage matrix.
 #' @keywords internal
-get.coverage.matrix <- function(primer.df, template.df, constraints = NULL) {
+get_coverage_matrix <- function(primer.df, template.df, constraints = NULL) {
     if (nrow(primer.df) == 0) {
         return(NULL)
     }
-    template.coverage <- get.covered.templates(primer.df, template.df)
+    template.coverage <- get_covered_templates(primer.df, template.df)
     if (any(!constraints %in% "annealing_DeltaG")) {
         stop("Incorrect coverage constraint: ", constraints)
     }
@@ -67,7 +67,7 @@ get.coverage.matrix <- function(primer.df, template.df, constraints = NULL) {
 #' @param cvg.matrix Binary matrix of coverage events.
 #' @return TRUE for redundant primers, FALSE otherwise.
 #' @keywords internal
-get.redundant.cols <- function(cvg.matrix) {
+get_redundant_cols <- function(cvg.matrix) {
     covered <- cvg.matrix > 0
     total <- sum(rowSums(covered) > 0)
     vapply(seq_len(ncol(covered)), function(x) {
@@ -153,8 +153,8 @@ smallest_cover <- function(cvg.matrix) {
 #' @return Updated indices of selected primers such that primers with
 #' redundant coverage are removed.
 #' @keywords internal
-remove.redundant.cols <- function(selected, cvg.matrix) {
-    flags <- get.redundant.cols(cvg.matrix[, selected, drop = FALSE])
+remove_redundant_cols <- function(selected, cvg.matrix) {
+    flags <- get_redundant_cols(cvg.matrix[, selected, drop = FALSE])
     redundant <- selected[flags]
     needed <- setdiff(selected, redundant)
     if (length(redundant) == 0) {
@@ -184,7 +184,7 @@ remove.redundant.cols <- function(selected, cvg.matrix) {
 #' @param groups Template groups for which coverage should be determined.
 #' @return \code{primer.df} with coverage considered only for \code{groups}.
 #' @keywords internal
-primer.coverage.for.groups <- function(primer.df, template.df, groups) {
+primer_coverage_for_groups <- function(primer.df, template.df, groups) {
     if (!is.null(groups)) {
         template.df <- template.df[template.df$Group %in% groups, ]
     }
@@ -252,8 +252,8 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     if (any(has.fw) && any(has.rev)) {
         primer.df <- pair_primers(primer.df, template.df)
     }
-    p.df <- primer.coverage.for.groups(primer.df, template.df, groups)
-    cvg.matrix <- get.coverage.matrix(p.df, template.df)
+    p.df <- primer_coverage_for_groups(primer.df, template.df, groups)
+    cvg.matrix <- get_coverage_matrix(p.df, template.df)
     out.loc <- NULL
     if (length(cur.results.loc) != 0) {
         out.loc <- file.path(cur.results.loc, identifier)

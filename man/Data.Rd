@@ -100,8 +100,8 @@ constraints(tiller.settings)
 }
 \references{
 IMGT®, the international ImMunoGeneTics information system®
-  http://www.imgt.org (founder and director: Marie-Paule Lefranc, Montpellier,
-  France).
+  http://www.imgt.org (founder and director: Marie-Paule Lefranc,
+  Montpellier, France).
 
 Ippolito GC, Hoi KH, Reddy ST, Carroll SM, Ge X, Rogosch T,
 Zemlin M, Shultz LD, Ellington AD, VanDenBerg CL, Georgiou G. 2012.

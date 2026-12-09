@@ -132,7 +132,7 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
     pal <- getOption("openPrimeR.plot_colors")[strat] # the RColorBrewer palette to use
     group.colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, strat])))
     plot.df$ID <- factor(plot.df$ID)
-    unique.cvd.idx <- compute.unique.covered.idx(plot.df, template.df)
+    unique.cvd.idx <- compute_unique_covered_idx(plot.df, template.df)
     unique.cvg <- sapply(unique.cvd.idx, length)
     unique.cvg.ratio <- unique.cvg / nrow(template.df)
     p.df.unique <- plot.df

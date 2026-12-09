@@ -241,7 +241,7 @@ setMethod("$<-", "Templates",
 #' @param keyword Keywords indicating templates that should be excluded.
 #' @return Template data frame with partial sequences removed.
 #' @keywords internal
-remove.seqs.by.keyword <- function(template.df, keyword = "partial") {
+remove_seqs_by_keyword <- function(template.df, keyword = "partial") {
     if (length(keyword) == 0) {
         # nothing to remove
         return(template.df)
@@ -263,7 +263,7 @@ remove.seqs.by.keyword <- function(template.df, keyword = "partial") {
 #' @param id.column Field in the header to be used used as an identifier for the sequences.
 #' @return Data frame with structured information from the headers.
 #' @keywords internal
-parse.header <- function(hdr, delim, hdr.str, id.column) {
+parse_header <- function(hdr, delim, hdr.str, id.column) {
     result <- data.frame(Header = hdr, stringsAsFactors = FALSE)
     data.df <- NULL
     if (length(hdr.str) != 0 && delim != "") {
@@ -274,7 +274,7 @@ parse.header <- function(hdr, delim, hdr.str, id.column) {
         for (i in seq_along(s)) {
             h <- s[[i]]
             if (length(hdr.str) > length(h)) {
-                my.error("TemplateHeaderStructure", "Header is too short for given header structure!")
+                my_error("TemplateHeaderStructure", "Header is too short for given header structure!")
             }
             elements <- h[seq_along(hdr.str)]
             data.df[i, ] <- elements
@@ -289,7 +289,7 @@ parse.header <- function(hdr, delim, hdr.str, id.column) {
         result <- cbind(result, data.df)
     }
     if (!id.column %in% colnames(result)) {
-        my.warning("TemplateIDColNotFound", paste("ID column: ", id.column, " was not found in the header of the template. Using first available header variable as ID.", 
+        my_warning("TemplateIDColNotFound", paste("ID column: ", id.column, " was not found in the header of the template. Using first available header variable as ID.", 
             sep = ""))
         result <- cbind(ID = result[, 1], result, stringsAsFactors = FALSE)
     } else {
@@ -379,7 +379,7 @@ read_templates_csv <- function(fname) {
     }
     templates <- try(read.csv(fname, stringsAsFactors = FALSE, row.names = NULL), silent = TRUE)
     if (is(templates, "try-error")) {
-        my.error("TemplateFormatIncorrect", 
+        my_error("TemplateFormatIncorrect", 
             paste0("Could not read the input file: ",
             " '", fname, "' as a CSV. Please check your input!"))
     }
@@ -401,7 +401,7 @@ read_templates_csv <- function(fname) {
     templates <- try(Templates(templates), silent = TRUE)
     if (is(templates, "try-error")) {
 	error_message <- attr(templates, "condition")$message
-        my.error("TemplateFormatIncorrect", 
+        my_error("TemplateFormatIncorrect", 
             paste0("Could not construct a 'Templates' object from the",
                 " CSV input file '", fname, "'. Please check that",
                 " the structure of the input file is correct. Error:, ", error_message), silent = TRUE)
@@ -452,7 +452,7 @@ read_templates_single <- function(template.file, hdr.structure = NULL, delim = N
         template.df <- try(read_templates_csv(template.file), silent = TRUE)
         if (is(template.df, "try-error")) {
 	    error_message <- attr(template.df, "condition")$message
-            my.error("TemplateFormatIncorrect", 
+            my_error("TemplateFormatIncorrect", 
                 paste0("Unsupported template input file type or error reading data for file: '", template.file, "'. Error: ", error_message))
         }    
     }
@@ -464,7 +464,7 @@ read_templates_single <- function(template.file, hdr.structure = NULL, delim = N
                     "Please check the quality of the input template sequences.",
                     "The following sequences will not be disambiguated:",
                     paste(template.df$ID[degen.idx], collapse = ","))
-        my.warning("TemplateDegeneration", msg)
+        my_warning("TemplateDegeneration", msg)
     }
     # ensure that IDs of templates are unique
     dup.idx <- which(duplicated(template.df$ID))
@@ -510,7 +510,7 @@ read_templates_multiple <- function(filenames,  hdr.structure = NULL, delim = NU
             remove.duplicates = remove.duplicates, 
             fw.region = fw.region, rev.region = rev.region, 
             gap.character = gap.character, run = run))
-    data <- set.run.names(data, filenames)
+    data <- set_run_names(data, filenames)
     return(data)
 }
 
@@ -544,7 +544,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
                            rm.keywords = NULL, remove.duplicates = FALSE, fw.region = c(1,30), 
                            rev.region = c(1,30), gap.character = "-", run = NULL) {
     allowed.nts <- c(tolower(names(IUPAC_CODE_MAP)), gap.character)
-    seqs <- my.read.fasta(fasta.file, allowed.nts)
+    seqs <- my_read_fasta(fasta.file, allowed.nts)
     if (is.null(seqs)) {
         return(NULL)
     }
@@ -558,7 +558,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
         }
         id.col.ok <- any(grepl(id.column[1], hdr.structure))
         if (!id.col.ok) {
-            my.error("ID_Column_Not_Found", paste0("The specified",
+            my_error("ID_Column_Not_Found", paste0("The specified",
                 "ID column  was not part of the header structure."))
         }
     } else {
@@ -587,7 +587,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
                         sep = "")
     id.column <- paste(substr(id.column, 1, 1), substr(tolower(id.column), 2, nchar(id.column)), 
         sep = "")  # rename according to renaming in parse.hdr.structure
-    ids <- parse.header(hdr, delim, hdr.str, id.column)  # data frame from parsed header
+    ids <- parse_header(hdr, delim, hdr.str, id.column)  # data frame from parsed header
     if (length(ids) == 0) {
         return(NULL)
     }
@@ -596,7 +596,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
     rownames(d) <- NULL
     # annotate gene groups: try to parse IMGT header structure
     # headers of another structure give an error: then there are no groups
-    gene.groups <- tryCatch(parse.IMGT.gene.groups(d$Group),
+    gene.groups <- tryCatch(parse_IMGT_gene_groups(d$Group),
         error = function(e) NULL)
     if (!is.null(gene.groups)) {
         # IMGT header structure -> get some more info
@@ -607,7 +607,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
     }
     # exclude partial seqs
     if (length(rm.keywords) != 0) {
-        d <- remove.seqs.by.keyword(d, rm.keywords)
+        d <- remove_seqs_by_keyword(d, rm.keywords)
     }
     # exclude duplicates
     if (remove.duplicates) {
@@ -618,7 +618,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
     }
     # add default binding regions:
     d$Sequence <- ungap_sequence(d$InputSequence, gap.character)
-    default.leaders <- create.uniform.leaders(fw.region, rev.region, d, gap.character)
+    default.leaders <- create_uniform_leaders(fw.region, rev.region, d, gap.character)
     d <- cbind(d, default.leaders)
     d$Run <- run
     # re-order:
@@ -637,12 +637,12 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
 #' @param gap.character The character indicating gaps in sequences.
 #' @return  A data frame with sequences.
 #' @keywords internal
-read.sequences <- function(fasta.file, gap.character) {
+read_sequences <- function(fasta.file, gap.character) {
     if (length(fasta.file) == 0) {
         return(NULL)
     }
     allowed.nts <- c(tolower(names(IUPAC_CODE_MAP)), gap.character)
-    seqs <- my.read.fasta(fasta.file, allowed.nts)
+    seqs <- my_read_fasta(fasta.file, allowed.nts)
     s <- sapply(seqs, function(x) paste(x, collapse = ""))
     hdr <- sapply(seqs, function(x) attr(x, "Annot"))
     d <- data.frame(Identifier = seq_along(s), Header = hdr, Sequence = s, Sequence_Length = nchar(s), 

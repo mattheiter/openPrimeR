@@ -36,7 +36,7 @@ compute_annealing_temp <- function(primer.df, mode.directionality,
     }
     if (length(compute.idx) != 0) {
         # compute melting temps
-         melting.temps <- compute.melting.temps(primer.df[compute.idx,], primer_conc, 
+         melting.temps <- compute_melting_temps(primer.df[compute.idx,], primer_conc, 
             na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, 
             mode.directionality, dntp_conc)
         p.df <- update.constraint.values(primer.df[compute.idx, ], melting.temps)
@@ -48,7 +48,7 @@ compute_annealing_temp <- function(primer.df, mode.directionality,
             primer.df <- cbind(primer.df, p.df)
         }
     } 
-    Ta <- annealing.temp.rule.of.thumb(primer.df$melting_temp)
+    Ta <- annealing_temp_rule_of_thumb(primer.df$melting_temp)
     return(Ta)
 }
 
@@ -60,7 +60,7 @@ compute_annealing_temp <- function(primer.df, mode.directionality,
 #' 
 #' @return The annealing temperature corresponding to the input melting temperature.
 #' @keywords internal
-annealing.temp.rule.of.thumb <- function(melting.temp) {
+annealing_temp_rule_of_thumb <- function(melting.temp) {
     if (length(melting.temp) == 0 || all(is.na(melting.temp ))) {
         return(NA)
     }

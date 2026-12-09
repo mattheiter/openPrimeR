@@ -47,8 +47,8 @@ get_comparison_table <- function(templates, primers, sample.name = NULL) {
         primer.df <- primers[[j]]
         lex.seq <- templates[[j]]
         set.name <- unique(primer.df$Run)
-        mode.directionality <- get.analysis.mode(primer.df)
-        set.stats <- primer.set.parameter.stats(primer.df, mode.directionality, lex.seq)
+        mode.directionality <- get_analysis_mode(primer.df)
+        set.stats <- primer_set_parameter_stats(primer.df, mode.directionality, lex.seq)
         if (length(set.stats) != 0) {
             cur.result <- data.frame(Primers = set.name, Templates = sample.name[j], stringsAsFactors = FALSE)
             set.stats <- cbind(cur.result, set.stats, row.names = NULL, stringsAsFactors = FALSE)
@@ -82,7 +82,7 @@ get_comparison_table <- function(templates, primers, sample.name = NULL) {
 #' fulfilling the constraints specified in \code{constraint.settings}
 #' for each primer set in \code{primer.data}. 
 #' @keywords internal
-prepare.constraint.plot <- function(primer.data, 
+prepare_constraint_plot <- function(primer.data, 
         constraint.settings, plot.p.vals = FALSE) {
     if (length(primer.data) == 0) {
         return(NULL)
@@ -98,7 +98,7 @@ prepare.constraint.plot <- function(primer.data,
     }
     # determine available columns of the primer sets
     primer.data <- lapply(primer.data, with_eval_flags)
-    eval.cols <- get.eval.cols(primer.data, constraint.settings)
+    eval.cols <- get_eval_cols(primer.data, constraint.settings)
     if (length(eval.cols) == 0) {
         # nothing to plot
         return(NULL)
@@ -106,7 +106,7 @@ prepare.constraint.plot <- function(primer.data,
     if (length(constraint.settings) != 0) {
         # re-evaluate primer.data with the available input constraints
         eval.names <- gsub("^EVAL_", "", eval.cols)
-        primer.data <- eval.comparison.primers(primer.data, constraint.settings[names(constraint.settings) %in% eval.names])
+        primer.data <- eval_comparison_primers(primer.data, constraint.settings[names(constraint.settings) %in% eval.names])
     } 
     # determine frequency of fulfilled constraints
     new.df <- NULL
@@ -176,7 +176,7 @@ prepare.constraint.plot <- function(primer.data,
 #' facet columns is chosen automatically.
 #' @return A boxplot for primer comparison.
 #' @keywords internal
-plot_primer.comparison.box <- function(primer.data,
+plot_primer_comparison_box <- function(primer.data,
     con.identifier, con.cols, boundaries, y.limits = NULL, 
     show.points = TRUE, highlight.set = NULL, nfacets = NULL) {
 

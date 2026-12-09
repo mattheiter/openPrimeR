@@ -33,11 +33,11 @@ update_template_cvg <- function(template.df, primer.df,
         stop(msg)
     }
     if (is.null(mode.directionality)) {
-        mode.directionality <- get.analysis.mode(primer.df)
+        mode.directionality <- get_analysis_mode(primer.df)
     } else {
         mode.directionality <- match.arg(mode.directionality, c("fw", "rev", "both"))
     }
-    cvg.matrix <- get.coverage.matrix(primer.df, template.df) # template x primers: 1/0
+    cvg.matrix <- get_coverage_matrix(primer.df, template.df) # template x primers: 1/0
     if (length(cvg.matrix) != 0) {
         # require any primer to cover a template
         # for direction "both": covered seqs are fw AND rev primers
@@ -496,8 +496,8 @@ assign_binding_regions.numeric <- function(template.df, fw, rev, optimize.region
         stop("fw or rev were no intervals.")
     }
     template.df$Sequence <- ungap_sequence(template.df$InputSequence, gap.char)
-    l.seq <- create.uniform.leaders(fw, rev, template.df, gap.char)
-    template.df <- add.uniform.leaders.to.seqs(template.df, l.seq)
+    l.seq <- create_uniform_leaders(fw, rev, template.df, gap.char)
+    template.df <- add_uniform_leaders_to_seqs(template.df, l.seq)
     return(set_coding_columns(
         template.df, expressed.fw, expressed.rev,
         reading.frame, coding.start, coding.end
@@ -523,10 +523,10 @@ assign_binding_regions.character <- function(template.df, fw, rev, optimize.regi
                                              primer.length = 20, gap.char = "-",
                                              expressed.fw = NULL, expressed.rev = NULL, reading.frame = NULL,
                                              coding.start = NULL, coding.end = NULL, regions = NULL) {
-    fw.df <- read.leaders(fw, "fw", gap.character = gap.char)
-    rev.df <- read.leaders(rev, "rev", gap.character = gap.char)
-    uni.leaders <- unify.leaders(fw.df, rev.df, template.df, gap.char)
-    template.df <- get.leader.exon.regions(template.df, uni.leaders)
+    fw.df <- read_leaders(fw, "fw", gap.character = gap.char)
+    rev.df <- read_leaders(rev, "rev", gap.character = gap.char)
+    uni.leaders <- unify_leaders(fw.df, rev.df, template.df, gap.char)
+    template.df <- get_leader_exon_regions(template.df, uni.leaders)
     return(set_coding_columns(
         template.df, expressed.fw, expressed.rev,
         reading.frame, coding.start, coding.end

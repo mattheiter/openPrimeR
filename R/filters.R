@@ -36,9 +36,9 @@ filter_primers <- function(primer.df, template.df, settings,
     # the cheap constraints first, so that the expensive ones only see what is
     # left; constraints that depend on the set last
     active.constraints <- order_by_cost(active.constraints)
-    filter.result <- cascaded.filter.quick(primer.df, template.df, settings, 
+    filter.result <- cascaded_filter_quick(primer.df, template.df, settings, 
         to.compute.constraints = active.constraints, 
-        mode.directionality = get.analysis.mode(primer.df), 
+        mode.directionality = get_analysis_mode(primer.df), 
         active.constraints = active.constraints, 
         updateProgress = NULL)
     if (is.null(filter.result)) {
@@ -90,7 +90,7 @@ order_by_cost <- function(constraints) {
 #' @return A list containing the filtered primer data frame, as well as a 
 #' data frame of the excluded primers and the used filtering settings.
 #' @keywords internal
-filter.by.constraints <- function(filtered.df, constraint.df, current.constraints, 
+filter_by_constraints <- function(filtered.df, constraint.df, current.constraints, 
     active.constraints, mode.directionality = c("fw", "rev", "both"), template.df) {
     
     if (length(mode.directionality) == 0) {
@@ -99,7 +99,7 @@ filter.by.constraints <- function(filtered.df, constraint.df, current.constraint
     mode.directionality <- match.arg(mode.directionality)
     #print(colnames(constraint.df))
     # evaluate currently active constraints
-    eval.df <- eval.constraints(constraint.df, current.constraints, active.constraints, 
+    eval.df <- eval_constraints(constraint.df, current.constraints, active.constraints, 
         mode.directionality, filtered.df)
     idx.add <- which(!colnames(eval.df) %in% constraint.df)
     idx.rep <- which(colnames(eval.df) %in% constraint.df)
@@ -158,7 +158,7 @@ filter.by.constraints <- function(filtered.df, constraint.df, current.constraint
 #' @param updateProgress Progress callback function for shiny.
 #' @return The filtered primer data frame.
 #' @keywords internal
-cascaded.filter.quick <- function(primer.df, template.df, settings, 
+cascaded_filter_quick <- function(primer.df, template.df, settings, 
     to.compute.constraints, 
     mode.directionality = c("fw", "rev", "both"), 
     active.constraints = NULL, no.structures = FALSE, updateProgress = NULL) {
@@ -216,7 +216,7 @@ cascaded.filter.quick <- function(primer.df, template.df, settings,
         ptm <- proc.time()
         if (active.constraints %in% to.compute.constraints) {
             # value should be computed
-            constraint.df <- compute.constraints(filtered.df, mode.directionality, 
+            constraint.df <- compute_constraints(filtered.df, mode.directionality, 
                 template.df, settings, active.constraints, 
                 no.structures = no.structures,
                 updateProgress = updateProgress, site.columns = TRUE)
@@ -227,7 +227,7 @@ cascaded.filter.quick <- function(primer.df, template.df, settings,
         ####### Time measurement for filtering step ends
         filtered.df.pure <- filtered.df  # wasn't filtered yet :-)
         # evaluate currently active constraints
-        filter.result <- filter.by.constraints(filtered.df, constraint.df, current.constraints, 
+        filter.result <- filter_by_constraints(filtered.df, constraint.df, current.constraints, 
             active.constraints, mode.directionality, template.df)
         filtered.df <- filter.result$Filtered
         excluded <- filter.result$Excluded
@@ -260,7 +260,7 @@ cascaded.filter.quick <- function(primer.df, template.df, settings,
     # update melting_temp_diff
     if (length(filtered.df) != 0 && "melting_temp_diff" %in% colnames(filtered.df) && nrow(filtered.df) != 0) {
         if (all(c("Tm_C_fw", "Tm_C_rev") %in% colnames(filtered.df))) {
-            temp.diff <- get.melting.temp.diff(filtered.df$Tm_C_fw,
+            temp.diff <- get_melting_temp_diff(filtered.df$Tm_C_fw,
                 filtered.df$Tm_C_rev)
             filtered.df[, "melting_temp_diff"] <- temp.diff
         }

@@ -575,7 +575,7 @@ setMethod("show", "Primers", function(object) {
     my_show_df(asS3(object))
 })
 setMethod("summary", "Primers", function(object) {
-    stats <- primer.set.parameter.stats(object, get.analysis.mode(object), NULL)
+    stats <- primer_set_parameter_stats(object, get_analysis_mode(object), NULL)
     return(stats)
 })
 
@@ -735,7 +735,7 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
         # nothing to update ..
         return(primer.df)
     }
-    mode.directionality <- get.analysis.mode(primer.df)
+    mode.directionality <- get_analysis_mode(primer.df)
     cvg.definition <- coverage_definition(cvg.definition)
     mm.info <- prepare_mm_plot(primer.df, template.df)
     # select events according to selected cvg.definition and number of mismatches only
@@ -929,10 +929,10 @@ setMethod("plot_primer_binding_regions",
     direction <- match.arg(direction)
     relation <- match.arg(relation)
     xlab <- "Binding position"
-    plot.data <- lapply(seq_along(primers), function(x) primer.binding.regions.data(primers[[x]], 
+    plot.data <- lapply(seq_along(primers), function(x) primer_binding_regions_data(primers[[x]], 
         templates[[x]], direction, group, relation))
     # annotate with run info
-    runs <- get.run.names(primers)
+    runs <- get_run_names(primers)
     plot.data <- lapply(seq_along(plot.data), function(x) if (length(plot.data[[x]]) != 
         0 && nrow(plot.data[[x]]) != 0) {
         cbind(plot.data[[x]], Run = rep(primers[[x]]$Run[1], nrow(plot.data[[x]])))
@@ -1093,8 +1093,8 @@ pair_primers <- function(primer.df, template.df) {
         pair.df$Direction <- rep("both", nrow(combis))
         pair.df$ID <- factor(paste0(abbreviate(primer.df$ID[combis[,1]], 5), "+", abbreviate(primer.df$ID[combis[,2]], 5)))
         # select non-redundant pairs of primers:
-        cvg.matrix <- get.coverage.matrix(pair.df, template.df)
-        sel.cols <- remove.redundant.cols(seq_len(nrow(pair.df)), cvg.matrix)
+        cvg.matrix <- get_coverage_matrix(pair.df, template.df)
+        sel.cols <- remove_redundant_cols(seq_len(nrow(pair.df)), cvg.matrix)
         pair.df <- pair.df[sel.cols,]
     } else {
         pair.df <- NULL
@@ -1176,7 +1176,7 @@ write_primers <- function(primer.df, fname, ftype = c("FASTA", "CSV"),
 #' Otherwise, if either only forward primers or reverse primers exist, returns \code{fw}
 #' or \code{rev}, respectively.
 #' @keywords internal
-get.analysis.mode <- function(primers) {
+get_analysis_mode <- function(primers) {
     if (length(primers) == 0) {
         return(NULL)
     }
@@ -1242,7 +1242,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     }
     if (length(mode.directionality) == 0) {
         # determine directionality
-        mode.directionality <- get.analysis.mode(primer.df)
+        mode.directionality <- get_analysis_mode(primer.df)
     } else {
         # check input mode
         if (!mode.directionality %in% c("fw", "rev", "both")) {
@@ -1251,7 +1251,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     }
     if (cvg.definition == "constrained" && length(allowed.mismatches) == 0) {
         # use the vanilla coverage definition: faster and doesn't require mismatch information
-        cvd <- get_covered.vanilla(primer.df, template.df, mode.directionality)
+        cvd <- get_covered_vanilla(primer.df, template.df, mode.directionality)
     } else {
         cvg.data <- get_template_cvg_data(primer.df, template.df)
         # select only coverage events from the selected cvg definition
@@ -1297,7 +1297,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
 #' the direction is determined by the input primers.
 #' @return The IDs of all covered templates.
 #' @keywords internal
-get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL) {
+get_covered_vanilla <- function(primers, template.df, mode.directionality = NULL) {
     if (length(primers) == 0 || nrow(primers) == 0) {
         # no coverage if there's no input.
         return(0.0)
@@ -1321,7 +1321,7 @@ get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL
     rev.idx <- which(primers$Reverse != "")
     if (length(mode.directionality) == 0) {
         # determine directionality
-        mode.directionality <- get.analysis.mode(primers)
+        mode.directionality <- get_analysis_mode(primers)
     } else {
         # check input mode
         if (!mode.directionality %in% c("fw", "rev", "both")) {

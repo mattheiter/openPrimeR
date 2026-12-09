@@ -41,7 +41,7 @@ setGeneric("cvg_constraints", function(x) standardGeneric("cvg_constraints"))
 setMethod("cvg_constraints", "DesignSettings", function(x) {
     sel <- names(constraints(x@Coverage_Constraints))
     # select only the possible constraints from the settings (tool dependencies):
-    constraints(x@Coverage_Constraints)[select.constraints(sel)]
+    constraints(x@Coverage_Constraints)[select_constraints(sel)]
 })
 
 #' Getter for Filtering Constraints.

@@ -96,7 +96,7 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
         ))
     }
     # load the primers and at the same time determine whether it's FASTA/CSV input
-    primers <- try(my.read.fasta(
+    primers <- try(my_read_fasta(
         primer.location,
         tolower(names(IUPAC_CODE_MAP))
     ), silent = TRUE)
@@ -137,7 +137,7 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
             sample.name <- sub("^([^.]*).*", "\\1", basename(primer.location))
         }
         # create Primers object:
-        primers <- read_primers.internal(
+        primers <- read_primers_internal(
             primer.seqs, headers, fw.id, rev.id,
             merge.ambig, max.degen, sample.name
         )
@@ -173,10 +173,10 @@ read_primers_multiple <- function(filenames, fw.id, rev.id, merge.ambig,
         )
     })
     # annotate names of list/make 'Run' identifiers unique:
-    data <- set.run.names(data, filenames)
+    data <- set_run_names(data, filenames)
     return(data)
 }
-set.run.names <- function(data, filenames = NULL) {
+set_run_names <- function(data, filenames = NULL) {
     # annotate names of list using set run identifiers
     if (length(data) == 0) {
         return(data)
@@ -245,7 +245,7 @@ read_primers_csv <- function(file) {
             "The csv file: '", file, "' does not seem to represent a valid object of class 'Primers'",
             " Please ensure the correct format of the file!"
         )
-        my.error("TemplateFormatIncorrect", msg)
+        my_error("TemplateFormatIncorrect", msg)
     }
     for (i in seq_len(ncol(p))) {
         if (colnames(p)[i] %in% fix.cols) {
@@ -265,7 +265,7 @@ read_primers_csv <- function(file) {
     }
     p <- try(Primers(p), silent = TRUE)
     if (is(p, "try-error")) {
-        my.error(
+        my_error(
             "TemplateFormatIncorrect",
             paste0(
                 "The loaded primer csv data from the file '",
@@ -290,7 +290,7 @@ read_primers_csv <- function(file) {
 #' @param max.degen Maximum allowed degeneracy
 #' @return A data frame with primer sequences.
 #' @keywords internal
-read_primers.internal <- function(
+read_primers_internal <- function(
   primer.seqs, headers, fw.id, rev.id, merge.ambig = c("none", "merge", "unmerge"),
   max.degen, sample.name
 ) {
@@ -304,14 +304,14 @@ read_primers.internal <- function(
         fw.id <- "_fw"
         rev.id <- NA
         headers <- paste(headers, fw.id, sep = "")
-        my.warning("NotifyPrimersMissingKeyword", "No keywords provided for primer directionalities. Primers were assumed to be sense primers.")
+        my_warning("NotifyPrimersMissingKeyword", "No keywords provided for primer directionalities. Primers were assumed to be sense primers.")
     } else if (fw.id == "" && rev.id != "") {
         # rev id is given -> assume complement of rev hits are forward primers
-        my.warning("NotifyPrimersMissingKeyword", "A keyword was provided only for reverse primers. All primers without the reverse keyword were assumed to be forward primers.")
+        my_warning("NotifyPrimersMissingKeyword", "A keyword was provided only for reverse primers. All primers without the reverse keyword were assumed to be forward primers.")
         mode <- "guess_forward"
         fw.id <- NA
     } else if (fw.id != "" && rev.id == "") {
-        my.warning("NotifyPrimersMissingKeyword", "A keyword was provided only for forward primers. All primers without the forward keyword were assumed to be reverse primers.")
+        my_warning("NotifyPrimersMissingKeyword", "A keyword was provided only for forward primers. All primers without the forward keyword were assumed to be reverse primers.")
         mode <- "guess_reverse"
         rev.id <- NA
     }
@@ -330,7 +330,7 @@ read_primers.internal <- function(
     }
     if (length(intersect(dir.fw.idx, dir.rev.idx) != 0)) {
         msg <- "Direction annotation is not distinct. Please use distinct keywords."
-        my.error("NotifyPrimersNoDirection", msg)
+        my_error("NotifyPrimersNoDirection", msg)
     }
     dirs[dir.fw.idx] <- "Forward" # names of columns
     dirs[dir.rev.idx] <- "Reverse"
@@ -339,7 +339,7 @@ read_primers.internal <- function(
         warning.msg <- "Not all primer directions are known. Check your input primer fasta file for the correct direction keywords. Primers without known direction are ignored. The affected primers are:"
         p <- paste(headers[which(is.na(dirs))], collapse = ",")
         msg <- paste(warning.msg, p, sep = "")
-        my.error("NotifyPrimersNoDirection", msg)
+        my_error("NotifyPrimersNoDirection", msg)
     }
     p.df <- data.frame(
         Header = headers, Direction = dirs, Sequence = primer.seqs,
@@ -365,7 +365,7 @@ read_primers.internal <- function(
             "Found primers with duplicate directions! The following primers were affected:\n",
             paste(duplicated.ids, collapse = "\n", sep = "")
         )
-        my.error("PrimersDuplicateDirections", warn)
+        my_error("PrimersDuplicateDirections", warn)
     }
     # wide format, one row per identifier in the order of the input, one column
     # per direction (Forward, Reverse), missing sequences NA
@@ -397,7 +397,7 @@ read_primers.internal <- function(
         p.df <- merge.ambig.primers(p.df, dir.mode, max.degen)
         # message(p.df) disambiguate primers with ambiguities
     } else if (merge.ambig == "unmerge") {
-        p.df <- disambiguate.primers(p.df)
+        p.df <- disambiguate_primers(p.df)
     }
     # annotate direction of primers:
     directions <- ifelse(nchar(p.df$Forward) != 0 & nchar(p.df$Reverse) != 0, "both",
@@ -434,9 +434,9 @@ read_primers.internal <- function(
 #' @param p.df Primer data frame.
 #' @return Data frame with disambiguated primers.
 #' @keywords internal
-disambiguate.primers <- function(p.df) {
-    f <- convert.from.iupac(p.df$Forward)
-    r <- convert.from.iupac(p.df$Reverse)
+disambiguate_primers <- function(p.df) {
+    f <- convert_from_iupac(p.df$Forward)
+    r <- convert_from_iupac(p.df$Reverse)
     # combine
     combis <- lapply(seq_along(f), function(x) expand.grid(f[[x]], r[[x]], stringsAsFactors = FALSE))
     identifiers <- unlist(lapply(seq_along(combis), function(x) {

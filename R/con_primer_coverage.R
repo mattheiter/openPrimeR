@@ -12,7 +12,7 @@
 #'
 #' @return Index of templates uniquely covered per input primer.
 #' @keywords internal
-compute.unique.covered.idx <- function(primer.df, template.df) {
+compute_unique_covered_idx <- function(primer.df, template.df) {
     # computes the unique coverage of a primer (the number of templates that are not
     # covered by the other primers in the set)
     cvd.idx <- covered_indices(primer.df, template.df)
@@ -30,8 +30,8 @@ compute.unique.covered.idx <- function(primer.df, template.df) {
 #'
 #' @return Indices of covered templates.
 #' @keywords internal
-covered.seqs.to.idx <- function(covered.seqs, template.df) {
-    #print("covered.seqs.to.idx")
+covered_seqs_to_idx <- function(covered.seqs, template.df) {
+    #print("covered_seqs_to_idx")
     #print(covered.seqs)
     idx <- lapply(strsplit(as.character(covered.seqs), split = ","), 
         function(x) {
@@ -52,7 +52,7 @@ covered.seqs.to.idx <- function(covered.seqs, template.df) {
 #'
 #' @return Index of templates that are covered by the primers in \code{Tm.set}.
 #' @keywords internal
-get.covered.templates <- function(Tm.set, template.df) {
+get_covered_templates <- function(Tm.set, template.df) {
     # for each template, return the idx of covering primers Tm.set: primer data frame
     # template.df: template data frame
     covered <- covered_indices(Tm.set, template.df)
@@ -85,7 +85,7 @@ get.covered.templates <- function(Tm.set, template.df) {
 #' @param updateProgress Progress callback function for shiny.
 #' @return Primer data frame with information on the covered template sequences.
 #' @keywords internal
-evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
+evaluate_basic_cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
                                allowed.mismatches,
                                allowed.region.definition = c("within", "any"), updateProgress = NULL,
                                amino.acid.rule = TRUE) {
@@ -140,7 +140,7 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
 #' @param updateProgress Progress callback function for shiny.
 #' @return Primer data frame with information on the covered template sequences.
 #' @keywords internal
-evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
+evaluate_primer_cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
                                 settings, updateProgress = NULL,
                                 site.columns = FALSE) {
     mode.directionality <- match.arg(mode.directionality)

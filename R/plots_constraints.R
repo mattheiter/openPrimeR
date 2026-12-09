@@ -18,7 +18,7 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
     if (length(constraints) == 0) {
         return(NULL)
     }
-    con.idx <- get.constraint.value.idx(constraints, constraint.df)
+    con.idx <- get_constraint_value_idx(constraints, constraint.df)
     con.cols <- lapply(con.idx, function(x) names(constraint.df)[x])
     boundaries <- constraint.settings[constraints]
     constraints <- constraints_to_unit(constraints)
@@ -81,7 +81,7 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
 #' @param x.limits Interval limiting the extent of the x-axis.
 #' @return A constraint histogram plot.
 #' @keywords internal
-plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, boundaries = NULL, 
+plot_constraint_histogram <- function(primer.df, con.cols, con.identifier, boundaries = NULL, 
     x.limits = NULL) {
 
     if (length(primer.df) == 0 || length(con.cols) == 0 || length(con.identifier) == 0) {
@@ -171,7 +171,7 @@ plot_constraint.histogram <- function(primer.df, con.cols, con.identifier, bound
 #' @param constraint.settings A list with constraint settings.
 #' @return A character vector with EVAL-columns.
 #' @keywords internal
-get.eval.cols <- function(primer.data, constraint.settings) {
+get_eval_cols <- function(primer.data, constraint.settings) {
     available.cols <- unique(unlist(lapply(primer.data, function(x) 
                             colnames(x)[grep("^EVAL_", colnames(x))])))
     eval.names <- gsub("^EVAL_", "", available.cols)
@@ -191,7 +191,7 @@ get.eval.cols <- function(primer.data, constraint.settings) {
 #' @param lex.seq Template data frame.
 #' @return A data frame with statistics.
 #' @keywords internal
-primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) {
+primer_set_parameter_stats <- function(primer.df, mode.directionality, lex.seq) {
     # compute summary stats of an evaluated primer set check which stats are
     # available
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
@@ -203,7 +203,7 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     eval.cols <- gsub("EVAL_", "", eval.col.names)
     # sets saved with version 1 may carry evaluations of removed constraints
     eval.cols <- setdiff(eval.cols, removed.settings)
-    col.idx <- get.constraint.value.idx(eval.cols, primer.df)
+    col.idx <- get_constraint_value_idx(eval.cols, primer.df)
     if (length(col.idx) == 0) {
         warning("No properties available to display stats for: ", primer.df$Run[1])
         return(NULL)
@@ -281,12 +281,12 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
         }
         for (direction in directions) {
             name <- paste0("Nbr_of_mismatches_", direction)
-            string.res[[name]] <- string.to.IQR(
+            string.res[[name]] <- string_to_IQR(
                 mismatch_values(primer.df, direction, lex.seq))
         }
         energies <- site_energies(primer.df, lex.seq)
         if (any(nzchar(energies))) {
-            string.res[["annealing_DeltaG"]] <- string.to.IQR(energies)
+            string.res[["annealing_DeltaG"]] <- string_to_IQR(energies)
         }
     }
     string.df <- data.frame(matrix(nrow = 1, ncol = 0))
@@ -368,7 +368,7 @@ binding_range_text <- function(primer.df, direction, templates = NULL) {
 #' @param string.values A vector of comma-separated numeric strings.
 #' @return The IQR corresponding to the input string.
 #' @keywords internal
-string.to.IQR <- function(string.values) {
+string_to_IQR <- function(string.values) {
     quant <- lapply(strsplit(string.values, split = ","), function(x) quantile(as.numeric(x), na.rm = TRUE))
     IQR <- lapply(quant, function(x) c(x[2], x[4]))
     entries <- unlist(lapply(IQR, function(x) if (all(is.na(x))) {""} else {paste0("[", paste0(round(x, 2), collapse = ","), "]")}))
@@ -429,7 +429,7 @@ setMethod("plot_constraint",
     if (!is(primers, "Primers")) {
         stop("Please input a 'Primers' object for 'primers'.")
     }
-    con.idx <- get.constraint.value.idx(active.constraints, primers)
+    con.idx <- get_constraint_value_idx(active.constraints, primers)
     con.cols <- lapply(con.idx, function(x) names(primers)[x])
     if (length(settings) != 0 && is(settings, "DesignSettings")) {
         boundaries <- constraints(settings)[active.constraints]
@@ -437,7 +437,7 @@ setMethod("plot_constraint",
         boundaries <- NULL
     }
     constraints <- constraints_to_unit(active.constraints)
-    p <- plot_constraint.histogram(primers, con.cols, constraints, boundaries)
+    p <- plot_constraint_histogram(primers, con.cols, constraints, boundaries)
     return(p)
 })
 
@@ -480,13 +480,13 @@ setMethod("plot_constraint",
     }
     # consider all constraints that are contained at least once in any of the primer data
     con.cols <- lapply(seq_along(primers), function(x) {
-        idx <- get.constraint.value.idx(active.constraints, primers[[x]])
+        idx <- get_constraint_value_idx(active.constraints, primers[[x]])
         lapply(idx, function(i) colnames(primers[[x]])[i])
     })
     con.cols <- unlist(con.cols, recursive = FALSE)
     con.cols <- con.cols[!duplicated(names(con.cols))]
     constraints <- constraints_to_unit(active.constraints)
-    p <- plot_primer.comparison.box(primers, constraints, 
+    p <- plot_primer_comparison_box(primers, constraints, 
             con.cols, boundaries, highlight.set = highlight.set,
             nfacets = nfacets)
     return(p)
@@ -534,15 +534,15 @@ setMethod("plot_constraint_fulfillment",
     constraint.settings <- constraints(settings)[names(constraints(settings)) %in% active.constraints]
     constraint.df <- asS3(with_eval_flags(primers))
     # use available EVAL column data
-    eval.cols <- get.eval.cols(list(constraint.df), constraint.settings)
+    eval.cols <- get_eval_cols(list(constraint.df), constraint.settings)
     if (length(eval.cols) == 0) {
         # nothing to plot
         return(NULL)
     }
     active.constraints <- names(constraint.settings)
     # re-evaluate primer.data and use constraint.settings constraints
-    mode.directionality <- get.analysis.mode(constraint.df)
-    eval.df <- eval.constraints(constraint.df, 
+    mode.directionality <- get_analysis_mode(constraint.df)
+    eval.df <- eval_constraints(constraint.df, 
                         constraint.settings, active.constraints,
                         mode.directionality, constraint.df)
     constraint.df <- update.constraint.values(constraint.df, eval.df)
@@ -620,7 +620,7 @@ setMethod("plot_constraint_fulfillment",
         require_packages("ggplot2", "plotting")
 
     constraint.settings <- constraints(settings)[names(constraints(settings)) %in% active.constraints]
-    new.df <- prepare.constraint.plot(primers, constraint.settings, plot.p.vals) 
+    new.df <- prepare_constraint_plot(primers, constraint.settings, plot.p.vals) 
     if (length(new.df) == 0) {
         # no constraint to plot
         return(NULL)
@@ -721,7 +721,7 @@ setMethod("plot_cvg_constraints",
     out.df[, con.columns] <- con.df
     out.con.columns <- as.list(con.columns)
     names(out.con.columns) <- con.columns
-    p <- plot_constraint.histogram(out.df, out.con.columns, con.identifier, boundaries)
+    p <- plot_constraint_histogram(out.df, out.con.columns, con.identifier, boundaries)
     return(p)
 })
 #' Plot for Comparing Primer Coverage Constraints.
@@ -771,7 +771,7 @@ setMethod("plot_cvg_constraints",
     }
     out.con.columns <- as.list(con.columns)
     names(out.con.columns) <- con.columns
-    p <- plot_primer.comparison.box(new.data, con.identifier, out.con.columns, 
+    p <- plot_primer_comparison_box(new.data, con.identifier, out.con.columns, 
         boundaries, show.points = FALSE, highlight.set = highlight.set)
     return(p)
 })

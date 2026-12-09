@@ -16,7 +16,7 @@
 #' Katoh, Misawa, Kuma, Miyata 2002 (Nucleic Acids Res. 30:3059-3066) 
 #' MAFFT: a novel method for rapid multiple sequence alignment based
 #' on fast Fourier transform. 
-align.seqs <- function(seqs, names) {
+align_seqs <- function(seqs, names) {
     require_packages("seqinr", "aligning sequences")
     file.loc <- tempfile("in_ali_templates_", fileext = ".fasta")
     write_fasta(seqs, names, file.loc)
@@ -60,7 +60,7 @@ ancestor_of <- function(tree, ancestor.node, test.node) {
 #' @param ali An alignment object.
 #' @return A consensus sequence without gap characters.
 #' @keywords internal
-get.consensus.seq <- function(ali) {
+get_consensus_seq <- function(ali) {
     c.seq <- seqinr::consensus(ali, method = "IUPAC")
     na.idx <- which(is.na(c.seq))
     if (length(na.idx) != 0) {
@@ -99,7 +99,7 @@ get.consensus.seq <- function(ali) {
 #' @param primer.candidates Alignment of primers.
 #' @return Data frame with consensus primers extracted from the tree.
 #' @keywords internal
-get.tree.seqs <- function(tree, max.degen, primer.candidates) {
+get_tree_seqs <- function(tree, max.degen, primer.candidates) {
     if (length(tree) == 0) {
         # too few seqs to build tree
         return(NULL)
@@ -132,7 +132,7 @@ get.tree.seqs <- function(tree, max.degen, primer.candidates) {
                 " (hashing problem).", sep = ""))
         }
         ali <- primer.candidates[m, ]
-        c.seq <- get.consensus.seq(as.character(ali))
+        c.seq <- get_consensus_seq(as.character(ali))
         degen <- score_degen(list(c.seq))
         if (degen <= max.degen) {
             selected.seqs <- c(selected.seqs, paste(c.seq, collapse = ""))
@@ -169,7 +169,7 @@ get.tree.seqs <- function(tree, max.degen, primer.candidates) {
 #' @param groups Character vector with group annotation.
 #' @return Data frame with ranges for initial primers.
 #' @keywords internal
-create.primer.ranges <- function(end.position, p.lens, start.position,
+create_primer_ranges <- function(end.position, p.lens, start.position,
                                  step.size = 1, groups = NULL) {
     primer.ranges <- vector("list", length(p.lens))
     if (length(groups) == 0) {
@@ -221,7 +221,7 @@ score.conservation <- function(primer.range, ali.entropy) {
 #' @param gap.char The character for alignment gaps.
 #' @return Updated primer regions according to the desired conservation.
 #' @keywords internal
-select.primer.region.by.conservation <- function(primer.range, ali.entropy, 
+select_primer_region_by_conservation <- function(primer.range, ali.entropy, 
                                                 conservation, bin, gap.char = "-") {
     # conservation: select only the top percent (ratio) of alignments 100% ->
     # consider all sub-alignments
@@ -236,7 +236,7 @@ select.primer.region.by.conservation <- function(primer.range, ali.entropy,
         "Start"]:primer.range[x, "End"]])  # sub-alignment
     # don't consider regions that are basically only gaps
     # determine the gap positions in every possible binding region
-    gap.idx <- detect.gap.columns(primer.candidates, gap.cutoff = 0.95, gap.char = gap.char) # NB: could improve the speed of gap detection
+    gap.idx <- detect_gap_columns(primer.candidates, gap.cutoff = 0.95, gap.char = gap.char) # NB: could improve the speed of gap detection
     # select only regions without major gap columns
     allowed.gaps <- 0
     sel.idx <- NULL
@@ -278,7 +278,7 @@ select.primer.region.by.conservation <- function(primer.range, ali.entropy,
 #' @param primer.candidates Alignment of primer candidates.
 #' @return Phylogeny of the input \code{primer.candidates}.
 #' @keywords internal
-hclust.tree <- function(primer.candidates) {
+hclust_tree <- function(primer.candidates) {
     if (nrow(primer.candidates) < 2) {
         # cannot build a tree for a small number of seqs
         return(NULL)
@@ -306,7 +306,7 @@ hclust.tree <- function(primer.candidates) {
 #' @param ali An alignment of primer sequences.
 #' @return The Shannon entropy for the alignment.
 #' @keywords internal
-shannon.entropy <- function(ali) {
+shannon_entropy <- function(ali) {
     #gapped.codemap <- IUPAC_CODE_MAP
     #gapped.codemap["-"] <- "-"
     # don't consider ambiguous positions to keep the score tight.

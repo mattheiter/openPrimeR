@@ -57,8 +57,9 @@ This order is maintained when loading a \code{DesignSettings} object.}
   \item{\code{openPrimeR.plot_abbrev}}{The maximal number of allowed
     characters for tick labels in plots.}
   \item{\code{openPrimeR.plot_colors}}{A named vector providing the names of
-    ColorBrewer palettes. Each vector entry provides the plotting colors for a
-    specific type of stratification (i.e. by run, constraint, or primer).
+    ColorBrewer palettes. Each vector entry provides the plotting colors
+    for a specific type of stratification (i.e. by run, constraint, or
+    primer).
     Palettes available are Accent, Blues, Set1, Set2 and Set3 (ColorBrewer).}
 }
 }

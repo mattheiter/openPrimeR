@@ -606,7 +606,7 @@ plot_primer_data_from_sites <- function(sites, primers, templates, relation) {
     p.fw <- primers$Forward != ""
     p.rev <- primers$Reverse != ""
     # templates are covered by a pair if a forward and a reverse primer bind
-    mode <- get.analysis.mode(primers)
+    mode <- get_analysis_mode(primers)
     n.fw <- tabulate(pairs$template[p.fw[pairs$primer]], n)
     n.rev <- tabulate(pairs$template[p.rev[pairs$primer]], n)
     n.any <- tabulate(pairs$template, n)
@@ -651,7 +651,7 @@ plot_primer_data_from_sites <- function(sites, primers, templates, relation) {
 # other than the one evaluated) the evaluation is.
 covered_indices <- function(primer.df, template.df) {
     if ("Covered_Seqs" %in% colnames(primer.df)) {
-        return(covered.seqs.to.idx(primer.df$Covered_Seqs, template.df))
+        return(covered_seqs_to_idx(primer.df$Covered_Seqs, template.df))
     }
     ev <- evaluation(primer.df)
     known <- as.character(ev$templates$template)

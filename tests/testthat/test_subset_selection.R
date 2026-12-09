@@ -34,7 +34,7 @@ test_that("best_column_subsets is reproducible and marks searches that stop", {
     expect_equal(nrow(best_column_subsets(cvg[, 0])), 0)
 })
 
-test_that("smallest_cover and remove.redundant.cols keep the coverage", {
+test_that("smallest_cover and remove_redundant_cols keep the coverage", {
     set.seed(3)
     for (trial in 1:20) {
         cvg <- matrix(rbinom(25 * 12, 1, 0.2), nrow = 25)
@@ -50,7 +50,7 @@ test_that("smallest_cover and remove.redundant.cols keep the coverage", {
             }
         }
         chosen <- sort(sample(ncol(cvg), 8))
-        reduced <- remove.redundant.cols(chosen, cvg)
+        reduced <- remove_redundant_cols(chosen, cvg)
         expect_true(all(reduced %in% chosen))
         before <- rowSums(cvg[, chosen, drop = FALSE]) > 0
         after <- rowSums(cvg[, reduced, drop = FALSE]) > 0

@@ -161,10 +161,10 @@ setMethod("initialize", "ConstraintSettings",
         .Object
 })
 setMethod("show", "ConstraintSettings", function(object) {
-    print(constraints.to.df(object@settings, out.names = "Target range"))
+    print(constraints_to_df(object@settings, out.names = "Target range"))
     invisible()
 })
-check.abstract.constraint <- function(settings) {
+check_abstract_constraint <- function(settings) {
     # checks for errors when defining abstract constraints
     errors <- NULL
     classes <- sapply(settings, class)
@@ -246,7 +246,7 @@ check_constraint_settings_validity <- function(object) {
         } else if (is(object, "CoverageConstraints")) {
             cur.settings <- object@settings
         }
-        cur.errors <- check.abstract.constraint(cur.settings)
+        cur.errors <- check_abstract_constraint(cur.settings)
         errors <- c(errors, cur.errors)
     } else if (is(object, "ConstraintOptions") || is(object, "PCR_Conditions")) {
         # check mandatory options for the other settings
@@ -327,7 +327,7 @@ CoverageConstraints <- setClass("CoverageConstraints", contains="AbstractConstra
 	}
 )
 setMethod("show", "CoverageConstraints", function(object) {
-    print(constraints.to.df(object@settings, out.names = "Setting"))
+    print(constraints_to_df(object@settings, out.names = "Setting"))
     invisible()
 })
 setMethod("initialize", "CoverageConstraints",
@@ -376,7 +376,7 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
 	}
 )
 setMethod("show", "ConstraintOptions", function(object) {
-    print(create.options.table(object@settings))
+    print(create_options_table(object@settings))
     invisible()
 })
 setMethod("initialize", "ConstraintOptions",
@@ -421,7 +421,7 @@ PCR_Conditions <- setClass("PCR_Conditions", contains="AbstractConstraintSetting
 	}
 )
 setMethod("show", "PCR_Conditions", function(object) {
-    print(create.PCR.table(object@settings))
+    print(create_PCR_table(object@settings))
     invisible()
 })
 

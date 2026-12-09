@@ -7,5 +7,5 @@ linters: linters_with_defaults(
 exclusions: list(
     "R/templates_regions.R", "R/templates_leaders.R", "R/primers_io.R",
     "R/plots_coverage_deprecated.R", "R/design_native_report.R",
-    "R/settings_accessors.R")
+    "R/settings_accessors.R", "R/conservation.R")
 encoding: "UTF-8"

@@ -25,7 +25,7 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
     cvg <- unlist(lapply(seq_along(primer.data), function(x) get_cvg_ratio(primer.data[[x]], 
                                                       template.data[[x]])))
     set.size <- unlist(lapply(primer.data, function(primer.df) nrow(primer.df)))
-    set.names <- get.run.names(primer.data)
+    set.names <- get_run_names(primer.data)
     plot.df <- data.frame("Run" = set.names, "Coverage" = cvg, "Set_Size" = set.size)
     title <- "Coverage vs set size"
      if (length(highlight.set) != 0) {
@@ -107,7 +107,7 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
     set.size <- unlist(lapply(primer.data, function(primer.df) rep(nrow(primer.df), nrow(primer.df))))
     penalty.data <- lapply(primer.data, function(primer.df) score_primers(primer.df, settings, active.constraints = active.constraints, alpha = alpha))
     penalties <- unlist(lapply(penalty.data, function(x) x$Penalty))
-    run.names <- get.run.names(primer.data)
+    run.names <- get_run_names(primer.data)
     run.names <- unlist(lapply(seq_along(run.names), function(x) rep(run.names[x], nrow(primer.data[[x]]))))
     plot.df <- data.frame("Run" = run.names, "Penalty" = penalties, "Set_Size" = set.size)
     title <- "Penalty vs set size"
@@ -136,7 +136,7 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
 #' @param relation Binding region data relative to forward/reverse binding region?
 #' @return Data frame with primer binding data.
 #' @keywords internal
-primer.binding.regions.data <- function(primer.df, template.df, 
+primer_binding_regions_data <- function(primer.df, template.df, 
     direction = c("both", "fw", "rev"), group = NULL, relation = c("fw", "rev")) {
     if (length(relation) == 0) {
         stop("Please provide the 'relation' arg.")
@@ -289,7 +289,7 @@ prepare_template_cvg_data <- function(df, mode.directionality) {
 #' templates for the basic as well as expected (constrained) coverage.
 #' @keywords internal
 get_template_cvg_data <- function(primer.df, template.df) {
-    mode.directionality <- get.analysis.mode(primer.df)
+    mode.directionality <- get_analysis_mode(primer.df)
     full.df <- prepare_mm_plot(primer.df, template.df)
     # select only unique primer-template pairs with a certain number of mismatches
     unique.cvg.types <- unique(full.df$Coverage_Type)
@@ -960,7 +960,7 @@ setMethod("plot_template_cvg",
 #' @param primer.data A list with \code{Primers} or \code{Templates}.
 #' @return A vector with identifiers for every set.
 #' @keywords internal
-get.run.names <- function(primer.data) {
+get_run_names <- function(primer.data) {
     # if primer.data is a named list, use the names of the list
     if (length(primer.data) == 0) {
         return(NULL)
@@ -991,7 +991,7 @@ plot_template_cvg_comparison_unstratified <- function(primers, templates, highli
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
-    run.names <- get.run.names(primers)
+    run.names <- get_run_names(primers)
     cvg <- lapply(seq_along(primers), function(x) {
         stats <-  openPrimeR::get_cvg_stats(primers[[x]], 
                     templates[[x]],
@@ -1073,7 +1073,7 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
-    run.names <- get.run.names(primers)
+    run.names <- get_run_names(primers)
     max.mm <- max(vapply(primers, max_site_mismatches, numeric(1)))
     cvg <- parallel::mclapply(seq_along(primers), function(x) {
         # supply allowed mismatch arg to show the same number of mismatches for all sets in the plot's facets
@@ -1305,7 +1305,7 @@ setMethod("get_cvg_stats", signature(primers = "list"),
     if (any(template.classes != "Templates") || any(primer.classes != "Primers")) {
         stop("Check types of primers/templates.")
     }
-    runs <- get.run.names(primers)
+    runs <- get_run_names(primers)
     stats <- lapply(seq_along(primers), function(x)  {
                 df <- get_cvg_stats(primers[[x]], templates[[x]], FALSE, total.percentages) 
                 groups <- as.character(df$Group)

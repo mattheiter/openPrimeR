@@ -12,7 +12,7 @@ ungap_sequence <- function(seqs, gap.char = "-") {
     seqs <- gsub(gap.char, "", seqs)
     return(seqs)
 }
-binding.interval.ungapped <- function(template.df, start, end, gap.char) {
+binding_interval_ungapped <- function(template.df, start, end, gap.char) {
     # adjust the binding positions with gaps to those without gaps
     # gap count from start of seq until the end of the allowed region
     gap.count.before <- sapply(
@@ -40,7 +40,7 @@ binding.interval.ungapped <- function(template.df, start, end, gap.char) {
 #'        from leader sequences.
 #' @return Data frame with information on allowed binding regions.
 #' @keywords internal
-retrieve.leader.region <- function(template.df, direction = c("fw", "rev"), start, end, gap.char,
+retrieve_leader_region <- function(template.df, direction = c("fw", "rev"), start, end, gap.char,
                                    init.from.leader) {
     if (length(start) == 0 || length(end) == 0) {
         return(NULL)
@@ -65,7 +65,7 @@ retrieve.leader.region <- function(template.df, direction = c("fw", "rev"), star
     ali.end <- end
     # gap count from start of seq until the end of the allowed region
     # adjust binding region in the ungapped sequence according to the number of gaps in between
-    new.interval <- binding.interval.ungapped(template.df, start, end, gap.char)
+    new.interval <- binding_interval_ungapped(template.df, start, end, gap.char)
     # work with start/end in ungapped seqs
     start <- new.interval[[1]]
     end <- new.interval[[2]]
@@ -187,7 +187,7 @@ build_leader_df <- function(direction = c("fw", "rev"), leader, start, end,
 #' @param gap.char The character for gaps in alignments.
 #' @return Data frame with binding region information.
 #' @keywords internal
-create.uniform.leaders <- function(fw.interval, rev.interval, template.df, gap.char) {
+create_uniform_leaders <- function(fw.interval, rev.interval, template.df, gap.char) {
     if (length(fw.interval) == 0 && length(rev.interval) == 0) {
         warning("No fw/rev intervals were specified for specifying a uniform binding range.")
     }
@@ -205,8 +205,8 @@ create.uniform.leaders <- function(fw.interval, rev.interval, template.df, gap.c
     } else if (length(rev.interval) > 1) {
         stop("Reverse binding region was no proper interval.")
     }
-    fw.leaders <- retrieve.leader.region(template.df, "fw", fw.interval[1], fw.interval[2], gap.char, FALSE)
-    rev.leaders <- retrieve.leader.region(template.df, "rev", rev.interval[1], rev.interval[2], gap.char, FALSE)
+    fw.leaders <- retrieve_leader_region(template.df, "fw", fw.interval[1], fw.interval[2], gap.char, FALSE)
+    rev.leaders <- retrieve_leader_region(template.df, "rev", rev.interval[1], rev.interval[2], gap.char, FALSE)
     if (length(fw.leaders) == 0) {
         result <- rev.leaders
     } else if (length(rev.leaders) == 0) {
@@ -236,7 +236,7 @@ create.uniform.leaders <- function(fw.interval, rev.interval, template.df, gap.c
 #' @param leaders Data frame with uniform binding regions.
 #' @return Template data frame with updated binding regions.
 #' @keywords internal
-add.uniform.leaders.to.seqs <- function(lex.seq, leaders) {
+add_uniform_leaders_to_seqs <- function(lex.seq, leaders) {
     result <- lex.seq
     if ("TemplateIdentifier" %in% colnames(leaders)) {
         # need to map from leader annotation to templates
@@ -262,18 +262,18 @@ add.uniform.leaders.to.seqs <- function(lex.seq, leaders) {
 #' @param gap.character The character for indicating gaps in sequences.
 #' @return A data frame with individual binding regions.
 #' @keywords internal
-read.leaders <- function(fasta.file, direction = c("fw", "rev"), rm.keywords = NULL, gap.character) {
+read_leaders <- function(fasta.file, direction = c("fw", "rev"), rm.keywords = NULL, gap.character) {
     if (length(fasta.file) == 0) {
         return(NULL)
     }
-    d <- read.sequences(fasta.file, gap.character)
+    d <- read_sequences(fasta.file, gap.character)
     if (direction == "fw") {
         colnames(d)[which(colnames(d) == "Sequence")] <- "Allowed_fw"
     } else {
         colnames(d)[which(colnames(d) == "Sequence")] <- "Allowed_rev"
     }
     if (length(rm.keywords) != 0) {
-        d <- remove.seqs.by.keyword(d, rm.keywords)
+        d <- remove_seqs_by_keyword(d, rm.keywords)
     }
     return(d)
 }
@@ -284,7 +284,7 @@ read.leaders <- function(fasta.file, direction = c("fw", "rev"), rm.keywords = N
 #' @param IDs Group information strings to be parsed.
 #' @return Data frame with structured group information.
 #' @keywords internal
-parse.IMGT.gene.groups <- function(IDs) {
+parse_IMGT_gene_groups <- function(IDs) {
     # regexp: (gene)-(subgroup)-(localization in the locus)-(extracted_labels)
     exp <- "([^-]+)-(.+)(\\*[^\\|]+)"
     # some genes are ORs (orphons) -> still the same gene group?  orphons appear
@@ -323,7 +323,7 @@ parse.IMGT.gene.groups <- function(IDs) {
 #' @param gap.char The character for indicating alignment gaps.
 #' @return Template data frame with annotated binding regions.
 #' @keywords internal
-unify.leaders <- function(l.seq.fw, l.seq.rev, lex.seq, gap.char) {
+unify_leaders <- function(l.seq.fw, l.seq.rev, lex.seq, gap.char) {
     fw.df <- NULL
     rev.df <- NULL
     if (length(l.seq.fw) == 0 && length(l.seq.rev) == 0) {
@@ -331,12 +331,12 @@ unify.leaders <- function(l.seq.fw, l.seq.rev, lex.seq, gap.char) {
     }
     template.df <- lex.seq
     if (length(l.seq.fw) != 0) {
-        fw.df <- get.leader.exon.regions.single(l.seq.fw, lex.seq, "fw", gap.char)
-        template.df <- add.uniform.leaders.to.seqs(template.df, fw.df)
+        fw.df <- get_leader_exon_regions_single(l.seq.fw, lex.seq, "fw", gap.char)
+        template.df <- add_uniform_leaders_to_seqs(template.df, fw.df)
     }
     if (length(l.seq.rev) != 0) {
-        rev.df <- get.leader.exon.regions.single(l.seq.rev, lex.seq, "rev", gap.char)
-        template.df <- add.uniform.leaders.to.seqs(template.df, rev.df)
+        rev.df <- get_leader_exon_regions_single(l.seq.rev, lex.seq, "rev", gap.char)
+        template.df <- add_uniform_leaders_to_seqs(template.df, rev.df)
     }
     template.df$Allowed_Start_fw_initial <- template.df$Allowed_Start_fw
     template.df$Allowed_End_fw_initial <- template.df$Allowed_End_fw
@@ -353,7 +353,7 @@ unify.leaders <- function(l.seq.fw, l.seq.rev, lex.seq, gap.char) {
 #' @param uni.leaders Data frame with individual allowed binding regions.
 #' @return Template data frame with annotated binding regions.
 #' @keywords internal
-get.leader.exon.regions <- function(lex.seqs, uni.leaders) {
+get_leader_exon_regions <- function(lex.seqs, uni.leaders) {
     if (length(uni.leaders) == 0) {
         return(NULL)
     }
@@ -404,7 +404,7 @@ get.leader.exon.regions <- function(lex.seqs, uni.leaders) {
 #' @param gap.char The character for gaps in alignments.
 #' @return Template data  frame with annotated binding regions.
 #' @keywords internal
-get.leader.exon.regions.single <- function(l.seq, lex.seq,
+get_leader_exon_regions_single <- function(l.seq, lex.seq,
                                            direction = c("fw", "rev"), gap.char) {
     if (length(direction) == 0) {
         stop("Please provide the 'direction' argument.")
@@ -429,14 +429,14 @@ get.leader.exon.regions.single <- function(l.seq, lex.seq,
             error.msg <- paste(error.msg, "The IDs of the sequences are:\n", paste(lex.seq$ID[my.idx],
                 collapse = "\n", sep = ""
             ))
-            my.warning("MissingLeaders", error.msg)
+            my_warning("MissingLeaders", error.msg)
         } else {
             error.msg <- "Some templates had more than one corresponding binding region. Only the first specified binding region was considered in these cases."
             my.idx <- which(hit.len > 1)
             error.msg <- paste(error.msg, "The IDs of the sequences are:\n", paste(lex.seq$ID[my.idx],
                 collapse = "\n", sep = ""
             ))
-            my.warning("RedundantLeaders", error.msg)
+            my_warning("RedundantLeaders", error.msg)
         }
     } else if (nbr.of.hits != nrow(l.seq)) {
         # not all leaders were matched to a template sequence
@@ -446,7 +446,7 @@ get.leader.exon.regions.single <- function(l.seq, lex.seq,
             paste(l.seq$Header[not.used.leaders], collapse = ", "),
             sep = ""
         )
-        my.warning("Not_all_leaders_matched", "Some allowed regions did not match any template header and were ignored.")
+        my_warning("Not_all_leaders_matched", "Some allowed regions did not match any template header and were ignored.")
     }
     # select indices that are available if multiple leader regions are given for one
     # sample, take the 1st one arbtirarily
@@ -461,7 +461,7 @@ get.leader.exon.regions.single <- function(l.seq, lex.seq,
     sel.idx.lex <- which(!is.na(idx)) # ids of the templates where a leader seq was found
     idx <- unlist(idx)
     if (length(sel.idx.lex) == 0) {
-        my.error("Leaders_no_matches", "No matches between templates and allowed binding regions. No binding regions were annotated")
+        my_error("Leaders_no_matches", "No matches between templates and allowed binding regions. No binding regions were annotated")
     }
     sel.idx <- idx[sel.idx.lex] # ids of the leader.seqs with a template
     ######
@@ -513,9 +513,9 @@ get.leader.exon.regions.single <- function(l.seq, lex.seq,
         idx2 <- which(!leader.e.ok)
         idx <- union(idx1, idx2)
         warn.msg <- paste(warn.msg, paste(template.df$ID[idx], collapse = "\n", sep = ""))
-        my.warning("LeadersNotFound", warn.msg)
+        my_warning("LeadersNotFound", warn.msg)
     }
-    final.df <- retrieve.leader.region(template.df, direction, leader.s, leader.e, gap.char, TRUE) # retrieve leader region: overwrites values of other directions
+    final.df <- retrieve_leader_region(template.df, direction, leader.s, leader.e, gap.char, TRUE) # retrieve leader region: overwrites values of other directions
     final.df <- cbind(final.df, "TemplateIdentifier" = template.df$Identifier)
     if (FALSE) {
         if (any(leader.s.ok)) {
@@ -583,13 +583,13 @@ score_conservation <- function(template.df, gap.char = "-",
 
     # only align sequences if not aligned already
     require_packages(c("ape", "seqinr"), "scoring the conservation")
-    if (!check.tool.function()["MAFFT"]) {
+    if (!check_tool_function()["MAFFT"]) {
         stop("MAFFT is required for scoring the conservation (http://mafft.cbrc.jp/alignment/software/).")
     }
     if (!any(grepl(gap.char, template.df$InputSequence))) {
         # no gap char found -> sequences are not aligned yet
         message("Aligning sequences ...")
-        ali <- align.seqs(template.df$InputSequence, template.df$ID)
+        ali <- align_seqs(template.df$InputSequence, template.df$ID)
     } else {
         message("Assuming that the sequences are pre-aligned.")
         ali <- seqinr::as.alignment(
@@ -615,7 +615,7 @@ score_conservation <- function(template.df, gap.char = "-",
         bins <- list(bin)
     }
     # determine conservation according to Shannon entropy for each alignment group
-    ali.entropy <- lapply(bins, function(x) shannon.entropy(as.character(x)))
+    ali.entropy <- lapply(bins, function(x) shannon_entropy(as.character(x)))
     # create a data frame representation
     entropy.df <- do.call(rbind, ali.entropy)
     rownames(entropy.df) <- groups
@@ -632,7 +632,7 @@ score_conservation <- function(template.df, gap.char = "-",
 #' @return A list with indices giving the gap columns
 #' for every alignment in \code{bins}.
 #' @keywords internal
-detect.gap.columns <- function(bins, gap.cutoff = 0.95, gap.char = "-") {
+detect_gap_columns <- function(bins, gap.cutoff = 0.95, gap.char = "-") {
     gap.cutoff <- 0.95 # if there is a column 95% gaps, ignore the whole region
     gap.freq <- lapply(bins, function(x) {
         mat <- as.character(x)
@@ -679,7 +679,7 @@ plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-
         "Use 'suggest_binding_regions' instead."
     )
     # set gappy columns to 0 conservation for all groups
-    gap.idx <- detect.gap.columns(alignments, gap.cutoff = 0.95, gap.char = gap.char)
+    gap.idx <- detect_gap_columns(alignments, gap.cutoff = 0.95, gap.char = gap.char)
     m <- match(rownames(entropy.df), names(gap.idx))
     for (i in seq_len(nrow(entropy.df))) { # for each alignment group
         entropy.df[i, gap.idx[[m[i]]]] <- 1 # max entropy
@@ -847,14 +847,14 @@ update.binding.ranges.by.conservation <- function(template.df,
         )
     }
     step.size <- 1 # shift each window by 5 positions for speedup of computations
-    primer.range <- create.primer.ranges(allowed.region[, 2], rep(win.len, nrow(allowed.region)),
+    primer.range <- create_primer_ranges(allowed.region[, 2], rep(win.len, nrow(allowed.region)),
         start.position = allowed.region[, 1], step.size = step.size,
         groups = template.df$Group
     )
     primer.ranges <- parallel::mclapply(
         seq_along(bins),
         function(x) {
-            select.primer.region.by.conservation(
+            select_primer_region_by_conservation(
                 primer.range[primer.range$Group == names(bins)[x], ],
                 entropy.df[x, ], 0.1, bins[[x]], gap.char
             )
@@ -927,7 +927,7 @@ select_regions_by_conservation <- function(template.df,
     if (!is(template.df, "Templates")) {
         stop("Please input an object of class 'Templates'.")
     }
-    if (!check.tool.function()["MAFFT"]) {
+    if (!check_tool_function()["MAFFT"]) {
         warning("MAFFT is required for selecting conserved regions (http://mafft.cbrc.jp/alignment/software/).")
         return(NULL)
     }
