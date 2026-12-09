@@ -44,7 +44,12 @@ filter_primers <- function(primer.df, template.df, settings,
     if (is.null(filter.result)) {
         return(primer.df)
     }
-    result <- filter.result$data
+    result <- drop_site_columns(filter.result$data)
+    # the sites of the remaining primers are in the evaluation
+    if (nrow(result) > 0) {
+        attr(result, "evaluation") <- lazy_evaluation(result, template.df,
+            settings)
+    }
     # every exclusion with the constraint that caused it
     attr(result, "excluded") <- filter.result$excluded
     attr(result, "filter_stats") <- filter.result$stats
@@ -213,7 +218,7 @@ cascaded.filter.quick <- function(primer.df, template.df, settings,
             constraint.df <- compute.constraints(filtered.df, mode.directionality, 
                 template.df, settings, active.constraints, 
                 no.structures = no.structures,
-                updateProgress = updateProgress)
+                updateProgress = updateProgress, site.columns = TRUE)
         } else {
             constraint.df <- filtered.df  # value isn't recomputed -> should be in filtered.df
         }

@@ -9,7 +9,8 @@ evaluate.primer.cvg(
   primers,
   mode.directionality = c("fw", "rev", "both"),
   settings,
-  updateProgress = NULL
+  updateProgress = NULL,
+  site.columns = FALSE
 )
 }
 \arguments{
