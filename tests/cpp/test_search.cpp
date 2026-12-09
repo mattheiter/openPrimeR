@@ -534,7 +534,7 @@ TEST_CASE("a search can be cancelled") {
 TEST_CASE(
     "both searches agree with the reference on the bundled HIV templates") {
     const auto sequences = fasta(
-        "inst/extdata/Vir/HIV-1/gag/templates/HIV1_REF_2010_gag_DNA.fasta");
+        "tests/cpp/data/Vir/HIV-1/gag/templates/HIV1_REF_2010_gag_DNA.fasta");
     REQUIRE(sequences.size() == 170);
     std::vector<ReferenceTemplate> templates;
     for (std::size_t t = 0; t < sequences.size(); t += 17) {
