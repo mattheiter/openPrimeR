@@ -55,6 +55,9 @@ and the \code{reason} why it is not covered.}
 \item{\code{constraint_values}}{One row per primer and property:
 \code{value}, the limits \code{min} and \code{max} and whether it
 \code{passed}.}
+\item{\code{dimers}}{(Read with \code{evaluation(x)$dimers}.) One row per
+primer and type (\code{self}, \code{cross}): \code{delta_g},
+\code{structure} and the indices \code{idx1}, \code{idx2}.}
 \item{\code{set_summary}}{A list for the whole set: \code{coverage},
 \code{by_group}, \code{uncovered} (the number of templates by reason) and
 the \code{rules} applied.}

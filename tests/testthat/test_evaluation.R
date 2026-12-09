@@ -14,8 +14,8 @@ test_that("check_constraints attaches the evaluation", {
     ev <- evaluation(primers)
     expect_s3_class(ev, "Evaluation")
     expect_identical(evaluation(ev), ev)
-    parts <- c("events", "templates", "primers", "constraints", "set",
-        "settings")
+    parts <- c("events", "templates", "primers", "constraints", "dimers",
+        "set", "settings")
     expect_named(ev, parts, ignore.order = TRUE)
 })
 
@@ -521,4 +521,28 @@ test_that("the documented columns are those of the results", {
         documented <- docs$column[docs$table == name]
         expect_setequal(documented, found[[name]])
     }
+})
+
+test_that("the flags of the constraints are in the evaluation, not the table", {
+    data(Ippolito, envir = environment())
+    primers <- evaluated(primer.df, template.df, settings)
+    internal <- "^EVAL_|^Tm_[CK]_|^DeltaH_|Dimer_Structure"
+    expect_false(any(grepl(internal, colnames(primers))))
+    # the readers find them through the evaluation, also after subsetting
+    flags <- openPrimeR:::eval_flags(primers[2:4, ])
+    expect_equal(nrow(flags), 3)
+    kept <- openPrimeR:::evaluation_state(primers)$primers
+    expected <- as.data.frame(kept)[2:4, colnames(flags)]
+    rownames(expected) <- rownames(flags) <- NULL
+    expect_equal(flags, expected)
+    passed <- constraint_values(primers)
+    one <- passed[passed$constraint == "gc_ratio", ]
+    expect_equal(one$passed, as.logical(kept$EVAL_gc_ratio)[
+        match(one$primer, kept$ID)])
+    # the deprecated argument keeps them
+    old <- suppressWarnings(suppressMessages(
+        check_constraints(primer.df, template.df, settings, v1.columns = TRUE)
+    ))
+    expect_true("EVAL_gc_ratio" %in% colnames(old))
+    expect_true("Tm_C_fw" %in% colnames(old))
 })

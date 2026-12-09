@@ -470,8 +470,9 @@ check_restriction_sites_single <- function(primer.seqs, template.seqs, adapter.a
 #' the \code{gc_clamp_fw} column contains the length of the GC clamp for forward 
 #' primers and \code{gc_clamp_rev} the corresponding length for reverse primers.
 #' Whether the desired extent of the GC clamp was obtained by a primer
-#' is indicated by the \code{EVAL_gc_clamp} column. It contains \code{TRUE} when
-#' the GC clamp constraint was fulfilled and \code{FALSE} when it was broken.
+#' is indicated by \code{constraint_values} (\code{constraint == "gc_clamp"}):
+#' \code{passed} is \code{TRUE} when the GC clamp constraint was fulfilled and
+#' \code{FALSE} when it was broken.
 #' To identify whether all required constraints were fulfilled by a primer,
 #' the \code{constraints_passed} column can be used. It contains \code{TRUE}
 #' if all \code{active.constraints} used by \code{\link{check_constraints}} were fulfilled

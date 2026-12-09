@@ -59,7 +59,6 @@ test_that("the property plot renders with missing values", {
     primer.df <- evaluated(primer.df, template.df, settings)
     primers <- primer.df
     primers$melting_temp[1:5] <- NA
-    primers$EVAL_melting_temp_range[1:5] <- NA
     primers$Self_Dimer_DeltaG[3:8] <- NA
     render(plot_constraint(primers, settings))
     # a set of which every value is missing

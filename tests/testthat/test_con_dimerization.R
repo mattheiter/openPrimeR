@@ -26,7 +26,9 @@ test_that("Self Dimerization", {
         active.constraints = "self_dimerization")
     # 18 pairs of the forward primer with the reverse primer
     expect_equal(constraint.df[, "Self_Dimer_DeltaG"], -21.6, tolerance = 0.5)
-    structure <- strsplit(constraint.df[, "Self_Dimer_Structure"], "\n")[[1]]
+    dimers <- evaluation(constraint.df)$dimers
+    text <- dimers$structure[dimers$type == "self"]
+    structure <- strsplit(text, "\n")[[1]]
     expect_length(structure, 3)
     expect_equal(nchar(gsub("[^|]", "", structure[2])), 18)
 })

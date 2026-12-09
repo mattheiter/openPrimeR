@@ -198,6 +198,7 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
         return(NULL)
     }
     used.measure <- "IQR"  # IQR (inter-quartile range) or CI (confidence interval)
+    primer.df <- with_eval_flags(primer.df)
     eval.col.names <- colnames(primer.df)[grep("^EVAL_", colnames(primer.df))]
     eval.cols <- gsub("EVAL_", "", eval.col.names)
     # sets saved with version 1 may carry evaluations of removed constraints
@@ -531,7 +532,7 @@ setMethod("plot_constraint_fulfillment",
         stop("Please provide a 'DesignSettings' object for 'settings'.")
     }
     constraint.settings <- constraints(settings)[names(constraints(settings)) %in% active.constraints]
-    constraint.df <- asS3(primers)
+    constraint.df <- asS3(with_eval_flags(primers))
     # use available EVAL column data
     eval.cols <- get.eval.cols(list(constraint.df), constraint.settings)
     if (length(eval.cols) == 0) {
