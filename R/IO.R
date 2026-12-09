@@ -249,8 +249,9 @@ coverage_matrix_at <- function(primer.df, template.df, allowed,
 #' filename <- tempfile("cvg_overview", fileext = ".xls")
 #' # Store coverage of a single primer in an XLS file:
 #' my.primers <- primer.df[3,]
-#' cvd <- unique(unlist(strsplit(my.primers$Covered_Seqs, split = ",")))
-#' m <- match(cvd, template.df$Identifier)
+#' events <- binding_events(my.primers)
+#' cvd <- unique(events$template[events$status == "binds"])
+#' m <- match(cvd, template.df$ID)
 #' my.templates <- template.df[m,]
 #' create_coverage_xls(my.primers, my.templates, filename, settings)
 create_coverage_xls <- function(primer.df, template.df, fname, settings) {
