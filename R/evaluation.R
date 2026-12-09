@@ -385,8 +385,8 @@ evaluation_at <- function(primers, max.mismatches) {
 # The binding sites that the mismatch plots and statistics are drawn from, in
 # the layout of the old mismatch table: one row per primer, template and
 # direction and kind of coverage. The best site (fewest mismatches) is used.
-# "constrained" are the sites that bind under all rules, "basic" the sites of
-# string matching in the allowed region. NULL without an evaluation.
+# Only the sites that bind under all rules ("constrained"). NULL without an
+# evaluation.
 mismatch_sites <- function(primers, templates) {
     ev <- evaluation_if_possible(primers)
     if (is.null(ev) || !all(templates$ID %in% ev$templates$template)) {
@@ -394,14 +394,6 @@ mismatch_sites <- function(primers, templates) {
     }
     events <- ev$events[ev$events$on_target, , drop = FALSE]
     events <- events[order(events$mismatches), , drop = FALSE]
-    # string matching with the gate and the amino acid rule, before the rules
-    # of the 3' end
-    rules <- attr(ev$events, "rules")
-    # no energy: the site is not stable enough to be reported with one
-    stable <- events$free_energy <= rules$max.free.energy
-    weak <- !is.na(rules$max.free.energy) & !(stable %in% TRUE)
-    matching <- events[!weak & !(events$reason %in% "changes an amino acid"), ,
-        drop = FALSE]
     needed <- ifelse(primers$Direction == "both", 2L, 1L)
     names(needed) <- as.character(primers$ID)
     one <- function(x, type) {
@@ -421,10 +413,9 @@ mismatch_sites <- function(primers, templates) {
             stringsAsFactors = FALSE)
     }
     binding <- events[events$status == "binds", , drop = FALSE]
-    out <- rbind(one(binding, "constrained"), one(matching, "basic"))
+    out <- one(binding, "constrained")
     out$Primer <- factor(out$Primer, levels(primers$ID))
-    out$Coverage_Type <- factor(out$Coverage_Type,
-        levels = intersect(c("constrained", "basic"), out$Coverage_Type))
+    out$Coverage_Type <- factor(out$Coverage_Type, levels = "constrained")
     out
 }
 

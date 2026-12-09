@@ -158,7 +158,7 @@ test_that("coverage at fewer mismatches agrees with the columns", {
         plain <- primers
         attr(plain, "evaluation") <- NULL
         for (k in c(0, 1, 2)) {
-            for (definition in c("constrained", "basic")) {
+            for (definition in "constrained") {
                 old <- get_cvg_stats(plain, templates, allowed.mismatches = k,
                     cvg.definition = definition)
                 new <- get_cvg_stats(primers, templates, allowed.mismatches = k,
@@ -219,7 +219,6 @@ test_that("the mismatch plots give the same data from the evaluation", {
         attr(plain, "evaluation") <- NULL
         for (f in list(
             function(x) get_cvg_stats_primer(x, templates),
-            function(x) get_cvg_stats_primer(x, templates, "basic"),
             function(x) openPrimeR:::get_template_cvg_data(x, templates),
             function(x) openPrimeR:::prepare_template_cvg_mm_data(x, templates),
             function(x) openPrimeR:::get_primer_cvg_mm_plot_df(x, templates),
@@ -398,7 +397,7 @@ test_that("the coverage columns follow from the binding events", {
     cvg <- cvg_constraints(strict)
     cvg$terminal_mismatch_pos["min"] <- 3
     cvg_constraints(strict) <- cvg
-    prefixes <- c(on_target = "", basic = "Basic_", off_target = "Off_")
+    prefixes <- c(on_target = "", off_target = "Off_")
     for (used in list(settings, strict)) {
         for (name in names(ref$inputs$primers)) {
             primers <- suppressWarnings(suppressMessages(

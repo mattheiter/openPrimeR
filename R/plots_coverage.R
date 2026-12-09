@@ -275,7 +275,7 @@ group_codes <- function(x) {
 #' @keywords internal
 covers_nothing <- function(primers) {
     primers <- v1_view(primers)
-    cols <- intersect(c("Covered_Seqs", "Basic_Covered_Seqs"), names(primers))
+    cols <- intersect("Covered_Seqs", names(primers))
     found <- function(col) {
         x <- as.character(primers[[col]])
         any(!is.na(x) & nzchar(x))
@@ -435,41 +435,28 @@ prepare_mm_plot <- function(primer.df, template.df,
     }
     cvg.criteria <- c("off_annealing_DeltaG", "annealing_DeltaG")
     # get constrained coverage data:
-    cvg.defs <- c("constrained", "basic")
-    dfs <- vector("list", length(cvg.defs))
-    for (i in seq_along(cvg.defs)) {
-        # define current columns depending on coverage definition
-        cvg.def <- cvg.defs[i]
-        if (cvg.def == "basic") { 
-            cvg.cols <- paste0("Basic_", all.cvg.cols)
-            mm.cols <- paste0("Basic_", all.mm.cols)
-        } else {
-            cvg.cols <- all.cvg.cols
-            mm.cols <- all.mm.cols
-        }
-        if (any(!mm.cols %in% colnames(primer.df))) {
-            # no data for selected coverage definition
-            next
-        }
+    cvg.def <- "constrained"
+    cvg.cols <- all.cvg.cols
+    mm.cols <- all.mm.cols
+    df <- NULL
+    if (all(mm.cols %in% colnames(primer.df))) {
         cvd.idx <- covered.seqs.to.idx(primer.df[, cvg.cols], template.df)
-        if (length(unlist(cvd.idx)) == 0) {
-            #warning("Nothing covered")
-            next
-        }
-        df <- mm_event_table(primer.df, template.df, mm.cols, cvd.idx, cvg.def)
-        # if coverage criteria are available, also include these
-        for (z in seq_along(cvg.criteria)) {
-            crit <- cvg.criteria[z]
-            if (crit %in% colnames(primer.df) && any(!is.na(primer.df[, crit]))) {
-                df[, crit] <- attr(df, "slot_values")(primer.df[, crit])
+        if (length(unlist(cvd.idx)) != 0) {
+            df <- mm_event_table(primer.df, template.df, mm.cols, cvd.idx,
+                cvg.def)
+            # if coverage criteria are available, also include these
+            for (crit in cvg.criteria) {
+                if (crit %in% colnames(primer.df) &&
+                        any(!is.na(primer.df[, crit]))) {
+                    df[, crit] <- attr(df, "slot_values")(primer.df[, crit])
+                }
             }
+            attr(df, "slot_values") <- NULL
+            # with a subsetted template data frame, some primer matches might
+            # not be identified: remove those that shouldn't be considered
+            df <- df[!is.na(df$Template), ]
         }
-        attr(df, "slot_values") <- NULL
-        # if we have a subsetted template data frame, some primer matches might not be identified -> remove those that shouldn't be considered.
-        df <- df[!is.na(df$Template ),]
-        dfs[[i]] <- df
     }
-    df <- do.call(rbind, dfs)
     if (length(df) != 0) {
         # ensure that the order of the factors doesn't change
         df$Primer <- factor(df$Primer, levels(primer.df$ID))
@@ -574,7 +561,7 @@ get_cvg_stats_primer <- function(primer.df, template.df,
     if (!is(template.df, "Templates")) {
         stop("'template.df' should be a 'Templates' object.")
     }
-    cvg.definition <- match.arg(cvg.definition)
+    cvg.definition <- coverage_definition(cvg.definition)
     full.df <- prepare_mm_plot(primer.df, template.df)
     # select only constrained cvg events
     full.df <- full.df[full.df$Coverage_Type == cvg.definition, ]
@@ -1161,7 +1148,7 @@ plot_template_cvg_unstratified <- function(primers, templates, groups = NULL) {
     }
     cvg.con <- paste0(round(stats[stats$Group == "Total", "Coverage_Ratio"] * 100, 0), "%")
     # compute coverage stats according to text identity:
-    stats.txt <- get_cvg_stats(primers, templates, allowed.mismatches = 0, cvg.definition = "basic")
+    stats.txt <- get_cvg_stats(primers, templates, allowed.mismatches = 0)
     cvg.txt <- paste0(round(stats.txt[stats.txt$Group == "Total", "Coverage_Ratio"] * 100, 0), "%")
     # need to melt
     # change names of columns
@@ -1231,7 +1218,7 @@ prepare_template_cvg_mm_data <- function(primer.df, template.df, allowed.mismatc
     available.df <- do.call(rbind, available.data)
     available.df$Status <- as.factor("Available")
     p.df <- rbind(plot.df[, !colnames(plot.df) %in% c("Primer", "Direction")], available.df)
-    cvg.groups <- c("Coverage", "Basic Coverage")
+    cvg.groups <- "Coverage"
     all.groups <- c(cvg.groups, "Available Templates")
     levels(p.df$Status) <- all.groups
     # do not consider the exact nbr of mismatches, but the cumulative number (cvg with >= x mismatches rather than cvg with == x mismatches)
@@ -1588,9 +1575,8 @@ setGeneric("get_cvg_stats",
 #' @param cvg.definition If \code{cvg.definition} is set to
 #' "constrained", the statistics for the expected
 #' coverage (after applying the coverage constraints) are retrieved.
-#' If \code{cvg.definition} is set to "basic", the coverage is determined 
-#' solely by string matching (i.e. without applying the coverage constraints).
-#' By default, \code{cvg.definition} is set to "constrained".
+#' The value "basic" (string matching without the coverage constraints) is
+#' deprecated and gives the same as "constrained".
 #' @return Data frame with coverage statistics.
 #' @keywords internal
 setMethod("get_cvg_stats", signature(primers = "Primers"), 
@@ -1607,7 +1593,7 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
     }
     # an evaluation of these primers on these templates is the source; with
     # the sites that the evaluation holds, "basic" and "constrained" coincide
-    match.arg(cvg.definition)
+    cvg.definition <- coverage_definition(cvg.definition)
     ev <- evaluation_if_possible(primers)
     if (!is.null(ev) && identical(ev$templates$template, templates$ID)) {
         if (is.finite(allowed.mismatches)) {
@@ -1620,7 +1606,7 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
         warning("get_cvg_stats: Primer/template coverage not available.")
         return(NULL)  # not possible
     }
-    cvg.definition <- match.arg(cvg.definition)
+    cvg.definition <- coverage_definition(cvg.definition)
     # update primer & template coverage according to the input conditions:
     primers <- update_primer_cvg(primers, templates, allowed.mismatches = allowed.mismatches, cvg.definition = cvg.definition)
     templates <- update_template_cvg(templates, primers)
@@ -1681,9 +1667,8 @@ setMethod("get_cvg_stats", signature(primers = "Primers"),
 #' @param cvg.definition If \code{cvg.definition} is set to
 #' "constrained", the statistics for the expected
 #' coverage (after applying the coverage constraints) are retrieved.
-#' If \code{cvg.definition} is set to "basic", the coverage is determined 
-#' solely by string matching (i.e. without applying the coverage constraints).
-#' By default, \code{cvg.definition} is set to "constrained".
+#' The value "basic" (string matching without the coverage constraints) is
+#' deprecated and gives the same as "constrained".
 #' @return Data frame with coverage statistics.
 #' @keywords internal
 setMethod("get_cvg_stats", signature(primers = "list"),

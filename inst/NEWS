@@ -1,4 +1,9 @@
 ## Version 1.99.0
+- The plots no longer show a second "Basic Coverage" series (string matching without the rule on the 3' end): it
+  equalled the coverage of the evaluation unless the minimum 3' mismatch position of the settings was raised. The
+  Basic_* columns of version 1 are not built any more (check_constraints(v1.columns = TRUE) has the Off_* and the
+  coverage columns). cvg.definition = "basic" of get_cvg_stats(), get_cvg_stats_primer() and get_cvg_ratio() is
+  deprecated and gives the coverage of the evaluation.
 - check_constraints() no longer returns the comma-separated columns of version 1 on the binding sites (Covered_Seqs,
   Nbr_of_mismatches_*, Mismatch_pos_*, Binding_Position_*, Relative_*, annealing_DeltaG, terminal_mismatch_pos, Basic_*,
   Off_* and the T_EVAL_* columns): the sites are in binding_events(). The per-primer numbers (primer_coverage,

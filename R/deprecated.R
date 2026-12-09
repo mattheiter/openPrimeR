@@ -196,3 +196,21 @@ note_changed_settings <- function(filename, con.setting) {
 #' @name openPrimeR-deprecated
 #' @keywords internal
 NULL
+
+#' The Coverage Definition of the Statistics
+#'
+#' Only the coverage that follows the rules of the settings ("constrained")
+#' exists in the evaluation; "basic" (string matching without the rules) is
+#' deprecated and gives the same.
+#'
+#' @param cvg.definition The argument as given.
+#' @return \code{"constrained"}.
+#' @keywords internal
+coverage_definition <- function(cvg.definition) {
+    cvg.definition <- match.arg(cvg.definition, c("constrained", "basic"))
+    if (cvg.definition == "basic") {
+        deprecate_v2("The coverage definition \"basic\"",
+            "The coverage is that of the evaluation.")
+    }
+    "constrained"
+}
