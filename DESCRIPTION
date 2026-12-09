@@ -120,6 +120,7 @@ Collate:
     'property_store.R'
     'region_ranking.R'
     'regions_table.R'
+    'result_docs.R'
     'results.R'
     'startApp.R'
     'subset_selection.R'

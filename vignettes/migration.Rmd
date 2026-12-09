@@ -82,9 +82,24 @@ accessors:
 | `uncovered()` | uncovered template | none: it also says why a template is not covered |
 
 `evaluation(primers)` returns the whole object. Coverage statistics and the plots of coverage by mismatches draw on the same tables, so
-they agree with the accessors; the remaining plots still read the columns. Coverage is a number in the tables; the text such as "24 of 25
+they agree with the accessors; the other plots and the report read the same tables. Coverage is a number in the tables; the text such as "24 of 25
 (96%)" is made only when a table is displayed. Primers that were saved without an evaluation, for example by
 version 1, still work with the columns.
+
+## What a result contains
+
+The primer table holds one row per primer and only numbers and flags per primer; everything about binding sites is in the
+tables. The columns of the primer table and of each table (they are checked against the real results by the tests of the
+package):
+
+```{r result-columns, echo = FALSE, results = "asis"}
+docs <- openPrimeR:::result_column_docs()
+for (name in unique(docs$table)) {
+    cat("\n**", name, "**\n\n", sep = "")
+    print(knitr::kable(docs[docs$table == name, c("column", "meaning")],
+        row.names = FALSE))
+}
+```
 
 # Settings
 
