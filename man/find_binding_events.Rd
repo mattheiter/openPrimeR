@@ -21,7 +21,8 @@ A data frame with the columns \code{primer} and \code{template}
 forward strand), \code{mismatches}, \code{mismatch_3prime} (the mismatch
 closest to the 3' end, 1 for the last position), \code{free_energy} (kcal/mol
 at 37 C, \code{NA} if not computed), \code{on_target}, \code{status}
-(\code{binds}, \code{rejected} or \code{off target}) and \code{reason}. The
+(\code{binds}, \code{rejected} or \code{off target}), \code{reason} and
+\code{positions} (the mismatched primer positions as \code{(3,17)}). The
 rules that were applied are in the attribute \code{rules}.
 }
 \description{

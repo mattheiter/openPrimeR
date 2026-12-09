@@ -49,6 +49,7 @@ view.input.primers <- function(primer.df, mode.directionality, for.shiny = TRUE)
 view.cvg.primers <- function(primer.df, template.df, mode.directionality, 
                             view.cvg.individual = c("active", "inactive"), 
                             for.shiny = TRUE) {
+    primer.df <- v1_view(primer.df)
     if (length(primer.df) == 0) {
         return(NULL)
     } else if (nrow(primer.df) == 0) {
@@ -317,6 +318,7 @@ format.seqs.tex <- function(seqs) {
 #' @return A formatted primer table.
 #' @keywords internal
 view.primers.report <- function(primer.df, template.df) {
+    primer.df <- v1_view(primer.df)
     out.df <- view.primers(primer.df, template.df)
     # determine nbr of columns
     if ("Sequence" %in% colnames(out.df)) {

@@ -192,6 +192,7 @@ get.eval.cols <- function(primer.data, constraint.settings) {
 #' @return A data frame with statistics.
 #' @keywords internal
 primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) {
+    primer.df <- v1_view(primer.df)
     # compute summary stats of an evaluated primer set check which stats are
     # available
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
@@ -297,8 +298,11 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
         }
         string.res[[i]] <- string.to.IQR(values)
     }
-    string.df <- do.call(cbind, string.res)
-    colnames(string.df) <- string.constraints
+    string.df <- data.frame(matrix(nrow = 1, ncol = 0))
+    if (length(string.res) > 0) {
+        string.df <- do.call(cbind, string.res)
+        colnames(string.df) <- string.constraints
+    }
     all.entries <- data.frame(cbind(Template_Coverage = cvg, 
                                   Nbr_Primers = nbr.primers, 
                                   binding.df,
@@ -338,6 +342,7 @@ mismatch_values <- function(primer.df, direction) {
 # there are no sites. From the columns of version 1 where the primers have
 # them, else from the evaluation.
 binding_range_text <- function(primer.df, direction) {
+    primer.df <- v1_view(primer.df)
     columns <- if (direction == "fw") {
         c("Relative_Forward_Binding_Position_Start_fw",
             "Relative_Forward_Binding_Position_End_fw")

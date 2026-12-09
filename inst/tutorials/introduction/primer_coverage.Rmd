@@ -64,7 +64,7 @@ primer.df <- read_primers(fasta.file)
 constraint.df <- check_constraints(primer.df, template.df, settings, active.constraints = "primer_coverage")
 ```
 
-Please investigate the structure of `constraint.df`. The column `primer_coverage` provides the number of covered templates and the column `Covered_Seqs` gives comma-separated strings with the identifiers of the covered templates. Let's try to find the primer with the highest coverage as well as the template sequences that are covered by the primer:
+Please investigate the structure of `constraint.df`. The column `primer_coverage` provides the number of covered templates and `binding_events(constraint.df)` is the table of the binding sites, with the template of every site that binds. Let's try to find the primer with the highest coverage as well as the template sequences that are covered by the primer:
 
 ```{r highest_cvg, exercise = TRUE, exercise.setup = "cvg_setup2"}
 # Investigate the structure of the primers and then find the primer with the highest coverage and the templates that it covers
@@ -75,8 +75,8 @@ asS3(constraint.df)
 max.idx <- which.max(constraint.df$primer_coverage)
 max.ID <- primer.df$ID[max.idx]
 print(max.ID)
-covered.templates.id <- strsplit(constraint.df$Covered_Seqs[max.idx], split = ",")[[1]]
-covered.templates <- template.df$ID[match(covered.templates.id, template.df$Identifier)]
+events <- binding_events(constraint.df)
+covered.templates <- unique(events$template[events$primer == max.ID & events$status == "binds"])
 print(covered.templates)
 ```
 

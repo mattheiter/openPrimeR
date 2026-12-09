@@ -83,7 +83,8 @@ test_that("a spreadsheet is written for a run with a long name", {
     primers <- evaluated(primer.df, template.df, settings)
     primers$Run <- "A_very_long_run_name_that_has_more_than_31_characters"
     file <- tempfile(fileext = ".xlsx")
-    covered <- unique(unlist(strsplit(primers$Covered_Seqs[3], ",")))
+    covered <- unique(unlist(strsplit(
+        openPrimeR:::v1_view(primers)$Covered_Seqs[3], ",")))
     sub <- template.df[match(covered, template.df$Identifier), ]
     suppressWarnings(create_coverage_xls(primers[3, ], sub, file, settings))
     expect_true(file.exists(file))

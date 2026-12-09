@@ -27,7 +27,8 @@ check_constraints(
   to.compute.constraints = active.constraints,
   for.shiny = FALSE,
   updateProgress = NULL,
-  score = FALSE
+  score = FALSE,
+  v1.columns = FALSE
 )
 
 filter_primers(
@@ -105,6 +106,12 @@ formatted as HTML. The default setting is \code{FALSE}.}
 primers, binding quality and the worst cross dimer and off-target site). It
 takes more time and is off by default. The size term of the score needs the
 lower bound of a design and is not part of it for a given set.}
+
+\item{v1.columns}{Whether to keep the comma-separated columns of version 1
+on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
+\code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
+in \code{\link{binding_events}}. Sets with more than 250,000 binding sites
+keep the columns, because their evaluation is not built.}
 
 \item{set.name}{An identifier for the input primers. If \code{NULL},
 the run identifier is used.}

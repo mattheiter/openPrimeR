@@ -36,38 +36,36 @@ test_that("free energies agree with those of version 1", {
 test_that("forward and reverse sites give the same energies", {
     pcr <- PCR(settings)
     primer <- "CAGGTGCAGCTGGTGCAG"
-    template.df <- data.frame(
+    reverse_complement <- as.character(Biostrings::reverseComplement(
+        Biostrings::DNAString(primer)))
+    template.df <- data.frame(ID = c("t1", "t2"), Identifier = 1:2,
         Sequence = c(paste0("TTTT", primer, "TTTT"),
-            paste0("TTTT", as.character(Biostrings::reverseComplement(
-                Biostrings::DNAString(primer))), "TTTT")),
+            paste0("TTTT", reverse_complement, "TTTT")),
+        Allowed_Start_fw = 1L, Allowed_End_fw = 26L,
+        Allowed_Start_rev = 1L, Allowed_End_rev = 26L,
         stringsAsFactors = FALSE)
-    template.df$Identifier <- 1:2
-    primer.df <- data.frame(Identifier = c("a", "b"),
+    primer.df <- data.frame(ID = c("a", "b"), Identifier = c("a", "b"),
         Direction = c("fw", "rev"), Forward = c(tolower(primer), ""),
-        Reverse = c("", primer), Covered_Seqs = c("1", "2"),
-        Binding_Position_Start_fw = c("5", ""),
-        Binding_Position_End_fw = c("22", ""),
-        Binding_Position_Start_rev = c("", "5"),
-        Binding_Position_End_rev = c("", "22"), stringsAsFactors = FALSE)
-    energies <- openPrimeR:::get.duplex.energies(primer.df, template.df,
-        settings, "on_target")
+        Reverse = c("", primer), stringsAsFactors = FALSE)
+    events <- openPrimeR:::find_binding_events(primer.df, template.df,
+        settings)
     expected <- openPrimeR:::native_duplex_energies(primer, primer, pcr)
-    expect_equal(energies, list(expected, expected))
+    binding <- events[events$status == "binds", ]
+    expect_equal(binding$free_energy, c(expected, expected))
     expect_lt(expected, -15)
 })
 
 test_that("events without a free energy are reported", {
     long <- strrep("ACGTTGCA", 8)
-    template.df <- data.frame(Sequence = long, Identifier = 1,
+    template.df <- data.frame(ID = "t", Identifier = 1L, Sequence = long,
+        Allowed_Start_fw = 1L, Allowed_End_fw = 64L,
+        Allowed_Start_rev = 1L, Allowed_End_rev = 64L,
         stringsAsFactors = FALSE)
-    primer.df <- data.frame(Identifier = "p", Direction = "fw",
-        Forward = long, Reverse = "", Covered_Seqs = "1",
-        Binding_Position_Start_fw = "1", Binding_Position_End_fw = "64",
-        Binding_Position_Start_rev = "", Binding_Position_End_rev = "",
-        stringsAsFactors = FALSE)
-    expect_warning(
-        energies <- openPrimeR:::get.duplex.energies(primer.df, template.df,
-            settings, "on_target"),
-        "1 binding events have no free energy")
-    expect_equal(energies, list(NA_real_))
+    primer.df <- data.frame(ID = "p", Identifier = "p", Direction = "fw",
+        Forward = long, Reverse = "", stringsAsFactors = FALSE)
+    cvg <- function() {
+        evaluate <- openPrimeR:::evaluate.primer.cvg
+        suppressMessages(evaluate(template.df, primer.df, "fw", settings))
+    }
+    expect_warning(cvg(), "1 binding events have no free energy")
 })

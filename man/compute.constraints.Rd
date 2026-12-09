@@ -11,9 +11,7 @@ compute.constraints(
   settings,
   active.constraints = c("primer_coverage", "primer_length", "gc_clamp", "gc_ratio",
     "no_runs", "no_repeats", "self_dimerization", "cross_dimerization",
-    "melting_temp_range", "melting_temp_diff", "secondary_structure", "annealing_DeltaG",
-    "stop_codon", "terminal_mismatch_pos", "substitution", "hexamer_coverage",
-    "off_annealing_DeltaG"),
+    "melting_temp_range", "melting_temp_diff", "secondary_structure"),
   no.structures = FALSE,
   for.shiny = FALSE,
   updateProgress = NULL

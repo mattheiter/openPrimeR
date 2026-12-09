@@ -550,3 +550,24 @@ covered_indices <- function(primer.df, template.df) {
     cover <- covering_matrix(ev$events, primer.df, template.df)
     lapply(seq_len(nrow(cover)), function(i) which(cover[i, ]))
 }
+
+# The columns of version 1 that hold the binding sites of the primers, derived
+# from the evaluation when the primers do not carry them: readers that still
+# work on the comma-separated strings call this first. Primers with the columns
+# (saved objects of version 1, `v1.columns = TRUE`) and primers without an
+# evaluation come back unchanged.
+v1_view <- function(primers) {
+    if ("Covered_Seqs" %in% colnames(primers)) {
+        return(primers)
+    }
+    state <- evaluation_state(primers)
+    ev <- evaluation_if_possible(primers)
+    if (is.null(state) || is.null(ev)) {
+        return(primers)
+    }
+    columns <- coverage_column_families(ev$events, primers, state$templates)
+    for (name in setdiff(colnames(columns), colnames(primers))) {
+        primers[[name]] <- columns[[name]]
+    }
+    primers
+}

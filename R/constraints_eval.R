@@ -61,20 +61,6 @@ apply.constraint <- function(gc.ratio.fw, gc.ratio.rev, min.GC, max.GC, fw.idx, 
     }
     return(res)
 }
-string.rep <- function(values) {
-    str <- unlist(lapply(values, function(x) {
-        if (length(x) != 0 && all(is.na(x))) { 
-            ""
-        } else {
-            paste0(x, collapse = ",")
-        }
-        }))
-    if (length(str) == 0) {
-        # ensure we output a string
-        str <- ""
-    }
-    return(str)
-}
 #' Computation of Constraints.
 #'
 #' Computes the specified constraints for the input primers.
@@ -93,13 +79,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
     active.constraints = c("primer_coverage", "primer_length",
                             "gc_clamp", "gc_ratio", "no_runs", "no_repeats", "self_dimerization", 
                             "cross_dimerization", "melting_temp_range", 
-                            "melting_temp_diff", "secondary_structure", 
-                            # coverage conditions:
-                            "annealing_DeltaG",
-                            "stop_codon", "terminal_mismatch_pos",
-                            "substitution", "hexamer_coverage",
-                            # off-target cvg constraints
-                            "off_annealing_DeltaG"),
+                            "melting_temp_diff", "secondary_structure"),
     no.structures = FALSE, for.shiny = FALSE, updateProgress = NULL) {
     if (length(active.constraints) == 0) {
         return(NULL)
@@ -204,85 +184,6 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             }
         }
     }
-    #######
-    # COVERAGE CONSTRAINTS: terminal mismatches, stop codons, efficiency, annealingDeltaG
-    #######
-    if (any(c("stop_codon", "substitution") %in% active.constraints)) {
-        if (is.function(updateProgress)) {
-            detail <- "Identifying mutations"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        #######################
-        # Stop codons
-        ###################
-        mutation.types <- c("stop_codon", "substitution")[c("stop_codon", "substitution") %in% active.constraints]
-        mutation.check <- mismatch.mutation.check(primer.df, template.df, mutation.types)
-        out.strings <- lapply(mutation.check, function(x) 
-            if (length(x) == 0) { 
-                ""
-            } else {
-                unlist(lapply(seq_len(ncol(x)), function(y) paste(x[, y], collapse =",")))
-        })
-        if ("stop_codon" %in% mutation.types) {
-            stop.str <- sapply(out.strings, function(x) x[1])
-            constraint.values$stop_codon <- stop.str
-        }
-        if ("substitution" %in% mutation.types) {
-            sub.str <- sapply(out.strings, function(x) x[2]) 
-            constraint.values$substitution <- sub.str
-        }
-    }
-    if ("terminal_mismatch_pos" %in% active.constraints) {
-        ###########################
-        # Identify 3' mismatches
-        ############################
-        if (is.function(updateProgress)) {
-            detail <- "Terminal mismatch identification"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        mm.check <- check.3prime.mismatches(template.df, primer.df, mode.directionality)
-        mm.str <- string.rep(mm.check)
-        constraint.values$terminal_mismatch_pos <- mm.str
-    }
-    if ("hexamer_coverage" %in% active.constraints && length(conOptions(settings)$hexamer_coverage) != 0 && conOptions(settings)$hexamer_coverage == "active") {
-        # only computed when active because presence of hexamer_coverage is used for ignoring the filtering later! 
-        ###########################
-        # Identify 3' hexamers with 100% complementarity to template
-        ############################
-        if (is.function(updateProgress)) {
-            detail <- "3' Hexamer detection"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        hex.check <- check.3prime.hexamers(template.df, primer.df, mode.directionality)
-        hex.str <- string.rep(hex.check)
-        constraint.values$hexamer_coverage <- hex.str
-    }
-    if ("annealing_DeltaG" %in% active.constraints) {
-        ######################
-        # Duplex binding energies
-        ########################
-        if (is.function(updateProgress)) {
-            detail <- "Free energy of annealing"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        deltaG_ABs <- get.duplex.energies(primer.df, template.df, settings, mode = "on_target")
-        deltaG.string <- string.rep(deltaG_ABs)
-        deltaG.mean <- unlist(lapply(deltaG_ABs, function(x) ifelse(length(x) == 0, 0, mean(x))))
-        constraint.values$annealing_DeltaG <- deltaG.string
-        constraint.values$mean_annealing_DeltaG <- deltaG.mean
-    }
-     if ("off_annealing_DeltaG" %in% active.constraints) {
-        ######################
-        # Off-target duplex binding energies
-        ########################
-        if (is.function(updateProgress)) {
-            detail <- "Off-targets: free energy of annealing"
-            updateProgress(1/length(active.constraints), detail, "inc")
-        }
-        deltaG_ABs <- get.duplex.energies(primer.df, template.df, settings, mode = "off_target")
-        deltaG.string <- string.rep(deltaG_ABs)
-        constraint.values$off_annealing_DeltaG <- deltaG.string
-    }
     # get secondary structures
     if ("secondary_structure" %in% active.constraints) {
         # primer secondary structures
@@ -381,6 +282,11 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' description of all possible constraints and their options, please
 #' consider the \code{\link{ConstraintSettings}} documentation.
 #'
+#' @param v1.columns Whether to keep the comma-separated columns of version 1
+#' on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
+#' \code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
+#' in \code{\link{binding_events}}. Sets with more than 250,000 binding sites
+#' keep the columns, because their evaluation is not built.
 #' @export
 #' @examples
 #' 
@@ -396,7 +302,7 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 check_constraints <- function(primer.df, template.df, settings,
     active.constraints = names(constraints(settings)),
     to.compute.constraints = active.constraints, for.shiny = FALSE, updateProgress = NULL,
-    score = FALSE) {
+    score = FALSE, v1.columns = FALSE) {
     if (isTRUE(for.shiny)) {
         deprecate_v2("The argument 'for.shiny'", "There is no replacement.")
     }
@@ -453,6 +359,12 @@ check_constraints <- function(primer.df, template.df, settings,
     constraint.pass <- rep(TRUE, nrow(constraint.df))
     constraint.pass[not.fulfilled.idx] <- FALSE
     constraint.df$constraints_passed <- constraint.pass
+    if (isTRUE(v1.columns)) {
+        deprecate_v2("The argument 'v1.columns'",
+            "Read the binding sites with binding_events() and v1_columns().")
+    } else {
+        constraint.df <- drop_site_columns(constraint.df)
+    }
     attr(constraint.df, "evaluation") <- lazy_evaluation(constraint.df,
         template.df, settings)
     if (isTRUE(score)) {
@@ -611,3 +523,24 @@ eval.constraints <- function(constraint.df, constraint.settings, active.constrai
     return(constraint.df)
 }
 
+
+# The columns of version 1 that hold the binding sites of each primer as
+# comma-separated strings; the evaluation holds the same as a table.
+site_column_pattern <- paste0("^Basic_|^Off_|^Relative_|^Binding_Position_|",
+    "^Binding_Region_Allowed|^Nbr_of_mismatches|^Mismatch_pos|^Covered_Seqs$|",
+    "^annealing_DeltaG$|^T_EVAL_|^T_off_EVAL_|^terminal_mismatch_pos$")
+
+# Removes the site columns unless the set is too large for an evaluation.
+drop_site_columns <- function(primers, max.sites = 2.5e5) {
+    counted <- c("primer_coverage", "Off_primer_coverage")
+    sites <- sum(unlist(lapply(intersect(counted, colnames(primers)),
+        function(column) as.numeric(primers[[column]]))), na.rm = TRUE)
+    if (sites > max.sites) {
+        return(primers)
+    }
+    gone <- grep(site_column_pattern, colnames(primers), value = TRUE)
+    for (column in gone) {
+        primers[[column]] <- NULL
+    }
+    primers
+}
