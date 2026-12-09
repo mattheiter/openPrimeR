@@ -26,7 +26,7 @@ title: "`r paste0('Report for ', params$sample)`"
 out.df <- openPrimeR:::view_primers_report(params$primers, params$templates)
 #"$\\Delta \\text{T}_\\text{m}$")
 knitr::kable(out.df, row.names = FALSE, caption = "Overview of the analyzed primers. If forward and reverse primers are present, primers are paired such as to maximize the coverage. Ambiguous bases are shown in italics. The \\textit{Coverage} column indicates the percentage of template sequences that are covered by each primer. \\textit{Mismatches} gives the percentage of coverage events that are subject to a certain number of mismatches. \\textit{Position} indicates the major binding mode of a primer relative to the end of the target binding region. Negative values indicate binding upstream of the specified region, while positive positions indicate binding downstream of the target region.",
-            escape = TRUE, longtable = TRUE)
+            escape = FALSE, longtable = TRUE)
 ```
 
 # Coverage

@@ -31,7 +31,7 @@ for (i in seq_along(params$primers)) {
     caption <-  paste0("Overview of the *", id, "* primer set.")
     out.df <- openPrimeR:::view_primers_report(primer.df, template.df)
     tab <- knitr::kable(out.df, row.names = FALSE, caption = caption,
-                escape = TRUE, longtable = FALSE)
+                escape = FALSE, longtable = FALSE)
     print(tab)
     # pandoc doesn't support multi-column/row tables
     #row.idx <- which(colnames(out.df) == "Mismatches")

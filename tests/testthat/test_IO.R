@@ -108,7 +108,10 @@ test_that("reports are created for one set and for several", {
     data(Comparison, envir = environment())
     sets <- Map(evaluated, primer.data[1:2], template.data[1:2],
         MoreArgs = list(settings = settings))
-    file <- tempfile(fileext = ".pdf")
+    # a folder of its own: LaTeX needs the logo, which sits in the temporary
+    # folder where the report is built, not next to the final file
+    folder <- tempfile("report")
+    file <- file.path(folder, "report.pdf")
     expect_no_warning(create_report(sets[[1]], template.data[[1]], file,
         settings))
     expect_true(file.exists(file))
@@ -137,4 +140,24 @@ test_that("the spreadsheet counts reverse primers by their own mismatches", {
     expect_equal(found[[2]], c(2L, 3L))
     expect_equal(found[[3]], 3L)
     expect_equal(allowed_mismatch_index(primers, 3)[[2]], 1:3)
+})
+
+test_that("the report table marks ambiguous bases without raw commands", {
+    marked <- openPrimeR:::format.seqs.tex(c("acgtkr", "ACGT"))
+    expect_equal(marked[1], "acgt\\textit{k}\\textit{r}")
+    expect_equal(marked[2], "ACGT")
+    escaped <- openPrimeR:::tex_escape(c("a_b", "63%", "x{y}", "a\\b", "5 & 6"))
+    expect_equal(escaped, c("a\\_b", "63\\%", "x\\{y\\}", "a\\textbackslash{}b",
+        "5 \\& 6"))
+    data(Ippolito, envir = environment())
+    sub <- template.df[1:30, ]
+    primers <- evaluated(primer.df[1:3, ], sub, settings)
+    tab <- openPrimeR:::view_primers_report(primers, sub)
+    expect_true(any(grepl("\\textit{", tab$Sequence, fixed = TRUE)))
+    expect_false(any(grepl("\\\\", tab$Sequence, fixed = TRUE)))
+    # made with escape = FALSE, the commands reach LaTeX as commands
+    latex <- as.character(knitr::kable(tab, format = "latex", escape = FALSE,
+        row.names = FALSE))
+    expect_false(grepl("textbackslash", latex, fixed = TRUE))
+    expect_true(grepl("\\textit{", latex, fixed = TRUE))
 })

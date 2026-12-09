@@ -10,16 +10,30 @@
 #' @return Formatted sequences.
 #' @keywords internal
 format.seqs.tex <- function(seqs) {
-    seqs <- seqs
-    # italicize ambiguous bases 
+    # italicize ambiguous bases: the sequences hold letters only, so the
+    # command needs no escaping; the table must be made with escape = FALSE
     ambig.bases <- tolower(setdiff(names(IUPAC_CODE_MAP), DNA_BASES))
-    replacement <- paste0("\\\\textit{", ambig.bases, "}")
-    names(replacement) <- ambig.bases
-    for (i in seq_along(replacement)) {
-        seqs <- gsub(names(replacement)[i], replacement[i], seqs, fixed = TRUE)
-    }
-    return(seqs)
+    pattern <- paste0("([", paste(ambig.bases, collapse = ""), "])")
+    gsub(pattern, "\\\\textit{\\1}", seqs)
 }
+
+#' Escape Text for LateX Output.
+#'
+#' Makes text safe for a table that is made without escaping, where some cells
+#' hold LateX commands.
+#'
+#' @param text Character vector.
+#' @return The text with the characters that LateX treats specially replaced.
+#' @keywords internal
+tex_escape <- function(text) {
+    text <- as.character(text)
+    text <- gsub("\\", "\001", text, fixed = TRUE)
+    text <- gsub("([&%$#_{}])", "\\\\\\1", text)
+    text <- gsub("~", "\\textasciitilde{}", text, fixed = TRUE)
+    text <- gsub("^", "\\textasciicircum{}", text, fixed = TRUE)
+    gsub("\001", "\\textbackslash{}", text, fixed = TRUE)
+}
+
 #' View the Evaluated Primers in the Report.
 #'
 #' Creates a formatted primers table for the report PDF, from the sites of the
@@ -43,10 +57,10 @@ view_primers_report <- function(primer.df, template.df) {
         getOption("openPrimeR.plot_abbrev"))
     coverage <- paste0(round(out.df$Coverage_Ratio, 3) * 100, "%")
     if (mode.directionality == "both") {
-        tab <- data.frame(ID = abbreviated,
+        tab <- data.frame(ID = tex_escape(abbreviated),
             Forward = format.seqs.tex(out.df$Forward),
             Reverse = format.seqs.tex(out.df$Reverse),
-            Coverage = coverage, stringsAsFactors = FALSE)
+            Coverage = tex_escape(coverage), stringsAsFactors = FALSE)
         rownames(tab) <- NULL
         return(tab)
     }
@@ -66,8 +80,9 @@ view_primers_report <- function(primer.df, template.df) {
             }
         }
     }
-    tab <- data.frame(ID = abbreviated, Sequence = format.seqs.tex(sequence),
-        Coverage = coverage, Mismatches = mismatches, Position = position,
+    tab <- data.frame(ID = tex_escape(abbreviated),
+        Sequence = format.seqs.tex(sequence), Coverage = tex_escape(coverage),
+        Mismatches = tex_escape(mismatches), Position = tex_escape(position),
         stringsAsFactors = FALSE)
     tab[["$\\text{T}_\\text{m} [^{\\circ}\\text{C}]$"]] <-
         round(out.df$melting_temp, 2)

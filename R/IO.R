@@ -62,8 +62,11 @@ render_report <- function(params, report_template, out.file) {
     if (rmarkdown::pandoc_available()) {
         dir.create(dirname(out.file), showWarnings = FALSE, recursive = TRUE)
         out.file <- file.path(normalizePath(dirname(out.file)), basename(out.file))
+        # LaTeX runs in the folder of the output file and needs the logo and
+        # the header next to it: render in the generation folder, then copy
+        built <- file.path(generation.dir, basename(out.file))
         rendered <- tryCatch({
-            rmarkdown::render(tempReport, output_file = out.file,
+            rmarkdown::render(tempReport, output_file = built,
                 params = params, envir = new.env(parent = globalenv()),
                 quiet = TRUE)
             NULL
@@ -71,6 +74,9 @@ render_report <- function(params, report_template, out.file) {
         if (!is.null(rendered)) {
             warning("No PDF file was produced (are the LaTeX dependencies ",
                 "installed?). The error was: ", rendered, call. = FALSE)
+        } else if (normalizePath(built) != out.file) {
+            file.copy(built, out.file, overwrite = TRUE)
+            unlink(built)
         }
     } else {
         msg <- paste0("Pandoc for rmarkdown is not available on your system.", 
