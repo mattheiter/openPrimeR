@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- The argument updateProgress (a callback of the Shiny frontend openPrimeRui, which is no longer maintained) of
+  check_constraints(), design_primers(), get_initial_primers() and read_primers() is deprecated, like for.shiny and frontend.
+- The examples of create_report() run only with --run-donttest: they need pandoc and LaTeX, and the check of the previous
+  release timed out on a macOS builder in the examples that follow Input.
 - check_constraints(), filter_primers() and design_primers() no longer return the EVAL_* columns, the raw melting
   thermodynamics (DeltaH_*, DeltaS_*, Tm_C_*, Tm_K_*) and the dimer structures and indices (Self_Dimer_Structure,
   Cross_Dimer_Structure, *_Idx1, *_Idx2). Whether a constraint is met is in constraint_values() (column passed), the dimers

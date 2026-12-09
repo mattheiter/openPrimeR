@@ -142,6 +142,8 @@ create_coverage_xls(my.primers, my.templates, filename, settings)
 setting.xml <- system.file("extdata", "settings", 
                  "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
 settings <- read_settings(setting.xml)
+# The reports need pandoc and LaTeX, and take long on a builder.
+\donttest{
 # Creation of a report for a single primer set
 data(Ippolito)
 primer.df <- check_constraints(primer.df, template.df, settings)
@@ -156,6 +158,7 @@ primer.data <- Map(check_constraints, primer.data[sel.sets],
 template.data <- template.data[sel.sets]
 out.file.comp <- tempfile("comparison_report", fileext = ".pdf")
 create_report(primer.data, template.data, out.file.comp, settings)
+}
 
 # Store settings to disk
 xml <- system.file("extdata", "settings", 

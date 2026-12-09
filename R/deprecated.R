@@ -12,6 +12,15 @@ deprecate_v2 <- function(what, instead) {
     .Deprecated(msg = paste(what, .v2.notice, instead), package = "openPrimeR")
 }
 
+# The progress callback of the Shiny frontend (openPrimeRui, no longer
+# maintained): arguments `updateProgress` are deprecated.
+deprecate_progress <- function(updateProgress) {
+    if (!is.null(updateProgress)) {
+        deprecate_v2("The argument 'updateProgress'",
+            "There is no replacement.")
+    }
+}
+
 #' Evaluates Code Without Deprecation Notices.
 #'
 #' For calls that the package itself makes to deprecated functions.
@@ -162,6 +171,9 @@ note_changed_settings <- function(filename, con.setting) {
 #' \code{optimize.region = TRUE} is an error.
 #' \item \code{for.shiny} of \code{check_constraints}.
 #' \item \code{frontend} of \code{read_settings}.
+#' \item \code{updateProgress} of \code{check_constraints},
+#' \code{design_primers}, \code{get_initial_primers} and \code{read_primers}
+#' (a callback of the Shiny frontend, which is no longer maintained).
 #' \item \code{merge.ambig = "merge"} of \code{read_primers}.
 #' }
 #'

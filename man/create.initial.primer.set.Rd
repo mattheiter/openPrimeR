@@ -35,7 +35,7 @@ create.initial.primer.set(
 \item{conservation}{Required conservation of primers.
 The value of \code{conservation} should be in the range[0,1].}
 
-\item{updateProgress}{Shiny progress object.}
+\item{updateProgress}{Deprecated: a progress callback of the Shiny frontend.}
 
 \item{cluster.mismatches}{Mismatches within which windows are merged into
 degenerate candidates; \code{-1} creates plain windows only.}

@@ -307,6 +307,7 @@ check_constraints <- function(primer.df, template.df, settings,
     if (isTRUE(for.shiny)) {
         deprecate_v2("The argument 'for.shiny'", "There is no replacement.")
     }
+    deprecate_progress(updateProgress)
     if (length(settings) == 0 || !is(settings, "DesignSettings")) {
         stop("check_constraints: Please provide a 'DesignSettings' object for 'settings'.")
     }

@@ -122,3 +122,17 @@ test_that("deprecated arguments of the main functions warn once", {
     plain <- function() read_primers(file, merge.ambig = "none")
     expect_length(notices(suppressMessages(plain())), 0)
 })
+
+test_that("the progress callback of the Shiny frontend is deprecated", {
+    data(Ippolito)
+    progress <- function(...) NULL
+    primers <- primer.df[1:2, ]
+    expect_length(notices(suppressMessages(check_constraints(primers,
+        template.df[1:3, ], settings, "primer_length",
+        updateProgress = progress))), 1)
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">p1_fw", "ACGTACGTACGTACGTAC"), file)
+    expect_length(notices(suppressMessages(read_primers(file,
+        updateProgress = progress))), 1)
+    expect_length(notices(suppressMessages(read_primers(file))), 0)
+})

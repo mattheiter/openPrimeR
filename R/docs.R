@@ -45,8 +45,8 @@
 #' Either "warn" to issue warning about adapter sequences or
 #' "rm" to remove identified adapter sequences. The default is "warn".
 #' @param sample.name An identifier for the input primers.
-#' @param updateProgress A Shiny progress callback function. This is
-#' \code{NULL} by default such that no progress is tracked.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
+#' which is no longer maintained. \code{NULL} by default.
 #' @param hdr.structure A character vector describing the information contained
 #' in the FASTA headers. In case that the headers of \code{fasta.file} contain
 #' template group information, please include the keyword "GROUP" in
@@ -333,9 +333,8 @@ NULL
 #' perform
 #' the initialization and filtering steps. The default is \code{NULL} such that
 #' primers are initialized and filtered from scratch.
-#' @param updateProgress Shiny progress callback function. The default is
-#' \code{NULL}
-#' such that no progress is logged.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
+#' which is no longer maintained. \code{NULL} by default.
 #' @param sample Character vector providing an identifier for the templates.
 #' @param primer.lengths Numeric vector of length 2 providing the
 #' minimal and maximal allowed lengths for generated primers.
@@ -402,8 +401,8 @@ NULL
 #' calculated.
 #' @param for.shiny Whether the output of the function shall be
 #' formatted as HTML. The default setting is \code{FALSE}.
-#' @param updateProgress Progress callback function for shiny. The defaut is
-#' \code{NULL} meaning that no progress is monitored via the Shiny interface.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
+#' which is no longer maintained. \code{NULL} by default.
 #' @param score Whether to compute the score of the whole set, as
 #' \code{design_primers} reports it for a design (coverage, penalty of the
 #' primers, binding quality and the worst cross dimer and off-target site). It

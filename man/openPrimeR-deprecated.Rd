@@ -32,6 +32,9 @@ merges these plots into fewer views.
 \code{optimize.region = TRUE} is an error.
 \item \code{for.shiny} of \code{check_constraints}.
 \item \code{frontend} of \code{read_settings}.
+\item \code{updateProgress} of \code{check_constraints},
+\code{design_primers}, \code{get_initial_primers} and \code{read_primers}
+(a callback of the Shiny frontend, which is no longer maintained).
 \item \code{merge.ambig = "merge"} of \code{read_primers}.
 }
 }

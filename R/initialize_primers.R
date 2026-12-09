@@ -84,7 +84,7 @@ check.init.primer.length.single <- function(allowed,
 #' @param max.degen Maximal allowed degeneration of created primers.
 #' @param conservation Required conservation of primers.
 #' The value of \code{conservation} should be in the range[0,1].
-#' @param updateProgress Shiny progress object.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend.
 #' @param cluster.mismatches Mismatches within which windows are merged into
 #' degenerate candidates; \code{-1} creates plain windows only.
 #' @return An initialized data frame of candidate primers.
@@ -212,7 +212,7 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
     mode.directionality = c("fw", "rev"), allowed.region.definition = c("within", "any"), 
     init.algo = c("naive", "tree"), max.degen = 16, conservation = 1.0, updateProgress = NULL,
     cluster.mismatches = 2) {
-
+    deprecate_progress(updateProgress)
     if (length(init.algo) == 0) {
         stop("Please supply the 'init.algo' arg.")
     }
