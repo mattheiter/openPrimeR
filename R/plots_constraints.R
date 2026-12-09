@@ -192,7 +192,6 @@ get.eval.cols <- function(primer.data, constraint.settings) {
 #' @return A data frame with statistics.
 #' @keywords internal
 primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) {
-    primer.df <- v1_view(primer.df)
     # compute summary stats of an evaluated primer set check which stats are
     # available
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
@@ -230,8 +229,6 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     sel.cols <- unlist(sel.cols)  # columns where we can extract the values / create statistics
     names(sel.cols) <- gsub(" ", "_", names(sel.cols)) # gaps are ugly in data frame ..
     sel.cols <- sel.cols[sel.cols %in% colnames(primer.df)]
-    # remove "Basic_*" columns
-    sel.cols <- sel.cols[!grepl("Basic_", sel.cols)]
     nbr.primers <- nrow(primer.df)
     if (used.measure == "CI") {
         # CI not so appropriate here imo
@@ -269,39 +266,32 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     #######
     # binding range:
     #####
-    binding.pos.fw <- binding_range_text(primer.df, "fw")
-    binding.pos.rev <- binding_range_text(primer.df, "rev")
+    binding.pos.fw <- binding_range_text(primer.df, "fw", lex.seq)
+    binding.pos.rev <- binding_range_text(primer.df, "rev", lex.seq)
     binding.df <- data.frame(Binding_Range_fw = binding.pos.fw, Binding_Range_rev = binding.pos.rev,
                              stringsAsFactors = FALSE)
-                            
-    string.constraints <- c("annealing_DeltaG")
-    if (mode.directionality == "both") {
-        string.constraints <- c("Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev", string.constraints)
-    } else if (mode.directionality == "fw") {
-        string.constraints <- c("Nbr_of_mismatches_fw", string.constraints)
-    } else {
-        string.constraints <- c("Nbr_of_mismatches_rev", string.constraints)
-    }
-    mismatch_names <- string.constraints[grepl("^Nbr_of_mismatches",
-        string.constraints)]
-    from_events <- setdiff(mismatch_names, colnames(primer.df))
-    from_events <- from_events[!is.null(set_sites(primer.df))]
-    string.constraints <- string.constraints[string.constraints %in%
-        c(colnames(primer.df), from_events)]
-    string.res <- vector("list", length(string.constraints))
-    for (i in seq_along(string.constraints)) {
-        con <- string.constraints[i]
-        if (con %in% colnames(primer.df)) {
-            values <- paste(primer.df[, con], collapse = ",")
+    # mismatches and free energies of the binding sites
+    string.res <- list()
+    if (!is.null(set_sites(primer.df, lex.seq))) {
+        directions <- if (mode.directionality == "both") {
+            c("fw", "rev")
         } else {
-            values <- mismatch_values(primer.df, sub(".*_", "", con))
+            mode.directionality
         }
-        string.res[[i]] <- string.to.IQR(values)
+        for (direction in directions) {
+            name <- paste0("Nbr_of_mismatches_", direction)
+            string.res[[name]] <- string.to.IQR(
+                mismatch_values(primer.df, direction, lex.seq))
+        }
+        energies <- site_energies(primer.df, lex.seq)
+        if (any(nzchar(energies))) {
+            string.res[["annealing_DeltaG"]] <- string.to.IQR(energies)
+        }
     }
     string.df <- data.frame(matrix(nrow = 1, ncol = 0))
     if (length(string.res) > 0) {
         string.df <- do.call(cbind, string.res)
-        colnames(string.df) <- string.constraints
+        colnames(string.df) <- names(string.res)
     }
     all.entries <- data.frame(cbind(Template_Coverage = cvg, 
                                   Nbr_Primers = nbr.primers, 
@@ -316,24 +306,41 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     #print(all.entries)
     return(all.entries)
 }
-# The sites that cover templates (constrained), one per primer, template and
-# direction, from the evaluation of the primers; NULL without one.
-set_sites <- function(primer.df) {
+# The templates that the sites of primers are read for: those of their
+# evaluation, else the ones given.
+site_templates <- function(primer.df, templates = NULL) {
     state <- evaluation_state(primer.df)
-    if (is.null(state)) {
+    if (!is.null(state)) state$templates else templates
+}
+
+# The sites that cover templates, one per primer, template and direction, from
+# the evaluation of the primers (or the columns of a saved object of version
+# 1); NULL without a source.
+set_sites <- function(primer.df, templates = NULL) {
+    templates <- site_templates(primer.df, templates)
+    if (is.null(templates)) {
         return(NULL)
     }
-    sites <- mismatch_sites(primer.df, state$templates)
-    if (is.null(sites)) {
-        return(NULL)
-    }
-    sites[sites$Coverage_Type == "constrained", , drop = FALSE]
+    mismatch_sites(primer.df, templates)
 }
 
 # The numbers of mismatches of the sites of one direction, comma-separated.
-mismatch_values <- function(primer.df, direction) {
-    sites <- set_sites(primer.df)
+mismatch_values <- function(primer.df, direction, templates = NULL) {
+    sites <- set_sites(primer.df, templates)
     paste(sites$Number_of_mismatches[sites$Direction == direction],
+        collapse = ",")
+}
+
+# The free energies of annealing of the sites that cover templates,
+# comma-separated (the lower one for a pair).
+site_energies <- function(primer.df, templates = NULL) {
+    templates <- site_templates(primer.df, templates)
+    events <- if (is.null(templates)) NULL else site_events(primer.df, templates)
+    if (is.null(events)) {
+        return("")
+    }
+    values <- event_value_columns(events, primer.df, templates)
+    paste(values$annealing_DeltaG[nzchar(values$annealing_DeltaG)],
         collapse = ",")
 }
 
@@ -341,34 +348,15 @@ mismatch_values <- function(primer.df, direction) {
 # to the allowed region of the templates, as text such as "[-30,+5]"; NA where
 # there are no sites. From the columns of version 1 where the primers have
 # them, else from the evaluation.
-binding_range_text <- function(primer.df, direction) {
-    primer.df <- v1_view(primer.df)
-    columns <- if (direction == "fw") {
-        c("Relative_Forward_Binding_Position_Start_fw",
-            "Relative_Forward_Binding_Position_End_fw")
-    } else {
-        c("Relative_Reverse_Binding_Position_End_rev",
-            "Relative_Reverse_Binding_Position_Start_rev")
+binding_range_text <- function(primer.df, direction, templates = NULL) {
+    templates <- site_templates(primer.df, templates)
+    sites <- set_sites(primer.df, templates)
+    if (is.null(sites) || !any(sites$Direction == direction)) {
+        return(NA)
     }
-    if (all(columns %in% colnames(primer.df))) {
-        if (!any(primer.df[[columns[1]]] != "")) {
-            return(NA)
-        }
-        parts <- lapply(columns, function(x) {
-            as.numeric(unlist(strsplit(primer.df[[x]], split = ",")))
-        })
-        values <- unlist(parts)
-    } else {
-        sites <- set_sites(primer.df)
-        state <- evaluation_state(primer.df)
-        if (is.null(sites) || !any(sites$Direction == direction)) {
-            return(NA)
-        }
-        regions <- binding_regions_from_sites(
-            mismatch_sites(primer.df, state$templates), primer.df,
-            state$templates, direction, direction)
-        values <- c(regions$Start, regions$End)
-    }
+    regions <- binding_regions_from_sites(sites, primer.df, templates,
+        direction, direction)
+    values <- c(regions$Start, regions$End)
     range <- stats::quantile(values)
     range <- c(range[2], range[4])
     signed <- ifelse(range <= 0, as.character(range), paste0("+", range))

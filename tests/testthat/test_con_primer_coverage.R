@@ -1,8 +1,5 @@
 context("Primer coverage")
 
-# the comma-separated site columns of version 1, derived from the evaluation
-with_sites <- function(primers) openPrimeR:::v1_view(primers)
-
 # the whole template is allowed: only binding events in the allowed region
 # count as coverage
 allow_whole <- function(templates) {

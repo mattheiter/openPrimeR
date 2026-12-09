@@ -138,7 +138,6 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
 #' @keywords internal
 primer.binding.regions.data <- function(primer.df, template.df, 
     direction = c("both", "fw", "rev"), group = NULL, relation = c("fw", "rev")) {
-    primer.df <- v1_view(primer.df)
     if (length(relation) == 0) {
         stop("Please provide the 'relation' arg.")
     }
@@ -162,94 +161,7 @@ primer.binding.regions.data <- function(primer.df, template.df,
         return(binding_regions_from_sites(sites, primer.df, template.df,
             direction, relation))
     }
-    use.location.cols <- NULL
-    if (relation == "fw") {
-        use.location.cols <- c("Relative_Forward_Binding_Position_Start_fw", "Relative_Forward_Binding_Position_End_fw", 
-            "Relative_Forward_Binding_Position_Start_rev", "Relative_Forward_Binding_Position_End_rev")
-    } else {
-        use.location.cols <- c("Relative_Reverse_Binding_Position_Start_fw", "Relative_Reverse_Binding_Position_End_fw", 
-            "Relative_Reverse_Binding_Position_Start_rev", "Relative_Reverse_Binding_Position_End_rev")
-    }
-    # columns for 'start of binding':
-    # 3 prime of primer: start
-    # beginning of the target region'
-    if (direction == "fw") {
-        location.cols <- use.location.cols[c(1,2)]
-    } else if (direction == "rev") {
-        location.cols <- use.location.cols[c(3,4)]
-    } else {
-        location.cols <- use.location.cols
-    }
-    # select primer data belonging to the right group
-    idx <- covered_indices(primer.df, template.df)
-    dfs <- do.call(rbind, lapply(seq_along(idx), function(x) if (length(idx[[x]]) == 0) 
-        NULL else 
-            data.frame(ID = primer.df$ID[x], Group = template.df[idx[[x]], "Group"], 
-        StringIdx = seq_along(idx[[x]]))))  # id of primer + gene group
-    if (any(!location.cols %in% colnames(primer.df))) {
-        warning("Primer set doesn't have primers of indicated direction for plotting.")
-        return(NULL)
-    }
-    # remove NA group entries
-    if (length(dfs) != 0) {
-        dfs <- dfs[!is.na(dfs$Group), ]
-    }
-    locations <- apply(asS3(primer.df)[, location.cols, drop = FALSE], 2, function(x) strsplit(as.character(x), 
-        split = ","))
-    all.IDs <- primer.df$ID
-    if (length(group) != 0 && !"all" %in% group) {
-        all.IDs <- dfs$ID
-        m <- match(all.IDs, primer.df$ID)
-        ## identify binding positions for the used location cols (fw and rev binding)
-        locations <- lapply(seq_along(locations), function(y) lapply(seq_along(m),
-                        function(x) {
-                            pos <- locations[[y]][[m[x]]]
-                            if (length(pos) != 0) {
-                                pos[dfs$StringIdx[x]]
-                            } else {
-                                NULL
-                            }
-                        }
-                    ))
-    }
-    my.locations <- lapply(locations, function(x) as.numeric(unlist(x)))
-    my.IDs <- NULL
-    cvg.per.primer <- lapply(locations, function(y) unlist(lapply(y, length)))
-    IDs <- unlist(lapply(seq_along(cvg.per.primer), 
-        function(x) unlist(lapply(seq_along(cvg.per.primer[[x]]), function(y) rep(all.IDs[y], cvg.per.primer[[x]][y])))))
-
-    if (length(location.cols) == 2) {
-        # one direction
-        my.IDs <- all.IDs[unlist(lapply(seq_along(locations[[1]]), function(x)
-                         rep(x, length(unlist(locations[[1]][x])))))]
-        directions <- unlist(lapply(seq_along(cvg.per.primer[[1]]),    
-                        function(y) rep(primer.df$Direction[y], cvg.per.primer[[1]][y])))
-        location.df <- data.frame(ID = my.IDs, Direction = directions, do.call(cbind, my.locations))
-    } else {
-        # both directions
-        my.IDs.fw <- all.IDs[unlist(lapply(seq_along(locations[[1]]), function(x)
-                         rep(x, length(unlist(locations[[1]][x])))))]
-         my.IDs.rev <- all.IDs[unlist(lapply(seq_along(locations[[3]]), function(x)
-                         rep(x, length(unlist(locations[[3]][x])))))]
-        my.IDs <- c(my.IDs.fw, my.IDs.rev)
-        directions.fw <- unlist(lapply(seq_along(cvg.per.primer[[1]]),    
-                        function(y) rep(primer.df$Direction[y], cvg.per.primer[[1]][y])))
-        directions.rev <- unlist(lapply(seq_along(cvg.per.primer[[3]]),    
-                        function(y) rep(primer.df$Direction[y], cvg.per.primer[[3]][y])))
-        location.df.fw <- data.frame(ID = my.IDs.fw, Direction = directions.fw, cbind(my.locations[[1]], my.locations[[2]]))
-        location.df.rev <- data.frame(ID = my.IDs.rev, Direction = directions.rev, cbind(my.locations[[3]], my.locations[[4]]))
-        location.df <- rbind(location.df.fw, location.df.rev)
-    }
-    colnames(location.df) <- c("ID", "Direction", "Start", "End")
-    if (relation == "rev") {
-        old.cnames <- colnames(location.df)
-        colnames(location.df)[old.cnames == "Start"] <- "End"
-        colnames(location.df)[old.cnames == "End"] <- "Start"
-    }
-    if (nrow(location.df) == 0) {
-        return(NULL)
-    }
-    return(location.df)
+    stop(primer.df$Run[1], ": Please compute the primer coverage first.")
 }
 
 #' Integer Codes of Groups in the Order of plyr.
@@ -274,13 +186,15 @@ group_codes <- function(x) {
 #' @return \code{TRUE} if no primer covers a template; a message is shown.
 #' @keywords internal
 covers_nothing <- function(primers) {
-    primers <- v1_view(primers)
-    cols <- intersect("Covered_Seqs", names(primers))
-    found <- function(col) {
-        x <- as.character(primers[[col]])
-        any(!is.na(x) & nzchar(x))
+    ev <- evaluation_if_possible(primers)
+    nothing <- FALSE
+    if (!is.null(ev)) {
+        nothing <- !any(ev$templates$covered)
+    } else if ("Covered_Seqs" %in% names(primers)) {
+        # a saved object of version 1
+        x <- as.character(primers$Covered_Seqs)
+        nothing <- !any(!is.na(x) & nzchar(x))
     }
-    nothing <- length(cols) != 0 && !any(vapply(cols, found, logical(1)))
     if (nothing) {
         message("No primer covers a template with these settings, ",
             "so there is nothing to plot. Check the allowed binding region ",
@@ -324,149 +238,15 @@ mm_summary <- function(df, keys, values = c("Position_3terminus",
     out
 }
 
-#' Binding Events of the Mismatch Table.
-#'
-#' Builds the table of binding events with one row per mismatch position of a
-#' primer on a template, without a loop over primers or templates. The mismatch
-#' positions of forward and reverse primers are parsed once from their strings.
-#'
-#' @param primer.df A \code{Primers} object.
-#' @param template.df A \code{Templates} object.
-#' @param mm.cols Names of the columns with the mismatch positions of forward
-#' and reverse primers.
-#' @param cvd.idx For every primer the rows of the templates it covers.
-#' @param cvg.def The coverage definition, either "constrained" or "basic".
-#' @return A data frame of events as of \code{prepare_mm_plot} without the
-#' coverage criteria. The attribute \code{slot_values} is a function that
-#' spreads a comma-separated character column with one value per covered
-#' template to the events.
-#' @keywords internal
-mm_event_table <- function(primer.df, template.df, mm.cols, cvd.idx, cvg.def) {
-    n <- nrow(primer.df)
-    direction <- as.character(primer.df$Direction)
-    pattern <- "(?<=\\()(([0-9]+,*)*(?=\\)))"
-    # the slots of a part of the primers: one slot per covered template
-    part_slots <- function(column, sequences, used, part) {
-        strings <- as.character(primer.df[, column])
-        rows <- which(used)
-        found <- regmatches(strings[rows], gregexpr(pattern, strings[rows], perl = TRUE))
-        count <- lengths(found)
-        list(primer = rep.int(rows, count), part = rep.int(part, sum(count)),
-             y = sequence(count), content = unlist(found, use.names = FALSE),
-             sequence = sequences[rep.int(rows, count)])
-    }
-    fw <- part_slots(mm.cols[1], as.character(primer.df$Forward),
-                     direction %in% c("fw", "both"), 1L)
-    rev <- part_slots(mm.cols[2], as.character(primer.df$Reverse),
-                      direction %in% c("rev", "both"), 2L)
-    slots <- Map(c, fw, rev)
-    # order: primer, then forward before reverse, then template
-    o <- order(slots$primer, slots$part, slots$y)
-    slots <- lapply(slots, function(x) x[o])
-    n.slots <- length(slots$primer)
-    content <- slots$content
-    content[content == ""] <- NA_character_  # no mismatch
-    tokens <- strsplit(content, split = ",")
-    token.count <- lengths(tokens)
-    slot.of <- rep.int(seq_len(n.slots), token.count)
-    pos <- as.numeric(unlist(tokens, use.names = FALSE))
-    pos.3prime <- nchar(slots$sequence)[slot.of] - pos + 1
-    # the closest mismatch to the 3' end of every slot
-    ord <- order(slot.of, pos.3prime)
-    first <- !duplicated(slot.of[ord])
-    worst <- rep(NA_real_, n.slots)
-    worst[slot.of[ord][first]] <- pos.3prime[ord][first]
-    mismatches <- tabulate(slot.of[!is.na(pos)], nbins = n.slots)
-    # templates of the slots, in the order of the covered templates
-    covered <- lengths(cvd.idx)
-    offset <- c(0L, cumsum(covered))[seq_len(n)]
-    flat <- unlist(cvd.idx, use.names = FALSE)
-    position <- offset[slots$primer] + slots$y
-    template.row <- ifelse(slots$y <= covered[slots$primer], flat[position], NA_integer_)
-    df.dir <- ifelse(direction[slots$primer] == "both",
-                     c("fw", "rev")[slots$part], direction[slots$primer])
-    template.ids <- template.df$ID[template.row][slot.of]
-    df <- data.frame(Primer = as.character(primer.df$ID)[slots$primer][slot.of],
-                     Direction = df.dir[slot.of],
-                     Template = template.ids,
-                     Group = template.df$Group[template.row][slot.of],
-                     Position_3prime = pos.3prime,
-                     Position_3terminus = worst[slot.of],
-                     Number_of_mismatches = mismatches[slot.of],
-                     Coverage_Type = as.factor(rep(cvg.def, length(slot.of))))
-    attr(df, "slot_values") <- function(strings) {
-        values <- lapply(strsplit(strings, split = ","), as.numeric)
-        len <- lengths(values)
-        start <- c(0L, cumsum(len))[seq_len(n)]
-        flat.values <- unlist(values, use.names = FALSE)
-        got <- flat.values[start[slots$primer] + slots$y]
-        got[slots$y > len[slots$primer]] <- NA
-        got[slot.of]
-    }
-    df
-}
 #' Data Preparation for Mismatch Plot.
+#'
 #' @param primer.df A \code{Primers} object.
 #' @param template.df A \code{Templates} object.
-#' @param mode Whether to compute for on-target or off-target events.
-#' @return A data frame with binding information for every primer.
+#' @return A data frame with the binding sites of the primers on the templates
+#' (see \code{mismatch_sites}), or \code{NULL} without an evaluation.
 #' @keywords internal
-prepare_mm_plot <- function(primer.df, template.df, 
-                    mode = c("on_target", "off_target")) {
-    primer.df <- v1_view(primer.df)
-    if (length(mode) == 0) {
-        mode <- "on_target"
-    } else {
-        mode <- match.arg(mode)
-    }
-    if (mode == "on_target") {
-        sites <- mismatch_sites(primer.df, template.df)
-        if (!is.null(sites)) {
-            return(sites)
-        }
-    }
-    all.mm.cols <- c("Mismatch_pos_fw", "Mismatch_pos_rev")
-    if (mode == "off_target") {
-        all.mm.cols <- paste0("Off_", all.mm.cols)
-    }
-    all.cvg.cols <- c("Covered_Seqs")
-    if (mode == "off_target") {
-        all.cvg.cols <- paste0("Off_", all.cvg.cols)
-    }
-    cvg.criteria <- c("off_annealing_DeltaG", "annealing_DeltaG")
-    # get constrained coverage data:
-    cvg.def <- "constrained"
-    cvg.cols <- all.cvg.cols
-    mm.cols <- all.mm.cols
-    df <- NULL
-    if (all(mm.cols %in% colnames(primer.df))) {
-        cvd.idx <- covered.seqs.to.idx(primer.df[, cvg.cols], template.df)
-        if (length(unlist(cvd.idx)) != 0) {
-            df <- mm_event_table(primer.df, template.df, mm.cols, cvd.idx,
-                cvg.def)
-            # if coverage criteria are available, also include these
-            for (crit in cvg.criteria) {
-                if (crit %in% colnames(primer.df) &&
-                        any(!is.na(primer.df[, crit]))) {
-                    df[, crit] <- attr(df, "slot_values")(primer.df[, crit])
-                }
-            }
-            attr(df, "slot_values") <- NULL
-            # with a subsetted template data frame, some primer matches might
-            # not be identified: remove those that shouldn't be considered
-            df <- df[!is.na(df$Template), ]
-        }
-    }
-    if (length(df) != 0) {
-        # ensure that the order of the factors doesn't change
-        df$Primer <- factor(df$Primer, levels(primer.df$ID))
-    }
-    # rename off_columns for later use for cvg model
-    if (length(df) != 0 && mode == "off_target") {
-        # note: this may 'overwrite' the regular columns ..
-        colnames(df) <- gsub("^off_", "", colnames(df))
-    }
-    return(df)
+prepare_mm_plot <- function(primer.df, template.df) {
+    mismatch_sites(primer.df, template.df)
 }
 prepare_template_cvg_data <- function(df, mode.directionality) {
     # df: coverage for one coverage type
@@ -724,8 +504,6 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
 #' @return Data frame with primer binding data.
 #' @keywords internal
 get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, relation = c("fw", "rev")) {
-    primer.df <- v1_view(primer.df)
-
     if (!is(primer.df, "Primers")) {
         stop("Please input a valid primer data frame.")
     }
@@ -755,163 +533,7 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
         return(plot_primer_data_from_sites(sites, primer.df[m, ], template.df,
             relation))
     }
-    primer.info <- primer.df[m, ]  # info about selected primers
-    s.idx <- lapply(covered_indices(primer.info, template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})  # idx of of covered seqs per primer
-    sel.idx <- which(!is.na(unlist(covered_indices(primer.info, template.df))))  # unlist idx of all primers covering something
-    # need to find the idx of fw covering and rev covering seqs
-    fw.idx <- which(primer.info$Forward != "")
-    rev.idx <- which(primer.info$Reverse != "")
-    if (any(primer.info$Forward != "")) {
-        sel.idx.fw <- which(!is.na(unlist(covered_indices(primer.info[fw.idx, ], template.df))))
-        s.idx.fw <- sapply(covered_indices(primer.info[fw.idx, ], template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})
-    } else {
-        sel.idx.fw <- NULL
-        s.idx.fw <- NULL
-    }
-    if (any(primer.info$Reverse != "")) {
-        sel.idx.rev <- which(!is.na(unlist(covered_indices(primer.info[rev.idx, ], template.df))))
-        s.idx.rev <- sapply(covered_indices(primer.info[rev.idx, ], template.df), function(x) if (length(x) != 0) {which(!is.na(x))} else {NULL})
-    } else {
-        sel.idx.rev <- NULL
-        s.idx.rev <- NULL
-    }
-    # retrieve coverage info:
-    covered.seqs <- lapply(seq_along(primer.info$Covered_Seqs), function(x) as.numeric(unlist(strsplit(primer.info$Covered_Seqs[x], 
-        split = ",")[s.idx[[x]]])))
-    # determine relative primer starts and ends depending on whether we want to
-    # analyze regarding fw allowed region or rev allowed region
-    if (relation == "fw") {
-        primer.start <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Forward_Binding_Position_Start_fw[x], 
-            split = ","))[s.idx[[x]]]))
-        primer.end <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Forward_Binding_Position_End_fw[x], 
-            split = ","))[s.idx[[x]]]))
-        primer.start.rev <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Forward_Binding_Position_End_rev[x], 
-            split = ","))[s.idx[[x]]]))
-        primer.end.rev <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Forward_Binding_Position_Start_rev[x], 
-            split = ","))[s.idx[[x]]]))
-    } else {
-        primer.start <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Reverse_Binding_Position_Start_fw[x], 
-            split = ","))[s.idx[[x]]]))
-        primer.end <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Reverse_Binding_Position_End_fw[x], 
-            split = ","))[s.idx[[x]]]))
-        #print("primer posis:")
-        #print(primer.start)
-        #print(primer.end)
-        primer.start.rev <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Reverse_Binding_Position_End_rev[x], 
-            split = ","))[s.idx[[x]]]))
-        primer.end.rev <- lapply(seq_len(nrow(primer.info)), function(x) as.numeric(unlist(strsplit(primer.info$Relative_Reverse_Binding_Position_Start_rev[x], 
-            split = ","))[s.idx[[x]]]))
-        
-    }
-    covered.seq.identifiers <- as.numeric(unlist(strsplit(primer.info$Covered_Seqs, 
-        split = ",")))[sel.idx]
-    # determine nbr covered for given template.df
-    nbr.covered <- sapply(seq_along(seq_len(nrow(primer.info))), function(x) length(strsplit(primer.info$Covered_Seqs[x], 
-        split = ",")[[1]][s.idx[[x]]]))  # nbr of covered seqs per primer
-    m <- match(covered.seq.identifiers, template.df$Identifier)
-    not.na.mapping <- which(!is.na(m))
-    m <- m[not.na.mapping]
-    covered.seqs <- template.df[m, ]
-    not.m <- setdiff(seq_len(nrow(template.df)), m)
-    uncovered.seqs <- template.df[not.m, ]
-    repeat.idx <- unlist(sapply(seq_along(nbr.covered), function(x) rep(x, each = nbr.covered[x])))  # assignment of index in primer.info to all covered seqs from each primers
-    primer.info.m <- primer.info[repeat.idx, ]
-    total.covered <- sum(nbr.covered)
-    total.y <- total.covered + nrow(template.df)  # dimension of plot: nbr of primers + nbr of seqs
-    plot.df <- data.frame(Type = rep(NA, total.y), y = rep(NA, total.y), 
-                          Map = rep(NA, total.y))
-    y.idx <- 1
-    mode.directionality <- get.analysis.mode(primer.info)
-    for (i in seq_len(nrow(template.df))) {
-        id <- template.df$Identifier[i]
-        # determine nbr of occurrences of this seq in covered.seq.identifiers vector
-        count.idx <- which(covered.seq.identifiers == id)  # how often was this sequence covered?
-        p.idx <- repeat.idx[count.idx] # index in primer info
-        covered <- FALSE
-        if (mode.directionality == "both") {
-            # require at least 1 fw and 1 rev primer
-            fw.count <- length(which(primer.info[p.idx,]$Forward != ""))
-            rev.count <- length(which(primer.info[p.idx,]$Reverse != ""))
-            count <- min(c(fw.count, rev.count))
-        } else {
-            # require any primer to cover a sequence
-            count <- length(count.idx)
-        }
-        if (count != 0) { # 
-            covered <- TRUE
-        }
-        seq.idx <- y.idx
-        primer.idx <- (seq.idx + 1):(seq.idx + 1 + length(count.idx) - 1)
-        plot.df$Type[seq.idx] <- ifelse(covered, "Covered Sequence", "Not-covered Sequence")
-        plot.df$y[seq.idx] <- seq.idx
-        plot.df$Map[seq.idx] <- i
-        if (length(count.idx) != 0) {
-            # determine fw and rev primers
-            plot.df$Type[primer.idx] <- "Primer"
-            plot.df$y[primer.idx] <- primer.idx
-            plot.df$Map[primer.idx] <- p.idx  # gives the index of primer in primer.info
-        } 
-        y.idx <- y.idx + 1 + length(count.idx)
-    }
-    # enrich with info
-    primer.data.idx <- plot.df$Map[which(plot.df$Type == "Primer")]
-    pos.idx <- get.unlist.idx(primer.start, primer.data.idx)
-    covered.seq.identifiers <- sapply(seq_along(primer.info$Covered_Seqs), function(x) as.numeric(strsplit(primer.info$Covered_Seqs[x], 
-        split = ",")[[1]][s.idx[[x]]]))
-    primer.cov.idx <- sapply(covered.seq.identifiers, function(x) match(x, template.df$Identifier))
-    primer.gene.groups <- sapply(primer.cov.idx, function(x) template.df[x, "Group"])
-    fw.primer.name <- "fw primer"
-    rev.primer.name <- "rev primer"
-    primer.names <- c(fw.primer.name, rev.primer.name)
-    primer.data <- data.frame(Identifier = as.character(primer.info$Identifier[primer.data.idx]), 
-                    ID = as.character(primer.info$ID[primer.data.idx]),
-                    stringsAsFactors = FALSE) 
-    primer.data <- cbind(primer.data, x_start = unlist(primer.start)[pos.idx][not.na.mapping], 
-        x_end = unlist(primer.end)[pos.idx][not.na.mapping], x_start_rev = unlist(primer.start.rev)[pos.idx][not.na.mapping], 
-        x_end_rev = unlist(primer.end.rev)[pos.idx][not.na.mapping], Group = unlist(primer.gene.groups)[pos.idx][not.na.mapping])
-    seq.data.idx <- plot.df$Map[which(plot.df$Type != "Primer")]
-    #print("primer data:")
-    #print(primer.data)
-    # n.b.: not using initial here anymore -> plot relates to the current binding region
-    seq.data <- data.frame(Identifier = template.df$Identifier[seq.data.idx], 
-        ID = template.df$ID[seq.data.idx], 
-        x_start = -template.df$Allowed_End_fw[seq.data.idx], 
-        x_end = nchar(template.df$Sequence)[seq.data.idx] - 
-                template.df$Allowed_End_fw[seq.data.idx] - 1, 
-        x_start_rev = NA,  # only relevant for primers
-        x_end_rev = NA, 
-        Group = template.df$Group[seq.data.idx],
-        stringsAsFactors = FALSE)
-    if (relation == "fw") {
-        seq.data$x_start <- -template.df$Allowed_End_fw[seq.data.idx]
-        seq.data$x_end <- nchar(template.df$Sequence)[seq.data.idx] - 
-                            template.df$Allowed_End_fw[seq.data.idx] - 1 
-    } else {
-        seq.data$x_start <- template.df$Allowed_Start_rev[seq.data.idx] - nchar(template.df$Sequence)[seq.data.idx]
-        seq.data$x_end <- nchar(template.df$Sequence[seq.data.idx]) - seq.data$x_start - 1
-    }
-    add.df <- rbind(primer.data, seq.data)[FALSE, ]  # primer data + seq data should make up the plot.df
-    add.df[which(plot.df$Type == "Primer"), ] <- primer.data
-    add.df[which(plot.df$Type != "Primer"), ] <- seq.data
-    rownames(add.df) <- NULL
-    rownames(plot.df) <- NULL
-    plot.data <- cbind(plot.df, add.df)
-    plot.data$Type <- factor(plot.data$Type, levels = c("Primer", "Covered Sequence", 
-        "Not-covered Sequence"))
-    ########## determine limits of plot
-    #seq.idx <- which(plot.data$Type != "Primer")
-    #s.min <- min(plot.data[seq.idx, "x_start"], na.rm = TRUE)
-    #seq.max <- max(plot.data[seq.idx, "x_end"], na.rm = TRUE)
-    #primer.idx <- which(plot.data$Type == "Primer")
-    #x.lim <- c(s.min, seq.max)  # max was p.max before
-    #print("before plot lim adjustment")
-    #print(plot.data)
-    #plot.data$x_start <- sapply(plot.data$x_start, function(x) max(x, x.lim[1]))
-    #plot.data$x_end <- sapply(plot.data$x_end, function(x) min(x, x.lim[2]))
-    #plot.data$x_start_rev <- sapply(plot.data$x_start_rev, function(x) max(x, x.lim[1]))
-    #plot.data$x_end_rev <- sapply(plot.data$x_end_rev, function(x) min(x, x.lim[2]))
-    ########## 
-    primer_plot_table(plot.data)
+    stop(primer.df$Run[1], ": Please compute the primer coverage first.")
 }
 
 # The table of the primer plot, one row per sequence or primer with its
@@ -1451,9 +1073,8 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
-    primers <- lapply(primers, v1_view)
     run.names <- get.run.names(primers)
-    max.mm <- max(unlist(lapply(primers, function(x) as.numeric(strsplit(c(x$Nbr_of_mismatches_fw, x$Nbr_of_mismatches_rev), split = ",")[[1]]))))
+    max.mm <- max(vapply(primers, max_site_mismatches, numeric(1)))
     cvg <- parallel::mclapply(seq_along(primers), function(x) {
         # supply allowed mismatch arg to show the same number of mismatches for all sets in the plot's facets
         plot.df <- prepare_template_cvg_mm_data(primers[[x]], templates[[x]],
@@ -1790,16 +1411,9 @@ setMethod("plot_primer_cvg",
 #' @return A bar plot showing the coverage of individual primers.
 #' @keywords internal
 plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
-    p.df <- v1_view(p.df)
     # Select only the selected groups of templates:
-     if (!is.null(groups) && !"all" %in% groups) { # select subset
-        idx <- which(template.df$Group %in% groups)
-        # set excluded seqs for updating the coverage
-        excluded.seqs <- setdiff(template.df$Identifier[seq_len(nrow(template.df))], template.df$Identifier[idx])
-        # select relevant templates
-        template.df <- template.df[idx,]
-        # re-evalaute coverage with the new templates
-        p.df <- evaluate.diff.primer.cvg(p.df, excluded.seqs, template.df)
+    if (!is.null(groups) && !"all" %in% groups) { # select subset
+        template.df <- template.df[which(template.df$Group %in% groups), ]
     }
     title <- "Template coverage per primer"
     xlab <- "Primer Identifier"

@@ -15,6 +15,7 @@ view.primers.report(primer.df, template.df)
 A formatted primer table.
 }
 \description{
-Creates a formatted primers table for the report PDF.
+Creates a formatted primers table for the report PDF, from the sites of the
+evaluation (primers with several directions are shown as pairs).
 }
 \keyword{internal}

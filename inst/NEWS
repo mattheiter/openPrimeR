@@ -1,4 +1,8 @@
 ## Version 1.99.0
+- The plots, the table of the report, get_comparison_table() and the pairing of primers read the binding sites from the
+  evaluation (binding_events()) and no longer from the comma-separated columns of version 1; saved version 1 objects
+  without an evaluation are read once into the same table. The report table shows the same figures as before. A site that
+  covers a template is one row of the mismatch data (version 1 listed one row per mismatch).
 - The plots no longer show a second "Basic Coverage" series (string matching without the rule on the 3' end): it
   equalled the coverage of the evaluation unless the minimum 3' mismatch position of the settings was raised. The
   Basic_* columns of version 1 are not built any more (check_constraints(v1.columns = TRUE) has the Off_* and the

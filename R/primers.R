@@ -1443,7 +1443,6 @@ disambiguate.primers <- function(p.df) {
 #' @return An object of class \code{Primers} containing the paired primers.
 #' @keywords internal
 pair_primers <- function(primer.df, template.df) {
-    primer.df <- v1_view(primer.df)
     fw.idx <- which(primer.df$Forward != "")
     rev.idx <- which(primer.df$Reverse != "")
     if (length(fw.idx) == 0 || length(rev.idx) == 0) {
@@ -1454,6 +1453,13 @@ pair_primers <- function(primer.df, template.df) {
     }
     # store already paired primers in 'both.df' for later output
     both.df <- primer.df[primer.df$Direction == "both",]
+    if (nrow(both.df) > 0 && !"Covered_Seqs" %in% colnames(both.df)) {
+        # the pairs carry the templates they cover as text (see below)
+        both.df$Covered_Seqs <- vapply(
+            covered_indices(both.df, template.df), function(x) {
+                paste(template.df$Identifier[x], collapse = ",")
+            }, character(1))
+    }
     # try to pair all single forward/reverse primers
     fw.s.idx <- which(primer.df$Direction == "fw")
     rev.s.idx <- which(primer.df$Direction == "rev")
@@ -1606,7 +1612,6 @@ get.analysis.mode <- function(primers) {
 get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL, 
                         cvg.definition = c("constrained", "basic"), 
                         mode.directionality = NULL, as.char = FALSE) {
-    primer.df <- v1_view(primer.df)
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
         # no coverage if there's no input.
         return(0.0)
@@ -1617,7 +1622,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
-    if (!"Covered_Seqs" %in% colnames(primer.df) || length(template.df) == 0) {
+    if (!has_coverage(primer.df) || length(template.df) == 0) {
         return(NA)
     }
     cvg.definition <- coverage_definition(cvg.definition)
@@ -1685,7 +1690,6 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
 #' @return The IDs of all covered templates.
 #' @keywords internal
 get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL) {
-    primers <- v1_view(primers)
     if (length(primers) == 0 || nrow(primers) == 0) {
         # no coverage if there's no input.
         return(0.0)
@@ -1696,7 +1700,7 @@ get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
-    if (!"Covered_Seqs" %in% colnames(primers) || length(template.df) == 0) {
+    if (!has_coverage(primers) || length(template.df) == 0) {
         return(NA)
     }
     # check whether primers and templates correspond to one another

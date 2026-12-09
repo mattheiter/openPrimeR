@@ -67,45 +67,6 @@ get.covered.templates <- function(Tm.set, template.df) {
 }
 
 
-#' Evaluation of Coverage.
-#'
-#' Re-evaluates the coverage of primers under exclusion of certain templates.
-#'
-#' This function requires that \code{primers} was already annotated with primer coverage before.
-#'
-#' @param primers Primer data frame.
-#' @param excluded.seqs Identifiers of templates to be excluded.
-#' @param template.df Template data frame
-#' @return Primer data frame with updated coverage under the exclusion of \code{excluded.seeqs}.
-#' @keywords internal
-evaluate.diff.primer.cvg <- function(primers, excluded.seqs, template.df) {
-    if (!"primer_coverage" %in% colnames(primers)) {
-        stop("Differential primer cvg can only be used when cvg has already been computed!")
-    }
-    if (length(excluded.seqs) == 0) {
-        return(primers)  # nothing to adjust
-    }
-    # need to update the string with covered seqs in the primer data frame
-    s <- strsplit(primers$Covered_Seqs, split = ",")
-    updated.seqs <- do.call(rbind, lapply(seq_along(s), function(i) {
-        seqs <- as.numeric(s[[i]])
-        m <- match(seqs, excluded.seqs)
-        rm.idx <- which(!is.na(m))
-        if (length(rm.idx) != 0) {
-            seqs <- seqs[-rm.idx]
-        }
-        # turn vectors into strings again
-        cvg.count <- length(seqs)
-        seqs <- paste(seqs, collapse = ",", sep = "")
-        data.frame(Covered_Seqs = seqs, primer_coverage = cvg.count, Coverage_Ratio = cvg.count/nrow(template.df), 
-            stringsAsFactors = FALSE)
-    }))
-    # update the input data frame
-    primers[, colnames(updated.seqs)] <- updated.seqs
-    # order again by cvg count
-    primers <- primers[order(primers$primer_coverage, decreasing = TRUE), ]
-    return(primers)
-}
 
 #' Evaluation of Primer Coverage.
 #'
