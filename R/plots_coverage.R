@@ -138,6 +138,7 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
 #' @keywords internal
 primer.binding.regions.data <- function(primer.df, template.df, 
     direction = c("both", "fw", "rev"), group = NULL, relation = c("fw", "rev")) {
+    primer.df <- v1_view(primer.df)
     if (length(relation) == 0) {
         stop("Please provide the 'relation' arg.")
     }
@@ -273,6 +274,7 @@ group_codes <- function(x) {
 #' @return \code{TRUE} if no primer covers a template; a message is shown.
 #' @keywords internal
 covers_nothing <- function(primers) {
+    primers <- v1_view(primers)
     cols <- intersect(c("Covered_Seqs", "Basic_Covered_Seqs"), names(primers))
     found <- function(col) {
         x <- as.character(primers[[col]])
@@ -411,6 +413,7 @@ mm_event_table <- function(primer.df, template.df, mm.cols, cvd.idx, cvg.def) {
 #' @keywords internal
 prepare_mm_plot <- function(primer.df, template.df, 
                     mode = c("on_target", "off_target")) {
+    primer.df <- v1_view(primer.df)
     if (length(mode) == 0) {
         mode <- "on_target"
     } else {
@@ -734,6 +737,7 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
 #' @return Data frame with primer binding data.
 #' @keywords internal
 get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, relation = c("fw", "rev")) {
+    primer.df <- v1_view(primer.df)
 
     if (!is(primer.df, "Primers")) {
         stop("Please input a valid primer data frame.")
@@ -1460,6 +1464,7 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
+    primers <- lapply(primers, v1_view)
     run.names <- get.run.names(primers)
     max.mm <- max(unlist(lapply(primers, function(x) as.numeric(strsplit(c(x$Nbr_of_mismatches_fw, x$Nbr_of_mismatches_rev), split = ",")[[1]]))))
     cvg <- parallel::mclapply(seq_along(primers), function(x) {
@@ -1800,6 +1805,7 @@ setMethod("plot_primer_cvg",
 #' @return A bar plot showing the coverage of individual primers.
 #' @keywords internal
 plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
+    p.df <- v1_view(p.df)
     # Select only the selected groups of templates:
      if (!is.null(groups) && !"all" %in% groups) { # select subset
         idx <- which(template.df$Group %in% groups)

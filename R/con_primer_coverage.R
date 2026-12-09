@@ -196,23 +196,14 @@ evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("f
     }
     message("Computing constrained coverage ...")
     # one search of the binding sites: the columns follow from the events
-    events <- find_binding_events(primers, template.df, settings)
+    events <- find_binding_events(primers, template.df, settings,
+        max.sites = 5e7)
     unknown <- sum(events$status == "binds" & is.na(events$free_energy))
     if (unknown > 0) {
         warning(unknown, " binding events have no free energy: their sites ",
             "have too many ambiguity codes or are longer than 60 bases.")
     }
-    columns <- function(mode, prefix) {
-        out <- event_coverage_columns(events, primers, template.df, mode)
-        colnames(out) <- paste0(prefix, colnames(out))
-        out
-    }
-    basic <- columns("basic", "Basic_")
-    basic.off <- columns("off_target", "Basic_Off_")
-    on <- columns("on_target", "")
-    off <- columns("off_target", "Off_")
-    cbind(basic, basic.off, on, off,
-        event_value_columns(events, primers, template.df))
+    coverage_column_families(events, primers, template.df)
 }
 #' Free Binding Energies of Primers on Sites
 #'

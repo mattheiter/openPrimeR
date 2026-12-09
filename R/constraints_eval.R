@@ -282,6 +282,11 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' description of all possible constraints and their options, please
 #' consider the \code{\link{ConstraintSettings}} documentation.
 #'
+#' @param v1.columns Whether to keep the comma-separated columns of version 1
+#' on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
+#' \code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
+#' in \code{\link{binding_events}}. Sets with more than 250,000 binding sites
+#' keep the columns, because their evaluation is not built.
 #' @export
 #' @examples
 #' 
@@ -297,7 +302,7 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 check_constraints <- function(primer.df, template.df, settings,
     active.constraints = names(constraints(settings)),
     to.compute.constraints = active.constraints, for.shiny = FALSE, updateProgress = NULL,
-    score = FALSE) {
+    score = FALSE, v1.columns = FALSE) {
     if (isTRUE(for.shiny)) {
         deprecate_v2("The argument 'for.shiny'", "There is no replacement.")
     }
@@ -354,6 +359,12 @@ check_constraints <- function(primer.df, template.df, settings,
     constraint.pass <- rep(TRUE, nrow(constraint.df))
     constraint.pass[not.fulfilled.idx] <- FALSE
     constraint.df$constraints_passed <- constraint.pass
+    if (isTRUE(v1.columns)) {
+        deprecate_v2("The argument 'v1.columns'",
+            "Read the binding sites with binding_events() and v1_columns().")
+    } else {
+        constraint.df <- drop_site_columns(constraint.df)
+    }
     attr(constraint.df, "evaluation") <- lazy_evaluation(constraint.df,
         template.df, settings)
     if (isTRUE(score)) {
@@ -512,3 +523,24 @@ eval.constraints <- function(constraint.df, constraint.settings, active.constrai
     return(constraint.df)
 }
 
+
+# The columns of version 1 that hold the binding sites of each primer as
+# comma-separated strings; the evaluation holds the same as a table.
+site_column_pattern <- paste0("^Basic_|^Off_|^Relative_|^Binding_Position_|",
+    "^Binding_Region_Allowed|^Nbr_of_mismatches|^Mismatch_pos|^Covered_Seqs$|",
+    "^annealing_DeltaG$|^T_EVAL_|^T_off_EVAL_|^terminal_mismatch_pos$")
+
+# Removes the site columns unless the set is too large for an evaluation.
+drop_site_columns <- function(primers, max.sites = 2.5e5) {
+    counted <- c("primer_coverage", "Off_primer_coverage")
+    sites <- sum(unlist(lapply(intersect(counted, colnames(primers)),
+        function(column) as.numeric(primers[[column]]))), na.rm = TRUE)
+    if (sites > max.sites) {
+        return(primers)
+    }
+    gone <- grep(site_column_pattern, colnames(primers), value = TRUE)
+    for (column in gone) {
+        primers[[column]] <- NULL
+    }
+    primers
+}

@@ -1443,6 +1443,7 @@ disambiguate.primers <- function(p.df) {
 #' @return An object of class \code{Primers} containing the paired primers.
 #' @keywords internal
 pair_primers <- function(primer.df, template.df) {
+    primer.df <- v1_view(primer.df)
     fw.idx <- which(primer.df$Forward != "")
     rev.idx <- which(primer.df$Reverse != "")
     if (length(fw.idx) == 0 || length(rev.idx) == 0) {
@@ -1605,6 +1606,7 @@ get.analysis.mode <- function(primers) {
 get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL, 
                         cvg.definition = c("constrained", "basic"), 
                         mode.directionality = NULL, as.char = FALSE) {
+    primer.df <- v1_view(primer.df)
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
         # no coverage if there's no input.
         return(0.0)
@@ -1683,6 +1685,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
 #' @return The IDs of all covered templates.
 #' @keywords internal
 get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL) {
+    primers <- v1_view(primers)
     if (length(primers) == 0 || nrow(primers) == 0) {
         # no coverage if there's no input.
         return(0.0)

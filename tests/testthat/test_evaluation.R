@@ -111,7 +111,8 @@ reference_sets <- function() {
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     lapply(ref$inputs$primers, function(primers) {
         suppressWarnings(suppressMessages(
-            check_constraints(primers, ref$inputs$templates, settings)))
+            check_constraints(primers, ref$inputs$templates, settings,
+                v1.columns = TRUE)))
     })
 }
 
@@ -402,7 +403,7 @@ test_that("the coverage columns follow from the binding events", {
         for (name in names(ref$inputs$primers)) {
             primers <- suppressWarnings(suppressMessages(
                 check_constraints(ref$inputs$primers[[name]], templates,
-                    used)))
+                    used, v1.columns = TRUE)))
             events <- find_binding_events(primers, templates, used)
             for (mode in names(prefixes)) {
                 new <- event_coverage_columns(events, primers, templates, mode)
@@ -422,7 +423,7 @@ test_that("the value columns of coverage follow from the binding events", {
     for (name in names(ref$inputs$primers)) {
         primers <- suppressWarnings(suppressMessages(
             check_constraints(ref$inputs$primers[[name]], templates,
-                settings)))
+                settings, v1.columns = TRUE)))
         events <- find_binding_events(primers, templates, settings)
         new <- event_value_columns(events, primers, templates)
         for (column in colnames(new)) {

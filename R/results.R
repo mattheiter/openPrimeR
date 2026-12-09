@@ -527,3 +527,16 @@ event_value_columns <- function(events, primer.df, template.df) {
         T_EVAL_terminal_mismatch_pos = truths(n_on),
         stringsAsFactors = FALSE)
 }
+
+# All the per-site columns of version 1 for the primers, from the binding
+# events: basic, on-target and off-target coverage and the values of the sites.
+coverage_column_families <- function(events, primers, template.df) {
+    columns <- function(mode, prefix) {
+        out <- event_coverage_columns(events, primers, template.df, mode)
+        colnames(out) <- paste0(prefix, colnames(out))
+        out
+    }
+    cbind(columns("basic", "Basic_"), columns("off_target", "Basic_Off_"),
+        columns("on_target", ""), columns("off_target", "Off_"),
+        event_value_columns(events, primers, template.df))
+}

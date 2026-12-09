@@ -1,5 +1,8 @@
 context("Primer coverage")
 
+# the comma-separated site columns of version 1, derived from the evaluation
+with_sites <- function(primers) openPrimeR:::v1_view(primers)
+
 # the whole template is allowed: only binding events in the allowed region
 # count as coverage
 allow_whole <- function(templates) {
@@ -98,16 +101,16 @@ test_that("Free energy filter", {
     }
     # no event is removed by a cutoff above every energy
     cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = 100))
-    all.events <- check_constraints(primer.df, template.df, settings,
-        active.constraints = "primer_coverage")
+    all.events <- with_sites(check_constraints(primer.df, template.df, settings,
+        active.constraints = "primer_coverage"))
     energies <- lapply(strsplit(all.events$annealing_DeltaG, ","), as.numeric)
     expect_equal(lengths(energies), all.events$primer_coverage)
     expect_true(all(unlist(energies) < 0))
     # a cutoff keeps exactly the events at or below it
     cutoff <- stats::median(unlist(energies))
     cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = cutoff))
-    filtered <- check_constraints(primer.df, template.df, settings,
-        active.constraints = "primer_coverage")
+    filtered <- with_sites(check_constraints(primer.df, template.df, settings,
+        active.constraints = "primer_coverage"))
     expected <- Map(function(ids, g) ids[g <= cutoff], covered(all.events),
         energies)
     expect_equal(unname(covered(filtered)), unname(expected))
@@ -122,8 +125,8 @@ test_that("3prime mismatches", {
     # get baseline results if we don't filter
     cvg_constraints(settings) <- list("terminal_mismatch_pos" = c("min" = 0)) # no filtering
     conOptions(settings)$allowed_mismatches <- 3
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
+    constraint.df <- with_sites(check_constraints(primer.df, template.df, settings,
+                        active.constraints = "primer_coverage"))
     # decide for a cutoff:
     terminal.cutoff <- 6 # everything smalelr than 0.1 efficiency should be filtered
     # retrieve observed values
@@ -133,8 +136,8 @@ test_that("3prime mismatches", {
     filtered.cvg <- sapply(sel.idx, length)
     # determine results from tool:
     cvg_constraints(settings) <- list("terminal_mismatch_pos" = c("min" = terminal.cutoff)) # filter
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
+    constraint.df <- with_sites(check_constraints(primer.df, template.df, settings,
+                        active.constraints = "primer_coverage"))
     expect_equal(filtered.cvg, constraint.df$primer_coverage) 
     expect_equal(filtered.cvd.seqs, constraint.df$Covered_Seqs)
 })
@@ -153,8 +156,8 @@ test_that("basic_coverage", {
     # no advanced cvg requirements: a gate that nothing fails
     cvg_constraints(settings) <- list(annealing_DeltaG = c(max = 100))
     conOptions(settings)$allowed_mismatches <- 0
-    constraint.df <- check_constraints(primer.df, template.df, settings,
-                        active.constraints = "primer_coverage")
+    constraint.df <- with_sites(check_constraints(primer.df, template.df, settings,
+                        active.constraints = "primer_coverage"))
     expect_equal(constraint.df$primer_coverage, c(2,2))
     expect_equal(constraint.df$Coverage_Ratio, c(0.5,0.5))
     expect_equal(constraint.df$Nbr_of_mismatches_fw, c("0,0", "0,0"))
