@@ -350,3 +350,41 @@ test_that("the statistics of a set need no binding columns", {
             with_columns[, shown, drop = FALSE], info = name)
     }
 })
+
+test_that("the coverage spreadsheet needs no binding columns", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    for (name in names(reference_sets())) {
+        primers <- reference_sets()[[name]]
+        bare <- primers
+        pattern <- paste0("^Relative_|^Nbr_of_mismatches|^Mismatch_pos|",
+            "^Basic_|^Off_|^Covered_Seqs")
+        gone <- grep(pattern, colnames(bare), value = TRUE)
+        for (column in gone) {
+            bare[[column]] <- NULL
+        }
+        expect_equal(max_site_mismatches(bare), max_site_mismatches(primers),
+            info = name)
+        for (m in 0:2) {
+            for (constraint in list(NULL, "annealing_DeltaG")) {
+                info <- paste(name, m, length(constraint))
+                by_events <- coverage_matrix_at(bare, templates, m, constraint)
+                by_columns <- coverage_matrix_at(primers, templates, m,
+                    constraint)
+                expect_equal(unname(by_events), unname(by_columns), info = info)
+            }
+        }
+    }
+    skip_if_not_installed("openxlsx")
+    primers <- reference_sets()$fw
+    bare <- primers
+    gone <- grep("^Nbr_of_mismatches|^Covered_Seqs", colnames(bare),
+        value = TRUE)
+    for (column in gone) {
+        bare[[column]] <- NULL
+    }
+    file <- tempfile(fileext = ".xlsx")
+    on.exit(unlink(file))
+    create_coverage_xls(bare, ref$inputs$templates, file, settings)
+    expect_true(file.exists(file))
+})
