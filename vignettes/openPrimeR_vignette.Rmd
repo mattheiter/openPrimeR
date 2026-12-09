@@ -21,7 +21,7 @@ openPrimeR designs and checks a single multiplex PCR primer set that amplifies m
 openPrimeR takes your template sequences and either checks an existing primer set or designs a new one. It scores how well each primer binds each template, allows degenerate bases, keeps the amino acid sequence of the region you want to express, and repairs primer dimers and unwanted products. For every template that a set does not cover, it tells you why. Antibody primer sets designed with openPrimeR v1 were tested experimentally (Kreer et al. 2020); version 2 is a new implementation that handles thousands of templates on a laptop and needs no external programs to evaluate or design. In the following, we introduce typical workflows for three application scenarios, namely designing primers, analyzing primers, and comparing primer sets.
 
 # Overview of the package
-openPrimeR was developed to provide a rational approach for evaluating and designing primers for multiplex PCR such that multiple template sequences are amplified at the same time. The concept of *coverage* is of critical importance for multiplex PCR as it describes the number of templates that can be amplified with a set of primers. This package was specifically developed to enable researchers to evaluate the coverage of existing sets of primers as well as to design novel primer sets that maximize the coverage with a minimal number of primers. The *openPrimeR* package enables the computation of the most important PCR-related physicochemical properties of primers to gauge whether a set of primers can provide high yields. The following list provides research questions that may be answered using openPrimeR:
+openPrimeR was developed to provide a rational approach for evaluating and designing primers for multiplex PCR such that multiple template sequences are amplified at the same time. The concept of *coverage* is of critical importance for multiplex PCR as it describes the number of templates that can be amplified with a set of primers. This package was specifically developed to enable researchers to evaluate the coverage of existing sets of primers as well as to design novel primer sets that cover the templates with a small number of primers. The *openPrimeR* package enables the computation of the most important PCR-related physicochemical properties of primers to gauge whether a set of primers can provide high yields. The following list provides research questions that may be answered using openPrimeR:
 
 ## Which templates are amplified by the primers? 
 * Where do the primers bind? Do the primers bind specifically to the target region?
@@ -41,7 +41,7 @@ openPrimeR was developed to provide a rational approach for evaluating and desig
 * Which primer set fulfills the constraints best?
 * Which primer set binds in the desired region?
 
-## What is the smallest set of primers that covers all of the template sequences?
+## How small can a primer set be while covering the templates?
 * Is it possible to design a small set of primers for the given template sequences?
 
 
@@ -147,13 +147,15 @@ template.df.uni$Allowed_rev[1]
 ```
 
 ### Individual binding regions
-(Providing region FASTA files as `fw` and `rev` still works but is deprecated: describe the regions as a table, see the
-vignette "Where the primers bind".) Individual binding regions can be assigned to each template by providing a FASTA file for each primer direction containing the target binding regions for the primers. The FASTA headers of these files should match the headers in the template FASTA file that was provided earlier. In the following example, we use a FASTA file that is provided with the package to define the individual binding regions for the forward primers only. In this case, the FASTA file specifies the leaders of the human heavy chain immunoglobulin sequences that have been loaded in `seq.df`:
+Individual binding regions are described by a table with one row for each template and direction (see the vignette "Where the primers bind"). In this example, the packaged leader sequences give the region for each template: the leader is the first part of the template, so the forward binding region runs from the first base to the end of the leader. The leader FASTA file has the same IDs as the templates.
 
 ```{r assign_individual_binding, message = FALSE, warning = FALSE}
 l.fasta.file <- system.file("extdata", "IMGT_data", "templates", 
                 "Homo_sapiens_IGH_functional_leader.fasta", package = "openPrimeR")
-template.df <- assign_binding_regions(seq.df, fw = l.fasta.file, rev = NULL)
+leaders <- read_templates(l.fasta.file, hdr.structure, delim = "|", id.column = "GROUP")
+regions <- data.frame(template = leaders$ID, direction = "fw", start = 1L,
+                      end = leaders$Sequence_Length, stringsAsFactors = FALSE)
+template.df <- assign_binding_regions(seq.df, regions = regions)
 ```
 
 The binding regions for forward primers may now be different for each template. For example, the binding regions for the following two templates occur at different positions in the templates:
@@ -399,7 +401,7 @@ To evaluate primers without the columns of version 1, `evaluate_set(primers, tem
 
 #### Optimal primer subsets
 Typically one wants to avoid large primer sets for reasons of cost and priming efficiency. We provide a method for reducing the size of an existing primer set by 
-computing the subsets that cover the most templates (exactly where the search is cheap, otherwise the best subset found, marked by the attribute `exact`). Using this approach, it is possible to limit the size of a primer set without sacrificing any coverage.
+computing the subsets that cover the most templates (exactly where the search is cheap, otherwise the best subset found, marked by the attribute `exact`). Using this approach, it is possible to limit the size of a primer set, often without sacrificing coverage. Check the attribute `exact` of the result: where it is `FALSE`, the subset is the best one found, not a proven optimum.
 We can compute all optimal subsets of a primer set for which the coverage has already been annotated using `subset_primer_set()`:
 
 ```{r primer_subsets, message = FALSE, warning = FALSE}
