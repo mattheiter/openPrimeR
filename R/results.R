@@ -431,19 +431,28 @@ event_sites <- function(
     mode <- match.arg(mode)
     rules <- attr(events, "rules")
     keep <- events$direction == direction
+    # the gate of the search: a site counts only if its last base matches and it
+    # binds strongly enough
+    last_base_matches <- is.na(events$mismatch_3prime) |
+        events$mismatch_3prime >= 2
+    too_weak <- !is.na(events$free_energy) & !is.na(rules$max.free.energy) &
+        events$free_energy > rules$max.free.energy
+    counts_with_gate <- last_base_matches & !too_weak
     rejected_at_end <- events$reason %in% "mismatch at the 3' end" &
         events$mismatch_3prime >= 2
     keep <- keep & switch(mode,
         on_target = events$status == "binds",
         basic = events$on_target & (events$status == "binds" | rejected_at_end),
         off_target = !events$on_target &
-            events$mismatches <= rules$allowed.mismatches)
+            events$mismatches <= rules$allowed.mismatches &
+            counts_with_gate)
     rows <- events[keep, , drop = FALSE]
     sites <- data.frame(primer = match(rows$primer, primer.df$ID),
         template = match(rows$template, template.df$ID),
         start = rows$start, end = rows$end, in_region = rows$on_target,
         mismatches = rows$mismatches, positions = rows$positions,
-        stringsAsFactors = FALSE)
+        mismatch_3prime = rows$mismatch_3prime,
+        free_energy = rows$free_energy, stringsAsFactors = FALSE)
     ordered <- order(sites$primer, sites$template, sites$mismatches,
         sites$start)
     sites <- sites[ordered, , drop = FALSE]
@@ -463,4 +472,58 @@ event_coverage_columns <- function(
         event_sites(events, primer.df, template.df, direction, mode)
     })
     basic_coverage_columns(sites$fw, sites$rev, primer.df, template.df)
+}
+
+# The per-site values of coverage that version 1 keeps as strings, one value per
+# covered template in the order of the templates: the free energy of annealing
+# (the lowest of the sites of a pair), the position of the mismatch closest to
+# the 3' end (Inf without one) and that all sites pass their rules.
+event_value_columns <- function(events, primer.df, template.df) {
+    on <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
+        event_sites(events, primer.df, template.df, direction, "on_target")
+    })
+    off <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
+        event_sites(events, primer.df, template.df, direction, "off_target")
+    })
+    sites <- rbind(on$fw, on$rev)
+    both <- primer.df$Direction == "both"
+    # a pair covers the templates that both of its sequences bind
+    key <- paste(sites$primer, sites$template)
+    count <- table(factor(key, levels = unique(key)))
+    keep <- !both[sites$primer] | count[key] == 2
+    sites <- sites[keep, , drop = FALSE]
+    sites$mismatch_3prime[is.na(sites$mismatch_3prime)] <- Inf
+    sites <- sites[order(sites$primer, sites$template), , drop = FALSE]
+    by_primer <- factor(sites$primer, levels = seq_len(nrow(primer.df)))
+    pasted <- function(column, f) {
+        value <- tapply(sites[[column]],
+            list(factor(sites$primer, levels = seq_len(nrow(primer.df))),
+                factor(sites$template, levels = seq_len(nrow(template.df)))),
+            f)
+        vapply(seq_len(nrow(primer.df)), function(i) {
+            x <- value[i, ]
+            paste(x[!is.na(x)], collapse = ",")
+        }, character(1))
+    }
+    energy <- tapply(sites$free_energy,
+        list(factor(sites$primer, levels = seq_len(nrow(primer.df))),
+            factor(sites$template, levels = seq_len(nrow(template.df)))), min)
+    mean_energy <- vapply(seq_len(nrow(primer.df)), function(i) {
+        x <- energy[i, ]
+        if (all(is.na(x))) 0 else mean(x, na.rm = TRUE)
+    }, numeric(1))
+    n_on <- tabulate(by_primer[!duplicated(sites[, c("primer", "template")])],
+        nrow(primer.df))
+    n_off <- tabulate(c(off$fw$primer, off$rev$primer), nrow(primer.df))
+    truths <- function(n) {
+        vapply(n, function(k) paste(rep("TRUE", k), collapse = ","),
+            character(1))
+    }
+    data.frame(annealing_DeltaG = pasted("free_energy", min),
+        mean_annealing_DeltaG = mean_energy,
+        T_EVAL_annealing_DeltaG = truths(n_on),
+        T_off_EVAL_annealing_DeltaG = truths(n_off),
+        terminal_mismatch_pos = pasted("mismatch_3prime", min),
+        T_EVAL_terminal_mismatch_pos = truths(n_on),
+        stringsAsFactors = FALSE)
 }

@@ -415,3 +415,24 @@ test_that("the coverage columns follow from the binding events", {
         }
     }
 })
+
+test_that("the value columns of coverage follow from the binding events", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    for (name in names(ref$inputs$primers)) {
+        primers <- suppressWarnings(suppressMessages(
+            check_constraints(ref$inputs$primers[[name]], templates,
+                settings)))
+        events <- find_binding_events(primers, templates, settings)
+        new <- event_value_columns(events, primers, templates)
+        for (column in colnames(new)) {
+            if (column == "mean_annealing_DeltaG") {
+                expect_equal(new[[column]], primers[[column]], info = name)
+            } else {
+                expect_identical(as.character(new[[column]]),
+                    as.character(primers[[column]]),
+                    info = paste(name, column))
+            }
+        }
+    }
+})

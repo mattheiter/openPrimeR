@@ -95,12 +95,6 @@ filter.by.constraints <- function(filtered.df, constraint.df, current.constraint
     # evaluate currently active constraints
     eval.df <- eval.constraints(constraint.df, current.constraints, active.constraints, 
         mode.directionality, filtered.df)
-    eval.t <- evaluate.template.constraints(constraint.df, current.constraints,
-                                active.constraints, mode.directionality)
-    # add hexamer coverage constraint if present
-    eval.d <- lapply(eval.t, function(x) unlist(lapply(x, function(y) paste(y, collapse = ","))))
-    eval.d <- do.call(cbind, eval.d)
-    final.res <- merge.template.decisions(eval.t)
     idx.add <- which(!colnames(eval.df) %in% constraint.df)
     idx.rep <- which(colnames(eval.df) %in% constraint.df)
     add.df <- constraint.df
@@ -117,29 +111,6 @@ filter.by.constraints <- function(filtered.df, constraint.df, current.constraint
     }
     if (any(is.na(m))) {
         filtered.df <- cbind(filtered.df, add.df[, which(is.na(m)), drop = FALSE])
-    }
-    # consider template-based constraints: remove covered seqs
-    if ("hexamer_coverage" %in% active.constraints) {
-        # don't filter coverage events with complementary 3' ends
-        # adjust selection of coverage events: free-pass for hexa cvg
-        hexa <- lapply(strsplit(constraint.df$hexamer_coverage, split = ","), function(x) as.logical(x))
-        final.res <- lapply(seq_along(final.res), function(x) hexa[[x]] | final.res[[x]])
-    }
-    if (length(final.res) != 0) {
-        # only update template-specific coverage data if we compute template-coverage specific constraints
-        # determine indices of cvg events to be retained:
-        sel <- lapply(final.res, function(x) which(x)) # selection of coverage events to retain according to cvg constraints
-        filtered.df <- update.cvg.data(filtered.df, sel, template.df, mode = "on_target", active.constraints)
-        if ("primer_coverage" %in% colnames(constraint.df)) {
-            if ("constraints_passed_off_T" %in% colnames(constraint.df)) {
-                # filtering of off-target binding events to update specificity
-                off.sel <- lapply(strsplit(constraint.df$constraints_passed_off_T, split = ","), function(x) which(as.logical(x)))
-            } else {
-                # no off-target events filtered -> select all
-                off.sel <- lapply(strsplit(constraint.df$Off_Covered_Seqs, split = ","), function(x) seq_len(length(x)))
-            }
-            filtered.df <- update.cvg.data(filtered.df, off.sel, template.df, mode = "off_target", active.constraints)
-        }
     }
     # filter primers by considering all computed constraints
     passed <- rep(TRUE, nrow(filtered.df))

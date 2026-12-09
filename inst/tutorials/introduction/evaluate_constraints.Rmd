@@ -1,6 +1,6 @@
 ## Primer constraints
 
-The physicochemical properties of the primers is facilitated by `check_cvg_constraints()`. Since we've already analyzed the primer coverage, we will compute all remaining constraints now by passing the corresponding `active.constraints` character vector to `check_cvg_constraints()`:
+The physicochemical properties of the primers is facilitated by `check_constraints()`. Since we've already analyzed the primer coverage, we will compute all remaining constraints now by passing the corresponding `active.constraints` character vector to `check_constraints()`:
 
 ```{r my_constraint_setup}
 xml.file <- system.file("extdata", "settings", "B_Taq_PCR_evaluate.xml",

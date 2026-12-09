@@ -123,20 +123,6 @@ check.3prime.hexamers <- function(template.df, primer.df,
     return(hexamer.ok)
 }
 
-#' Conversion of Mismatch Postions String to List.
-#'
-#' @param mismatches A character vector where parenthesis give mismatches for a template binding event.
-#' @return A list with the mismatches for every template for every primer.
-#' @keywords internal
-mismatch.string.to.list <- function(mismatches) {
-    pattern <- "(?<=\\()(([0-9]+,*)*(?=\\)))"
-    m <- regmatches(mismatches, gregexpr(pattern, mismatches, perl = TRUE))
-    mm <- lapply(m, function(x) lapply(strsplit(x, split = ","), function(y) {
-        if (length(y) == 0) 
-            NA else as.numeric(y)
-    }))
-    return(mm)
-}
 #' Identification of 3' Mismatches.
 #'
 #' Computes the lastmost position of a 3' mismatches of a primer with a template.
@@ -163,97 +149,6 @@ get.3prime.mismatch.pos <- function(primers, mismatches) {
         } 
     ) 
     return(res)
-}
-#' Update Coverage Information.
-#'
-#' Updates the coverage-related columns in the input primer data frame.
-#' Does not modify the entries of template-specific coverage columns
-#' such as primer efficiency (comma-separated values).
-#'
-#' Removes all coverage events of templates whose index is not in \code{sel}.
-#'
-#' @param filtered.df Primer data frame.
-#' @param sel List with indices of covered templates to be retained, one list with template indices to keep per primer.
-#' @param template.df Template data frame.
-#' @param mode Either \code{on_target} to filter on-target binding events
-#' or \code{off_target} to filter off-target binding events. The corresponding
-#' \code{sel} argument should be different.
-#' @param active.constraints The active coverage constraints.
-#' @return A primer data frame with updated coverage information.
-#' @keywords internal
-update.cvg.data <- function(filtered.df, sel, template.df, mode = c("on_target", "off_target"), active.constraints) {
-    # updates all cvg-related columns according to the 'sel' list (covered templates
-    # to be removed, e.g. due to primer efficiency filter) sel: list with indices for
-    # each covered template of a primer that should be retained. all others are
-    # removed (not considered covered anymore!)
-    if (length(filtered.df$Forward) == 0 || length(filtered.df$Reverse) == 0) {
-        stop("Need some primers to update cvg data.")
-    }
-    if (length(mode) == 0) {
-        stop("Please supply the 'mode' argument.")
-    }
-    mode <- match.arg(mode)
-    updated.df <- filtered.df
-    # all cols relating to cvg info were strsplit is necessary need to be updated
-    special.cols <- c("Mismatch_pos_fw", "Mismatch_pos_rev")  # () delimiters
-    # only update the currently active constraints in order to prevent error when data are outdated for some reason.
-    template.constraints <- active.constraints
-    #print(template.constraints)
-    # off-binding conditions:
-    other.cols <- c("Covered_Seqs", "Binding_Position_Start_fw", "Binding_Position_End_fw", 
-            "Binding_Position_Start_rev", "Binding_Position_End_rev", "Binding_Region_Allowed", 
-            "Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev", "Relative_Forward_Binding_Position_Start_fw", 
-            "Relative_Forward_Binding_Position_End_fw", "Relative_Forward_Binding_Position_Start_rev", 
-            "Relative_Forward_Binding_Position_End_rev", "Relative_Reverse_Binding_Position_Start_fw", 
-            "Relative_Reverse_Binding_Position_End_fw", "Relative_Reverse_Binding_Position_Start_rev", 
-            "Relative_Reverse_Binding_Position_End_rev", "Binding_Region_Allowed_fw", 
-            "Binding_Region_Allowed_rev")
-    if (mode == "off_target") {
-        special.cols <- paste0("Off_", special.cols)
-        template.constraints <- paste0("Off_", template.constraints)
-        other.cols <- paste0("Off_", other.cols)
-    }
-    cvg.cols <- c(special.cols, template.constraints, other.cols)
-    fw.idx <- which(filtered.df$Forward != "")
-    rev.idx <- which(filtered.df$Reverse != "")
-    for (i in seq_along(cvg.cols)) {
-        if (!cvg.cols[i] %in% colnames(filtered.df)) {
-            next
-        }
-        #message(paste('Updating: ', cvg.cols[i]))
-        #print(filtered.df[, cvg.cols[i]])
-        fw.col <- grepl("fw", cvg.cols[[i]])
-        rev.col <- grepl("rev", cvg.cols[[i]])
-        special.col <- cvg.cols[[i]] %in% special.cols  # no differentiation necessary (full mismatch bracket is removed)
-        if (special.col) {
-            column <- as.character(filtered.df[, cvg.cols[i]])
-            s <- regmatches(column, gregexpr("(\\([^()]*\\))", column))
-        } else {
-            s <- strsplit(filtered.df[, cvg.cols[i]], split = ",")
-        }
-        s.new <- sapply(seq_along(s), function(x) paste(s[[x]][sel[[x]]], collapse = ","))
-        if (fw.col) {
-            updated.df[fw.idx, cvg.cols[i]] <- s.new[fw.idx]
-        } else if (rev.col) {
-            updated.df[rev.idx, cvg.cols[i]] <- s.new[rev.idx]
-        } else {
-            # col is not direction-specific
-            updated.df[, cvg.cols[i]] <- s.new
-        }
-    }
-    # recompute summary statistics: Coverage_Ratio, primer_coverage
-    if (mode == "on_target") {
-        if ("primer_coverage" %in% colnames(updated.df)) {
-            updated.df$primer_coverage <- sapply(sel, length)
-            updated.df$Coverage_Ratio <- updated.df$primer_coverage/nrow(template.df)
-            if ("annealing_DeltaG" %in% colnames(updated.df)) {
-                mean.DeltaG <- unlist(lapply(strsplit(updated.df$annealing_DeltaG, split = ","), function(x) mean(as.numeric(x))))
-                mean.DeltaG[is.nan(mean.DeltaG)] <- 0
-                updated.df$mean_annealing_DeltaG <- mean.DeltaG
-            }
-        }
-    }
-    return(updated.df)
 }
 #' Identification of Mismatch Mutations.
 #'
@@ -440,71 +335,33 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
 #' @keywords internal
 evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
                                 settings, updateProgress = NULL) {
-
-    # determine basic coverage: string matching with mismatches
-    basic.cvg.df <- with_gate(gate_cutoff(settings), settings,
-        evaluate.basic.cvg(template.df, primers,
-                           mode.directionality = mode.directionality, 
-                           conOptions(settings)$allowed_mismatches,
-                           conOptions(settings)$allowed_region_definition,
-                           updateProgress = updateProgress,
-                           amino.acid.rule = !isFALSE(as.logical(
-                               conOptions(settings)$amino_acid_rule))))
-    out.df <- basic.cvg.df
-    colnames(out.df) <- paste0("Basic_", colnames(out.df))
-    # annotate primers with cvg:
-    primers <- update.constraint.values(primers, basic.cvg.df)
-    constrained.cvg.df <- evaluate.constrained.cvg(template.df, primers, basic.cvg.df, 
-                            mode.directionality, settings, updateProgress = updateProgress)
-    out.df <- cbind(out.df, constrained.cvg.df)
-    return(out.df)
-}
-#' Evaluation of Primer Coverage.
-#'
-#' Evaluates the coverage of a set of primers.
-#'
-#' @param template.df Template data frame.
-#' @param primer.df Primer data frame.
-#' @param cvg.df Data frame with basic coverage entries.
-#' @param mode.directionality Primer directionality.
-#' @param settings A \code{DesignSettings} object.
-#' @param updateProgress Progress callback function for shiny.
-#' @return Primer data frame with information on the covered template sequences.
-#' @keywords internal
-evaluate.constrained.cvg <- function(template.df, primer.df, cvg.df, mode.directionality = c("fw", "rev", "both"), 
-                                    settings, updateProgress = NULL) {
-
-    if (length(mode.directionality) == 0) {
-        stop("Please supply the 'mode.directionality' argument.")
-    }
     mode.directionality <- match.arg(mode.directionality)
-    if (length(template.df) == 0 || nrow(template.df) == 0 || length(primer.df) == 0  || nrow(primer.df) == 0) {
+    if (length(template.df) == 0 || nrow(template.df) == 0 ||
+        length(primers) == 0 || nrow(primers) == 0) {
         return(NULL)
     }
-    #t <- proc.time()["elapsed"]
-    message("Computing constrained coverage ...")
-    #######
-    # Selection of binding events
-    #######
-    cvg.constraints <- cvg_constraints(settings)
-    # what a mismatch does to the amino acids is decided when sites are searched
-    cvg.constraints <- cvg.constraints[
-        !names(cvg.constraints) %in% c("stop_codon", "substitution")]
-    active.constraints <- names(cvg.constraints)
-    if (any(grepl("hexamer_coverage", names(conOptions(settings))))) {
-        active.constraints <- c(active.constraints, "hexamer_coverage")
+    rules <- coverage_rules(settings)
+    if (rules$amino.acid.rule && rules$allowed.mismatches > 0) {
+        directions <- mode.directionality
+        if (directions == "both") {
+            directions <- c("fw", "rev")
+        }
+        warn_unknown_frames(template.df, directions)
     }
-    new.df <- check_cvg_constraints(primer.df, template.df, settings, 
-                                active.constraints = active.constraints,
-                                updateProgress = updateProgress)
-    filter.res <- filter.by.constraints(new.df, new.df, cvg.constraints, 
-                                      names(cvg.constraints), mode.directionality, template.df)$Filtered
-    # only keep the columns relating to coverage:
-    keep.cols.basic <- colnames(cvg.df)
-    keep.cols.cvg <- colnames(new.df)[unlist(lapply(names(cvg_constraints(settings)), function(x) grep(x, colnames(new.df))))]
-    keep.cols <- union(keep.cols.basic, keep.cols.cvg)
-    out <- filter.res[, keep.cols[keep.cols %in% colnames(filter.res)]]
-    return(out)
+    message("Computing constrained coverage ...")
+    # one search of the binding sites: the columns follow from the events
+    events <- find_binding_events(primers, template.df, settings)
+    columns <- function(mode, prefix) {
+        out <- event_coverage_columns(events, primers, template.df, mode)
+        colnames(out) <- paste0(prefix, colnames(out))
+        out
+    }
+    basic <- columns("basic", "Basic_")
+    basic.off <- columns("off_target", "Basic_Off_")
+    on <- columns("on_target", "")
+    off <- columns("off_target", "Off_")
+    cbind(basic, basic.off, on, off,
+        event_value_columns(events, primers, template.df))
 }
 #' Determination of the Free Binding Energy.
 #'
