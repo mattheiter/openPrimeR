@@ -251,6 +251,12 @@ update.opti.results <- function(primer.df, settings, template.df) {
 #' @keywords internal
 check_correspondence <- function(primer.df, template.df) {
     # check whether primers and templates correspond to one another
+    if (!"Covered_Seqs" %in% colnames(primer.df)) {
+        # without the column, the evaluation says which templates it is for
+        ev <- evaluation_if_possible(primer.df)
+        return(is.null(ev) || identical(as.character(ev$templates$template),
+            as.character(template.df$ID)))
+    }
     cvd.seqs <- unlist(sapply(strsplit(primer.df$Covered_Seqs, split = ","), function(x) as.numeric(x)))
     if (length(cvd.seqs) == 0) {
         # no covered seqs -> always corresponds
