@@ -8,22 +8,23 @@ A multiplex PCR amplifies many targets at once, for example every V gene of an a
 set of primers that together bind all templates and do not bind each other. openPrimeR takes your template sequences
 and either checks an existing primer set or designs a new one. It scores how well each primer binds each template,
 allows degenerate bases, keeps the amino acid sequence of the region you want to express, and repairs primer dimers
-and unwanted products. For every template it does not cover, it tells you why. Antibody primer sets designed with
-openPrimeR v1 were tested experimentally (Kreer et al. 2020). v2 is a new implementation that handles thousands of
-templates on a laptop.
+and unwanted products. For every template it does not cover, it tells you why.
 
-* **Lab-tested.** The IGHV, IGKV and IGLV primer sets designed with openPrimeR v1 were tested on immunoglobulin
-  variable gene libraries and found highly effective for isolating human antibodies.
-* **Fast.** On a 4-core laptop, about 100 templates take a few seconds, 1,000 take 10 to 30 seconds, and 5,000 take
-  up to about 7 minutes, with up to 2 GB of memory. The time depends on how diverse the templates are.
-* **Small sets where the templates allow.** The design minimizes the number of primers at full coverage and shows what
-  dropping each primer costs. How small the set gets depends on how variable your templates are.
-* **One workflow.** Evaluation, design, report and export in one package, with no external programs to install.
-* **Explains its results.** It gives a lower bound on the set size, coverage by set size, and the reason each
+* **Quality-checked sets.** Each primer is evaluated for melting temperature, GC content, dimerization, secondary
+  structure and mismatch binding, and candidates that fail are not used.
+* **Compact sets.** The design searches for a small set that covers your templates and shows what dropping each
+  primer costs. How small the set gets depends on how variable your templates are.
+* **Explains its results.** It reports coverage by set size, a lower bound on the set size, and the reason each
   uncovered template is missed.
+* **One workflow.** Evaluation, design, report and export in one package, with no external programs to install.
+* **Scales to thousands of templates.** v2 is a new implementation with a compiled core, built to run on a laptop.
+  Run time and memory grow with the number and diversity of templates.
+* **Tested in the lab (v1).** Antibody primer sets designed with openPrimeR v1 were tested on immunoglobulin variable
+  gene libraries and found highly effective (Kreer et al. 2020). v2 has not been tested in the lab.
 
-It searches for binding only within the templates you provide. Template sets above 5,000 are untested. It designs
-primer sets for defined regions, not for tiling a whole genome.
+openPrimeR searches for binding only within the templates you provide, so it does not check off-target binding in a
+genome or database. For that, use a tool built for it, such as Primer3 or Primer-BLAST. It designs primer sets for
+defined regions, not for tiling a whole genome. Template sets above 5,000 are untested.
 
 Moving from v1? See the vignette "Migrating from openPrimeR 1 to openPrimeR 2".
 
