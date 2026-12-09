@@ -176,6 +176,66 @@ allowed_mismatch_index <- function(primer.df, allowed) {
     })
 }
 
+# Whether the coverage columns of the v1 evaluation are there.
+has_v1_coverage <- function(primer.df) {
+    all(c("Covered_Seqs", "Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev") %in%
+        colnames(primer.df))
+}
+
+# The most mismatches of a binding site of the primers.
+max_site_mismatches <- function(primer.df) {
+    if (has_v1_coverage(primer.df)) {
+        values <- unlist(strsplit(c(primer.df$Nbr_of_mismatches_fw,
+            primer.df$Nbr_of_mismatches_rev), split = ","))
+        return(max(as.numeric(values)))
+    }
+    ev <- evaluation_at(primer.df, Inf)
+    binds <- ev$events$mismatches[ev$events$status == "binds"]
+    if (length(binds) == 0) 0 else max(binds)
+}
+
+# The coverage of the primers at most `allowed` mismatches as a matrix with a
+# row per primer and a column per template: 1 and 0 for covered and not
+# covered, or with `constraint` the lowest annealing free energy of the sites
+# on a covered template (NA if not covered). The columns of the v1 evaluation
+# are the source if they are there, else the evaluation of the primers.
+coverage_matrix_at <- function(primer.df, template.df, allowed,
+                               constraint = NULL) {
+    if (!has_v1_coverage(primer.df)) {
+        ev <- evaluation_at(primer.df, allowed)
+        cover <- covering_matrix(ev$events, primer.df, template.df)
+        cover <- matrix(as.logical(cover), nrow(cover), ncol(cover),
+            dimnames = dimnames(cover))
+        if (length(constraint) == 0) {
+            return(cover * 1)
+        }
+        binds <- ev$events[ev$events$status == "binds", , drop = FALSE]
+        values <- matrix(NA_real_, nrow(primer.df), nrow(template.df),
+            dimnames = dimnames(cover))
+        lowest <- tapply(binds$free_energy,
+            list(factor(binds$primer, primer.df$ID),
+                factor(binds$template, template.df$ID)), min)
+        values[cover] <- round(lowest[cover], 3)
+        return(values)
+    }
+    allowed.idx <- allowed_mismatch_index(primer.df, allowed)
+    cur.df <- primer.df
+    cvd.idx <- covered_indices(primer.df, template.df)
+    cur.df$Covered_Seqs <- sapply(seq_along(allowed.idx), function(x) {
+        paste(template.df$Identifier[cvd.idx[[x]][allowed.idx[[x]]]],
+            collapse = ",")
+    })
+    cur.t.df <- update_template_cvg(template.df, cur.df)
+    if (length(constraint) == 0) {
+        return(t(get.coverage.matrix(cur.df, cur.t.df)))
+    }
+    split.vals <- strsplit(primer.df[, constraint], split = ",")
+    cur.df[, constraint] <- vapply(seq_along(split.vals), function(x) {
+        paste(split.vals[[x]][allowed.idx[[x]]], collapse = ",")
+    }, character(1))
+    t(get.coverage.matrix(cur.df, cur.t.df, constraints = constraint))
+}
+
 #' @rdname Output
 #' @name Output
 #' @aliases create_coverage_xls
@@ -206,13 +266,16 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     if (!is(template.df, "Templates")) {
         stop("Please input a 'Templates' object.")
     }
-    if (!"primer_coverage" %in% colnames(primer.df)) {
+    if (!"primer_coverage" %in% colnames(primer.df) &&
+        is.null(evaluation_if_possible(primer.df))) {
         warning("Please compute primer coverage first.")
         return(NULL) 
     }
     cvg.constraints <- cvg_constraints(settings)
     constraints <- names(cvg.constraints)[names(cvg.constraints) %in% "annealing_DeltaG"]
-    constraints <- constraints[constraints %in% colnames(primer.df)]
+    if (has_v1_coverage(primer.df)) {
+        constraints <- constraints[constraints %in% colnames(primer.df)]
+    }
     if (length(constraints) > 1) {
         warning("Only one constraint possible at a time. Selecting the first one.")
         constraints <- constraints[1]
@@ -227,8 +290,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     sheet <- substr(gsub("\\[|\\]|:|\\*|\\?|/|\\\\", "_", primer.df$Run[1]), 1, 31)
     openxlsx::addWorksheet(wb, sheet)
     # create coverage data for individual mismatch settings:
-    mm <- max(unique(unlist(sapply(strsplit(c(primer.df$Nbr_of_mismatches_fw, primer.df$Nbr_of_mismatches_rev), split = ","), function(x) as.numeric(x)))))
-    mm <- c(0, seq_len(mm))
+    mm <- c(0, seq_len(max_site_mismatches(primer.df)))
     # add mismatch column to worksheet:
     mm.column <- data.frame("Allowed_Mismatches" = unlist(lapply(mm, function(x) rep(x, nrow(primer.df)))))
     openxlsx::writeData(wb, 1, mm.column , startCol = 1, 
@@ -239,25 +301,8 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     for (i in seq_along(mm)) {
         # create coverage data for one mismatch setting
         allowed.mm <- mm[i]
-        allowed.idx <- allowed_mismatch_index(primer.df, allowed.mm)
-        # update covered seqs for allowed nbr of mismatches:
-        cur.df <- primer.df
-        cvd.idx <- covered_indices(primer.df, template.df)
-        cvd <- sapply(seq_along(allowed.idx), function(x) paste(template.df$Identifier[cvd.idx[[x]][allowed.idx[[x]]]], collapse = ","))
-        cur.t.df <- update_template_cvg(template.df, cur.df)
-        cur.df$Covered_Seqs <- cvd
-        # get coverage matrix for specific number of mismatches
-        if (length(constraints) == 0) {
-            cvg.matrix <- t(get.coverage.matrix(cur.df, cur.t.df))
-        } else {
-            # change entries to cvg constraint values: efficiency / deltaG of annealing
-            # re-write constraints: select only the current constraint events
-            split.vals <- strsplit(primer.df[, constraints], split = ",")
-            vals <- unlist(lapply(seq_along(split.vals), function(x) paste(split.vals[[x]][allowed.idx[[x]]], collapse = ",")))
-            cur.df[,constraints] <- vals
-            cvg.matrix <- t(get.coverage.matrix(cur.df, cur.t.df, constraints = constraints))
-            # overwrite previous 0/1 coverag entries with cvg constraint values
-        }
+        cvg.matrix <- coverage_matrix_at(primer.df, template.df, allowed.mm,
+            constraints)
         cnames <- c("Primer", colnames(cvg.matrix))
         cvg.matrix <- cbind(Primer = rownames(cvg.matrix), 
                                 data.frame(cvg.matrix, stringsAsFactors = FALSE))
