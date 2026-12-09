@@ -12,7 +12,6 @@ compute_all_self_dimers(
   k_salt_conc,
   tris_salt_conc,
   annealing.temp = NULL,
-  for.shiny = FALSE,
   no.structures = FALSE,
   dntp_conc = 8e-04
 )
@@ -31,8 +30,6 @@ compute_all_self_dimers(
 \item{tris_salt_conc}{Tris buffer concentration.}
 
 \item{annealing.temp}{The PCR annealing temperature.}
-
-\item{for.shiny}{Whether the output is to be formatted for HTML.}
 
 \item{no.structures}{Whether dimerization structures shall be outputted.}
 

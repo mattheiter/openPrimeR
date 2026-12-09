@@ -7,7 +7,7 @@
 constraints_to_unit(
   constraint,
   use.unit = TRUE,
-  format.type = c("backend", "HTML", "report")
+  format.type = c("backend", "report")
 )
 }
 \arguments{

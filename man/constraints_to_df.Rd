@@ -7,7 +7,7 @@
 constraints_to_df(
   limit.constraints,
   out.names,
-  format.type = c("backend", "shiny", "report")
+  format.type = c("backend", "report")
 )
 }
 \arguments{

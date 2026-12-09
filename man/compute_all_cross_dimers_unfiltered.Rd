@@ -13,7 +13,6 @@ compute_all_cross_dimers_unfiltered(
   tris_salt_conc,
   annealing.temp = NULL,
   check.idx = NULL,
-  for.shiny = FALSE,
   no.structures = FALSE,
   dntp_conc = 8e-04
 )
@@ -34,8 +33,6 @@ compute_all_cross_dimers_unfiltered(
 \item{annealing.temp}{The PCR annealing temperature.}
 
 \item{check.idx}{Indices of primers for checking cross-dimerization.}
-
-\item{for.shiny}{Whether to format for HTML output.}
 
 \item{no.structures}{Whether dimer structures shall not be determined.
 If \code{TRUE}, structures are not computed resulting in faster runtimes.}

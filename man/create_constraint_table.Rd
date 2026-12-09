@@ -9,7 +9,7 @@ create_constraint_table(
   constraint.limits = NULL,
   constraints.used.fw = NULL,
   constraints.used.rev = NULL,
-  format.type = c("backend", "shiny", "report")
+  format.type = c("backend", "report")
 )
 }
 \arguments{

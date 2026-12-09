@@ -4,7 +4,7 @@
 \alias{create_PCR_table}
 \title{Creation of a Table for PCR Conditions}
 \usage{
-create_PCR_table(other.settings, format.type = c("backend", "shiny", "report"))
+create_PCR_table(other.settings, format.type = c("backend", "report"))
 }
 \arguments{
 \item{other.settings}{List with PCR settings.}

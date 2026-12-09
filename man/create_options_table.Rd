@@ -4,10 +4,7 @@
 \alias{create_options_table}
 \title{Creation of a Table for Constraint Options.}
 \usage{
-create_options_table(
-  other.settings,
-  format.type = c("backend", "shiny", "report")
-)
+create_options_table(other.settings, format.type = c("backend", "report"))
 }
 \arguments{
 \item{other.settings}{List with constraint options}

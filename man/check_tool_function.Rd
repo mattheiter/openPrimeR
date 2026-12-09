@@ -4,10 +4,7 @@
 \alias{check_tool_function}
 \title{Check Functionality of Third-Party Tools.}
 \usage{
-check_tool_function(frontend = FALSE)
-}
-\arguments{
-\item{frontend}{Whether tool functionality shall be checked for the frontend.}
+check_tool_function()
 }
 \value{
 \code{TRUE} for each functioning tool, \code{FALSE} for non-functioning tools.

@@ -116,7 +116,7 @@ test_that("thermodynamic constraints need no external tool", {
         "secondary_structure", "self_dimerization", "cross_dimerization")
     # a machine without any of the tools
     testthat::local_mocked_bindings(
-        check_tool_function = function(frontend = FALSE) {
+        check_tool_function = function() {
             c(MAFFT = FALSE, Pandoc = FALSE)
         }, .package = "openPrimeR")
     kept <- openPrimeR:::select_constraints(c(thermo, "primer_efficiency"))

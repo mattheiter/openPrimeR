@@ -12,7 +12,6 @@ compute_all_cross_dimers_frontend(
   k_salt_conc,
   tris_salt_conc,
   annealing.temp = NULL,
-  for.shiny = FALSE,
   no.structures = FALSE,
   dntp_conc = 8e-04
 )
@@ -31,8 +30,6 @@ compute_all_cross_dimers_frontend(
 \item{tris_salt_conc}{Tris buffer concentration.}
 
 \item{annealing.temp}{The PCR annealing temperature.}
-
-\item{for.shiny}{Whether to format the table for HTML output.}
 
 \item{no.structures}{Whether to compute structures of dimers.}
 

@@ -13,7 +13,6 @@ compute_constraints(
     "no_runs", "no_repeats", "self_dimerization", "cross_dimerization",
     "melting_temp_range", "melting_temp_diff", "secondary_structure"),
   no.structures = FALSE,
-  for.shiny = FALSE,
   updateProgress = NULL,
   site.columns = FALSE
 )
@@ -30,8 +29,6 @@ compute_constraints(
 \item{active.constraints}{Strings giving the constraints that are to be computed.}
 
 \item{no.structures}{Whether dimer structures shall be computed.}
-
-\item{for.shiny}{Whether to format output for HTML.}
 
 \item{updateProgress}{Progress callback function for shiny.}
 }

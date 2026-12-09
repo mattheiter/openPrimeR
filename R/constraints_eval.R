@@ -71,7 +71,6 @@ apply_constraint <- function(gc.ratio.fw, gc.ratio.rev, min.GC, max.GC, fw.idx, 
 #' @param settings A \code{DesignSettings} object.
 #' @param active.constraints Strings giving the constraints that are to be computed.
 #' @param no.structures Whether dimer structures shall be computed.
-#' @param for.shiny Whether to format output for HTML.
 #' @param updateProgress Progress callback function for shiny.
 #' @return A data frame with columns for each constraint in \code{active.constraints}.
 #' @keywords internal
@@ -80,7 +79,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
                             "gc_clamp", "gc_ratio", "no_runs", "no_repeats", "self_dimerization", 
                             "cross_dimerization", "melting_temp_range", 
                             "melting_temp_diff", "secondary_structure"),
-    no.structures = FALSE, for.shiny = FALSE, updateProgress = NULL,
+    no.structures = FALSE, updateProgress = NULL,
     site.columns = FALSE) {
     if (length(active.constraints) == 0) {
         return(NULL)
@@ -207,7 +206,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         self.dimer.df <- compute_all_self_dimers_frontend(primer.df, primer_conc, 
-            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
             dntp_conc = dntp_conc)
         if (length(self.dimer.df) != 0) {
             # we don't have any column entries when there's nothing to report ..
@@ -224,7 +223,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         cross.dimer.df <- compute_all_cross_dimers_frontend(primer.df, primer_conc, 
-            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
             dntp_conc = dntp_conc)
         if (length(cross.dimer.df) != 0) {
             # no entries in constraint.values when there's nothing to report ...
@@ -340,7 +339,7 @@ check_constraints <- function(primer.df, template.df, settings,
     PCR.settings <- PCR(settings)
     other.settings <- conOptions(settings)
     constraint.values <- compute_constraints(primer.df, mode.directionality, template.df, settings,
-        to.compute.constraints, for.shiny = for.shiny, 
+        to.compute.constraints, 
         updateProgress = updateProgress, site.columns = isTRUE(v1.columns))
     constraint.df <- update.constraint.values(primer.df, constraint.values)  # update constraint.df with computed values
     eval <- eval_constraints(constraint.df, constraints(settings), active.constraints, 

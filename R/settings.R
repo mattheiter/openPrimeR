@@ -800,7 +800,7 @@ listToXml <- function(item, tag) {
 #' @param format.type The type of formatting to be performed on the table
 #' @return A data frame giving an overview of the constraints.
 #' @keywords internal
-constraints_to_df <- function(limit.constraints, out.names, format.type = c("backend", "shiny", "report")) {
+constraints_to_df <- function(limit.constraints, out.names, format.type = c("backend", "report")) {
     if (length(out.names) != 1) {
         stop("out.names must have length 1")
     }
@@ -841,10 +841,7 @@ constraints_to_df <- function(limit.constraints, out.names, format.type = c("bac
     }
     if (length(df) != 0) {
         df$Constraint <- rownames(df)
-        if (format.type == "shiny") {
-            # annotate units with html units
-            df$Constraint <- unlist(constraints_to_unit(df$Constraint, TRUE, "HTML"))
-        } else if (format.type == "report") {
+        if (format.type == "report") {
             df$Constraint <- unlist(constraints_to_unit(df$Constraint, TRUE, "report"))
         } else {
             # don't annotate units
@@ -852,15 +849,10 @@ constraints_to_df <- function(limit.constraints, out.names, format.type = c("bac
         }
         df[,2:3] <- apply(df[,2:3], 2, function(x) round(x,3))
         # introduce interval notation:
-        if (format.type %in% c("shiny", "report")) {
+        if (format.type == "report") {
             # change NA to infinity symbols
-            if (format.type == "shiny") {
-                s1 <- "-&infin;"
-                s2 <- "&infin;"
-            } else {
-                s1 <- "$-\\infty$"
-                s2 <- "$\\infty$"
-            }
+            s1 <- "$-\\infty$"
+            s2 <- "$\\infty$"
             df[,2][is.na(df[,2])] <- s1
             df[,3][is.na(df[,3])] <- s2
         }
@@ -885,7 +877,7 @@ constraints_to_df <- function(limit.constraints, out.names, format.type = c("bac
 #' @return Data frame with summary of constraints.
 #' @keywords internal
 create_constraint_table <- function(constraints, constraint.limits = NULL, constraints.used.fw = NULL, 
-                                    constraints.used.rev = NULL, format.type = c("backend", "shiny", "report")) {
+                                    constraints.used.rev = NULL, format.type = c("backend", "report")) {
     if (length(constraints) == 0) {
         return(NULL)
     }
@@ -946,8 +938,6 @@ create_other_table <- function(other.settings, col.names, format.type) {
     option.names <- names(other.settings)
     if (format.type == "backend") {
         # nothing to format
-    } else if (format.type == "shiny") {
-        option.names <- constraints_to_unit(option.names, TRUE, "HTML")
     } else { # report format
         option.names <- constraints_to_unit(option.names, TRUE, format.type)
     }
@@ -966,7 +956,7 @@ create_other_table <- function(other.settings, col.names, format.type) {
 #' @return A data frame.
 #' @keywords internal
 create_options_table <- function(other.settings, 
-                        format.type = c("backend", "shiny", "report")) {
+                        format.type = c("backend", "report")) {
     format.type <- match.arg(format.type)
     df <- create_other_table(other.settings, c("Option", "Setting"), format.type)
     rownames(df) <- NULL
@@ -979,7 +969,7 @@ create_options_table <- function(other.settings,
 #' @return A data frame.
 #' @keywords internal
 create_PCR_table <- function(other.settings, 
-                    format.type = c("backend", "shiny", "report")) {
+                    format.type = c("backend", "report")) {
     format.type <- match.arg(format.type)
     # hide Tris setting if it is 0
     if ("Tris_concentration" %in% names(other.settings)) {
@@ -999,26 +989,19 @@ create_PCR_table <- function(other.settings,
 #' @return A data frame with information about the required tools.
 #' @keywords internal
 get_static_tool_info <- function() {
-    tools <- c("MAFFT",
-              "Selenium", "Pandoc", "PhantomJS")
+    tools <- c("MAFFT", "Pandoc")
     blank <- rep(NA, length(tools))
     names(blank) <- tools
     purposes <- blank
     purposes["MAFFT"] <- "Multiple sequence alignments"
-    purposes["Selenium"] <- "IMGT queries"
     purposes["Pandoc"] <- "PDF reports"
-    purposes["PhantomJS"] <- "IMGT queries"
     tool.ex <- blank
     tool.ex["MAFFT"] <- "mafft"
-    tool.ex["Selenium"] <- "Python"
     tool.ex["Pandoc"] <- "Pandoc"
-    tool.ex["PhantomJS"] <- "phantomjs"
     locations <- sapply(tool.ex, Sys.which)
     tool.URLs <- blank
     tool.URLs["MAFFT"] <- "http://mafft.cbrc.jp/alignment/software/"
-    tool.URLs["Selenium"] <- "http://selenium-python.readthedocs.io/"
     tool.URLs["Pandoc"] <- "http://pandoc.org"
-    tool.URLs["PhantomJS"] <- "http://phantomjs.org/"
     result <- data.frame("Tool" = names(purposes), "Purpose" = purposes, "Executable" = tool.ex, "URL" = tool.URLs)
     return(result)
 }
@@ -1108,7 +1091,7 @@ format.constraints <- function(constraints) {
 #' @return A list of constraint names.
 #' @keywords internal
 constraints_to_unit <- function(constraint, use.unit = TRUE, 
-                    format.type = c("backend", "HTML", "report")) {
+                    format.type = c("backend", "report")) {
     format.type <- match.arg(format.type)
     if (length(constraint) == 0) {
         # nothing to modify
@@ -1142,27 +1125,8 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
         template_concentration = "[Template] [M]",
         annealing_temp = "Annealing temperature [\\textdegree C]"
         )
-    unit.mapping.html <- list(
-        melting_temp_range = "T<sub>m</sub> range [&#x2103;]",
-        melting_temp_diff = "T<sub>m</sub> deviation [&#x2103;]",
-        self_dimerization = "Self dimer &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        cross_dimerization = "Cross dimer &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        secondary_structure = "Structure &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        annealing_DeltaG = "Annealing &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        # PCR conditions
-        Na_concentration = "[Na<sup>+</sup>] [M]",
-        Mg_concentration = "[Mg<sup>2+</sup> [M]",
-        K_concentration = "[K<sup>+</sup>] [M]",
-        Tris_concentration = "[Tris buffer] [M]",
-        dNTP_concentration = "[dNTP] [M]",
-        primer_concentration = "[Primer] [M]",
-        template_concentration = "[Template] [M]",
-        annealing_temp = "Annealing temperature [&#x2103;]"
-        )
     if (use.unit) {
-        if (format.type == "HTML") {
-            mapping <- unit.mapping.html
-        } else if (format.type == "report") {
+        if (format.type == "report") {
             mapping <- unit.mapping.report
         } else {
             mapping <- unit.mapping.R

@@ -4,11 +4,7 @@
 \alias{check_tool_installation}
 \title{Check Tool Installation}
 \usage{
-check_tool_installation(frontend = FALSE)
-}
-\arguments{
-\item{frontend}{Whether tool installation shall be checked for the frontend.
-If \code{TRUE}, dependencies that are required only by the frontend are considered additionally.}
+check_tool_installation()
 }
 \value{
 \code{TRUE} for each installed tool, \code{FALSE} otherwise.
