@@ -76,8 +76,8 @@ In contrast, non-confident restriction site calls are
 based solely on the primer sequences and do not take the templates
 into account, resulting in more false positive calls of restriction sites.}
 
-\item{updateProgress}{Progress callback function for shiny. The defaut is
-\code{NULL} meaning that no progress is monitored via the Shiny interface.}
+\item{updateProgress}{Deprecated: a progress callback of the Shiny frontend,
+which is no longer maintained. \code{NULL} by default.}
 
 \item{settings}{A \code{DesignSettings} object containing the
 constraints that are to be considered.}

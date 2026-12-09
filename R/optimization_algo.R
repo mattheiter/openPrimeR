@@ -114,7 +114,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      primer.df = NULL, updateProgress = NULL, max.primers = 0,
      repair.dimers = TRUE, repair.off.target = TRUE,
      check = getOption("openPrimeR.check", "warn")) {
-  
+    deprecate_progress(updateProgress)
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
 

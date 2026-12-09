@@ -1087,6 +1087,7 @@ read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
                     adapter.action = c("warn", "rm"), sample.name = NULL,
                     updateProgress = NULL) {
 
+    deprecate_progress(updateProgress)
     adapter.action <- match.arg(adapter.action)
     if (is.function(updateProgress)) {
         detail <- "Reading primers"

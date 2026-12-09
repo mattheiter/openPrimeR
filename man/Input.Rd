@@ -117,8 +117,8 @@ Either "warn" to issue warning about adapter sequences or
 
 \item{sample.name}{An identifier for the input primers.}
 
-\item{updateProgress}{A Shiny progress callback function. This is
-\code{NULL} by default such that no progress is tracked.}
+\item{updateProgress}{Deprecated: a progress callback of the Shiny frontend,
+which is no longer maintained. \code{NULL} by default.}
 
 \item{filename}{Path to a valid XML file containing the
 primer analysis settings. By default, \code{filename} is set

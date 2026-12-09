@@ -81,9 +81,8 @@ that at most 4 maximally degenerate positions are allowed per primer.}
 
 \item{conservation}{No longer used; kept for compatibility.}
 
-\item{updateProgress}{Shiny progress callback function. The default is
-\code{NULL}
-such that no progress is logged.}
+\item{updateProgress}{Deprecated: a progress callback of the Shiny frontend,
+which is no longer maintained. \code{NULL} by default.}
 
 \item{cluster.mismatches}{Windows of the binding regions within this many
 mismatches of each

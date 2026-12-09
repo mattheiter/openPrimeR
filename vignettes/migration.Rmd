@@ -56,7 +56,8 @@ conOptions(settings)$amino_acid_rule <- 0
   `suggest_binding_regions`), and the plots `plot_penalty_vs_set_size`, `plot_primer_cvg`, `plot_primer_subsets`,
   `plot_constraint_fulfillment`, `plot_constraint_deviation` and `plot_cvg_constraints`, which the other views replace.
 * **Deprecated arguments.** `opti.algo = "ILP"` (the greedy optimizer runs), `primer.length` and
-  `optimize.region = TRUE` of `assign_binding_regions`, `for.shiny`, `frontend` and `merge.ambig = "merge"`.
+  `optimize.region = TRUE` of `assign_binding_regions`, `for.shiny`, `frontend`, `updateProgress` (the callback of the Shiny frontend, which is no longer maintained) and
+  `merge.ambig = "merge"`.
   `init.algo = "tree"` is accepted and runs the single workflow; `conservation` has no effect.
 * **Removed.** The coverage model, the efficiency constraints and the computed specificity, with their settings
   entries. A settings file that names them loads, leaves them out and says so. The off-target check of a primer set
