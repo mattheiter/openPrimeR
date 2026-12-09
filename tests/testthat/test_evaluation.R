@@ -327,3 +327,26 @@ test_that("the covered templates come from the evaluation without the column", {
     plain <- bare[1:2, c("ID", "Forward", "Reverse")]
     expect_error(covered_indices(plain, templates), "No evaluation")
 })
+
+test_that("the statistics of a set need no binding columns", {
+    for (name in names(reference_sets())) {
+        primers <- reference_sets()[[name]]
+        mode <- get.analysis.mode(primers)
+        with_columns <- suppressWarnings(
+            primer.set.parameter.stats(primers, mode, NULL))
+        bare <- primers
+        pattern <- "^Relative_|^Nbr_of_mismatches|^Mismatch_pos|^Basic_|^Off_"
+        gone <- grep(pattern, colnames(bare), value = TRUE)
+        for (column in gone) {
+            bare[[column]] <- NULL
+        }
+        without <- suppressWarnings(
+            primer.set.parameter.stats(bare, mode, NULL))
+        wanted <- c("Binding_Range_fw", "Binding_Range_rev",
+            "Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev")
+        shown <- intersect(colnames(with_columns), wanted)
+        expect_true(length(shown) > 0, info = name)
+        expect_equal(without[, shown, drop = FALSE],
+            with_columns[, shown, drop = FALSE], info = name)
+    }
+})
