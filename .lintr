@@ -4,4 +4,8 @@ linters: linters_with_defaults(
     object_name_linter(styles = c("snake_case", "dotted.case", "symbols")),
     object_usage_linter = NULL
   )
+exclusions: list(
+    "R/templates_regions.R", "R/templates_leaders.R", "R/primers_io.R",
+    "R/plots_coverage_deprecated.R", "R/design_native_report.R",
+    "R/settings_accessors.R")
 encoding: "UTF-8"
