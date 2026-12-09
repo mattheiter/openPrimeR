@@ -370,6 +370,7 @@ check_constraints <- function(primer.df, template.df, settings,
         attr(constraint.df, "score") <- set_score(constraint.df, template.df,
             settings)
     }
+    constraint.df <- strip_internal_columns(constraint.df, v1.columns)
     return(constraint.df)
 }
 

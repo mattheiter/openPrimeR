@@ -444,18 +444,20 @@ The plot shows primers that cover a template as arrows above the corresponding t
 
 ### Constraint evaluation
 
-We can determine which primers passed the physicochemical constraints that were supplied to the `check_constraints` function from the `EVAL_` columns of the primer data frame, which indicate for every primer whether a constraint is fulfilled:
+We can determine which primers passed the physicochemical constraints that were supplied to the `check_constraints` function from `constraint_values()`, which lists for every primer and constraint the value, the limits and whether the constraint is fulfilled:
 
 ```{r constraint_overview, message = FALSE, warning = FALSE}
-eval.cols <- grep("^EVAL_", colnames(constraint.df), value = TRUE)
-colSums(!data.frame(constraint.df)[, eval.cols])
+values <- constraint_values(constraint.df)
+failed <- unique(values[!values$passed, c("primer", "constraint")])
+table(failed$constraint)
 ```
 
-The output shows the number of primers failing each constraint. For example, looking at the GC clamp constraint, we see that only `r paste(constraint.df$ID[!constraint.df$EVAL_gc_clamp], collapse = " and ")` did not fulfill our requirements for the GC clamp. This is because both primers have no GC clamp, although we required a GC clamp with a length between `r constraints(settings)$gc_clamp[1]` and `r constraints(settings)$gc_clamp[2]` in the settings:
+The output shows the number of primers failing each constraint. For example, looking at the GC clamp constraint, we see that only `r paste(unique(values$primer[values$constraint == "gc_clamp" & !values$passed]), collapse = " and ")` did not fulfill our requirements for the GC clamp. This is because both primers have no GC clamp, although we required a GC clamp with a length between `r constraints(settings)$gc_clamp[1]` and `r constraints(settings)$gc_clamp[2]` in the settings:
 
 ```{r constraint_eval_gc, message = FALSE, warning = FALSE}
 # View the number of terminal GCs for primers failing the GC constraint
-constraint.df$gc_clamp_fw[!constraint.df$EVAL_gc_clamp]
+bad <- unique(values$primer[values$constraint == "gc_clamp" & !values$passed])
+constraint.df$gc_clamp_fw[constraint.df$ID %in% bad]
 # View the desired number of terminal GCs:
 constraints(settings)$gc_clamp
 ```

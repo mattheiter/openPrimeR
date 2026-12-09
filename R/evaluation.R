@@ -54,6 +54,91 @@ constraint_table <- function(primer.df, settings) {
     table
 }
 
+# The columns of a checked primer table that are not part of the result: the
+# flags of the constraints (constraint_values() has them), the thermodynamics
+# behind the melting temperatures and the strings of the dimers (dimers table of
+# the evaluation). The evaluation keeps them.
+internal_column_pattern <- paste0("^EVAL_|^DeltaH_|^DeltaS_|^Tm_[CK]_|",
+    "^(Self|Cross)_Dimer_(Structure|Idx1|Idx2)$")
+
+# The table without the internal columns; `keep = TRUE` (the deprecated
+# argument `v1.columns`) leaves it as it is.
+strip_internal_columns <- function(primers, keep = FALSE) {
+    if (isTRUE(keep)) {
+        return(primers)
+    }
+    for (column in grep(internal_column_pattern, colnames(primers),
+            value = TRUE)) {
+        primers[[column]] <- NULL
+    }
+    primers
+}
+
+# The internal columns of primers: from the table where it has them, else from
+# the table that the evaluation kept, matched by ID (NA for primers it does not
+# know). NULL without a source or any such column.
+internal_columns <- function(primers, pattern = internal_column_pattern) {
+    own <- grep(pattern, colnames(primers), value = TRUE)
+    state <- evaluation_state(primers)
+    kept <- character()
+    if (!is.null(state)) {
+        kept <- grep(pattern, colnames(state$primers), value = TRUE)
+    }
+    out <- NULL
+    for (column in union(own, kept)) {
+        value <- primers[[column]]
+        if (!column %in% own) {
+            at <- match(as.character(primers$ID),
+                as.character(state$primers$ID))
+            value <- state$primers[[column]][at]
+        }
+        out <- if (is.null(out)) {
+            stats::setNames(data.frame(value), column)
+        } else {
+            out[[column]] <- value
+            out
+        }
+    }
+    out
+}
+
+# The flags of the constraints of primers (`EVAL_<constraint>` columns), from
+# the table or the evaluation; NULL without any.
+eval_flags <- function(primers) {
+    internal_columns(primers, "^EVAL_")
+}
+
+# The primers with the flags of their constraints as columns, for the readers
+# that work on them.
+with_eval_flags <- function(primers) {
+    found <- eval_flags(primers)
+    for (column in setdiff(colnames(found), colnames(primers))) {
+        primers[[column]] <- found[[column]]
+    }
+    primers
+}
+
+# Puts the internal columns of the kept tables back into `df` (rows by ID) so
+# that the evaluation of a part or a combination has them.
+restore_internal_columns <- function(df, parts) {
+    for (part in parts) {
+        found <- internal_columns(part)
+        if (is.null(found)) {
+            next
+        }
+        at <- match(as.character(df$ID), as.character(part$ID))
+        for (column in setdiff(colnames(found), colnames(df))) {
+            df[[column]] <- found[[column]][at]
+        }
+        fill <- intersect(colnames(found), colnames(df))
+        for (column in fill) {
+            missing <- is.na(df[[column]]) & !is.na(at)
+            df[[column]][missing] <- found[[column]][at[missing]]
+        }
+    }
+    df
+}
+
 # What check_constraints attaches: the inputs of the evaluation, in an
 # environment, so that the tables are computed on first use (they need the
 # energies of all binding sites, which a plain check does not) and once.
@@ -103,9 +188,40 @@ carry_evaluation <- function(df, parts) {
             anyDuplicated(as.character(df$ID)) > 0) {
         return(df)
     }
-    attr(df, "evaluation") <- lazy_evaluation(df, first$templates,
+    full <- restore_internal_columns(df, parts)
+    attr(df, "evaluation") <- lazy_evaluation(full, first$templates,
         first$settings)
     df
+}
+
+# The most stable dimers of the primers: one row per primer and type (`self`
+# or `cross`) with the free energy, the structure as text and the indices of
+# the two variants (self) or primers (cross).
+dimer_table <- function(primer.df) {
+    one <- function(type, prefix) {
+        energy <- primer.df[[paste0(prefix, "_DeltaG")]]
+        if (is.null(energy)) {
+            return(NULL)
+        }
+        pick <- function(name) {
+            value <- primer.df[[paste0(prefix, "_", name)]]
+            if (is.null(value)) rep(NA, nrow(primer.df)) else value
+        }
+        data.frame(primer = as.character(primer.df$ID), type = type,
+            delta_g = as.numeric(energy),
+            structure = as.character(pick("Structure")),
+            idx1 = suppressWarnings(as.integer(pick("Idx1"))),
+            idx2 = suppressWarnings(as.integer(pick("Idx2"))),
+            stringsAsFactors = FALSE)
+    }
+    table <- rbind(one("self", "Self_Dimer"), one("cross", "Cross_Dimer"))
+    if (is.null(table)) {
+        table <- data.frame(primer = character(), type = character(),
+            delta_g = numeric(), structure = character(), idx1 = integer(),
+            idx2 = integer(), stringsAsFactors = FALSE)
+    }
+    rownames(table) <- NULL
+    table
 }
 
 # the evaluation of a primer set that went through check_constraints
@@ -118,6 +234,7 @@ build_evaluation <- function(primer.df, template.df, settings) {
     parts <- list(events = tables$events, templates = tables$templates,
         primers = tables$primers,
         constraints = constraint_table(primer.df, settings),
+        dimers = dimer_table(primer.df),
         set = tables$set, settings = settings)
     structure(parts, class = "Evaluation")
 }
@@ -172,6 +289,9 @@ evaluate_set <- function(primer.df, template.df, settings, ...,
 #' \item{\code{constraint_values}}{One row per primer and property:
 #' \code{value}, the limits \code{min} and \code{max} and whether it
 #' \code{passed}.}
+#' \item{\code{dimers}}{(Read with \code{evaluation(x)$dimers}.) One row per
+#' primer and type (\code{self}, \code{cross}): \code{delta_g},
+#' \code{structure} and the indices \code{idx1}, \code{idx2}.}
 #' \item{\code{set_summary}}{A list for the whole set: \code{coverage},
 #' \code{by_group}, \code{uncovered} (the number of templates by reason) and
 #' the \code{rules} applied.}

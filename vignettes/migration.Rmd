@@ -77,7 +77,7 @@ accessors:
 | `template_coverage()` | template | `primer_coverage` of the templates after `update_template_cvg()`, uncovered templates |
 | `primer_coverage()` | primer | `primer_coverage`, `Covered_Seqs`, the `Nbr_of_mismatches_*` columns |
 | `binding_events()` | binding site | `Binding_Position_*`, `Mismatch_pos_*`, `Relative_*`, the `Off_*` columns |
-| `constraint_values()` | primer and constraint | the constraint columns and the `EVAL_*` columns |
+| `constraint_values()` | primer and constraint | the `EVAL_*` columns (`passed`) and the dimer strings (`evaluation(x)$dimers`) |
 | `set_summary()` | set | `get_cvg_ratio()` and the group statistics of `get_cvg_stats()` |
 | `uncovered()` | uncovered template | none: it also says why a template is not covered |
 

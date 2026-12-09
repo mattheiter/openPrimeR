@@ -50,6 +50,7 @@ filter_primers <- function(primer.df, template.df, settings,
         attr(result, "evaluation") <- lazy_evaluation(result, template.df,
             settings)
     }
+    result <- strip_internal_columns(result)
     # every exclusion with the constraint that caused it
     attr(result, "excluded") <- filter.result$excluded
     attr(result, "filter_stats") <- filter.result$stats
@@ -258,8 +259,11 @@ cascaded.filter.quick <- function(primer.df, template.df, settings,
     }
     # update melting_temp_diff
     if (length(filtered.df) != 0 && "melting_temp_diff" %in% colnames(filtered.df) && nrow(filtered.df) != 0) {
-        temp.diff <- get.melting.temp.diff(filtered.df$Tm_C_fw, filtered.df$Tm_C_rev)
-        filtered.df[, "melting_temp_diff"] <- temp.diff
+        if (all(c("Tm_C_fw", "Tm_C_rev") %in% colnames(filtered.df))) {
+            temp.diff <- get.melting.temp.diff(filtered.df$Tm_C_fw,
+                filtered.df$Tm_C_rev)
+            filtered.df[, "melting_temp_diff"] <- temp.diff
+        }
     }
     stat.df$Excluded_Percentage <- stat.df$Excluded/(stat.df$Remaining + stat.df$Excluded)
     result <- list(data = filtered.df, stats = stat.df, excluded = excluded.df)

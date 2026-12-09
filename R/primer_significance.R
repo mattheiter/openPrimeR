@@ -10,7 +10,7 @@
 #' @keywords internal
 create_fulfilled_counts <- function(primer.df, eval.cols = NULL) {
     # compute a data frame of passed/failed constraints
-    primer.df <- asS3(primer.df)
+    primer.df <- asS3(with_eval_flags(primer.df))
     if (length(eval.cols) != 0) {
         m <- match(eval.cols, colnames(primer.df))
         na.idx <- which(is.na(m))
@@ -71,6 +71,7 @@ primer_significance <- function(primer.df, set.name = NULL, active.constraints =
         stop("Set name should have length 1.")
     }
     # evaluate counts of primer.df
+    primer.df <- with_eval_flags(primer.df)
     eval.cols <- NULL
     if (length(active.constraints) != 0) {
         eval.cols <- paste0("EVAL_", active.constraints)

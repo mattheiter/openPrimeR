@@ -1495,6 +1495,11 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         reports$pairs <- pairs
     }
     opti <- update.opti.results(opti, settings, template.df)
+    if (nrow(opti) > 0 && is.null(evaluation_state(opti))) {
+        attr(opti, "evaluation") <- lazy_evaluation(opti, template.df,
+            settings)
+    }
+    opti <- strip_internal_columns(opti)
     used <- stats::setNames(rep(list(settings), length(directions)),
         directions)
     list(opti = opti, used_constraints = used, all_results = list(opti),

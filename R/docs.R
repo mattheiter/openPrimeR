@@ -418,10 +418,9 @@ NULL
 #' \code{components} and the points \code{lost} to each of them.
 #' The \code{constraints_passed} column indicates whether all
 #' \code{active.constraints} were fulfilled.
-#' The \code{EVAL_*} columns indicate the fulfillment of primer-specific
-#' constraints.
-#' The \code{T_EVAL_*} columns indicate the fulfillment of template-specific
-#' (e.g. coverage-based) constraints.
+#' Whether each constraint is fulfilled is in \code{\link{constraint_values}}
+#' (the \code{EVAL_*} columns of version 1 come back with
+#' \code{v1.columns = TRUE}, which is deprecated).
 #' For the coverage computations, columns prefixed by \code{Basic_},
 #' indicate the results from string matching, while all other results
 #' (e.g. \code{primer_coverage}) indicate the expected coverage

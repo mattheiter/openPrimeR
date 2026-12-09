@@ -97,6 +97,7 @@ prepare.constraint.plot <- function(primer.data,
              "of class 'Primers' ...")
     }
     # determine available columns of the primer sets
+    primer.data <- lapply(primer.data, with_eval_flags)
     eval.cols <- get.eval.cols(primer.data, constraint.settings)
     if (length(eval.cols) == 0) {
         # nothing to plot
@@ -126,7 +127,8 @@ prepare.constraint.plot <- function(primer.data,
             } else {
                 p.val <- NA
             }
-            eval.df <- primer.df[, eval.cols, drop = FALSE]
+            eval.df <- primer.df[, eval.cols[eval.cols %in% colnames(primer.df)],
+                drop = FALSE]
             if (nrow(eval.df) != 0) {
                 df <- data.frame(t(apply(eval.df, 2, function(x) length(which(x))/nrow(eval.df))))
                 df <- cbind(Run = unique(primer.df$Run), P_value = p.val, df)
