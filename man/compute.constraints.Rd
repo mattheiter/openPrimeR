@@ -14,7 +14,8 @@ compute.constraints(
     "melting_temp_range", "melting_temp_diff", "secondary_structure"),
   no.structures = FALSE,
   for.shiny = FALSE,
-  updateProgress = NULL
+  updateProgress = NULL,
+  site.columns = FALSE
 )
 }
 \arguments{

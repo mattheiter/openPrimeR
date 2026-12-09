@@ -98,6 +98,7 @@ find_binding_events <- function(primer.df, template.df, settings,
         stringsAsFactors = FALSE)
     attr(events, "rules") <- rules
     attr(events, "summarized") <- found$summarized
+    attr(events, "n_sites") <- nrow(found$sites)
     events
 }
 

@@ -180,7 +180,8 @@ evaluate.basic.cvg <- function(template.df, primers, mode.directionality = c("fw
 #' @return Primer data frame with information on the covered template sequences.
 #' @keywords internal
 evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("fw", "rev", "both"), 
-                                settings, updateProgress = NULL) {
+                                settings, updateProgress = NULL,
+                                site.columns = FALSE) {
     mode.directionality <- match.arg(mode.directionality)
     if (length(template.df) == 0 || nrow(template.df) == 0 ||
         length(primers) == 0 || nrow(primers) == 0) {
@@ -203,7 +204,14 @@ evaluate.primer.cvg <- function(template.df, primers, mode.directionality = c("f
         warning(unknown, " binding events have no free energy: their sites ",
             "have too many ambiguity codes or are longer than 60 bases.")
     }
-    coverage_column_families(events, primers, template.df)
+    # The strings of the sites are only built on request, and for a set with
+    # more sites than an evaluation holds (the columns are then its source).
+    too_large <- attr(events, "n_sites") > 1e6
+    all <- coverage_column_families(events, primers, template.df)
+    if (isTRUE(site.columns) || isTRUE(too_large)) {
+        return(all)
+    }
+    all[, c("primer_coverage", "Coverage_Ratio", "mean_annealing_DeltaG")]
 }
 #' Free Binding Energies of Primers on Sites
 #'

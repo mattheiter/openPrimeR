@@ -80,7 +80,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
                             "gc_clamp", "gc_ratio", "no_runs", "no_repeats", "self_dimerization", 
                             "cross_dimerization", "melting_temp_range", 
                             "melting_temp_diff", "secondary_structure"),
-    no.structures = FALSE, for.shiny = FALSE, updateProgress = NULL) {
+    no.structures = FALSE, for.shiny = FALSE, updateProgress = NULL,
+    site.columns = FALSE) {
     if (length(active.constraints) == 0) {
         return(NULL)
     }
@@ -145,7 +146,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         # evaluate primer cvg first to have coverage data all constraints (specificity)
-        cvg.df <- evaluate.primer.cvg(template.df, primer.df, mode.directionality, settings, updateProgress)
+        cvg.df <- evaluate.primer.cvg(template.df, primer.df, mode.directionality, settings, updateProgress, site.columns)
         # update primer df with coverage (might be needed for other constraints).
         primer.df <- update.constraint.values(primer.df, cvg.df)
         constraint.values <- cbind(constraint.values, cvg.df)
@@ -285,7 +286,7 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' @param v1.columns Whether to keep the comma-separated columns of version 1
 #' on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
 #' \code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
-#' in \code{\link{binding_events}}. Sets with more than 250,000 binding sites
+#' in \code{\link{binding_events}}. Sets with more than a million binding sites
 #' keep the columns, because their evaluation is not built.
 #' @export
 #' @examples
@@ -339,7 +340,7 @@ check_constraints <- function(primer.df, template.df, settings,
     other.settings <- conOptions(settings)
     constraint.values <- compute.constraints(primer.df, mode.directionality, template.df, settings,
         to.compute.constraints, for.shiny = for.shiny, 
-        updateProgress = updateProgress)
+        updateProgress = updateProgress, site.columns = isTRUE(v1.columns))
     constraint.df <- update.constraint.values(primer.df, constraint.values)  # update constraint.df with computed values
     eval <- eval.constraints(constraint.df, constraints(settings), active.constraints, 
         mode.directionality, primer.df)
@@ -362,8 +363,6 @@ check_constraints <- function(primer.df, template.df, settings,
     if (isTRUE(v1.columns)) {
         deprecate_v2("The argument 'v1.columns'",
             "Read the binding sites with binding_events() and v1_columns().")
-    } else {
-        constraint.df <- drop_site_columns(constraint.df)
     }
     attr(constraint.df, "evaluation") <- lazy_evaluation(constraint.df,
         template.df, settings)

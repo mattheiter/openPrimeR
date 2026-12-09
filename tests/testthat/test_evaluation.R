@@ -436,3 +436,27 @@ test_that("the value columns of coverage follow from the binding events", {
         }
     }
 })
+
+test_that("the strings of the binding sites are built on request", {
+    data(Ippolito, envir = environment())
+    pattern <- "^Covered_Seqs$|^Nbr_of_mismatches|^Off_"
+    checked <- function(...) {
+        suppressWarnings(suppressMessages(check_constraints(
+            primer.df[1:3, ], template.df, settings, ...)))
+    }
+    plain <- checked()
+    expect_length(grep(pattern, colnames(plain)), 0)
+    expect_true("primer_coverage" %in% colnames(plain))
+    requested <- checked(v1.columns = TRUE)
+    expect_gt(length(grep(pattern, colnames(requested))), 0)
+    # the same coverage either way, and the sites are in the evaluation
+    expect_equal(plain$primer_coverage, requested$primer_coverage)
+    tidy <- function(x) lapply(unname(x), function(i) sort(unname(i)))
+    expect_equal(tidy(openPrimeR:::covered_indices(plain, template.df)),
+        tidy(openPrimeR:::covered_indices(requested, template.df)))
+    filtered <- suppressWarnings(suppressMessages(filter_primers(
+        primer.df, template.df, settings,
+        active.constraints = c("gc_clamp", "primer_coverage"))))
+    expect_length(grep(pattern, colnames(filtered)), 0)
+    expect_gt(nrow(binding_events(filtered)), 0)
+})

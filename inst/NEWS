@@ -8,7 +8,7 @@
   Nbr_of_mismatches_*, Mismatch_pos_*, Binding_Position_*, Relative_*, annealing_DeltaG, terminal_mismatch_pos, Basic_*,
   Off_* and the T_EVAL_* columns): the sites are in binding_events(). The per-primer numbers (primer_coverage,
   Coverage_Ratio, the properties and the EVAL_* columns) stay. check_constraints(..., v1.columns = TRUE) keeps the columns
-  (deprecated); sets with more than 250,000 binding sites keep them, because their evaluation is not built. Saved version 1
+  (deprecated); sets with more than a million binding sites keep them, because their evaluation is not built. Saved version 1
   objects keep their columns. The binding sites of a check come from one search (the same as the events), and the Off_*
   columns are the off-target binding events: sites outside the allowed region with at most the allowed mismatches.
 - New evaluate_set() and evaluation(): the result of an evaluation as linked tables (binding events, templates,

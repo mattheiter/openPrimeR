@@ -110,7 +110,7 @@ lower bound of a design and is not part of it for a given set.}
 \item{v1.columns}{Whether to keep the comma-separated columns of version 1
 on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
 \code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
-in \code{\link{binding_events}}. Sets with more than 250,000 binding sites
+in \code{\link{binding_events}}. Sets with more than a million binding sites
 keep the columns, because their evaluation is not built.}
 
 \item{set.name}{An identifier for the input primers. If \code{NULL},
