@@ -422,12 +422,10 @@ v1_columns <- function(tables, primer.df, template.df) {
 # The sites of one direction that count for on-target or off-target coverage,
 # in the layout of `select_sites`: one site per primer and template (the one
 # with the fewest mismatches, then the first), with the row of the primer and
-# of the template. "basic" is string matching in the allowed region: it also
-# holds the sites that fail the rule on the 3' end, but not those with a
-# mismatch at the last base (the search never counts them).
+# of the template.
 event_sites <- function(
     events, primer.df, template.df, direction,
-    mode = c("on_target", "off_target", "basic")) {
+    mode = c("on_target", "off_target")) {
     mode <- match.arg(mode)
     rules <- attr(events, "rules")
     keep <- events$direction == direction
@@ -438,11 +436,8 @@ event_sites <- function(
     too_weak <- !is.na(events$free_energy) & !is.na(rules$max.free.energy) &
         events$free_energy > rules$max.free.energy
     counts_with_gate <- last_base_matches & !too_weak
-    rejected_at_end <- events$reason %in% "mismatch at the 3' end" &
-        events$mismatch_3prime >= 2
     keep <- keep & switch(mode,
         on_target = events$status == "binds",
-        basic = events$on_target & (events$status == "binds" | rejected_at_end),
         off_target = !events$on_target &
             events$mismatches <= rules$allowed.mismatches &
             counts_with_gate)
@@ -463,10 +458,10 @@ event_sites <- function(
 }
 
 # The columns of coverage from the binding events, for on-target, off-target or
-# basic coverage: the layout of `basic_coverage_columns`.
+# coverage: the layout of `basic_coverage_columns`.
 event_coverage_columns <- function(
     events, primer.df, template.df,
-    mode = c("on_target", "off_target", "basic")) {
+    mode = c("on_target", "off_target")) {
     mode <- match.arg(mode)
     sites <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
         event_sites(events, primer.df, template.df, direction, mode)
@@ -529,14 +524,14 @@ event_value_columns <- function(events, primer.df, template.df) {
 }
 
 # All the per-site columns of version 1 for the primers, from the binding
-# events: basic, on-target and off-target coverage and the values of the sites.
+# events: on-target and off-target coverage and the values of the sites (the
+# Basic_ columns of string matching without the rules are gone).
 coverage_column_families <- function(events, primers, template.df) {
     columns <- function(mode, prefix) {
         out <- event_coverage_columns(events, primers, template.df, mode)
         colnames(out) <- paste0(prefix, colnames(out))
         out
     }
-    cbind(columns("basic", "Basic_"), columns("off_target", "Basic_Off_"),
-        columns("on_target", ""), columns("off_target", "Off_"),
+    cbind(columns("on_target", ""), columns("off_target", "Off_"),
         event_value_columns(events, primers, template.df))
 }

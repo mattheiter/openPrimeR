@@ -33,9 +33,8 @@ By default, the number of mismatches is not restricted.}
 \item{cvg.definition}{If \code{cvg.definition} is set to
 "constrained", the statistics for the expected
 coverage (after applying the coverage constraints) are retrieved.
-If \code{cvg.definition} is set to "basic", the coverage is determined 
-solely by string matching (i.e. without applying the coverage constraints).
-By default, \code{cvg.definition} is set to "constrained".}
+The value "basic" (string matching without the coverage constraints) is
+deprecated and gives the same as "constrained".}
 }
 \value{
 Data frame with coverage statistics.

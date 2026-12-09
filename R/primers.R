@@ -735,7 +735,7 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
         return(primer.df)
     }
     mode.directionality <- get.analysis.mode(primer.df)
-    cvg.definition <- match.arg(cvg.definition)
+    cvg.definition <- coverage_definition(cvg.definition)
     mm.info <- prepare_mm_plot(primer.df, template.df)
     # select events according to selected cvg.definition and number of mismatches only
     df <- mm.info[mm.info$Coverage_Type == cvg.definition & mm.info$Number_of_mismatches <= allowed.mismatches, ]
@@ -1620,7 +1620,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     if (!"Covered_Seqs" %in% colnames(primer.df) || length(template.df) == 0) {
         return(NA)
     }
-    cvg.definition <- match.arg(cvg.definition)
+    cvg.definition <- coverage_definition(cvg.definition)
     # check whether primers and templates correspond to one another
     if (!check_correspondence(primer.df, template.df)) {
         msg <- paste0("Could not match all coverage events to the input template data frame.\n",

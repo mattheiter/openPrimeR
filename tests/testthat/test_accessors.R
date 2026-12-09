@@ -23,6 +23,11 @@ test_that("the accessors agree with the previous results", {
         keep <- !colnames(reference_mm) %in%
             c("coverage_model", "Position_3terminusLocal")
         reference_mm <- reference_mm[, keep]
+        # the basic coverage (without the rules) is gone
+        constrained <- reference_mm$Coverage_Type == "constrained"
+        reference_mm <- reference_mm[constrained, ]
+        reference_mm$Coverage_Type <- droplevels(reference_mm$Coverage_Type)
+        rownames(reference_mm) <- NULL
         expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
             reference_mm)
         # the numbers of primers were counted from the first template of a
@@ -40,20 +45,19 @@ test_that("the accessors agree with the previous results", {
                 counts_dropped(out("stats_mm2")))
             expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
                 out("upd"))
-            basic <- openPrimeR:::update_primer_cvg(primers, templates, 5,
-                "basic")
-            expect_equal(basic, out("upd_basic"))
         }
+        template_data <- out("tcd")
+        template_data <- template_data[template_data$Status == "constrained", ]
+        template_data$Status <- droplevels(template_data$Status)
+        rownames(template_data) <- NULL
         expect_equal(openPrimeR:::get_template_cvg_data(primers, templates),
-            out("tcd"))
+            template_data)
         expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
             out("ratio"))
         # for pairs the previous code stopped with an error
         if (!is.null(out("stats_primer"))) {
             expect_equal(get_cvg_stats_primer(primers, templates),
                 out("stats_primer"))
-            expect_equal(get_cvg_stats_primer(primers, templates, "basic"),
-                out("stats_primer_basic"))
         }
     }
 })
