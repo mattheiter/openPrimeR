@@ -65,11 +65,11 @@ This order is maintained when loading a \code{DesignSettings} object.}
 }
 
 \author{
-\strong{Maintainer}: Matthias Döring \email{matthias-doering@gmx.de}
+\strong{Maintainer}: Matthias Heiter \email{matthias-doering@gmx.de}
 
 Authors:
 \itemize{
-  \item Matthias Döring \email{matthias-doering@gmx.de}
+  \item Matthias Heiter \email{matthias-doering@gmx.de}
   \item Nico Pfeifer \email{pfeifer@informatik.uni-tuebingen.de}
 }
 

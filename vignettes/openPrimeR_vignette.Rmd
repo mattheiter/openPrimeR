@@ -1,6 +1,6 @@
 ---
 title: "Designing and analyzing multiplex PCR primers with openPrimeR"
-author: "Matthias Döring"
+author: "Matthias Heiter"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
