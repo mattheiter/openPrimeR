@@ -14,32 +14,6 @@ dir.copy <- function(src.dir, dest.dir, overwrite) {
     return(file.copy(from = file.path(src.dir, file.names), to = dest.dir, overwrite = overwrite, 
         recursive = TRUE))
 }
-#' Index for Unlisting.
-#'
-#' Determines indices for unlisting.
-#'
-#' @param primer.start Numeric vector.
-#' @param primer.data.idx Selection indices.
-#'
-#' @return Indices.
-#' @keywords internal
-get.unlist.idx <- function(primer.start, primer.data.idx) {
-    un <- unique(primer.data.idx)
-    t <- rep(1, length(un))
-    cat.count <- table(primer.data.idx)
-    cat <- as.numeric(names(cat.count))
-    names(t) <- un
-    result <- rep(NA, length(primer.data.idx))
-    prev.count <- 0
-    for (i in seq_along(primer.data.idx)) {
-        idx <- t[as.character(primer.data.idx[i])]
-        cat.c <- sum(cat.count[which(cat < primer.data.idx[i])])  # nbr of list entries appearing before
-        result[i] <- idx + cat.c
-        t[as.character(primer.data.idx[i])] <- t[as.character(primer.data.idx[i])] + 
-            1
-    }
-    return(result)
-}
 
 #' Rbind for Primer Data Frames.
 #'
