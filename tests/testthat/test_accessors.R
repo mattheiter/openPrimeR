@@ -25,11 +25,20 @@ test_that("the accessors agree with the previous results", {
         reference_mm <- reference_mm[, keep]
         # the basic coverage (without the rules) is gone
         constrained <- reference_mm$Coverage_Type == "constrained"
-        reference_mm <- reference_mm[constrained, ]
+        # a site is one row, where version 1 had one row per mismatch
+        worst <- is.na(reference_mm$Position_3prime) |
+            reference_mm$Position_3prime == reference_mm$Position_3terminus
+        reference_mm <- reference_mm[constrained & worst, ]
         reference_mm$Coverage_Type <- droplevels(reference_mm$Coverage_Type)
         rownames(reference_mm) <- NULL
-        expect_equal(openPrimeR:::prepare_mm_plot(primers, templates),
-            reference_mm)
+        sites <- openPrimeR:::prepare_mm_plot(primers, templates)
+        sites <- sites[, !colnames(sites) %in% c("Start", "End")]
+        by_site <- function(x) {
+            x <- x[order(x$Primer, x$Direction, x$Template), ]
+            rownames(x) <- NULL
+            x
+        }
+        expect_equal(by_site(sites), by_site(reference_mm))
         # the numbers of primers were counted from the first template of a
         # group only (fixed, tested below)
         expect_equal(counts_dropped(get_cvg_stats(primers, templates)),

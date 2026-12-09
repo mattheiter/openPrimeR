@@ -199,6 +199,8 @@ covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
             dimnames = list(primer.df$ID, template.df$ID))
         at <- cbind(match(rows$primer, primer.df$ID),
             match(rows$template, template.df$ID))
+        # sites on templates that are not in the table are left out
+        at <- at[!is.na(at[, 1]) & !is.na(at[, 2]), , drop = FALSE]
         result[at] <- TRUE
         result
     }

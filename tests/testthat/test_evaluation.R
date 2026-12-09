@@ -460,3 +460,52 @@ test_that("the strings of the binding sites are built on request", {
     expect_length(grep(pattern, colnames(filtered)), 0)
     expect_gt(nrow(binding_events(filtered)), 0)
 })
+
+test_that("sites read from saved columns equal those of the events", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    sets <- reference_sets()
+    for (name in names(sets)) {
+        primers <- sets[[name]]
+        legacy <- openPrimeR:::legacy_events(primers, templates)
+        events <- openPrimeR:::find_binding_events(primers, templates, settings)
+        for (mode in c("on_target", "off_target")) {
+            found <- do.call(rbind, lapply(c("fw", "rev"), function(d) {
+                s <- openPrimeR:::event_sites(events, primers, templates, d,
+                    mode)
+                if (nrow(s) == 0) {
+                    return(NULL)
+                }
+                data.frame(primer = as.character(primers$ID[s$primer]),
+                    template = as.character(templates$ID[s$template]),
+                    direction = d, start = s$start, end = s$end,
+                    mismatches = s$mismatches, stringsAsFactors = FALSE)
+            }))
+            old <- legacy[legacy$on_target == (mode == "on_target"), ]
+            old <- data.frame(primer = old$primer, template = old$template,
+                direction = old$direction, start = old$start, end = old$end,
+                mismatches = old$mismatches, stringsAsFactors = FALSE)
+            if (is.null(found)) {
+                found <- old[0, ]
+            }
+            key <- function(x) {
+                x <- x[order(x$primer, x$template, x$direction), ]
+                rownames(x) <- NULL
+                x
+            }
+            keep <- paste(found$primer, found$template) %in%
+                paste(old$primer, old$template)
+            expect_equal(key(found[keep, ]), key(old), info = paste(name, mode))
+        }
+    }
+})
+
+test_that("a report table of primers of both directions shows the pairs", {
+    sets <- reference_sets()
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    tab <- openPrimeR:::view.primers.report(sets$both, ref$inputs$templates)
+    expect_equal(colnames(tab), c("ID", "Forward", "Reverse", "Coverage"))
+    single <- openPrimeR:::view.primers.report(sets$fw, ref$inputs$templates)
+    expect_equal(colnames(single)[1:5],
+        c("ID", "Sequence", "Coverage", "Mismatches", "Position"))
+})

@@ -388,11 +388,11 @@ evaluation_at <- function(primers, max.mismatches) {
 # Only the sites that bind under all rules ("constrained"). NULL without an
 # evaluation.
 mismatch_sites <- function(primers, templates) {
-    ev <- evaluation_if_possible(primers)
-    if (is.null(ev) || !all(templates$ID %in% ev$templates$template)) {
+    events <- site_events(primers, templates)
+    if (is.null(events)) {
         return(NULL)
     }
-    events <- ev$events[ev$events$on_target, , drop = FALSE]
+    events <- events[events$on_target, , drop = FALSE]
     events <- events[order(events$mismatches), , drop = FALSE]
     needed <- ifelse(primers$Direction == "both", 2L, 1L)
     names(needed) <- as.character(primers$ID)
@@ -534,31 +534,112 @@ covered_indices <- function(primer.df, template.df) {
         return(covered.seqs.to.idx(primer.df$Covered_Seqs, template.df))
     }
     ev <- evaluation(primer.df)
-    if (!identical(as.character(ev$templates$template),
-            as.character(template.df$ID))) {
+    known <- as.character(ev$templates$template)
+    if (!all(as.character(template.df$ID) %in% known)) {
         stop("The evaluation was made for other templates.", call. = FALSE)
     }
     cover <- covering_matrix(ev$events, primer.df, template.df)
     lapply(seq_len(nrow(cover)), function(i) which(cover[i, ]))
 }
 
-# The columns of version 1 that hold the binding sites of the primers, derived
-# from the evaluation when the primers do not carry them: readers that still
-# work on the comma-separated strings call this first. Primers with the columns
-# (saved objects of version 1, `v1.columns = TRUE`) and primers without an
-# evaluation come back unchanged.
-v1_view <- function(primers) {
-    if ("Covered_Seqs" %in% colnames(primers)) {
-        return(primers)
+# Whether the coverage of the primers is known: they carry the column of version
+# 1 with the covered templates or an evaluation.
+has_coverage <- function(primers) {
+    "Covered_Seqs" %in% colnames(primers) ||
+        !is.null(evaluation_if_possible(primers))
+}
+
+# The binding sites of primers that carry the columns of version 1 but no
+# evaluation (saved objects of version 1, `v1.columns = TRUE` after the
+# evaluation was lost), as a table of events: the one place that reads the
+# comma-separated strings. One site per primer, template and direction, the
+# ones that bind; `Off_*` give the off-target sites. NULL without the columns.
+legacy_events <- function(primers, templates) {
+    if (!"Covered_Seqs" %in% colnames(primers)) {
+        return(NULL)
     }
-    state <- evaluation_state(primers)
+    pieces <- function(x) strsplit(as.character(x), split = ",")[[1]]
+    positions_of <- function(x) {
+        strsplit(as.character(x), split = ",(?=\\()", perl = TRUE)[[1]]
+    }
+    one <- function(i, prefix, direction) {
+        column <- function(name) primers[[paste0(prefix, name)]][i]
+        ids <- pieces(column("Covered_Seqs"))
+        if (length(ids) == 0) {
+            return(NULL)
+        }
+        value <- function(name) {
+            x <- primers[[paste0(prefix, name, "_", direction)]]
+            if (is.null(x)) rep(NA_character_, length(ids)) else pieces(x[i])
+        }
+        start <- value("Binding_Position_Start")
+        if (all(is.na(start)) || length(start) != length(ids)) {
+            return(NULL)
+        }
+        mm_text <- primers[[paste0(prefix, "Mismatch_pos_", direction)]]
+        where <- if (is.null(mm_text)) {
+            rep("()", length(ids))
+        } else {
+            positions_of(mm_text[i])
+        }
+        own <- if (direction == "fw") "Forward" else "Reverse"
+        sequence <- primers[[own]][i]
+        last <- vapply(where, function(w) {
+            digits <- strsplit(gsub("[()]", "", w), ",")[[1]]
+            at <- suppressWarnings(as.numeric(digits))
+            at <- at[!is.na(at)]
+            if (length(at) == 0) NA_real_ else nchar(sequence) - max(at) + 1
+        }, numeric(1), USE.NAMES = FALSE)
+        energy <- primers[["annealing_DeltaG"]]
+        free_energy <- rep(NA_real_, length(ids))
+        if (!is.null(energy) && prefix == "" &&
+                length(pieces(energy[i])) == length(ids)) {
+            free_energy <- as.numeric(pieces(energy[i]))
+        }
+        data.frame(primer = as.character(primers$ID[i]),
+            template = as.character(
+                templates$ID[match(ids, templates$Identifier)]),
+            direction = direction,
+            strand = if (direction == "fw") "+" else "-",
+            start = as.integer(start),
+            end = as.integer(value("Binding_Position_End")),
+            mismatches = as.integer(value("Nbr_of_mismatches")),
+            mismatch_3prime = last, free_energy = free_energy,
+            on_target = prefix == "",
+            status = if (prefix == "") "binds" else "off target",
+            reason = NA_character_, positions = where,
+            stringsAsFactors = FALSE)
+    }
+    rows <- list()
+    for (i in seq_len(nrow(primers))) {
+        type <- as.character(primers$Direction[i])
+        for (direction in c("fw", "rev")) {
+            if (type %in% c(direction, "both")) {
+                for (prefix in c("", "Off_")) {
+                    rows[[length(rows) + 1]] <- one(i, prefix, direction)
+                }
+            }
+        }
+    }
+    events <- do.call(rbind, rows)
+    if (is.null(events)) {
+        return(NULL)
+    }
+    events <- events[!is.na(events$template), , drop = FALSE]
+    rownames(events) <- NULL
+    events
+}
+
+# The binding events of primers for reading: those of their evaluation, else
+# (saved objects of version 1) those of their v1 columns. NULL if there is no
+# source, or if the templates are not those that were evaluated.
+site_events <- function(primers, templates) {
     ev <- evaluation_if_possible(primers)
-    if (is.null(state) || is.null(ev)) {
-        return(primers)
+    if (!is.null(ev)) {
+        if (!all(templates$ID %in% ev$templates$template)) {
+            return(NULL)
+        }
+        return(ev$events)
     }
-    columns <- coverage_column_families(ev$events, primers, state$templates)
-    for (name in setdiff(colnames(columns), colnames(primers))) {
-        primers[[name]] <- columns[[name]]
-    }
-    primers
+    legacy_events(primers, templates)
 }

@@ -4,17 +4,16 @@
 \alias{prepare_mm_plot}
 \title{Data Preparation for Mismatch Plot.}
 \usage{
-prepare_mm_plot(primer.df, template.df, mode = c("on_target", "off_target"))
+prepare_mm_plot(primer.df, template.df)
 }
 \arguments{
 \item{primer.df}{A \code{Primers} object.}
 
 \item{template.df}{A \code{Templates} object.}
-
-\item{mode}{Whether to compute for on-target or off-target events.}
 }
 \value{
-A data frame with binding information for every primer.
+A data frame with the binding sites of the primers on the templates
+(see \code{mismatch_sites}), or \code{NULL} without an evaluation.
 }
 \description{
 Data Preparation for Mismatch Plot.

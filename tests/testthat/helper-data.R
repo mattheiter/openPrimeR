@@ -31,3 +31,16 @@ evaluated <- function(primers, templates, settings, active = NULL) {
     }
     suppressWarnings(suppressMessages(run()))
 }
+
+# The primers with the comma-separated site columns of version 1, derived from
+# their evaluation, for tests that compare with the text columns.
+with_sites <- function(primers) {
+    state <- openPrimeR:::evaluation_state(primers)
+    events <- openPrimeR:::evaluation(primers)$events
+    columns <- openPrimeR:::coverage_column_families(events, primers,
+        state$templates)
+    for (name in setdiff(colnames(columns), colnames(primers))) {
+        primers[[name]] <- columns[[name]]
+    }
+    primers
+}
