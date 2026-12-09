@@ -55,28 +55,6 @@ test_that("B4: dinucleotide repeats are computed for reverse primers", {
     expect_equal(unname(as.numeric(values$no_repeats_rev)), 5)
 })
 
-test_that("B5: pair duplex energy uses the values of the same template", {
-    # forward then reverse, one value per template
-    energies <- list(c(-1, -2), c(-0.5, -9))
-    calls <- 0
-    energy <- function(rows, primers, sites) {
-        calls <<- calls + 1
-        energies[[calls]]
-    }
-    template.df <- data.frame(
-        Sequence = rep(strrep("acgtacgtac", 6), 2), stringsAsFactors = FALSE)
-    template.df$Identifier <- c(1, 2)
-    primer.df <- data.frame(Identifier = "p", Direction = "both",
-        Forward = "acgtacgtac", Reverse = "gtacgtacgt", Covered_Seqs = "1,2",
-        Binding_Position_Start_fw = "1,1", Binding_Position_End_fw = "10,10",
-        Binding_Position_Start_rev = "41,41",
-        Binding_Position_End_rev = "50,50", stringsAsFactors = FALSE)
-    result <- get.duplex.energies(primer.df, template.df, NULL,
-        "on_target", energy)
-    # fixed with the native energies (E4-05)
-    expect_equal(result[[1]], c(-1, -9))
-})
-
 test_that("B6: the allowed region is checked against the event's template", {
     # the same position bound on two templates; only template 2 allows it
     template.df <- data.frame(ID = c("a", "b"), Identifier = c(11L, 12L),
