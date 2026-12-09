@@ -268,22 +268,8 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     #######
     # binding range:
     #####
-    if (any(primer.df$Relative_Forward_Binding_Position_Start_fw != "")) {
-        binding.pos.fw <- quantile(c(as.numeric(unlist(strsplit(primer.df$Relative_Forward_Binding_Position_Start_fw, split = ","))), 
-                        as.numeric(unlist(strsplit(primer.df$Relative_Forward_Binding_Position_End_fw, split = ",")))))
-        binding.pos.fw <- c(binding.pos.fw[2], binding.pos.fw[4]) # IQR
-        binding.pos.fw <- paste0("[", paste0(ifelse(binding.pos.fw <= 0, as.character(binding.pos.fw), paste0("+", binding.pos.fw)), collapse = ","), "]")
-    } else {
-        binding.pos.fw <- NA
-    }
-    if (any(primer.df$Relative_Reverse_Binding_Position_Start_rev != "")) {
-        binding.pos.rev <- quantile(c(as.numeric(unlist(strsplit(primer.df$Relative_Reverse_Binding_Position_End_rev, split = ","))), 
-                         as.numeric(unlist(strsplit(primer.df$Relative_Reverse_Binding_Position_Start_rev, split = ",")))))
-        binding.pos.rev <- c(binding.pos.rev[2], binding.pos.rev[4]) # IQR
-        binding.pos.rev <- paste0("[", paste0(ifelse(binding.pos.rev <= 0, as.character(binding.pos.rev), paste0("+", binding.pos.rev)), collapse = ","), "]")
-    } else {
-        binding.pos.rev <- NA
-    }
+    binding.pos.fw <- binding_range_text(primer.df, "fw")
+    binding.pos.rev <- binding_range_text(primer.df, "rev")
     binding.df <- data.frame(Binding_Range_fw = binding.pos.fw, Binding_Range_rev = binding.pos.rev,
                              stringsAsFactors = FALSE)
                             
@@ -295,12 +281,21 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     } else {
         string.constraints <- c("Nbr_of_mismatches_rev", string.constraints)
     }
-    string.constraints <- string.constraints[string.constraints %in% colnames(primer.df)]
+    mismatch_names <- string.constraints[grepl("^Nbr_of_mismatches",
+        string.constraints)]
+    from_events <- setdiff(mismatch_names, colnames(primer.df))
+    from_events <- from_events[!is.null(set_sites(primer.df))]
+    string.constraints <- string.constraints[string.constraints %in%
+        c(colnames(primer.df), from_events)]
     string.res <- vector("list", length(string.constraints))
     for (i in seq_along(string.constraints)) {
         con <- string.constraints[i]
-        entries <- string.to.IQR(paste(primer.df[, con], collapse = ","))
-        string.res[[i]] <- entries
+        if (con %in% colnames(primer.df)) {
+            values <- paste(primer.df[, con], collapse = ",")
+        } else {
+            values <- mismatch_values(primer.df, sub(".*_", "", con))
+        }
+        string.res[[i]] <- string.to.IQR(values)
     }
     string.df <- do.call(cbind, string.res)
     colnames(string.df) <- string.constraints
@@ -316,6 +311,63 @@ primer.set.parameter.stats <- function(primer.df, mode.directionality, lex.seq) 
     #print("set stats:")
     #print(all.entries)
     return(all.entries)
+}
+# The sites that cover templates (constrained), one per primer, template and
+# direction, from the evaluation of the primers; NULL without one.
+set_sites <- function(primer.df) {
+    state <- evaluation_state(primer.df)
+    if (is.null(state)) {
+        return(NULL)
+    }
+    sites <- mismatch_sites(primer.df, state$templates)
+    if (is.null(sites)) {
+        return(NULL)
+    }
+    sites[sites$Coverage_Type == "constrained", , drop = FALSE]
+}
+
+# The numbers of mismatches of the sites of one direction, comma-separated.
+mismatch_values <- function(primer.df, direction) {
+    sites <- set_sites(primer.df)
+    paste(sites$Number_of_mismatches[sites$Direction == direction],
+        collapse = ",")
+}
+
+# The interquartile range of the binding positions of one direction, relative
+# to the allowed region of the templates, as text such as "[-30,+5]"; NA where
+# there are no sites. From the columns of version 1 where the primers have
+# them, else from the evaluation.
+binding_range_text <- function(primer.df, direction) {
+    columns <- if (direction == "fw") {
+        c("Relative_Forward_Binding_Position_Start_fw",
+            "Relative_Forward_Binding_Position_End_fw")
+    } else {
+        c("Relative_Reverse_Binding_Position_End_rev",
+            "Relative_Reverse_Binding_Position_Start_rev")
+    }
+    if (all(columns %in% colnames(primer.df))) {
+        if (!any(primer.df[[columns[1]]] != "")) {
+            return(NA)
+        }
+        parts <- lapply(columns, function(x) {
+            as.numeric(unlist(strsplit(primer.df[[x]], split = ",")))
+        })
+        values <- unlist(parts)
+    } else {
+        sites <- set_sites(primer.df)
+        state <- evaluation_state(primer.df)
+        if (is.null(sites) || !any(sites$Direction == direction)) {
+            return(NA)
+        }
+        regions <- binding_regions_from_sites(
+            mismatch_sites(primer.df, state$templates), primer.df,
+            state$templates, direction, direction)
+        values <- c(regions$Start, regions$End)
+    }
+    range <- stats::quantile(values)
+    range <- c(range[2], range[4])
+    signed <- ifelse(range <= 0, as.character(range), paste0("+", range))
+    paste0("[", paste0(signed, collapse = ","), "]")
 }
 #' Conversion of Comma-Separated String to IQR String
 #'
