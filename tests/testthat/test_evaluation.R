@@ -509,3 +509,16 @@ test_that("a report table of primers of both directions shows the pairs", {
     expect_equal(colnames(single)[1:5],
         c("ID", "Sequence", "Coverage", "Mismatches", "Position"))
 })
+
+test_that("the documented columns are those of the results", {
+    data(Ippolito, envir = environment())
+    primers <- evaluated(primer.df, template.df, settings)
+    found <- openPrimeR:::result_columns_found(primers)
+    docs <- openPrimeR:::result_column_docs()
+    expect_false(anyDuplicated(docs[c("table", "column")]) > 0)
+    expect_true(all(nzchar(docs$meaning)))
+    for (name in names(found)) {
+        documented <- docs$column[docs$table == name]
+        expect_setequal(documented, found[[name]])
+    }
+})
