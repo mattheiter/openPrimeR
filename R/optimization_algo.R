@@ -119,13 +119,16 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     init.algo <- match.arg(init.algo)
 
     # settings: argument, else stored configuration, else shipped (E5-11)
+    given <- is(settings, "DesignSettings")
     resolved <- resolve_settings(settings)
     settings <- resolved$settings
     if (missing(max.degen) && !is.null(resolved$options) &&
         !is.na(resolved$options$max_degen)) {
         max.degen <- resolved$options$max_degen
     }
-    message("Using ", resolved$source, ".")
+    if (!given) {
+        message("Using ", resolved$source, ".")
+    }
     mode.directionality <- match.arg(mode.directionality)
     opti.algo <- match.arg(opti.algo)
     if (opti.algo == "ILP") {

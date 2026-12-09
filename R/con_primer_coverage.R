@@ -156,7 +156,6 @@ evaluate_primer_cvg <- function(template.df, primers, mode.directionality = c("f
         }
         warn_unknown_frames(template.df, directions)
     }
-    message("Computing constrained coverage ...")
     # one search of the binding sites: the columns follow from the events
     events <- find_binding_events(primers, template.df, settings,
         max.sites = 5e7)

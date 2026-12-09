@@ -58,18 +58,21 @@ read_config <- function() {
 #'
 #' @param settings A \code{DesignSettings} object, the path of a settings file,
 #' or missing or \code{NULL}.
-#' @return A list with the \code{settings}, the \code{source} in words and the
+#' @return A list with the \code{settings}, the \code{source} in words, the
+#' \code{file} they were read from (\code{NULL} for an object) and the
 #' stored \code{options}, \code{NULL} unless the stored configuration was used.
 #' @keywords internal
 resolve_settings <- function(settings = NULL) {
     if (is(settings, "DesignSettings")) {
         supplied <- "the settings supplied"
-        return(list(settings = settings, source = supplied, options = NULL))
+        return(list(settings = settings, source = supplied, options = NULL,
+                file = NULL))
     }
     if (is.character(settings) && length(settings) == 1) {
         from <- paste("the settings file", settings)
         read <- read_settings(settings)
-        return(list(settings = read, source = from, options = NULL))
+        return(list(settings = read, source = from, options = NULL,
+                file = settings))
     }
     if (!is.null(settings)) {
         stop("Please provide a DesignSettings object or a settings file.")
@@ -77,14 +80,16 @@ resolve_settings <- function(settings = NULL) {
     stored <- read_config()
     if (!is.null(stored)) {
         from <- paste("the stored configuration in", stored$path)
-        found <- list(settings = stored$settings, source = from)
+        found <- list(settings = stored$settings, source = from,
+            file = config_files()[["settings"]])
         return(c(found, list(options = stored$options)))
     }
     file <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
         package = "openPrimeR")
     list(settings = suppressMessages(read_settings(file)),
         source = paste("the shipped settings 'A_Taq_PCR_design.xml'; run",
-            "setup_wizard() to store your own"), options = NULL)
+            "setup_wizard() to store your own"), options = NULL,
+        file = file)
 }
 
 # factors from the unit of the question to the unit of the settings (mol/l)
@@ -121,10 +126,11 @@ wizard_questions <- function(settings, preset_name) {
         list(key = "max_degen", text = "Maximal degeneracy of a primer",
             default = 16, type = "integer"),
         list(key = "max_primers",
-            text = "Maximal number of primers per direction (empty for none)",
-            default = NA, type = "integer"),
+            text = paste("Maximal number of primers per direction",
+                "(empty for unlimited)"),
+            default = NA, type = "integer", unset = "unlimited"),
         list(key = "threads", text = "Threads (empty to choose automatically)",
-            default = NA, type = "integer"),
+            default = NA, type = "integer", unset = "automatic"),
         # the one design value that the wizards ask for (ticket E9-19)
         list(key = "amplicon_min", text = "Shortest amplicon (bp)",
             default = design_options(settings)$amplicon[1],
@@ -157,27 +163,65 @@ parse_answer <- function(question, reply) {
     number
 }
 
-# one answer: reads the next scripted answer or a line, empty keeps the default
+# one answer: reads the next scripted answer or a line, empty keeps the default;
+# an invalid line typed by the user is asked again, an invalid scripted answer
+# keeps the default. A required question (the confirmation) has no default for
+# the user: an empty line is asked again, so that Enter does not decide
 ask_question <- function(question, answers, interactive) {
     default <- question$default
-    shown <- if (is.na(default)) "none" else as.character(default)
+    unset <- if (is.null(question$unset)) "none" else question$unset
+    shown <- if (is.na(default)) unset else as.character(default)
+    required <- isTRUE(question$required)
+    prompt <- if (required) {
+        paste0(question$text, ": ")
+    } else {
+        paste0(question$text, " [", shown, "]: ")
+    }
+    scripted <- length(answers$queue) > 0
     reply <- ""
-    if (length(answers$queue) > 0) {
+    shown_intro <- FALSE
+    if (scripted) {
         reply <- answers$queue[[1]]
         answers$queue <- answers$queue[-1]
-    } else if (interactive) {
-        reply <- readline(paste0(question$text, " [", shown, "]: "))
     }
-    reply <- trimws(reply)
-    if (reply == "") {
-        return(list(value = default, answers = answers))
+    repeat {
+        if (!scripted && interactive) {
+            # readline() cuts a prompt of more than 256 characters, so a long
+            # text goes before it
+            if (!is.null(question$intro) && !shown_intro) {
+                message(question$intro)
+                shown_intro <- TRUE
+            }
+            reply <- readline(prompt)
+        }
+        reply <- trimws(reply)
+        if (reply == "") {
+            if (required && !scripted && interactive) {
+                message(valid_hint(question))
+                next
+            }
+            return(list(value = default, answers = answers))
+        }
+        value <- parse_answer(question, reply)
+        if (!is.null(value)) {
+            return(list(value = value, answers = answers))
+        }
+        if (scripted || !interactive) {
+            message("'", reply, "' is not valid here; keeping ", shown, ".")
+            return(list(value = default, answers = answers))
+        }
+        message("'", reply, "' is not valid here. ", valid_hint(question))
     }
-    value <- parse_answer(question, reply)
-    if (is.null(value)) {
-        message("'", reply, "' is not valid here; keeping ", shown, ".")
-        value <- default
-    }
-    list(value = value, answers = answers)
+}
+
+# what a question accepts, for the message after an invalid answer
+valid_hint <- function(question) {
+    switch(question$type,
+        choice = paste0("Please enter one of: ",
+            paste(question$choices, collapse = ", "), "."),
+        integer = "Please enter a whole number of 1 or more.",
+        number = "Please enter a number of 0 or more.",
+        "Please try again.")
 }
 
 #' Guided Setup
@@ -249,11 +293,22 @@ setup_wizard <- function(answers = NULL, preset = c("A", "B", "C")) {
     conOptions(settings)$amplicon_min <- given$amplicon_min
     conOptions(settings)$amplicon_max <- given$amplicon_max
     design_options(settings)  # stops if the two do not fit
-    summary <- c(paste("Preset", preset), paste(names(given), unlist(
-        lapply(given, function(x) if (is.na(x)) "none" else x)), sep = " = "))
+    unset <- c(max_primers = "unlimited", threads = "automatic")
+    shown <- vapply(names(given), function(key) {
+        if (!is.na(given[[key]])) {
+            as.character(given[[key]])
+        } else if (key %in% names(unset)) {
+            unset[[key]]
+        } else {
+            "none"
+        }
+    }, character(1))
+    lines <- paste(names(given), shown, sep = " = ")
+    summary <- c(paste("Preset", preset), lines)
     message("Configuration:\n  ", paste(summary, collapse = "\n  "))
     confirm <- list(key = "confirm", text = "Save this configuration (yes/no)",
-        default = "no", type = "choice", choices = c("yes", "no"))
+        default = "no", type = "choice", choices = c("yes", "no"),
+        required = TRUE)
     reply <- ask_question(confirm, state, interactive)
     if (!identical(reply$value, "yes")) {
         message("Nothing was stored.")
@@ -268,7 +323,9 @@ setup_wizard <- function(answers = NULL, preset = c("A", "B", "C")) {
             given$max_primers),
         threads = ifelse(is.na(given$threads), "", given$threads))
     write.dcf(as.data.frame(as.list(stored)), files[["options"]])
-    message("Stored in ", dirname(files[["settings"]]), ".")
+    message("Stored in ", dirname(files[["settings"]]), ".\n",
+        "Next, run design_wizard() to prepare a primer design with these ",
+        "settings.")
     invisible(files[["settings"]])
 }
 

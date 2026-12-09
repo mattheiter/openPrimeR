@@ -15,7 +15,7 @@ design_summary(result, quiet = FALSE)
 The lines of text, invisibly if printed.
 }
 \description{
-Writes what a design says about itself: the score with its components, for
+Writes what a design says about itself: the score, for
 each direction the number of primers against the greedy size and the lower
 bound, the coverage by set size, the templates that stay uncovered and why,
 melting window, merges, amplicons, cross dimers, off-target sites and

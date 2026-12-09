@@ -12,3 +12,5 @@ cmake-build*/
 Rplots.pdf
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+/doc/
+/Meta/

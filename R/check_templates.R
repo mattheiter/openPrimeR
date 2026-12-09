@@ -296,7 +296,7 @@ run_template_checks <- function(template.df, direction,
     }
     warned <- found[found$severity == "warning", , drop = FALSE]
     if (nrow(warned) > 0) {
-        text <- paste0("The templates look wrong: ",
+        text <- paste0("The template check found points to review: ",
             paste0(warned$check, ": ", warned$message, collapse = " "),
             " Use check_templates() for the list and 'check = \"none\"' to ",
             "skip this check.")

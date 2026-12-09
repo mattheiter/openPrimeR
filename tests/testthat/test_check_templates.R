@@ -172,7 +172,7 @@ test_that("design_primers and evaluate_set signal the findings", {
     expect_s3_class(condition, "openPrimeR_input_warning")
     expect_match(conditionMessage(condition), "check_templates")
     expect_error(suppressWarnings(suppressMessages(run("error"))),
-        "look wrong")
+        "points to review")
     expect_null(warned(run("none")))
     old <- options(openPrimeR.check = "none")
     on.exit(options(old))
@@ -197,5 +197,5 @@ test_that("a design keeps the findings in its result", {
     strict <- function() {
         design_primers(templates, "fw", settings, check = "error")
     }
-    expect_error(suppressMessages(strict()), "look wrong")
+    expect_error(suppressMessages(strict()), "points to review")
 })

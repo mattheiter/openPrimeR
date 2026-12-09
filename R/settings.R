@@ -239,8 +239,11 @@ setMethod("initialize", "DesignSettings",
         sel.constraints <- con_select(names(constraints(.Object@Input_Constraints)))
         rm.cons <- setdiff(names(constraints(.Object@Input_Constraints)), sel.constraints)
         if (length(rm.cons) != 0) {
-            message("Due to missing external tools the following constraints were ignored:",
-                    paste(rm.cons, collapse = ","))
+            message("The option 'openPrimeR.constraint_order' does not list these ",
+                    "constraints, so they were ignored: ",
+                    paste(rm.cons, collapse = ", "),
+                    ". Reset it with options(openPrimeR.constraint_order = ",
+                    "NULL) and reload the package.")
         }
         sel.o <- con.order[con.order %in% sel.constraints]
         constraints(.Object@Input_Constraints) <- constraints(.Object@Input_Constraints)[sel.o]
@@ -251,8 +254,8 @@ setMethod("initialize", "DesignSettings",
         cvg.sel <- select_constraints(names(constraints(.Object@Coverage_Constraints))) # select_constraints here since we're not storing cvg constraints in option
         rm.cvg <- setdiff(names(constraints(.Object@Coverage_Constraints)), cvg.sel)
         if (length(rm.cvg) != 0) {
-            message("Due to missing external tools the following coverage constraints were ignored:",
-                    paste(rm.cvg, collapse = ","))
+            message("These coverage constraints are not available and were ",
+                    "ignored: ", paste(rm.cvg, collapse = ", "))
         }
         constraints(.Object@Coverage_Constraints) <- constraints(.Object@Coverage_Constraints)[cvg.sel]
         validObject(.Object)

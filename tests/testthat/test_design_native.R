@@ -450,7 +450,7 @@ test_that("the log of a design says how many templates the primers cover", {
             log <<- c(log, conditionMessage(m))
             invokeRestart("muffleMessage")
         }))
-    line <- grep("primers cover", log, value = TRUE)
+    line <- grep("they cover", log, value = TRUE)
     expect_length(line, 1)
     ratio <- as.numeric(get_cvg_ratio(result$opti, template.df[1:30, ]))
     covered <- sum(ratio * 30)

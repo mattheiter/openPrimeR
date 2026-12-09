@@ -9,7 +9,7 @@ test_that("the wizard writes files and a script that repeats the run", {
     data(Ippolito)
     sub <- template.df[1:30, ]
     folder <- tempfile("wizard")
-    answers <- c("fw", "keep", "no", "3", "1", "", "1", folder, "yes")
+    answers <- c("fw", "keep", "no", "3", "1", "", "100", folder, "yes")
     run <- function() design_wizard(sub, answers = answers)
     made <- suppressMessages(suppressWarnings(run()))
     expect_true(all(file.exists(made$files)))
@@ -90,4 +90,45 @@ test_that("the wizard asks for the amplicon length and stores it", {
     answers <- c("", "keep", "keep", "yes", "", "", "", "", "900", "100",
         tempfile("w"), "yes")
     expect_error(suppressMessages(suppressWarnings(run())), "amplicon")
+})
+
+test_that("a template file that does not exist is asked for again", {
+    file <- system.file("extdata", "showcase",
+        "Homo_sapiens_TRBV_templates.fasta", package = "openPrimeR")
+    typed <- c(tempfile("missing"), "", file, "fw", "keep")
+    asked <- 0
+    testthat::local_mocked_bindings(
+        interactive = function() TRUE,
+        readline = function(prompt) {
+            asked <<- asked + 1
+            if (asked > length(typed)) stop("stop here")
+            typed[asked]
+        },
+        .package = "base"
+    )
+    log <- character()
+    out <- try(withCallingHandlers(design_wizard(),
+        message = function(m) {
+            log <<- c(log, conditionMessage(m))
+            invokeRestart("muffleMessage")
+        }), silent = TRUE)
+    expect_true(any(grepl("There is no such file", log)))
+    expect_true(any(grepl("Please enter a file name", log)))
+    # the wizard went on after the file: the directions were asked
+    expect_gt(asked, 3)
+})
+
+test_that("the required coverage is asked in percent", {
+    data(Ippolito)
+    sub <- template.df[1:20, ]
+    folder <- tempfile("w")
+    answers <- c("fw", "keep", "yes", "", "", "", "90", folder, "yes")
+    made <- suppressMessages(suppressWarnings(
+        design_wizard(sub, answers = answers, estimate = FALSE)))
+    expect_match(made$call, "required.cvg = 0.9,", fixed = TRUE)
+    answers[7] <- "250"
+    answers[8] <- tempfile("w")
+    made <- suppressMessages(suppressWarnings(
+        design_wizard(sub, answers = answers, estimate = FALSE)))
+    expect_match(made$call, "required.cvg = 1,", fixed = TRUE)
 })

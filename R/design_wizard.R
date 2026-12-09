@@ -5,9 +5,9 @@
 
 # a question of the wizard
 make_question <- function(key, text, default = NA, type = "text",
-    choices = NULL) {
+    choices = NULL, required = FALSE, intro = NULL, unset = NULL) {
     list(key = key, text = text, default = default, type = type,
-        choices = choices)
+        choices = choices, required = required, intro = intro, unset = unset)
 }
 
 # the questions of one direction's binding region
@@ -15,8 +15,14 @@ region_questions <- function(direction, has_region) {
     name <- if (direction == "fw") "forward" else "reverse"
     key <- function(prefix) paste0(prefix, "_", direction)
     modes <- c("keep", "interval", "motif", "leader", "suggest")
-    mode_text <- paste("Binding region of the", name, "primers (keep,",
-        "interval, motif, leader file or suggest)")
+    mode_text <- paste("Binding region of the", name, "primers")
+    mode_intro <- paste0(
+        "Binding region of the ", name, " primers:\n",
+        "  keep: the regions already in the templates\n",
+        "  interval: first and last position, the same for all templates\n",
+        "  motif: a primer or IUPAC sequence located in each template\n",
+        "  leader: a FASTA file with the regions\n",
+        "  suggest: the best intervals, ranked by achievable coverage")
     motif_text <- paste("Motif or primer (IUPAC) that locates the", name,
         "region")
     default <- if (has_region) "keep" else "interval"
@@ -24,7 +30,8 @@ region_questions <- function(direction, has_region) {
     last <- paste("Last position of the", name, "region")
     leader <- paste("FASTA file with the", name, "regions")
     again <- "Mismatches allowed when locating it"
-    mode <- make_question(key("region"), mode_text, default, "choice", modes)
+    mode <- make_question(key("region"), mode_text, default, "choice", modes,
+        intro = mode_intro)
     list(mode = mode,
         start = make_question(key("start"), first, 1, "integer"),
         end = make_question(key("end"), last, 100, "integer"),
@@ -63,7 +70,7 @@ wizard_suggestion <- function(templates, direction, has, ask) {
 }
 
 # one direction's region from the answers
-wizard_region <- function(templates, direction, ask) {
+wizard_region <- function(templates, direction, ask, ask_file = ask) {
     column <- paste0("Allowed_Start_", direction)
     has <- column %in% names(templates) && !all(is.na(templates[[column]]))
     questions <- region_questions(direction, has)
@@ -82,7 +89,7 @@ wizard_region <- function(templates, direction, ask) {
         region$value <- ask(questions$motif)
         region$mismatches <- ask(questions$mismatches)
     } else if (mode == "leader") {
-        region$value <- ask(questions$leader)
+        region$value <- ask_file(questions$leader)
     } else if (mode == "suggest") {
         region$value <- wizard_suggestion(templates, direction, has, ask)
     }
@@ -115,7 +122,7 @@ wizard_apply_regions <- function(templates, regions, expressed) {
     set_coding_columns(templates, flag("fw"), flag("rev"), NULL, NULL)
 }
 
-# the R code that repeats the run
+# the R code that runs the design
 wizard_script <- function(files, call_args, when) {
     c(paste("# Written by design_wizard() on", when),
         "library(openPrimeR)",
@@ -131,16 +138,17 @@ wizard_script <- function(files, call_args, when) {
 #' binding regions (kept, an interval, a motif or primer to locate, a file of
 #' leader regions, or a suggestion), whether the regions are expressed, the
 #' allowed mismatches, the maximal degeneracy, an optional maximal number of
-#' primers, the required coverage and, for both directions, the length of the
-#' amplicon. Each question shows its default, which an
-#' empty answer keeps; the defaults come from the stored configuration (see
+#' primers, the required coverage in percent and, for both directions, the
+#' length of the amplicon. Each question shows its default, which an empty
+#' answer keeps; the defaults come from the stored configuration (see
 #' \code{\link{setup_wizard}}) or the shipped settings. Before anything is
 #' written, the regions are validated and a design with greedy selection only
-#' estimates the set size, the lower bound and the coverage.
+#' estimates the set size, the lower bound and the coverage. The wizard does not
+#' run the full design: the script it writes does.
 #'
 #' The result is a folder with the settings (\code{settings.xml}), the prepared
 #' templates (\code{templates.rds}) and an R script (\code{design.R}) that
-#' repeats the run without the wizard.
+#' runs the design without the wizard.
 #'
 #' In a session that is not interactive nothing is asked and nothing is
 #' written, unless \code{answers} is given.
@@ -179,15 +187,35 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         wiz$state <- reply$answers
         reply$value
     }
+    # a file that must exist: a typed name is asked again until it does; a
+    # scripted answer cannot be asked again and gives NA
+    ask_file <- function(question) {
+        repeat {
+            scripted <- length(wiz$state$queue) > 0
+            path <- ask(question)
+            if (!is.na(path) && file.exists(path)) {
+                return(path)
+            }
+            if (scripted || !interactive) {
+                return(NA_character_)
+            }
+            problem <- if (is.na(path)) {
+                "Please enter a file name."
+            } else {
+                paste0("There is no such file: '", path, "'.")
+            }
+            message(problem, " Please try again.")
+        }
+    }
     resolved <- resolve_settings(NULL)
     settings <- resolved$settings
     stored <- resolved$options
-    message("Settings from ", resolved$source, ".")
+    message(wizard_settings_text(resolved))
     if (is.null(templates)) {
-        path <- ask(list(key = "templates",
+        path <- ask_file(list(key = "templates",
                 text = "FASTA file with the templates", default = NA,
                 type = "text"))
-        if (is.na(path) || !file.exists(path)) {
+        if (is.na(path)) {
             message("There is no such file. Nothing was written.")
             return(invisible(NULL))
         }
@@ -208,7 +236,7 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
     wanted <- if (direction == "both") c("fw", "rev") else direction
     regions <- list()
     for (d in wanted) {
-        regions[[d]] <- wizard_region(templates, d, ask)
+        regions[[d]] <- wizard_region(templates, d, ask, ask_file)
     }
     was_expressed <- is.null(stored) || isTRUE(stored$expressed)
     expressed <- ask(make_question("expressed",
@@ -223,14 +251,16 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
             "integer"))
     most <- if (is.null(stored)) NA else stored$max_primers
     max_primers <- ask(make_question("max_primers",
-            "Maximal number of primers per direction (empty for none)", most,
-            "integer"))
-    required_text <- "Required coverage (share of the templates, 1 for all)"
-    required <- ask(make_question("required", required_text, 1, "number"))
-    if (required > 1) {
-        message("The coverage is at most 1; using 1.")
-        required <- 1
+            "Maximal number of primers per direction (empty for unlimited)",
+            most, "integer", unset = "unlimited"))
+    required_text <- paste("Share of the templates the primers must cover",
+        "(percent, 100 = all)")
+    percent <- ask(make_question("required", required_text, 100, "number"))
+    if (percent > 100) {
+        message("The share is at most 100 percent (all templates); using 100.")
+        percent <- 100
     }
+    required <- percent / 100
     conOptions(settings)$allowed_mismatches <- mismatches
     if (direction == "both") {
         # the one design value that the wizard asks for (ticket E9-19)
@@ -261,14 +291,14 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         output
     folder <- ask(make_question("output", "Folder for the files", where))
     confirm <- ask(make_question("confirm", "Write the files (yes/no)", "no",
-            "choice", c("yes", "no")))
+            "choice", c("yes", "no"), required = TRUE))
     if (!identical(confirm, "yes")) {
         message("Nothing was written.")
         return(invisible(NULL))
     }
     files <- wizard_write(folder, settings, prepared, call_args)
     message("Written to ", folder, "; run source(\"", files[["script"]],
-        "\") to repeat the design.")
+        "\") to run the design.")
     invisible(list(templates = prepared, settings = settings,
             call = call_args, files = files, estimate = result))
 }
@@ -306,6 +336,22 @@ wizard_estimate_text <- function(result, directions, n) {
     }
     paste0("Estimate (greedy selection): ",
         paste(vapply(directions, one, character(1)), collapse = "; "), ".")
+}
+
+# which settings the wizard loads: the file, where it comes from, how to change
+wizard_settings_text <- function(resolved) {
+    from <- if (is.null(resolved$options)) {
+        "no stored configuration; the settings shipped with the package"
+    } else {
+        "stored by setup_wizard()"
+    }
+    pcr <- PCR(resolved$settings)
+    chemistry <- paste0("Mg ", signif(pcr[["Mg_concentration"]] * 1e3, 3),
+        " mM, Na ", signif(pcr[["Na_concentration"]] * 1e3, 3), " mM, ",
+        "primers ", signif(pcr[["primer_concentration"]] * 1e9, 3), " nM")
+    paste0("Settings loaded from ", resolved$file, "\n  (", from, "; ",
+        chemistry, ")\n  To change the PCR conditions, run setup_wizard() ",
+        "first.")
 }
 
 # the files of the run

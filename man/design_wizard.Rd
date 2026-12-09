@@ -29,17 +29,18 @@ Walks through what a design run needs: the templates, the directions, the
 binding regions (kept, an interval, a motif or primer to locate, a file of
 leader regions, or a suggestion), whether the regions are expressed, the
 allowed mismatches, the maximal degeneracy, an optional maximal number of
-primers, the required coverage and, for both directions, the length of the
-amplicon. Each question shows its default, which an
-empty answer keeps; the defaults come from the stored configuration (see
+primers, the required coverage in percent and, for both directions, the
+length of the amplicon. Each question shows its default, which an empty
+answer keeps; the defaults come from the stored configuration (see
 \code{\link{setup_wizard}}) or the shipped settings. Before anything is
 written, the regions are validated and a design with greedy selection only
-estimates the set size, the lower bound and the coverage.
+estimates the set size, the lower bound and the coverage. The wizard does not
+run the full design: the script it writes does.
 }
 \details{
 The result is a folder with the settings (\code{settings.xml}), the prepared
 templates (\code{templates.rds}) and an R script (\code{design.R}) that
-repeats the run without the wizard.
+runs the design without the wizard.
 
 In a session that is not interactive nothing is asked and nothing is
 written, unless \code{answers} is given.

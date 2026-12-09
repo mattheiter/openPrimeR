@@ -299,7 +299,7 @@ design_explain <- function(prep, uncovered, template.df, options) {
 
 #' Summary of a Design
 #'
-#' Writes what a design says about itself: the score with its components, for
+#' Writes what a design says about itself: the score, for
 #' each direction the number of primers against the greedy size and the lower
 #' bound, the coverage by set size, the templates that stay uncovered and why,
 #' melting window, merges, amplicons, cross dimers, off-target sites and
@@ -322,12 +322,9 @@ design_summary <- function(result, quiet = FALSE) {
     }
     if (!is.null(result$score)) {
         score <- result$score
-        lost <- paste(names(score$lost), "=", round(score$lost, 1),
-            collapse = ", "
-        )
         add(
             "Score ", round(score$score, 1), " of 100, relative to the ",
-            "settings used (points lost: ", lost, ")"
+            "settings used"
         )
     }
     for (direction in intersect(c("fw", "rev"), names(report))) {
@@ -373,7 +370,7 @@ design_summary <- function(result, quiet = FALSE) {
         add(
             "Cross dimers below ", report$dimers$cutoff, " kcal/mol: ",
             report$dimers$before, " before repair, ", report$dimers$final,
-            " in the final set (", report$dimers$swaps, " swaps)"
+            " in the final set"
         )
     }
     if (!is.null(report$off_target)) {
@@ -387,7 +384,7 @@ design_summary <- function(result, quiet = FALSE) {
             add(
                 "Primers that can give unintended products: ",
                 repair$flagged.after, " (", repair$flagged.before,
-                " before ", repair$swaps, " swaps)"
+                " before repair)"
             )
         }
     }
@@ -471,7 +468,6 @@ design_primers_native <- function(
             column <- if (direction == "fw") "Forward" else "Reverse"
             candidates <- candidates[candidates[[column]] != "", ]
         } else {
-            message("# Candidates for the ", direction, " primers")
             design_progress(progress, 0.1, paste("Candidates:", direction))
             left("candidates")
             candidates <- get_initial_primers(sample.name, template.df, lengths,
@@ -485,9 +481,10 @@ design_primers_native <- function(
             candidates, settings, left("limits of the candidates"), options
         )
         message(
-            "#  ", nrow(candidates), " candidates, ",
-            length(preps[[direction]]$allowed), " within the limits, on ",
-            nrow(template.df), " templates"
+            "Candidates for ", direction_label(direction), " primers: ",
+            nrow(candidates), " found, ",
+            length(preps[[direction]]$allowed), " within the limits ",
+            "of the settings."
         )
         # fail before the other direction is prepared
         check_coverage_size(
@@ -533,13 +530,17 @@ design_primers_native <- function(
     windows <- design_windows(preps[usable], settings)
     window <- NULL
     if (!is.null(windows)) {
-        message("# Melting temperature windows: ", nrow(windows))
         design_progress(progress, 0.1, "Melting temperature windows")
+        n_windows <- nrow(windows)
         explore <- function(p) run_gated(p, windows, NULL, 0L)
         explored <- lapply(preps[usable], explore)
         best <- design_best_window(explored, nrow(windows))
         window <- windows[best, ]
         windows <- windows[best, , drop = FALSE]
+        message(
+            "Melting temperatures of the set: ", window$from, " to ",
+            window$to, " C (best of ", n_windows, " windows)."
+        )
     }
     state <- list(preps = list(), founds = list(), universes = list())
     universe <- NULL
@@ -549,7 +550,7 @@ design_primers_native <- function(
         if (!all(reach$reachable)) {
             universe <- reach$reachable
             message(
-                "#  ", sum(!reach$reachable), " templates cannot give an ",
+                sum(!reach$reachable), " templates cannot give an ",
                 "amplicon of ", amplicon_text(options$amplicon),
                 " and are not designed for."
             )
@@ -570,18 +571,18 @@ design_primers_native <- function(
         }
     }
     for (direction in directions[usable]) {
-        message("# Design of the ", direction, " primers")
         design_progress(progress, 0.2, paste("Design:", direction))
         prep <- preps[[direction]]
         prior <- length(state$founds[[setdiff(c("fw", "rev"), direction)]]$set)
         found <- run_gated(prep, windows, universe, prior = prior)[[1]]
         if (found$beta < options$beta) {
             message(
-                "#  A large set: coverage weighs more than binding ",
-                "strength (beta ", signif(options$beta, 3), " to ",
-                signif(found$beta, 3), "): ", length(found$set), " primers ",
-                "covering ", sum(found$covered), " templates instead of ",
-                found$first_size, " covering ", found$first_covered, "."
+                "The set is large, so coverage counts more than binding ",
+                "strength (beta lowered from ", signif(options$beta, 3),
+                " to ", signif(found$beta, 3), "): ", length(found$set),
+                " primers cover ", sum(found$covered), " templates, instead ",
+                "of ", found$first_size, " primers covering ",
+                found$first_covered, "."
             )
         }
         state$preps[[direction]] <- prep
@@ -591,10 +592,18 @@ design_primers_native <- function(
             # the reverse primers serve the templates the forward ones cover
             universe <- found$covered
         }
+        reach_note <- if (found$coverable < nrow(template.df)) {
+            paste0(" Only ", found$coverable, " can be reached by the ",
+                "candidates.")
+        } else {
+            ""
+        }
         message(
-            "#  ", length(found$set), " primers cover ",
-            sum(found$covered), " of ", nrow(template.df), " templates (",
-            found$coverable, " are within reach of the candidates)."
+            "The ", direction_label(direction), " set has ",
+            length(found$set), if (length(found$set) == 1) " primer" else
+                " primers", "; they cover ",
+            sum(found$covered), " of ", nrow(template.df), " templates.",
+            reach_note
         )
     }
     if (all(c("fw", "rev") %in% names(state$founds))) {
@@ -612,29 +621,26 @@ design_primers_native <- function(
     )
     if (state$off.target$flagged.before > 0) {
         changes <- if (options$repair.off.target) {
-            paste0(
-                state$off.target$flagged.after, " after ",
-                state$off.target$swaps, " swaps"
-            )
+            paste0(state$off.target$flagged.after, " left after repair")
         } else {
             "not repaired"
         }
         message(
-            "#  Off-target: ", state$off.target$flagged.before,
-            " primers can give unintended products, ", changes, "."
+            "Off-target binding: ", state$off.target$flagged.before,
+            " primers can give unintended products (", changes, ")."
         )
     }
     # no more selections: free the coverage before the final checks
     design_release(preps)
     if (state$dimers$before > 0) {
         repaired <- if (options$repair.dimers) {
-            paste0(state$dimers$after, " after ", state$dimers$swaps, " swaps")
+            paste0(state$dimers$after, " left after repair")
         } else {
             "not repaired"
         }
         message(
-            "#  Cross dimers: ", state$dimers$before, " pairs below ",
-            options$cross.dimer, " kcal/mol, ", repaired, "."
+            "Cross dimers: ", state$dimers$before, " primer pairs bind ",
+            "below ", options$cross.dimer, " kcal/mol (", repaired, ")."
         )
     }
     chosen <- list()
@@ -684,7 +690,7 @@ design_primers_native <- function(
         reports[[direction]]$merged <- merging$merges
         if (!is.null(merging$merges)) {
             message(
-                "#  ", nrow(merging$merges), " ", direction,
+                nrow(merging$merges), " ", direction,
                 " primers merged into degenerate primers."
             )
         }
@@ -707,8 +713,9 @@ design_primers_native <- function(
     reports$off_target$repair <- state$off.target
     if (reports$off_target$sites > 0) {
         message(
-            "#  Off-target sites that bind at ", options$off.target,
-            " kcal/mol or stronger: ", reports$off_target$sites, "."
+            "Off-target sites in the final set (binding at ",
+            options$off.target, " kcal/mol or stronger): ",
+            reports$off_target$sites, "."
         )
     }
     ordered <- lapply(names(chosen), function(d) {
@@ -727,8 +734,8 @@ design_primers_native <- function(
     reports$binding <- binding[shown]
     if (binding$weak > 0) {
         message(
-            "#  ", binding$weak, " templates are covered only by weak ",
-            "binding."
+            binding$weak, " templates are covered only by weak binding ",
+            "(see the binding summary of the result)."
         )
     }
     scored <- design_score(
@@ -744,8 +751,8 @@ design_primers_native <- function(
         pairs <- gate(measure())
         both <- pairs$forward & pairs$reverse
         message(
-            "#  ", sum(both), " templates are covered by both directions, ",
-            sum(both & pairs$amplicon_ok), " with an amplicon of ",
+            sum(both), " templates are covered by both directions; ",
+            sum(both & pairs$amplicon_ok), " of them give an amplicon of ",
             amplicon_text(options$amplicon), "."
         )
         if (any(both & !pairs$amplicon_ok)) {
@@ -774,4 +781,9 @@ design_primers_native <- function(
         all_used_constraints = list(settings), filtered = reports,
         report = reports, score = reports$score
     )
+}
+
+# "fw" and "rev" in words, for messages
+direction_label <- function(direction) {
+    c(fw = "forward", rev = "reverse")[[direction]]
 }

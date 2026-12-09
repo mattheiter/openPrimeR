@@ -76,3 +76,82 @@ test_that("reset_config removes only after confirmation", {
     expect_null(read_config())
     expect_message(reset_config(), "no stored")
 })
+
+test_that("an invalid typed answer is asked again, not skipped", {
+    question <- list(key = "confirm", text = "Save (yes/no)", default = "no",
+        type = "choice", choices = c("yes", "no"))
+    typed <- c("maybe", "7", "Yes")
+    asked <- 0
+    testthat::local_mocked_bindings(
+        readline = function(prompt) {
+            asked <<- asked + 1
+            typed[asked]
+        },
+        .package = "base"
+    )
+    expect_message(
+        reply <- ask_question(question, list(queue = list()), TRUE),
+        "Please enter one of: yes, no"
+    )
+    expect_equal(reply$value, "yes")
+    expect_equal(asked, 3)
+})
+
+test_that("an invalid scripted answer keeps the default", {
+    question <- list(key = "confirm", text = "Save (yes/no)", default = "no",
+        type = "choice", choices = c("yes", "no"))
+    expect_message(
+        reply <- ask_question(question, list(queue = list("maybe")), FALSE),
+        "keeping no"
+    )
+    expect_equal(reply$value, "no")
+})
+
+test_that("an empty answer to a required question is asked again", {
+    question <- list(key = "confirm", text = "Save (yes/no)", default = "no",
+        type = "choice", choices = c("yes", "no"), required = TRUE)
+    typed <- c("", "  ", "yes")
+    asked <- 0
+    testthat::local_mocked_bindings(
+        readline = function(prompt) {
+            asked <<- asked + 1
+            typed[asked]
+        },
+        .package = "base"
+    )
+    expect_message(
+        reply <- ask_question(question, list(queue = list()), TRUE),
+        "Please enter one of: yes, no"
+    )
+    expect_equal(reply$value, "yes")
+    expect_equal(asked, 3)
+    # a script with an empty answer still keeps the default
+    reply <- ask_question(question, list(queue = list("")), FALSE)
+    expect_equal(reply$value, "no")
+})
+
+test_that("a long explanation goes before the prompt, which stays short", {
+    question <- list(key = "mode", text = "Binding region", default = "keep",
+        type = "choice", choices = c("keep", "interval"),
+        intro = paste(rep("explanation", 40), collapse = " "))
+    prompts <- character()
+    testthat::local_mocked_bindings(
+        readline = function(prompt) {
+            prompts <<- c(prompts, prompt)
+            "interval"
+        },
+        .package = "base"
+    )
+    expect_message(
+        reply <- ask_question(question, list(queue = list()), TRUE),
+        "explanation explanation"
+    )
+    expect_equal(reply$value, "interval")
+    expect_lt(nchar(prompts[1]), 256)
+})
+
+test_that("the wizard points to design_wizard() after storing", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    expect_message(setup_wizard(answers = c(rep("", 13), "yes")),
+        "run design_wizard\\(\\)")
+})
