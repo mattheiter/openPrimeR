@@ -29,14 +29,14 @@ covered <- function(cvg, selected) {
 test_that("B3: removing redundant primers keeps coverage", {
     # primer 3 is redundant; primers 2 and 4 are needed
     cvg <- cbind(c(0, 0, 0), c(1, 1, 0), c(1, 0, 0), c(0, 0, 1))
-    kept <- remove.redundant.cols(c(2, 3, 4), cvg)
+    kept <- remove_redundant_cols(c(2, 3, 4), cvg)
     expect_equal(covered(cvg, kept), 1:3)
 })
 
 test_that("B3: a redundant primer is removed when all are replaceable", {
     # any two of primers 6, 7 and 8 cover everything; the others cover nothing
     cvg <- cbind(matrix(0, 3, 5), c(1, 1, 0), c(0, 1, 1), c(1, 0, 1))
-    kept <- remove.redundant.cols(c(6, 7, 8), cvg)
+    kept <- remove_redundant_cols(c(6, 7, 8), cvg)
     expect_equal(covered(cvg, kept), 1:3)
     expect_length(kept, 2)
 })
@@ -45,7 +45,7 @@ test_that("B4: dinucleotide repeats are computed for reverse primers", {
     primer.df <- data.frame(ID = "p", Identifier = "p", Forward = "",
         Reverse = "atatatatatgcgcaagc", Direction = "rev",
         stringsAsFactors = FALSE)
-    values <- compute.constraints(primer.df, "rev", NULL,
+    values <- compute_constraints(primer.df, "rev", NULL,
         read_settings(system.file(
             "extdata", "settings", "C_Taq_PCR_high_stringency.xml",
             package = "openPrimeR"
@@ -65,7 +65,7 @@ test_that("B6: the allowed region is checked against the event's template", {
     primer.df <- data.frame(ID = "p", Identifier = "p",
         Forward = "acgtacgtacgtacgtac", Reverse = "", Direction = "fw",
         stringsAsFactors = FALSE)
-    result <- evaluate.basic.cvg(template.df, primer.df, "fw", 0, "within")
+    result <- evaluate_basic_cvg(template.df, primer.df, "fw", 0, "within")
     # fixed with the native binding search (E3-07)
     expect_equal(result$Covered_Seqs, "12")
     expect_equal(result$Off_Covered_Seqs, "11")

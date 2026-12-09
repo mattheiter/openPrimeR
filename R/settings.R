@@ -145,18 +145,18 @@ fix_constraint_boundaries <- function(constraints, constraint.limits, fix.limit 
 }
 
 setMethod("show", "DesignSettings", function(object) {
-    con.tab <- create.constraint.table(constraints(object), 
+    con.tab <- create_constraint_table(constraints(object), 
                                        constraintLimits(object))
     # raw constraint name output: users should know the identifiers that are correct from the output.
     inactive.cons <- setdiff(names(object@Input_Constraints@status), names(constraints(object)))
     con.result <- list("Active" = con.tab, "Inactive" = inactive.cons)
-    cvg.con.tab <- create.constraint.table(cvg_constraints(object), NULL)
+    cvg.con.tab <- create_constraint_table(cvg_constraints(object), NULL)
     inactive.cons <- setdiff(names(object@Coverage_Constraints@status), names(cvg_constraints(object)))
     cvg.con.result <- list("Active" = cvg.con.tab, "Inactive" = inactive.cons)
-    PCR.tab <- create.PCR.table(PCR(object))
+    PCR.tab <- create_PCR_table(PCR(object))
     inactive.options <- setdiff(names(object@PCR_conditions@status), names(PCR(object)))
     PCR.result <- list("Active" = PCR.tab, "Inactive" = inactive.options)
-    opt.tab <- create.options.table(conOptions(object))
+    opt.tab <- create_options_table(conOptions(object))
     inactive.options <- setdiff(names(object@constraint_settings@status), names(conOptions(object)))
     opt.result <- list("Active" = opt.tab, "Inactive" = inactive.options)
     out <- list("Constraints" = con.result, "Coverage Constraints" = cvg.con.result,
@@ -248,7 +248,7 @@ setMethod("initialize", "DesignSettings",
         sel.o <- con.order[con.order %in% sel.constraints]
         constraint.boundaries <- fix_constraint_boundaries(constraints(.Object@Input_Constraints), constraints(.Object@Input_Constraint_Boundaries)[sel.o])
         constraints(.Object@Input_Constraint_Boundaries) <- constraint.boundaries
-        cvg.sel <- select.constraints(names(constraints(.Object@Coverage_Constraints))) # select.constraints here since we're not storing cvg constraints in option
+        cvg.sel <- select_constraints(names(constraints(.Object@Coverage_Constraints))) # select_constraints here since we're not storing cvg constraints in option
         rm.cvg <- setdiff(names(constraints(.Object@Coverage_Constraints)), cvg.sel)
         if (length(rm.cvg) != 0) {
             message("Due to missing external tools the following coverage constraints were ignored:",
@@ -434,407 +434,6 @@ check_settings_validity <- function(object) {
 # GETTERS
 ############
 
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraints
-#' @exportMethod constraints
-#' @return \code{constraints} gets a list with the active constraint settings.
-#' @keywords Settings
-setGeneric("constraints", function(x) standardGeneric("constraints"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraints,DesignSettings-method
-setMethod("constraints", "DesignSettings", function(x) {
-    sel <- names(constraints(x@Input_Constraints))
-    #print("Constraint getter:")
-    #print(class(x@Input_Constraints))
-    constraints(x@Input_Constraints)[con_select(sel)]
-})
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraints,AbstractConstraintSettings-method
-setMethod("constraints", c("AbstractConstraintSettings"), 
-    function(x) {
-        return(x@settings)    
-    }
-)
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases cvg_constraints
-#' @exportMethod cvg_constraints
-#' @return \code{cvg_constraints} returns the list of active coverage constraints.
-setGeneric("cvg_constraints", function(x) standardGeneric("cvg_constraints"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases cvg_constraints,DesignSettings-method
-setMethod("cvg_constraints", "DesignSettings", function(x) {
-    sel <- names(constraints(x@Coverage_Constraints))
-    # select only the possible constraints from the settings (tool dependencies):
-    constraints(x@Coverage_Constraints)[select.constraints(sel)]
-})
-
-#' Getter for Filtering Constraints.
-#'
-#' Gets the constraints on the physicochemical properties
-#' that are used for the filtering procedure when designing primers
-#' using the \code{Input_Constraints} slot of the provided
-#' \code{DesignSettings} object \code{x}.
-#' @return Gets the list of filtering constraints.
-#' @name filters
-#' @keywords internal
-#' @rdname filters-methods
-setGeneric("filters", function(x) standardGeneric("filters"))
-
-#' @rdname filters-methods
-#' @aliases filters,DesignSettings-method
-#' @param x A \code{DesignSettings} object.
-setMethod("filters", "DesignSettings", function(x) {
-    # return all filters except for those only relevant to the optimization procedure:
-    opti.names <- c("melting_temp_diff", "cross_dimerization")
-    sel <- setdiff(names(constraints(x@Input_Constraints)), opti.names)
-    constraints(x@Input_Constraints)[con_select(sel)]
-})
-
-#' Getter for Filtering Constraint Limits.
-#'
-#' Gets the limits on the constraints
-#' that are used for the filtering procedure when designing primers
-#' using the \code{Input_Constraint_Boundaries} slot of the provided
-#' \code{DesignSettings} object \code{x}.
-#' @return Gets the list of filtering limits.
-#' @name filterLimits
-#' @rdname filterLimits-methods
-#' @keywords internal
-setGeneric("filterLimits", function(x) standardGeneric("filterLimits"))
-
-#' @rdname filterLimits-methods
-#' @aliases filterLimits,DesignSettings-method
-#' @param x A \code{DesignSettings} object.
-setMethod("filterLimits", "DesignSettings", function(x) {
-    opti.names <- c("melting_temp_diff", "cross_dimerization")
-    sel <- setdiff(names(constraints(x@Input_Constraint_Boundaries)), opti.names)
-    constraints(x@Input_Constraint_Boundaries)[con_select(sel)]
-})
-
-#' Getter for Optimization Constraints.
-#'
-#' Gets the constraints on the physicochemical properties
-#' that are applied just before the optimization procedure
-#' using the \code{Input_Constraints} slot of the provided
-#' \code{DesignSettings} object \code{x}.
-#' @return Gets the list of optimization constraints.
-#' @name opti
-#' @rdname opti-methods
-#' @keywords internal
-setGeneric("opti", function(x) standardGeneric("opti"))
-
-#' @rdname opti-methods
-#' @aliases opti,DesignSettings-method
-#' @param x A \code{DesignSettings} object.
-setMethod("opti", "DesignSettings", function(x) {
-    # define the constraints for filtering in the optimization procedure
-    opti.names <- c("melting_temp_diff", "cross_dimerization")
-    sel.constraints <- con_select(names(constraints(x@Input_Constraints)))[names(constraints(x@Input_Constraints)) %in% opti.names]
-    opti.cons <- constraints(x@Input_Constraints)[sel.constraints]
-    opti.cons
-})
-
-#' Getter for Optimization Constraint Limits.
-#'
-#' Gets the limits for the constraints
-#' that are applied just before the optimization procedure
-#' using the \code{Input_Constraint_Boundaries} slot of the provided
-#' \code{DesignSettings} object \code{x}.
-#' @return Gets the optimization constraint limits.
-#' @name optiLimits
-#' @rdname optiLimits-methods
-#' @keywords internal
-setGeneric("optiLimits", function(x) standardGeneric("optiLimits"))
-
-#' @rdname optiLimits-methods
-#' @aliases optiLimits,DesignSettings-method
-#' @param x A \code{DesignSettings} object.
-setMethod("optiLimits", "DesignSettings", function(x) {
-    opti.names <- c("melting_temp_diff", "cross_dimerization")
-    sel <- names(constraints(x@Input_Constraint_Boundaries))[names(constraints(x@Input_Constraint_Boundaries)) %in% opti.names]
-    opti.cons <- constraints(x@Input_Constraint_Boundaries)[sel]
-    opti.cons
-})
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases PCR
-#' @return \code{PCR} gets the list of PCR conditions defined in the
-#' provided \code{DesignSettings} object.
-#' @exportMethod PCR
-setGeneric("PCR", function(x) standardGeneric("PCR"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases PCR,DesignSettings-method
-setMethod("PCR", "DesignSettings", function(x) {
-    constraints(x@PCR_conditions)
-})
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases conOptions
-#' @exportMethod conOptions
-#' @return \code{conOptions} returns a list with constraint options.
-setGeneric("conOptions", function(x) standardGeneric("conOptions"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases conOptions,DesignSettings-method
-setMethod("conOptions", "DesignSettings", 
-    function(x) {
-        constraints(x@constraint_settings)
-    }
-)
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraintLimits
-#' @return \code{constraintLimits} gets the list of constraint limits.
-#' @exportMethod constraintLimits
-setGeneric("constraintLimits", function(x) standardGeneric("constraintLimits"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraintLimits,DesignSettings-method
-setMethod("constraintLimits", "DesignSettings", 
-	function(x) {
-        sel <- con_select(names(constraints(x@Input_Constraint_Boundaries)))
-		constraints(x@Input_Constraint_Boundaries)[sel]
-	}
-)
-
-###############
-# SETTERS
-###############
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraints<-
-#' @details
-#' For an overview of permissible constraints,
-#' please consider the \code{\link{ConstraintSettings}} documentation.
-#'
-#' @exportMethod constraints<-
-#' @return \code{constraints<-} sets the list of constraints in a \code{DesignSettings} object.
-#' @examples
-#' 
-#' # Load some settings
-#' data(Ippolito)
-#' # View the active constraints
-#' constraints(settings)
-#' # Require a minimal GC clamp extent of 0
-#' constraints(settings)$gc_clamp["min"] <- 0
-#' # View available constraints
-#' settings
-setGeneric("constraints<-", function(x, value) standardGeneric("constraints<-"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraints<-,DesignSettings,list-method
-setReplaceMethod("constraints", c("DesignSettings", "list"), 
-    # NB: setReplaceMethod: second argument MUST be named 'value'
-	function(x, value) {
-        # modify constraint limits if necessary
-        # a) ensure that constraints are in the right order
-        con.order <- getOption("openPrimeR.constraint_order")
-        sel.constraints <- con.order[con.order %in% names(value)]
-        if (length(sel.constraints) != length(value)) {
-           warning("The following constraint identifiers are not valid and were ignored: ",
-                    paste0(names(value)[!names(value) %in% con.order], sep = ","), ".\nThe following constraints are valid: ", paste0(con.order, collapse = ","))
-        }
-        value <- value[con.order[con.order %in% names(value)]]
-        # b) ensure that limit and constraint entries are concordant
-        #print("con value: ")
-        #print(value)
-        fixed.limits <- fix_constraint_boundaries(value, constraintLimits(x))
-        constraints(x@Input_Constraint_Boundaries) <- fixed.limits
-		constraints(x@Input_Constraints) <- value
-		validObject(x)
-		x
-	}
-)
-
-#' Options Added Since an Object was Made
-#'
-#' Objects saved by earlier versions lack the optional options that were added
-#' since. They are added as inactive, so the objects stay valid. Entries that
-#' were removed are dropped.
-#'
-#' @param x An \code{AbstractConstraintSettings} object.
-#' @return The object, with all options of its class in the status.
-#' @keywords internal
-add_new_options <- function(x) {
-    known <- methods::new(class(x))@status
-    # entries that version 2 removed are dropped
-    x@status <- x@status[!names(x@status) %in% removed.settings]
-    x@settings <- x@settings[!names(x@settings) %in% removed.settings]
-    missing <- setdiff(names(known), names(x@status))
-    if (length(missing) != 0) {
-        x@status <- c(x@status, stats::setNames(rep(FALSE, length(missing)),
-            missing))[names(known)]
-    }
-    x
-}
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraints<-,AbstractConstraintSettings,list-method
-setReplaceMethod("constraints", c("AbstractConstraintSettings", "list"),
-    function(x, value) {
-        x <- add_new_options(x)
-        value <- value[!names(value) %in% removed.settings]
-        m <- match(names(value), names(x@status))
-        if (any(is.na(m))) {
-            warning("The following constraints were ignored due to invalidity: ",
-                    paste0(names(value)[is.na(m)], sep = ","),
-                    ".\nOnly the follwing options are valid: ",
-                    paste0(names(x@status), collapse = ","))
-        }
-        value <- value[!is.na(m)]
-        x@settings <- value
-        # activate the input constraints, deactivate all others
-        x@status[names(value)] <- TRUE
-        deactivate.idx <- setdiff(seq_along(x@status), m[!is.na(m)])
-        x@status[deactivate.idx] <- FALSE
-        # check for correct list structure with the validity function:
-        validObject(x)
-        return(x)
-    }
-)
-
-
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases cvg_constraints<-
-#' @exportMethod cvg_constraints<-
-#' @return \code{cvg_constraints<-} sets the list of coverage constraints in the provided \code{DesignSettings} object.
-#' @examples
-#' 
-#' # Load some settings
-#' data(Ippolito)
-#' # View all active coverage constraints
-#' cvg_constraints(settings)
-#' # Require a stronger free energy of annealing for a coverage event
-#' cvg_constraints(settings)$annealing_DeltaG <- c("max" = -5)
-#' # View available coverage constraints:
-#' settings
-setGeneric("cvg_constraints<-", function(x, value) standardGeneric("cvg_constraints<-"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases cvg_constraints<-,DesignSettings-method
-setReplaceMethod("cvg_constraints", "DesignSettings", 
-	function(x, value) {
-		constraints(x@Coverage_Constraints) <- value
-		validObject(x)
-		x
-	}
-)
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraintLimits<-
-#' @exportMethod constraintLimits<-
-#' @return \code{constraintLimits<-} sets the list of constraint limits in 
-#' the provided \code{DesignSettings} object.
-#' @examples
-#'
-#' # Load some settings
-#' data(Ippolito)
-#' # View the active constraint limits
-#' constraintLimits(settings)
-#' # Extend the GC relaxation limit
-#' constraintLimits(settings)$gc_clamp <- c("min" = 0, "max" = 6)
-#' # View available constraints
-#' settings
-setGeneric("constraintLimits<-", function(x, value) standardGeneric("constraintLimits<-"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases constraintLimits<-,DesignSettings-method
-setReplaceMethod("constraintLimits", "DesignSettings", 
-	function(x, value) {
-        # modify the settings if necessary
-        # a) ensure that constraints are in the right order
-        con.order <- getOption("openPrimeR.constraint_order")
-        value <- value[con.order[con.order %in% names(value)]]
-        # b) ensure that constraint limits and settings are still compatible
-        fixed.settings <- fix_constraint_boundaries(constraints(x), value, fix.limit = FALSE)
-		constraints(x@Input_Constraint_Boundaries) <- value
-        constraints(x@Input_Constraints) <- fixed.settings
-		validObject(x)
-		x
-	}
-)
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases PCR<-
-#' @return \code{PCR<-} sets the constraint options in the provided
-#' \code{DesignSettings} object.
-#' @exportMethod PCR<-
-#' @examples
-#' 
-#' # Load some settings
-#' data(Ippolito)
-#' # View the active PCR conditions
-#' PCR(settings)
-#' # Evaluate primers with a fixed annealing temperature
-#' PCR(settings)$annealing_temperature <- 50 # celsius
-#' # View available PCR conditions
-#' settings
-setGeneric("PCR<-", function(x, value) standardGeneric("PCR<-"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases PCR<-,DesignSettings-method
-setReplaceMethod("PCR", "DesignSettings", 
-	function(x, value) {
-		constraints(x@PCR_conditions) <- value
-		validObject(x)
-		x
-	}
-)
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases conOptions<-
-#' @exportMethod conOptions<-
-#' @return \code{conOptions<-} sets the specified list of constraint options in the provided \code{DesignSettings} object.
-#' @examples
-#'
-#' # Load some settings
-#' data(Ippolito)
-#' # View the active constraint options
-#' conOptions(settings)
-#' # Prevent mismatch binding events
-#' conOptions(settings)$allowed_mismatches <- 0
-#' # View available constraint options
-#' settings
-setGeneric("conOptions<-", function(x, value) standardGeneric("conOptions<-"))
-
-#' @rdname Settings
-#' @name Settings
-#' @aliases conOptions<-,DesignSettings-method
-setReplaceMethod("conOptions", "DesignSettings", 
-	function(x, value) {
-		constraints(x@constraint_settings) <- value
-		validObject(x)
-		x
-	}
-)
-#################################
-
 #' Parse XML Constraint Data.
 #'
 #' Parses the constraint settings contained in an XML object.
@@ -842,7 +441,7 @@ setReplaceMethod("conOptions", "DesignSettings",
 #' @param xml_data XML object from a parsed XML file.
 #' @return List with constraint settings.
 #' @keywords internal
-parse.constraints <- function(xml_data) {
+parse_constraints <- function(xml_data) {
     result <- vector("list", length(xml_data))
     for (i in seq_along(xml_data)) {
         # for every set of constraints (filtering/optimization etc.)
@@ -932,12 +531,12 @@ read_settings <- function(filename = list.files(
         }
         data <- XML::xmlParse(filename)
         xml_data <- XML::xmlToList(data)
-        con.setting <- parse.constraints(xml_data)
+        con.setting <- parse_constraints(xml_data)
         con.setting
     })
     if (is(con.setting, "try-error")) {
         msg <- "Error while parsing settings XML file. Please check your input."
-        my.error("XML_Parsing_Error", msg)
+        my_error("XML_Parsing_Error", msg)
     }
     con.setting <- drop_removed_settings(filename, con.setting)
     check_deprecated_settings(filename, con.setting)
@@ -956,7 +555,7 @@ read_settings <- function(filename = list.files(
     }
     if (!frontend) {
         # for backend: convert the settings to non-prefixed notation
-        con.setting$PCR_conditions <- convert.PCR.units(con.setting$PCR_conditions, to.mol = TRUE)
+        con.setting$PCR_conditions <- convert_PCR_units(con.setting$PCR_conditions, to.mol = TRUE)
     }
 	# construct DesignSettings object
     settings <- DesignSettings(con.setting$Input_Constraints,
@@ -974,7 +573,7 @@ read_settings <- function(filename = list.files(
 #' If \code{FALSE} convert to the unit representation in the XML.
 #' @return List with concentrations for usage in the backend.
 #' @keywords internal
-convert.PCR.units <- function(pcr.settings, to.mol = TRUE) {
+convert_PCR_units <- function(pcr.settings, to.mol = TRUE) {
     # Ion concentrations are in mM in XML
     ions <- c("Na_concentration", "Mg_concentration", "K_concentration",
             "Tris_concentration")
@@ -1018,7 +617,7 @@ convert.PCR.units <- function(pcr.settings, to.mol = TRUE) {
 #' @param set.name Identifier for the constraint settings.
 #' @return XML string containing the constraint settings.
 #' @keywords internal
-constraints.xml.format <- function(constraints, set.name) {
+constraints_xml_format <- function(constraints, set.name) {
     # create a consistent format for the constraints for xml output
     main <- "constraint"
     out <- rep("", length(constraints))
@@ -1062,7 +661,7 @@ constraints.xml.format <- function(constraints, set.name) {
 #' out.file <- tempfile("my_settings", fileext = ".xml")
 #' write_settings(settings, out.file)
 write_settings <- function(settings, fname) {
-    XML <- create.constraint.XML(constraints(settings), constraintLimits(settings), 
+    XML <- create_constraint_XML(constraints(settings), constraintLimits(settings), 
                                  cvg_constraints(settings), PCR(settings), conOptions(settings))
     f <- file(fname)
     write(XML, f)
@@ -1079,7 +678,7 @@ write_settings <- function(settings, fname) {
 #' @param constraint.settings Other settings of constraints (e.g. coverage).
 #' @return String in XML format containing all constraint settings.
 #' @keywords internal
-create.constraint.XML <- function(filtering.constraints, c.f.lim, 
+create_constraint_XML <- function(filtering.constraints, c.f.lim, 
                                   cvg.constraints, PCR.settings, constraint.settings) {
     comment <- "<!--These settings were automatically generated by openPrimeR. Please do not edit!-->"
     root.node <- "<design_settings>"
@@ -1093,7 +692,7 @@ create.constraint.XML <- function(filtering.constraints, c.f.lim,
         c.f.lim <- c.f.lim[m[!is.na(m)]]
     }
     if (length(filtering.constraints) != 0) {
-        c.f.in <- constraints.xml.format(filtering.constraints, "Input_Constraints")
+        c.f.in <- constraints_xml_format(filtering.constraints, "Input_Constraints")
     } else {
         c.f.in <- ""
     }
@@ -1101,7 +700,7 @@ create.constraint.XML <- function(filtering.constraints, c.f.lim,
     # Constraints limits
     ######################
     if (length(c.f.lim) != 0) {
-        c.f.lim <- constraints.xml.format(c.f.lim, "Input_Constraint_Boundaries")
+        c.f.lim <- constraints_xml_format(c.f.lim, "Input_Constraint_Boundaries")
     } else {
         c.f.lim <- ""
     }
@@ -1109,7 +708,7 @@ create.constraint.XML <- function(filtering.constraints, c.f.lim,
     # Coverage constraints
     ######################
     if (length(cvg.constraints) != 0) {
-        c.cvg <- constraints.xml.format(cvg.constraints, "Coverage_Constraints")
+        c.cvg <- constraints_xml_format(cvg.constraints, "Coverage_Constraints")
     } else {
         c.cvg <- ""
     }
@@ -1117,12 +716,12 @@ create.constraint.XML <- function(filtering.constraints, c.f.lim,
     # PCR settings
     ##############
     # convert the raw, molar concentrations to XML units (nM and such)
-    PCR.settings <- convert.PCR.units(PCR.settings, to.mol = FALSE)
+    PCR.settings <- convert_PCR_units(PCR.settings, to.mol = FALSE)
     # turn TRUE/FALSE to active/inactive
     PCR.settings <- lapply(PCR.settings, function(x) ifelse(is.logical(x[[1]]), 
                                   ifelse(x[[1]] == TRUE, "active", ifelse(x[[1]] == FALSE, "inactive", x[[1]])), 
                                   x[[1]]))
-    PCR.settings <- constraints.xml.format(PCR.settings, "PCR_conditions")
+    PCR.settings <- constraints_xml_format(PCR.settings, "PCR_conditions")
     #############################
     # Constraint options
     #######################
@@ -1130,7 +729,7 @@ create.constraint.XML <- function(filtering.constraints, c.f.lim,
     constraint.settings <- lapply(constraint.settings, function(x) ifelse(is.logical(x[[1]]), 
                                   ifelse(x[[1]] == TRUE, "active", ifelse(x[[1]] == FALSE, "inactive", x[[1]])), 
                                   x[[1]]))
-    constraint.settings <- constraints.xml.format(constraint.settings, "constraint_settings")  # constraint options
+    constraint.settings <- constraints_xml_format(constraint.settings, "constraint_settings")  # constraint options
     sep <- "\n"
     out <- paste(comment, root.node, c.f.in, c.f.lim, c.cvg, PCR.settings, 
                  constraint.settings, end.node, sep = sep)
@@ -1201,7 +800,7 @@ listToXml <- function(item, tag) {
 #' @param format.type The type of formatting to be performed on the table
 #' @return A data frame giving an overview of the constraints.
 #' @keywords internal
-constraints.to.df <- function(limit.constraints, out.names, format.type = c("backend", "shiny", "report")) {
+constraints_to_df <- function(limit.constraints, out.names, format.type = c("backend", "report")) {
     if (length(out.names) != 1) {
         stop("out.names must have length 1")
     }
@@ -1242,10 +841,7 @@ constraints.to.df <- function(limit.constraints, out.names, format.type = c("bac
     }
     if (length(df) != 0) {
         df$Constraint <- rownames(df)
-        if (format.type == "shiny") {
-            # annotate units with html units
-            df$Constraint <- unlist(constraints_to_unit(df$Constraint, TRUE, "HTML"))
-        } else if (format.type == "report") {
+        if (format.type == "report") {
             df$Constraint <- unlist(constraints_to_unit(df$Constraint, TRUE, "report"))
         } else {
             # don't annotate units
@@ -1253,15 +849,10 @@ constraints.to.df <- function(limit.constraints, out.names, format.type = c("bac
         }
         df[,2:3] <- apply(df[,2:3], 2, function(x) round(x,3))
         # introduce interval notation:
-        if (format.type %in% c("shiny", "report")) {
+        if (format.type == "report") {
             # change NA to infinity symbols
-            if (format.type == "shiny") {
-                s1 <- "-&infin;"
-                s2 <- "&infin;"
-            } else {
-                s1 <- "$-\\infty$"
-                s2 <- "$\\infty$"
-            }
+            s1 <- "$-\\infty$"
+            s2 <- "$\\infty$"
             df[,2][is.na(df[,2])] <- s1
             df[,3][is.na(df[,3])] <- s2
         }
@@ -1285,8 +876,8 @@ constraints.to.df <- function(limit.constraints, out.names, format.type = c("bac
 #' @param format.type The type of formatting to be performed on entries.
 #' @return Data frame with summary of constraints.
 #' @keywords internal
-create.constraint.table <- function(constraints, constraint.limits = NULL, constraints.used.fw = NULL, 
-                                    constraints.used.rev = NULL, format.type = c("backend", "shiny", "report")) {
+create_constraint_table <- function(constraints, constraint.limits = NULL, constraints.used.fw = NULL, 
+                                    constraints.used.rev = NULL, format.type = c("backend", "report")) {
     if (length(constraints) == 0) {
         return(NULL)
     }
@@ -1296,26 +887,26 @@ create.constraint.table <- function(constraints, constraint.limits = NULL, const
     output.constraints.fw <- constraints.used.fw
     output.constraints.rev <- constraints.used.rev
     if (length(input.constraints) != 0) {
-        input.constraints <- constraints.to.df(input.constraints, "Target range", format.type)
+        input.constraints <- constraints_to_df(input.constraints, "Target range", format.type)
     }
     if (length(output.constraints.fw) != 0) {
         out.names <- "Used range (fw)"
         # reorder
         m <- match(names(constraints), names(output.constraints.fw))
-        output.constraints.fw <- constraints.to.df(output.constraints.fw[m[!is.na(m)]], out.names, format.type)
+        output.constraints.fw <- constraints_to_df(output.constraints.fw[m[!is.na(m)]], out.names, format.type)
     }
     if (length(output.constraints.rev) != 0) {
         out.names <- "Used range (rev)"
         # reorder
         m <- match(names(constraints), names(output.constraints.rev))
-        output.constraints.rev <- constraints.to.df(output.constraints.rev[m[!is.na(m)]], out.names, format.type)
+        output.constraints.rev <- constraints_to_df(output.constraints.rev[m[!is.na(m)]], out.names, format.type)
     }
     if (length(input.constraints) != 0 && length(limit.constraints) != 0) {
         # only show relevant limits/reorder
         m <- match(names(constraints), names(constraint.limits))
         limit.constraints <- limit.constraints[m[!is.na(m)]]
         out.names <- "Limit range"
-        limit.constraints <- constraints.to.df(limit.constraints, out.names, format.type)
+        limit.constraints <- constraints_to_df(limit.constraints, out.names, format.type)
     }
     result <- input.constraints
     if (length(limit.constraints) != 0) {
@@ -1343,12 +934,10 @@ create.constraint.table <- function(constraints, constraint.limits = NULL, const
 #' @param format.type How the table shall be formatted.
 #' @return A data frame.
 #' @keywords internal
-create.other.table <- function(other.settings, col.names, format.type) {
+create_other_table <- function(other.settings, col.names, format.type) {
     option.names <- names(other.settings)
     if (format.type == "backend") {
         # nothing to format
-    } else if (format.type == "shiny") {
-        option.names <- constraints_to_unit(option.names, TRUE, "HTML")
     } else { # report format
         option.names <- constraints_to_unit(option.names, TRUE, format.type)
     }
@@ -1366,10 +955,10 @@ create.other.table <- function(other.settings, col.names, format.type) {
 #' @param format.type How the table shall be formatted.
 #' @return A data frame.
 #' @keywords internal
-create.options.table <- function(other.settings, 
-                        format.type = c("backend", "shiny", "report")) {
+create_options_table <- function(other.settings, 
+                        format.type = c("backend", "report")) {
     format.type <- match.arg(format.type)
-    df <- create.other.table(other.settings, c("Option", "Setting"), format.type)
+    df <- create_other_table(other.settings, c("Option", "Setting"), format.type)
     rownames(df) <- NULL
     return(df)
 }
@@ -1379,8 +968,8 @@ create.options.table <- function(other.settings,
 #' @param format.type How the table shall be formatted.
 #' @return A data frame.
 #' @keywords internal
-create.PCR.table <- function(other.settings, 
-                    format.type = c("backend", "shiny", "report")) {
+create_PCR_table <- function(other.settings, 
+                    format.type = c("backend", "report")) {
     format.type <- match.arg(format.type)
     # hide Tris setting if it is 0
     if ("Tris_concentration" %in% names(other.settings)) {
@@ -1388,7 +977,7 @@ create.PCR.table <- function(other.settings,
             other.settings <- other.settings[which(names(other.settings) != "Tris_concentration")]
         }
     }
-    df <- create.other.table(other.settings, c("Condition", "Setting"), format.type)
+    df <- create_other_table(other.settings, c("Condition", "Setting"), format.type)
 
     rownames(df) <- NULL
     return(df)
@@ -1399,27 +988,20 @@ create.PCR.table <- function(other.settings,
 #'
 #' @return A data frame with information about the required tools.
 #' @keywords internal
-get.static.tool.info <- function() {
-    tools <- c("MAFFT",
-              "Selenium", "Pandoc", "PhantomJS")
+get_static_tool_info <- function() {
+    tools <- c("MAFFT", "Pandoc")
     blank <- rep(NA, length(tools))
     names(blank) <- tools
     purposes <- blank
     purposes["MAFFT"] <- "Multiple sequence alignments"
-    purposes["Selenium"] <- "IMGT queries"
     purposes["Pandoc"] <- "PDF reports"
-    purposes["PhantomJS"] <- "IMGT queries"
     tool.ex <- blank
     tool.ex["MAFFT"] <- "mafft"
-    tool.ex["Selenium"] <- "Python"
     tool.ex["Pandoc"] <- "Pandoc"
-    tool.ex["PhantomJS"] <- "phantomjs"
     locations <- sapply(tool.ex, Sys.which)
     tool.URLs <- blank
     tool.URLs["MAFFT"] <- "http://mafft.cbrc.jp/alignment/software/"
-    tool.URLs["Selenium"] <- "http://selenium-python.readthedocs.io/"
     tool.URLs["Pandoc"] <- "http://pandoc.org"
-    tool.URLs["PhantomJS"] <- "http://phantomjs.org/"
     result <- data.frame("Tool" = names(purposes), "Purpose" = purposes, "Executable" = tool.ex, "URL" = tool.URLs)
     return(result)
 }
@@ -1431,7 +1013,7 @@ get.static.tool.info <- function() {
 #' @param active.constraints A vector whose names give the constraints to be checked.
 #' @return A vector of useable constraint identifiers.
 #' @keywords internal
-select.constraints <- function(active.constraints) {
+select_constraints <- function(active.constraints) {
     # every constraint is computed natively: no external tool is required;
     # entries of objects saved with version 1 that were removed are skipped
     return(setdiff(active.constraints, removed.settings))
@@ -1449,7 +1031,7 @@ con_select <- function(active.constraints) {
     return(out)
 }
 
-tool.info <- get.static.tool.info()
+tool.info <- get_static_tool_info()
 #' Format Constraint Names.
 #'
 #' Formats constraint names for frontend output.
@@ -1509,7 +1091,7 @@ format.constraints <- function(constraints) {
 #' @return A list of constraint names.
 #' @keywords internal
 constraints_to_unit <- function(constraint, use.unit = TRUE, 
-                    format.type = c("backend", "HTML", "report")) {
+                    format.type = c("backend", "report")) {
     format.type <- match.arg(format.type)
     if (length(constraint) == 0) {
         # nothing to modify
@@ -1543,27 +1125,8 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
         template_concentration = "[Template] [M]",
         annealing_temp = "Annealing temperature [\\textdegree C]"
         )
-    unit.mapping.html <- list(
-        melting_temp_range = "T<sub>m</sub> range [&#x2103;]",
-        melting_temp_diff = "T<sub>m</sub> deviation [&#x2103;]",
-        self_dimerization = "Self dimer &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        cross_dimerization = "Cross dimer &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        secondary_structure = "Structure &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        annealing_DeltaG = "Annealing &Delta;G (37 &#x2103;) [<sup>kcal</sup>&frasl;<sub>mol</sub>]",
-        # PCR conditions
-        Na_concentration = "[Na<sup>+</sup>] [M]",
-        Mg_concentration = "[Mg<sup>2+</sup> [M]",
-        K_concentration = "[K<sup>+</sup>] [M]",
-        Tris_concentration = "[Tris buffer] [M]",
-        dNTP_concentration = "[dNTP] [M]",
-        primer_concentration = "[Primer] [M]",
-        template_concentration = "[Template] [M]",
-        annealing_temp = "Annealing temperature [&#x2103;]"
-        )
     if (use.unit) {
-        if (format.type == "HTML") {
-            mapping <- unit.mapping.html
-        } else if (format.type == "report") {
+        if (format.type == "report") {
             mapping <- unit.mapping.report
         } else {
             mapping <- unit.mapping.R

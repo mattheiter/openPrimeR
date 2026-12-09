@@ -172,11 +172,11 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     }
     allowed.region.definition <- conOptions(settings)$allowed_region_definition
     # check whether binding regions are long enough to design primers
-    length.check <- check.init.primer.length(template.df, allowed.region.definition,
+    length.check <- check_init_primer_length(template.df, allowed.region.definition,
                     filters(settings)$primer_length, mode.directionality)
     if (!length.check) {
         # allowed region is too short
-        my.warning("AllowedRegionTooShort", "The allowed binding region was too short. Please adjust the binding region such that primers can be created for all templates.")
+        my_warning("AllowedRegionTooShort", "The allowed binding region was too short. Please adjust the binding region such that primers can be created for all templates.")
         return(NULL)
     }
     if (length(primer.df) != 0 && !is(primer.df, "Primers")) {
@@ -211,7 +211,7 @@ update.opti.results <- function(primer.df, settings, template.df) {
     if (length(primer.df) == 0 || nrow(primer.df) == 0) {
         return(primer.df)
     }
-    mode.directionality <- get.analysis.mode(primer.df)
+    mode.directionality <- get_analysis_mode(primer.df)
     annealing.temp <- compute_annealing_temp(primer.df, mode.directionality, 
                                 template.df, PCR(settings)$Na_concentration,
                                 PCR(settings)$Mg_concentration, 
@@ -220,14 +220,14 @@ update.opti.results <- function(primer.df, settings, template.df) {
                                 PCR(settings)$primer_concentration,
                                 pcr_concentrations(PCR(settings))[5])
     if ("melting_temp_diff" %in% colnames(primer.df)) {
-        temp.diff <- get.melting.temp.diff(primer.df$Tm_C_fw, primer.df$Tm_C_rev)
+        temp.diff <- get_melting_temp_diff(primer.df$Tm_C_fw, primer.df$Tm_C_rev)
         primer.df[, "melting_temp_diff"] <- temp.diff
         primer.df[, "EVAL_melting_temp_diff"] <- temp.diff <= opti(settings)$melting_temp_diff["max"]
     }
     cross.dimer.df <- NULL
     if ("cross_dimerization" %in% names(constraints(settings))) {
         # here we have no_structs not set, since we want to annotate the designed data correctly
-        cross.dimer.df <- compute.all.cross.dimers.frontend(primer.df, PCR(settings)$primer_concentration, 
+        cross.dimer.df <- compute_all_cross_dimers_frontend(primer.df, PCR(settings)$primer_concentration, 
                     PCR(settings)$Na_concentration, PCR(settings)$Mg_concentration, 
                     PCR(settings)$K_concentration, PCR(settings)$Tris_concentration, 
                     annealing.temp, dntp_conc = pcr_concentrations(PCR(settings))[5])

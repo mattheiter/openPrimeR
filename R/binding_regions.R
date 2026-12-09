@@ -149,7 +149,7 @@ assign_binding_regions.data.frame <- function(template.df, fw, rev,
             stop("The anchors do not match the templates: locate them with ",
                 "'locate_anchor' on this template data frame.")
         }
-        retrieve.leader.region(template.df, direction, located$start[row],
+        retrieve_leader_region(template.df, direction, located$start[row],
             located$end[row], gap.char, TRUE)
     }
     fw.region <- regions(if (missing(fw)) NULL else fw, "fw")
@@ -157,7 +157,7 @@ assign_binding_regions.data.frame <- function(template.df, fw, rev,
     parts <- Filter(Negate(is.null), list(fw.region, rev.region))
     leaders <- do.call(cbind, parts)
     leaders$TemplateIdentifier <- template.df$Identifier
-    template.df <- add.uniform.leaders.to.seqs(template.df, leaders)
+    template.df <- add_uniform_leaders_to_seqs(template.df, leaders)
     set_coding_columns(template.df, expressed.fw, expressed.rev,
         reading.frame, coding.start, coding.end)
 }

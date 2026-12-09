@@ -8,7 +8,7 @@
 #' @param overwrite Overwrite existing files in \code{dest.dir}.
 #' @return TRUE if copying was successful, FALSE otherwise.
 #' @keywords internal
-dir.copy <- function(src.dir, dest.dir, overwrite) {
+dir_copy <- function(src.dir, dest.dir, overwrite) {
     file.names <- dir(src.dir)
     dir.create(dest.dir, showWarnings = FALSE)
     return(file.copy(from = file.path(src.dir, file.names), to = dest.dir, overwrite = overwrite, 
@@ -29,7 +29,7 @@ rbind.primer.data <- function(primer.data) {
     }
     # select non-zero primer sets
     idx <- sapply(primer.data, function(x) nrow(x) != 0)
-    run.names <- get.run.names(primer.data)[idx]
+    run.names <- get_run_names(primer.data)[idx]
     unique.names <- make.unique(run.names)
     idx <- which(idx)
     names(primer.data)[idx] <- unique.names  # list names need to be unique for my_rbind!

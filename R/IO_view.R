@@ -29,8 +29,8 @@ format.seqs.tex <- function(seqs) {
 #' @param template.df A \code{Templates} object.
 #' @return A formatted primer table.
 #' @keywords internal
-view.primers.report <- function(primer.df, template.df) {
-    mode.directionality <- get.analysis.mode(primer.df)
+view_primers_report <- function(primer.df, template.df) {
+    mode.directionality <- get_analysis_mode(primer.df)
     # the sites of single primers; pairs are made below and show the coverage
     sites <- if (mode.directionality == "both") NULL else {
         set_sites(primer.df, template.df)

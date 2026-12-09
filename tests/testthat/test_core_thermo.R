@@ -64,7 +64,7 @@ test_that("events without a free energy are reported", {
     primer.df <- data.frame(ID = "p", Identifier = "p", Direction = "fw",
         Forward = long, Reverse = "", stringsAsFactors = FALSE)
     cvg <- function() {
-        evaluate <- openPrimeR:::evaluate.primer.cvg
+        evaluate <- openPrimeR:::evaluate_primer_cvg
         suppressMessages(evaluate(template.df, primer.df, "fw", settings))
     }
     expect_warning(cvg(), "1 binding events have no free energy")

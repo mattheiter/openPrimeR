@@ -66,14 +66,14 @@ test_that("the arguments are checked", {
 test_that("primers are structured by identifier and direction", {
     seqs <- c("ACGTACGTAC", "TTGCATTGCA", "GGGCCCAAAT")
     headers <- c("b|1_fw", "a|1_rev", "b|1_rev")
-    df <- openPrimeR:::read_primers.internal(seqs, headers, "_fw", "_rev",
+    df <- openPrimeR:::read_primers_internal(seqs, headers, "_fw", "_rev",
         "none", 16, "s")
     # one row per identifier, in the order of first appearance
     expect_equal(as.character(df$ID), c("b|1", "a|1_rev"))
     expect_equal(df$Forward, c("ACGTACGTAC", ""))
     expect_equal(df$Reverse, c("GGGCCCAAAT", "TTGCATTGCA"))
     expect_equal(as.character(df$Direction), c("both", "rev"))
-    read <- openPrimeR:::read_primers.internal
+    read <- openPrimeR:::read_primers_internal
     twice <- c("x_fw", "x_fw")
     expect_error(read(c("ACGT", "ACGA"), twice, "_fw", "_rev", "none", 16, "s"),
         "duplicate directions")
@@ -83,12 +83,12 @@ test_that("the candidate table is that of the primer import", {
     data(Ippolito)
     sub <- template.df[1:15, ]
     for (direction in c("fw", "rev")) {
-        set <- openPrimeR:::create.initial.primer.set(sub, 18:20, direction,
+        set <- openPrimeR:::create_initial_primer_set(sub, 18:20, direction,
             "run", "within", "naive", 16, 1)
         expect_gt(length(set), 0)
         expect_false(anyDuplicated(names(set)) > 0)
         direct <- openPrimeR:::candidate_table(set, direction, "run")
-        parsed <- openPrimeR:::read_primers.internal(set, names(set), "fw",
+        parsed <- openPrimeR:::read_primers_internal(set, names(set), "fw",
             "rev", merge.ambig = "none", 16, "run")
         expect_identical(direct, parsed)
     }

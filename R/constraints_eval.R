@@ -16,7 +16,7 @@
 #' @return Data frame with \code{TRUE} for values fulfilling the constraints, 
 #' \code{FALSE} otherwise.  Also returns \code{FALSE} if a data point is not available.
 #' @keywords internal
-apply.constraint <- function(gc.ratio.fw, gc.ratio.rev, min.GC, max.GC, fw.idx, rev.idx, 
+apply_constraint <- function(gc.ratio.fw, gc.ratio.rev, min.GC, max.GC, fw.idx, rev.idx, 
     mode.directionality = c("fw", "rev", "both")) {
     if (length(min.GC) == 0 && length(max.GC) == 0) {
         return(data.frame(rep(TRUE, length(gc.ratio.fw))))
@@ -71,16 +71,15 @@ apply.constraint <- function(gc.ratio.fw, gc.ratio.rev, min.GC, max.GC, fw.idx, 
 #' @param settings A \code{DesignSettings} object.
 #' @param active.constraints Strings giving the constraints that are to be computed.
 #' @param no.structures Whether dimer structures shall be computed.
-#' @param for.shiny Whether to format output for HTML.
 #' @param updateProgress Progress callback function for shiny.
 #' @return A data frame with columns for each constraint in \code{active.constraints}.
 #' @keywords internal
-compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", "both"), template.df, settings,
+compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", "both"), template.df, settings,
     active.constraints = c("primer_coverage", "primer_length",
                             "gc_clamp", "gc_ratio", "no_runs", "no_repeats", "self_dimerization", 
                             "cross_dimerization", "melting_temp_range", 
                             "melting_temp_diff", "secondary_structure"),
-    no.structures = FALSE, for.shiny = FALSE, updateProgress = NULL,
+    no.structures = FALSE, updateProgress = NULL,
     site.columns = FALSE) {
     if (length(active.constraints) == 0) {
         return(NULL)
@@ -127,7 +126,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         # melting temperature T_m:
-        melting.temps <- compute.melting.temps(primer.df, primer_conc, 
+        melting.temps <- compute_melting_temps(primer.df, primer_conc, 
                 na_salt_conc, mg_salt_conc, k_salt_conc, 
                 tris_salt_conc, mode.directionality, dntp_conc)
         # update melting temp
@@ -146,7 +145,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         # evaluate primer cvg first to have coverage data all constraints (specificity)
-        cvg.df <- evaluate.primer.cvg(template.df, primer.df, mode.directionality, settings, updateProgress, site.columns)
+        cvg.df <- evaluate_primer_cvg(template.df, primer.df, mode.directionality, settings, updateProgress, site.columns)
         # update primer df with coverage (might be needed for other constraints).
         primer.df <- update.constraint.values(primer.df, cvg.df)
         constraint.values <- cbind(constraint.values, cvg.df)
@@ -193,7 +192,7 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         # hairpins, like dimers, are stated at 37 degrees Celsius
-        structs <- compute.secondary.structures(primer.df, mode.directionality,
+        structs <- compute_secondary_structures(primer.df, mode.directionality,
             37, PCR(settings))
         if (length(constraint.values) == 0) {
             constraint.values <- structs
@@ -206,8 +205,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "self dimerization"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        self.dimer.df <- compute.all.self.dimers.frontend(primer.df, primer_conc, 
-            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+        self.dimer.df <- compute_all_self_dimers_frontend(primer.df, primer_conc, 
+            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
             dntp_conc = dntp_conc)
         if (length(self.dimer.df) != 0) {
             # we don't have any column entries when there's nothing to report ..
@@ -223,8 +222,8 @@ compute.constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "cross dimerization"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        cross.dimer.df <- compute.all.cross.dimers.frontend(primer.df, primer_conc, 
-            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+        cross.dimer.df <- compute_all_cross_dimers_frontend(primer.df, primer_conc, 
+            na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
             dntp_conc = dntp_conc)
         if (length(cross.dimer.df) != 0) {
             # no entries in constraint.values when there's nothing to report ...
@@ -317,7 +316,7 @@ check_constraints <- function(primer.df, template.df, settings,
     if (!is(template.df, "Templates")) {
         stop("Please input a valid 'Templates' object for 'template.df'.")
     }
-    mode.directionality <- get.analysis.mode(primer.df)
+    mode.directionality <- get_analysis_mode(primer.df)
     # only allow active.constraints for which a setting exists
     ok.constraints <- active.constraints %in% names(constraints(settings))
     bad.constraints <- which(!ok.constraints)
@@ -339,11 +338,11 @@ check_constraints <- function(primer.df, template.df, settings,
     }
     PCR.settings <- PCR(settings)
     other.settings <- conOptions(settings)
-    constraint.values <- compute.constraints(primer.df, mode.directionality, template.df, settings,
-        to.compute.constraints, for.shiny = for.shiny, 
+    constraint.values <- compute_constraints(primer.df, mode.directionality, template.df, settings,
+        to.compute.constraints, 
         updateProgress = updateProgress, site.columns = isTRUE(v1.columns))
     constraint.df <- update.constraint.values(primer.df, constraint.values)  # update constraint.df with computed values
-    eval <- eval.constraints(constraint.df, constraints(settings), active.constraints, 
+    eval <- eval_constraints(constraint.df, constraints(settings), active.constraints, 
         mode.directionality, primer.df)
     idx.replace <- which(colnames(eval) %in% colnames(constraint.df))
     idx.add <- which(!(colnames(eval) %in% colnames(constraint.df)))
@@ -401,7 +400,7 @@ constraint_value_columns <- list(primer_coverage = "primer_coverage",
 #' @param constraint.df The primer data frame where the \code{active.constraints} should be found.
 #' @return Indices of \code{active.constraints} in \code{constraint.df}.
 #' @keywords internal
-get.constraint.value.idx <- function(active.constraints, constraint.df) {
+get_constraint_value_idx <- function(active.constraints, constraint.df) {
     # important: mapping from constraints to entries in constraint.df
     CONSTRAINTS.TO.VALUE.MAPPING <- constraint_value_columns
     if (!all(active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING))) {
@@ -428,14 +427,14 @@ get.constraint.value.idx <- function(active.constraints, constraint.df) {
 #' @param constraint.settings List with constraint.settings.
 #' @return List with evaluated primer data frames.
 #' @keywords internal
-eval.comparison.primers <- function(primer.data, constraint.settings) {
+eval_comparison_primers <- function(primer.data, constraint.settings) {
     
     active.constraints <- names(constraint.settings)
     new.data <- primer.data
     for (i in seq_along(primer.data)) {
         constraint.df <- primer.data[[i]]
-        mode.directionality <- get.analysis.mode(constraint.df)
-        eval.df <- eval.constraints(constraint.df, constraint.settings, active.constraints, 
+        mode.directionality <- get_analysis_mode(constraint.df)
+        eval.df <- eval_constraints(constraint.df, constraint.settings, active.constraints, 
             mode.directionality, constraint.df)
         primer.df <- update.constraint.values(constraint.df, eval.df)
         new.data[[i]] <- primer.df
@@ -458,7 +457,7 @@ eval.comparison.primers <- function(primer.data, constraint.settings) {
 #' @param primer.df Primer data frame corresponding to \code{constraint.df}.
 #' @return Augments the \code{constraint.df} data frame with evaluation columns.
 #' @keywords internal
-eval.constraints <- function(constraint.df, constraint.settings, active.constraints, 
+eval_constraints <- function(constraint.df, constraint.settings, active.constraints, 
     mode.directionality = c("fw", "rev", "both"), primer.df) {
     # evaluates constraints, i.e. determines whether constraints are fulfilled or
     # not. Requires that constraints have been precomputed.  Returns a data frame
@@ -477,7 +476,7 @@ eval.constraints <- function(constraint.df, constraint.settings, active.constrai
     }
     # use the global variable constraints.to.value.mapping to identify the value
     # columns corresponding to the constraints:
-    value.idx <- get.constraint.value.idx(active.constraints, constraint.df)  # idx of constraint values in constraint.df
+    value.idx <- get_constraint_value_idx(active.constraints, constraint.df)  # idx of constraint values in constraint.df
     # determine if we should constrain both fw and rev, or only one direction
     fw.idx <- which(primer.df$Forward != "")
     rev.idx <- which(primer.df$Reverse != "")
@@ -501,11 +500,11 @@ eval.constraints <- function(constraint.df, constraint.settings, active.constrai
         }
         if (length(constraint.idx) == 2) {
             # fw and rev values are available for current constraint
-            eval <- apply.constraint(constraint.df[, constraint.idx[1]], constraint.df[, 
+            eval <- apply_constraint(constraint.df[, constraint.idx[1]], constraint.df[, 
                 constraint.idx[2]], min.condition, max.condition, fw.idx, rev.idx, 
                 mode.directionality)
         } else {
-            eval <- apply.constraint(constraint.df[, constraint.idx[1]], constraint.df[, 
+            eval <- apply_constraint(constraint.df[, constraint.idx[1]], constraint.df[, 
                 constraint.idx[1]], min.condition, max.condition, fw.idx, rev.idx, 
                 mode.directionality)
         }

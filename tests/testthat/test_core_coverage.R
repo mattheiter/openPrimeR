@@ -2,7 +2,7 @@ testthat::local_edition(3)
 
 basic_cvg <- function(templates, primers, mode = "both", mismatches = 1,
     definition = "within") {
-    openPrimeR:::evaluate.basic.cvg(templates, primers, mode, mismatches,
+    openPrimeR:::evaluate_basic_cvg(templates, primers, mode, mismatches,
         definition)
 }
 
@@ -186,7 +186,7 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
     primers <- read_primers(csv)
     primers <- primers[primers$Direction == "fw", ]
     cvg <- function(rule) {
-        basic <- openPrimeR:::evaluate.basic.cvg
+        basic <- openPrimeR:::evaluate_basic_cvg
         quiet <- function(...) suppressWarnings(basic(...))
         quiet(templates, primers, "fw", 7, "within",
             amino.acid.rule = rule)$primer_coverage
@@ -194,7 +194,7 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
     # the rule removes events by design, and the option brings them back
     expect_lt(sum(cvg(TRUE)), sum(cvg(FALSE)))
     off <- assign(templates, expressed.fw = FALSE, expressed.rev = FALSE)
-    expected <- openPrimeR:::evaluate.basic.cvg(off, primers, "fw", 7,
+    expected <- openPrimeR:::evaluate_basic_cvg(off, primers, "fw", 7,
         "within")
     expect_equal(cvg(FALSE), expected$primer_coverage)
     # the option of the settings does the same, and is off by default

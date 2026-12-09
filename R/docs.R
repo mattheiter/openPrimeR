@@ -783,3 +783,294 @@ NULL
 #' according to the groups defined in \code{template.df}. By default,
 #' this is set to \code{TRUE}.
 NULL
+
+# ---- AnalysisStats
+#' Primer Analysis Statistics.
+#'
+#' @rdname AnalysisStats
+#' @name AnalysisStats
+#'
+#' @description
+#' \describe{
+#' \item{\code{get_cvg_ratio}}{Determines the ratio of template sequences
+#' that are covered by the evaluated input primers. The ratio
+#' is in the interval [0,1] where 0 indicates 0\% coverage (no templates
+#' covered) and 1 indicates 100\% coverage (all templates covered).}
+#' \item{\code{get_cvg_stats}}{Retrieve statistics on covered templates,
+#' either for a single or multiple primer sets.}
+#' \item{\code{get_cvg_stats_primer}}{Creates a table summarizing the
+#' coverage events of individual primers.}
+#' \item{\code{get_comparison_table}}{Creates an overview of the
+#' properties of multiple primer sets by providing
+#' the inter-quartile range of primer properties in bracket notation.}
+#' }
+#'
+#' @param primer.df A \code{Primers} object containing the primers.
+#' @param template.df A \code{Templates} object containing
+#' the template sequences corresponding to \code{primer.df}.
+#' @param allowed.mismatches The number of allowed mismatches
+#' for determining the coverage of the templates. By default,
+#' all annotated coverage events are considered.
+#' @param mode.directionality If \code{mode.directionality} is provided,
+#' the coverage of templates is computed for a specific direction of primers.
+#' Either "fw" (forward coverage only), "rev" (reverse coverage only), or "both"
+#' for both directions. By default, \code{mode.directionality} is \code{NULL}
+#' such that the directionality of the primers is determined automatically.
+#' @param as.char Whether the coverage ratio should
+#' be outputted as a percentage-formatted character vector. By default,
+#' \code{as.char} is set to \code{FALSE} such that a numeric is returned.
+#' @param primers To retrieve statistics for a single primer set,
+#' please provide an object of class \code{Primers} containing a set of
+#' evaluated primers.
+#' To retrieve statistics for multiple primer sets, pelase provide
+#' a list with evaluated \code{Primers} objects.
+#' @param templates If \code{primers} is an object of class \code{Primers},
+#' please provide an object of class \code{Templates} containing the
+#' template sequences targeted by \code{primers}. If \code{primers} is a list,
+#' \code{templates} should be a list of \code{Template} objects.
+#' @param for.viewing Whether the table should be formatted
+#' to be human-readable. By default, \code{for.viewing} is \code{FALSE}.
+#' @param total.percentages Whether group coverage percentages
+#' should be computed in relation to the total number of template sequences
+#' or in relation to the number of templates belonging to a specific group.
+#' By default, \code{total.percentages} is \code{FALSE} suc that the
+#' percentages are group-specific.
+#' @param cvg.definition If \code{cvg.definition} is set to
+#' "constrained", the statistics for the expected
+#' coverage (after applying the coverage constraints) are retrieved.
+#' The value "basic" (string matching without the coverage constraints) is
+#' deprecated and gives the same as "constrained".
+#' @param sample.name Either a single identifier or a character vector
+#' of identifiers for every
+#' \code{Templates} object in \code{templates}.
+#' By default, \code{sample.name} is \code{NULL} such that the
+#' \code{Run} annotations in the provided \code{Templates} objects are used.
+NULL
+
+# ---- Comparison
+#' @rdname Data
+#' @name Data
+#' @usage data(Comparison)
+#'
+#' @aliases primer.data template.data
+#'
+#' @references IMGT®, the international ImMunoGeneTics information system®
+#'   http://www.imgt.org (founder and director: Marie-Paule Lefranc,
+#'   Montpellier, France).
+#' @examples
+#'
+#' # Load the comparison data
+#' data(Comparison)
+#' # Explore the first entry of the primer and template data:
+#' primer.data[[1]]
+#' template.data[[1]]
+#' # Summarize the primer properties:
+#' get_comparison_table(template.data, primer.data)
+NULL
+
+# ---- Data
+#' Data Sets.
+#'
+#' @rdname Data
+#' @name Data
+#' @docType data
+#' @keywords datasets
+#' @description
+#' \describe{
+#' \item{\code{Ippolito}}{IGHV primer data from Ippolito et al.}
+#' \item{\code{Tiller}}{IGHV primer data from Tiller et al.}
+#' \item{\code{Comparison}}{Primer sets targeting the
+#' functional human IGH immunoglobulin
+#' genes, gathered from IMGT and the literature.}
+#' \item{\code{RefCoverage}}{Experimental results of multiplex PCR.}
+#' }
+#'
+#' @format The data sets hold inputs only: primers, templates and settings,
+#' without results. Evaluate them with \code{check_constraints} to get the
+#' coverage and the properties of the primers. The results that version 1 stored
+#' with them are gone.
+#'
+#' For the \code{RefCoverage} data set, \code{ref.data} holds the experimental
+#' result of 940 pairs of 20 individual forward primers (from Tiller et al. and
+#' designed by openPrimeR) and 47 IGHV templates: the column
+#' \code{Experimental_Coverage} says whether the template was amplified.
+#' \code{primer.data} holds the primers and templates of the two sets. The
+#' properties that version 1 computed for the experiment (\code{feature.matrix})
+#' are not stored any more.
+#'
+#' The allowed region of the forward primers in the templates of the
+#' \code{Ippolito}, \code{Tiller} and \code{Comparison} data sets is the leader
+#' and the first framework region (25 codons in the IMGT numbering), since the
+#' published primers bind there. Use \code{assign_binding_regions} to change it,
+#' for example to the leader alone.
+#'
+#' For the \code{Ippolito} data set,
+#' \code{primer.df} provides a \code{Primers} object containing
+#' the set of primers from Ippolito et al.
+#' \code{template.df} provides
+#' a \code{Templates} object containing functional, human IGHV
+#' templates for, and \code{settings} provides a
+#' \code{DesignSettings} object providing the used analysis settings.
+#'
+#' For the \code{Comparison} data set, \code{primer.data} and
+#' \code{template.data} are
+#' lists of \code{Primers} and \code{Templates} objects, respectively.
+#'
+#' For the \code{Tiller} data set, \code{tiller.primer.df}
+#' provides a \code{Primers} object, \code{tiller.template.df} provides
+#' the corresponding \code{Templates} object, and \code{tiller.settings}
+#' provides the \code{DesignSettings} object that was used
+#' for evaluating \code{tiller.primer.df}.
+NULL
+
+# ---- Ippolito
+#' @rdname Data
+#' @name Data
+#'
+#' @usage data(Ippolito)
+#'
+#' @aliases template.df primer.df settings
+#'
+#' @references Ippolito GC, Hoi KH, Reddy ST, Carroll SM, Ge X, Rogosch T,
+#' Zemlin M, Shultz LD, Ellington AD, VanDenBerg CL, Georgiou G. 2012.
+#' Antibody Repertoires in Humanized NOD-scid-IL2R gamma null Mice and Human B
+#' Cells Reveals Human-Like Diversification and Tolerance Checkpoints
+#' in the Mouse. PLoS One 7:e35497.
+#' @examples
+#'
+#' # Load the data from Ippolito et al.
+#' data(Ippolito)
+#' primer.df
+#' template.df
+#' constraints(settings)
+NULL
+
+# ---- RefCoverage
+#' @rdname Data
+#' @name RefCoverage
+#' @usage data(RefCoverage)
+#'
+#'
+#' @aliases feature.matrix ref.data
+#'
+#' @examples
+#'
+#' # Load experimental PCR results
+#' data(RefCoverage)
+NULL
+
+# ---- Tiller
+#' @rdname Data
+#' @name Data
+#'
+#' @usage data(Tiller)
+#'
+#' @aliases Tiller tiller.template.df tiller.primer.df tiller.settings
+#'
+#' @references Tiller, Thomas, et al. "Efficient generation of monoclonal
+#'   antibodies from single human B cells by single cell RT-PCR and expression
+#'   vector cloning." Journal of immunological methods 329.1 (2008): 112-124.
+#' @examples
+#'
+#' # Load the data from Tiller et al.
+#' data(Tiller)
+#' tiller.primer.df
+#' tiller.template.df
+#' constraints(tiller.settings)
+NULL
+
+# ---- Scoring
+#' Scoring Functions.
+#'
+#' @rdname Scoring
+#' @name Scoring
+#'
+#' @description
+#' \describe{
+#' \item{\code{score_degen}}{Determines the degeneration score of a sequence.}
+#' \item{\code{score_conservation}}{Determines the sequence conservation
+#' scores of a set of templates using Shannon entropy.}
+#' \item{\code{score_primers}}{Computes scores for a set of primers
+#' based on the deviations of the primers from the constraints.}
+#' }
+#'
+#' @param seq A list of vectors containing individual characters of a nucleotide
+#'   sequence.
+#' @param gap.char The gap character in the sequences.
+#' The default is "-".
+#' @param template.df A \code{Templates} object providing the set of templates.
+#' @param win.len The size of a window for evaluating conservation.
+#' The default window size is set to 30.
+#' @param by.group Whether the determination of binding regions
+#' should be stratified according to the groups defined in \code{template.df}.
+#' The default is \code{TRUE}.
+#' @param primer.df A \code{Primers} object containing the primers.
+#' @param settings A \code{DesignSettings} object containing the
+#' analysis settings.
+#' @param active.constraints A character vector of constraint identifiers
+#' that are considered for scoring the primers.
+#' @param alpha A numeric that is used to determine the trade-off
+#' between the impact of the maximal observed deviation and the total
+#' deviation. At its default \code{alpha} is set to 0.5 such that
+#' the maximal deviation and the total deviation have an equal weight
+#' when computing the penalties.
+NULL
+
+# ---- openPrimeR
+#' Multiplex PCR Primer Design and Analysis.
+#'
+#' With openPrimeR you can evaluate existing
+#' primers or design novel primers for multiplex
+#' polymerase chain reaction that are optimized with respect
+#' to the coverage of template sequences and the physicochemical
+#' properties of the primers.
+#'
+#' For designing primers, you just need the function
+#' \code{\link{design_primers}}
+#' from \pkg{openPrimeR}. As a minimal input, this function requires:
+#' \describe{
+#' \item{A set of template sequences}{You an load a \code{\link{Templates}}
+#'   object with \code{\link{read_templates}}.}
+#' \item{Settings for primer design}{You can load a \code{\link{DesignSettings}}
+#'   object from a (supplied) XML file with \code{\link{read_settings}}.
+#' The settings can be easily customized using the setters
+#' \code{\link{constraints}}, \code{\link{constraintLimits}},
+#' \code{\link{cvg_constraints}}, \code{\link{conOptions}}, and
+#' \code{\link{PCR}}.}
+#' }
+#' For evaluating existing primers you can load a FASTA or CSV file
+#' containing the primers and templates of of interest using
+#' \code{\link{read_primers}} and \code{\link{read_templates}}, respectively.
+#' After evaluating the properties of the primers
+#' using \code{\link{check_constraints}}, you can interpret the results
+#' with several functions. For example, you can analyze the coverage of
+#' the template sequences using \code{\link{get_cvg_stats}}, determine
+#' the deviation from the target constraints using
+#' \code{\link{plot_constraint_deviation}}, or create a comprehensive report on
+#' the analyzed
+#' primers using \code{\link{create_report}}.
+#' In order to compare several primer sets with each other,
+#' you can create a table of the
+#' properties of the primer sets using \code{get_comparison_table}
+#' or create a full report, again using \code{\link{create_report}}.
+#'
+#' @section Package options:
+#' openPrimeR uses the following options:
+#' \describe{
+#'   \item{\code{openPrimeR.constraint_order}}{The identifiers of constraints
+#' in the order they are applied during the filtering procedure.
+#' This order is maintained when loading a \code{DesignSettings} object.}
+#'   \item{\code{openPrimeR.relax_order}}{No longer used: the design does not
+#'     relax constraints.}
+#'   \item{\code{openPrimeR.threads}}{The number of threads of the native
+#'     computations, as set by \code{\link{parallel_setup}}. If unset, all
+#'     physical cores are used, fewer if memory is short.}
+#'   \item{\code{openPrimeR.plot_abbrev}}{The maximal number of allowed
+#'     characters for tick labels in plots.}
+#'   \item{\code{openPrimeR.plot_colors}}{A named vector providing the names of
+#'     ColorBrewer palettes. Each vector entry provides the plotting colors
+#'     for a specific type of stratification (i.e. by run, constraint, or
+#'     primer).
+#'     Palettes available are Accent, Blues, Set1, Set2 and Set3 (ColorBrewer).}
+#' }
+"_PACKAGE"

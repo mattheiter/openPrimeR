@@ -66,7 +66,7 @@ test_that("primer data frames get the columns of version 1", {
     primers <- data.frame(Forward = forward,
         Reverse = c("", "TTGGTGCCTGGGCTACAA", ""), stringsAsFactors = FALSE)
     pcr <- reference_pcr(8e-4)
-    found <- openPrimeR:::compute.melting.temps(primers,
+    found <- openPrimeR:::compute_melting_temps(primers,
         pcr$primer_concentration, pcr$Na_concentration, pcr$Mg_concentration,
         pcr$K_concentration, pcr$Tris_concentration, "both",
         pcr$dNTP_concentration)
@@ -84,7 +84,7 @@ test_that("primer data frames get the columns of version 1", {
     all.Tm <- c(found$Tm_C_fw, found$Tm_C_rev[2])
     expect_equal(max(found$melting_temp_diff), max(all.Tm) - min(all.Tm))
     # without primers
-    none <- openPrimeR:::compute.melting.temps(primers[0, ],
+    none <- openPrimeR:::compute_melting_temps(primers[0, ],
         pcr$primer_concentration, pcr$Na_concentration, pcr$Mg_concentration,
         pcr$K_concentration, pcr$Tris_concentration, "both")
     expect_equal(nrow(none), 0)

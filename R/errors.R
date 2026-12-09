@@ -11,7 +11,7 @@
 #' @param ... Other arguments to be passed to  the condition function.
 #' @return Generates a custom error.
 #' @keywords internal
-my.error <- function(subclass, message, call = sys.call(-1), ...) {
+my_error <- function(subclass, message, call = sys.call(-1), ...) {
     c <- condition(c(subclass, "openPrimeR_Err", "error"), message, call = call, ...)
     stop(c)
 }
@@ -25,7 +25,7 @@ my.error <- function(subclass, message, call = sys.call(-1), ...) {
 #' @param ... Other arguments to the condition function.
 #' @return Generates a custom warning.
 #' @keywords internal
-my.warning <- function(subclass, message, call = sys.call(-1), ...) {
+my_warning <- function(subclass, message, call = sys.call(-1), ...) {
   c <- condition(c(subclass, "openPrimeR_Err", "warning"), message, call = call, ...)
   warning(c)
 }

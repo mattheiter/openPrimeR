@@ -25,7 +25,7 @@ if (length(params$used_settings) == 0 || params$used_settings[1] == "NA") {
 } else {
     stop("Unsupported used settings length. Please input a list with the settings object for forward and reverse design.")
 }
-constraint.tab <- openPrimeR:::create.constraint.table(openPrimeR::constraints(params$settings), 
+constraint.tab <- openPrimeR:::create_constraint_table(openPrimeR::constraints(params$settings), 
                             constraints.used.fw = used.settings.fw,
                             constraints.used.rev = used.settings.rev, format.type = "report")
 caption.A <- "Constraints on the physicochemical properties of primers. The column \\textit{Target range} summarizes the user-specified constraints."
@@ -39,12 +39,12 @@ if (length(used.settings.fw) == 0 && length(used.settings.rev) == 0) {
 }
 knitr::kable(constraint.tab, row.names = FALSE, caption = caption, longtable = TRUE)
 # OPTIONS TABLE
-tab <- openPrimeR:::create.options.table(openPrimeR::conOptions(params$settings), "report")
+tab <- openPrimeR:::create_options_table(openPrimeR::conOptions(params$settings), "report")
 knitr::kable(tab, row.names = FALSE, caption = "Options for the active constraints. \\textit{Allowed mismatches} refers to the maximal allowed number of mismatches between a primer and a template. \\textit{Binding region definition} defines whether primers shall bind within the target region (\\textit{within}) or are only required to overlap with the target region (\\textit{any}).", longtable = TRUE)
 # COVERAGE SETTINGS TABLE 
-tab <- openPrimeR:::create.constraint.table(openPrimeR::cvg_constraints(params$settings), format.type = "report")
+tab <- openPrimeR:::create_constraint_table(openPrimeR::cvg_constraints(params$settings), format.type = "report")
 knitr::kable(tab, row.names = FALSE, caption = "The conditions for primer coverage. \\textit{Stop codons} indicates whether mismatch binding events are allowed to induce stop codons (\\textit{1}) or not (\\textit{0}). \\textit{Annealing} gives the required free energy of annealing. \\textit{3\' Mismatch Position} indicates the positions in the primers (from the 3\' end such that \\textit{1} indicates the last position) for which mismatches are allowed.", longtable = TRUE)
 # PCR TABLE
-tab <- openPrimeR:::create.PCR.table(openPrimeR::PCR(params$settings), "report")
+tab <- openPrimeR:::create_PCR_table(openPrimeR::PCR(params$settings), "report")
 knitr::kable(tab, row.names = FALSE, caption = "The experimental conditions that were used to evaluate the primers.", longtable = TRUE)
 ```

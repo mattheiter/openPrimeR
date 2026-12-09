@@ -35,7 +35,7 @@ test_that("IUPAC codes are expanded without DECIPHER", {
     expect_error(openPrimeR:::expand_iupac(strrep("n", 8)), "variants")
     same <- Biostrings::DNAStringSet("ayg")
     expect_setequal(openPrimeR:::expand_iupac("ayg"),
-        unlist(openPrimeR:::convert.from.iupac("ayg")))
+        unlist(openPrimeR:::convert_from_iupac("ayg")))
 })
 
 test_that("primers are written with their codes or as variants", {
@@ -120,7 +120,7 @@ test_that("reports are created for one set and for several", {
 test_that("the primer table of the report is built", {
     data(Comparison, envir = environment())
     primers <- evaluated(primer.data[[1]], template.data[[1]], settings)
-    tab <- openPrimeR:::view.primers.report(primers, template.data[[1]])
+    tab <- openPrimeR:::view_primers_report(primers, template.data[[1]])
     expect_s3_class(tab, "data.frame")
     expect_gt(nrow(tab), 0)
     expect_true(any(grepl("Coverage", colnames(tab))))

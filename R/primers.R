@@ -575,7 +575,7 @@ setMethod("show", "Primers", function(object) {
     my_show_df(asS3(object))
 })
 setMethod("summary", "Primers", function(object) {
-    stats <- primer.set.parameter.stats(object, get.analysis.mode(object), NULL)
+    stats <- primer_set_parameter_stats(object, get_analysis_mode(object), NULL)
     return(stats)
 })
 
@@ -735,7 +735,7 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
         # nothing to update ..
         return(primer.df)
     }
-    mode.directionality <- get.analysis.mode(primer.df)
+    mode.directionality <- get_analysis_mode(primer.df)
     cvg.definition <- coverage_definition(cvg.definition)
     mm.info <- prepare_mm_plot(primer.df, template.df)
     # select events according to selected cvg.definition and number of mismatches only
@@ -929,10 +929,10 @@ setMethod("plot_primer_binding_regions",
     direction <- match.arg(direction)
     relation <- match.arg(relation)
     xlab <- "Binding position"
-    plot.data <- lapply(seq_along(primers), function(x) primer.binding.regions.data(primers[[x]], 
+    plot.data <- lapply(seq_along(primers), function(x) primer_binding_regions_data(primers[[x]], 
         templates[[x]], direction, group, relation))
     # annotate with run info
-    runs <- get.run.names(primers)
+    runs <- get_run_names(primers)
     plot.data <- lapply(seq_along(plot.data), function(x) if (length(plot.data[[x]]) != 
         0 && nrow(plot.data[[x]]) != 0) {
         cbind(plot.data[[x]], Run = rep(primers[[x]]$Run[1], nrow(plot.data[[x]])))
@@ -1042,400 +1042,6 @@ setMethod("plot_primer_binding_regions",
     return(p)
 })
 
-#' @rdname Input
-#' @name Input
-#' @aliases read_primers
-#' @details
-#' When loading primers via \code{read_primers}, the input arguments
-#' \code{fw.id}, \code{rev.id}, \code{merge.ambig}, and \code{max.degen} 
-#' are only used for loading primers from a FASTA file.
-#' In this case, please ensure that \code{fw.id} and 
-#' \code{rev.id} are set according to the keywords indicating
-#' the primer directionalities in the FASTA file.
-#' When loading primers from a CSV file, the format of the file should adhere
-#' to the structure defined by the \code{\link{Primers}} class. 
-#' 
-#' @return \code{read_primers} returns a single object of class \code{Primers}
-#' if a single input file is provided or a list of such objects if multiple
-#' files are provided.
-#' @export
-#' @examples
-#' 
-#' primer.fasta <- system.file("extdata", "IMGT_data", "primers", "IGHV", 
-#'                      "Ippolito2012.fasta", package = "openPrimeR")
-#' primer.df <- read_primers(primer.fasta, "_fw", "_rev")
-#' # Read multiple FASTA files
-#' fasta.files <- list.files(system.file("extdata", "IMGT_data", "primers", 
-#'                  "IGHV", package = "openPrimeR"), pattern = "*\\.fasta",
-#'                  full.names = TRUE)[1:3]
-#' primer.data <- read_primers(fasta.files)
-#' # Read primers from a CSV file
-#' primer.csv <- system.file("extdata", "IMGT_data", "comparison", 
-#'              "primer_sets", "IGL", "IGL_openPrimeR2017.csv",  package = "openPrimeR")
-#' primer.df <- read_primers(primer.csv)
-#' # Read multiple primer CSV files
-#' primer.files <- list.files(path = system.file("extdata", "IMGT_data", "comparison", 
-#'                          "primer_sets", "IGH", package = "openPrimeR"),
-#'                           pattern = "*\\.csv", full.names = TRUE)[1:3]
-#' primer.data <- read_primers(primer.files)
-#' # Read a mixture of FASTA/CSV files:
-#' mixed.primers <- c(primer.fasta, primer.csv)
-#' primer.data <- read_primers(mixed.primers)
-read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev", 
-                    merge.ambig = c("none", "merge", "unmerge"), 
-                    max.degen = 16, template.df = NULL, 
-                    adapter.action = c("warn", "rm"), sample.name = NULL,
-                    updateProgress = NULL) {
-
-    deprecate_progress(updateProgress)
-    adapter.action <- match.arg(adapter.action)
-    if (is.function(updateProgress)) {
-        detail <- "Reading primers"
-        updateProgress(1/2, detail, "inc")
-    }
-    if (length(fname) > 1) {
-        # load multiple primer FASTA/CSV files
-        primers <- read_primers_multiple(fname, fw.id = fw.id, 
-                    rev.id = rev.id, merge.ambig = merge.ambig, max.degen = max.degen, 
-                    template.df = template.df,
-                    adapter.action = adapter.action, sample.name = sample.name,
-                    updateProgress = updateProgress) 
-    } else {
-        # load a single primer set from FASTA/CSV
-        primers <- read_primers_single(fname, fw.id = fw.id, rev.id = rev.id,
-                    merge.ambig = merge.ambig, max.degen = max.degen, 
-                    template.df = template.df,
-                    adapter.action = adapter.action, sample.name = sample.name,
-                    updateProgress = updateProgress) 
-    }
-    return(primers)
-}
-read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev", 
-                    merge.ambig = c("none", "merge", "unmerge"), 
-                    max.degen = 16, template.df = NULL, 
-                    adapter.action = c("warn", "rm"), sample.name = NULL,
-                    updateProgress = NULL) {
-
-    if (!file.exists(primer.location)) {
-        stop(paste("No file found at specified location: ",
-                primer.location, sep = ""))
-    }
-    # load the primers and at the same time determine whether it's FASTA/CSV input
-    primers <- try(my.read.fasta(primer.location, 
-                tolower(names(IUPAC_CODE_MAP))), silent = TRUE)
-    if (is(primers, "try-error")) {
-        # let's try to read as CSV
-        fasta.error <- attr(primers, "condition")
-        primers <- try(read_primers_csv(primer.location), silent = TRUE)
-        if (is(primers, "try-error")) {
-            csv.error <- attr(primers, "condition")
-            stop(paste("Could not read the file as FASTA or CSV.",
-                "The FASTA error was: ",
-                fasta.error, ".\n The CSV error was: ", csv.error))
-       } else {
-            # it's a CSV:
-            ext <- "csv"
-       }
-    } else {
-        # it's a FASTA:
-        ext <- "fasta"
-    }
-    if (ext == "csv") {
-        # nothing to change in the input
-    } else if (ext == "fasta") {
-        # sanitize the input
-        if (length(primers) == 0) {
-            return(NULL)
-        }
-        if (is.function(updateProgress)) {
-            detail <- "Annotating primers"
-            updateProgress(1/2, detail, "inc")
-        }
-        primer.seqs <- sapply(primers, function(x) paste(tolower(x), collapse = ""))
-        headers <- sapply(primers, function(x) attr(x, "Annot"))
-        if (length(sample.name) == 0) { 
-            # use fasta name without file ending as sample name
-            sample.name <- sub("^([^.]*).*", "\\1", basename(primer.location))
-        }
-        # create Primers object:
-        primers <- read_primers.internal(primer.seqs, headers, fw.id, rev.id, 
-                        merge.ambig, max.degen, sample.name)
-    } else {
-        stop("Unknown filetype.")
-    }
-    if (!is.null(template.df)) {
-        # check for restriction sites if template.df was inputted
-        sites <- check_restriction_sites(primers, template.df, 
-                    adapter.action, updateProgress = updateProgress)
-    }
-    return(primers)
-}
-#' Input of Multiple Primer Sets.
-#'
-#' Reads multiple CSV files representing stored objects of class \code{Primers}.
-#'
-#' @param filenames The paths to multiple primer CSV/FASTA files.
-#' @return A list containing objects of class \code{Primers}.
-#' @keywords internal
-read_primers_multiple <- function(filenames, fw.id, rev.id, merge.ambig,
-                    max.degen, template.df, adapter.action, 
-                    sample.name, updateProgress) {
-    data <- lapply(filenames, function(x) read_primers_single(x, fw.id = fw.id, 
-                    rev.id = rev.id, merge.ambig = merge.ambig,
-                    max.degen = max.degen, template.df = template.df, 
-                    adapter.action = adapter.action, sample.name = sample.name,
-                    updateProgress = updateProgress))
-    # annotate names of list/make 'Run' identifiers unique:
-    data <- set.run.names(data, filenames)
-    return(data)
-}
-set.run.names <- function(data, filenames = NULL) {
-    # annotate names of list using set run identifiers
-    if (length(data) == 0) {
-        return(data)
-    }
-    if (length(filenames) != 0) {
-        # filenames are available -> use stripped filename for empty files
-        run.names <- sub("^([^.]*).*", "\\1", basename(filenames))
-    } else {
-        run.names <- rep("Unknown", length(data))
-    }
-    non.empty.idx <- which(unlist(lapply(data, nrow)) != 0)
-    # use stored run identifier for non-empty files:
-    run.names[non.empty.idx] <- sapply(data[non.empty.idx], function(x) x$Run[1])
-    # ensure that run names are unique
-    run.names <- make.unique(run.names, sep = "-")
-    names(data) <- run.names
-    # update run names in the loaded primer sets that aren't empty
-    for (i in seq_along(non.empty.idx)) {
-        data[[non.empty.idx[i]]]$Run <- run.names[non.empty.idx[i]]
-    }
-    return(data)
-}
-#' Read Primer CSV File.
-#'
-#' Reads a primer data frame stored in a CSV file.
-#'
-#' @param file The path to a csv file containing the primer data.
-#' @return A \code{Primers} object, an instance of a data frame.
-#' @keywords internal
-read_primers_csv <- function(file) { 
-    # turn some columns from integer to char if necessary 
-    # (column with a single number will be interpreted as
-    # numeric otherwise) ...
-    if (!file.exists(file)) {
-        stop(paste("Primer CSV file at '", file, "' could not be found."), sep = "")
-    }
-    # character columns:
-    fix.cvg.cols.constrained <- c("Relative_Forward_Binding_Position_Start_fw", "Relative_Forward_Binding_Position_End_fw", 
-        "Relative_Forward_Binding_Position_Start_rev", "Relative_Forward_Binding_Position_End_rev", 
-        "Relative_Reverse_Binding_Position_Start_fw", "Relative_Reverse_Binding_Position_End_fw", 
-        "Relative_Reverse_Binding_Position_Start_rev", "Relative_Reverse_Binding_Position_End_rev", 
-        "Covered_Seqs", "Binding_Position_Start_rev", "Binding_Position_End_rev", 
-        "Binding_Position_Start_fw", "Binding_Position_End_fw", "Binding_Region_Allowed", 
-        "Nbr_of_mismatches_fw", "Nbr_of_mismatches_rev", "Binding_Region_Allowed_fw", 
-        "Mismatch_pos_fw", "Mismatch_pos_rev", "Binding_Region_Allowed_rev")
-    off.fix.cvg.cols.constrained <- paste0("Off_", fix.cvg.cols.constrained)
-    fix.cvg.cols.constrained <- c(fix.cvg.cols.constrained, off.fix.cvg.cols.constrained)
-    fix.cvg.cols.basic <- paste0("Basic_", fix.cvg.cols.constrained)
-    fix.cvg.cols <- c(fix.cvg.cols.constrained, fix.cvg.cols.basic)
-    fix.cols <- c(fix.cvg.cols,
-                   # coverage constraints:
-                   c("terminal_mismatch_pos", "annealing_DeltaG",
-                     "stop_codon", "substitution",
-                  "Forward", "Reverse", "constraints_passed_T", "Direction", "Run"))
-    numeric.fix.cols <- c("primer_length_fw", "primer_length_rev")
-    factor.fix.cols <- c("ID", "Identifier")
-    p <- try(read.csv(file, stringsAsFactors = FALSE, row.names = NULL), silent = TRUE)
-    if (is(p, "try-error")) {
-        msg <- paste0("The csv file: '", file, "' does not seem to represent a valid object of class 'Primers'",
-                      " Please ensure the correct format of the file!")
-        my.error("TemplateFormatIncorrect", msg)
-    }
-    for (i in seq_len(ncol(p))) {
-        if (colnames(p)[i] %in% fix.cols) {
-            p[, colnames(p)[i]] <- as.character(p[, colnames(p)[i]])
-            na.idx <- which(is.na(p[, colnames(p)[i]]))
-            if (length(na.idx) != 0) {
-                # replace NA's in char cols with empty string:
-                p[na.idx, colnames(p)[i]] <- ""
-            }
-        } else if (colnames(p)[i] %in% numeric.fix.cols) {
-            p[, colnames(p)[i]] <- as.numeric(p[, colnames(p)[i]])
-        }  else if (colnames(p)[i] %in% factor.fix.cols) {
-            p[, colnames(p)[i]] <- factor(p[, colnames(p)[[i]]], 
-                                    levels = p[, colnames(p)[[i]]])
-        }
-    }
-    p <- try(Primers(p), silent = TRUE)
-    if (is(p, "try-error")) {
-        my.error("TemplateFormatIncorrect", 
-            paste0("The loaded primer csv data from the file '",
-                   file, "' did not represent a valid 'Primers' object.",
-                   " Please check your input!"))
-    }
-    return(p)
-}
-
-
-#' Internal Function for Reading Primers
-#'
-#' Reads the given primer sequences into a data frame.
-#'
-#' @param primer.seqs Primer sequences.
-#' @param headers Headers of the primer FASTA file.
-#' @param fw.id Identifier of forward primers in the headers.
-#' @param rev.id Identifier of reverse primers in the headers.
-#' @param merge.ambig Should ambiguous primers be merged?
-#' @param max.degen Maximum allowed degeneracy
-#' @return A data frame with primer sequences.
-#' @keywords internal
-read_primers.internal <- function(primer.seqs, headers, fw.id, rev.id, merge.ambig = c("none", "merge", "unmerge"), 
-    max.degen, sample.name) {
-   
-    merge.ambig <- match.arg(merge.ambig)
-    mode <- "default"
-    if (length(primer.seqs) == 0) {
-        return(NULL)
-    }
-    if (fw.id == "" && rev.id == "") {
-        # assume only fw primers are present
-        fw.id <- "_fw"
-        rev.id <- NA
-        headers <- paste(headers, fw.id, sep = "")
-        my.warning("NotifyPrimersMissingKeyword", "No keywords provided for primer directionalities. Primers were assumed to be sense primers.")
-    } else if (fw.id == "" && rev.id != "") {
-        # rev id is given -> assume complement of rev hits are forward primers
-        my.warning("NotifyPrimersMissingKeyword", "A keyword was provided only for reverse primers. All primers without the reverse keyword were assumed to be forward primers.")
-        mode <- "guess_forward"
-        fw.id <- NA
-    } else if (fw.id != "" && rev.id == "") {
-        my.warning("NotifyPrimersMissingKeyword", "A keyword was provided only for forward primers. All primers without the forward keyword were assumed to be reverse primers.")
-        mode <- "guess_reverse"
-        rev.id <- NA
-    }
-    dirs <- rep(NA, length(headers))
-    dir.fw.idx <- NULL
-    dir.rev.idx <- NULL
-    if (mode != "guess_forward") {
-        dir.fw.idx <- grep(fw.id, headers, fixed = TRUE)
-    } else {
-        dir.fw.idx <- setdiff(seq_along(headers), grep(rev.id, headers, fixed = TRUE))
-    }    
-    if (mode != "guess_reverse") {
-        dir.rev.idx <- grep(rev.id, headers, fixed = TRUE)
-    } else {
-        dir.rev.idx <- setdiff(seq_along(headers), grep(fw.id, headers, fixed = TRUE))
-    }
-    if (length(intersect(dir.fw.idx, dir.rev.idx) != 0)) {
-        msg <- "Direction annotation is not distinct. Please use distinct keywords."
-        my.error("NotifyPrimersNoDirection", msg)
-    }
-    dirs[dir.fw.idx] <- "Forward" # names of columns
-    dirs[dir.rev.idx] <- "Reverse"
-    use.idx <- seq_along(headers)
-    if (any(is.na(dirs))) {
-        warning.msg <- "Not all primer directions are known. Check your input primer fasta file for the correct direction keywords. Primers without known direction are ignored. The affected primers are:"
-        p <- paste(headers[which(is.na(dirs))], collapse = ",")
-        msg <- paste(warning.msg, p, sep = "")
-        my.error("NotifyPrimersNoDirection", msg)
-    }
-    p.df <- data.frame(Header = headers, Direction = dirs, Sequence = primer.seqs, 
-        Seq_Length = nchar(primer.seqs), stringsAsFactors = FALSE)[use.idx, ]
-    rownames(p.df) <- NULL
-    # try to match identifiers of primers
-    h <- headers
-    if (!is.na(fw.id)) {
-        h <- sub(fw.id, "", headers[use.idx], fixed = TRUE)
-    }
-    if (!is.na(rev.id)) {
-        h <- sub(rev.id, "", h, fixed = TRUE)
-    }
-    h <- sub(">", "", h)
-    p.df$ID <- h
-    # check that every sample has non-duplicate fw/rev primer
-    key <- paste(p.df$ID, p.df$Direction, sep = "\r")
-    duplicated.ids <- sort(unique(p.df$ID[duplicated(key)]))
-    if (length(duplicated.ids) != 0) {
-        # duplicated directions found
-        warn <- paste("Found primers with duplicate directions! The following primers were affected:\n", 
-            paste(duplicated.ids, collapse = "\n", sep = ""))
-        my.error("PrimersDuplicateDirections", warn)
-    }
-    # wide format, one row per identifier in the order of the input, one column
-    # per direction (Forward, Reverse), missing sequences NA
-    ids <- unique(p.df$ID)
-    wide <- data.frame(ID = ids, stringsAsFactors = FALSE)
-    for (direction in sort(unique(p.df$Direction))) {
-        wide[[direction]] <- p.df$Sequence[match(paste(ids, direction,
-            sep = "\r"), key)]
-    }
-    p.df <- wide
-    # replace missing primers with ''
-    p.df[is.na(p.df)] <- ""
-    # if one direction is not present -> set it
-    dir.mode <- "both"
-    if (!"Forward" %in% colnames(p.df)) {
-        dir.mode <- "rev"
-        p.df$Forward <- ""
-    }
-    if (!"Reverse" %in% colnames(p.df)) {
-        dir.mode <- "fw"
-        p.df$Reverse <- ""
-    }
-    if (merge.ambig == "merge") {
-        deprecate_v2("'merge.ambig = \"merge\"'",
-            "Merge primers outside of openPrimeR if needed.")
-        p.df <- merge.ambig.primers(p.df, dir.mode, max.degen)
-        # message(p.df) disambiguate primers with ambiguities
-    } else if (merge.ambig == "unmerge") {
-        p.df <- disambiguate.primers(p.df)
-    }
-    # annotate direction of primers:
-    directions <- ifelse(nchar(p.df$Forward) != 0 & nchar(p.df$Reverse) != 0, "both", 
-                    ifelse(nchar(p.df$Forward) != 0, "fw", "rev"))
-    p.df <- cbind(Identifier = paste(seq_len(nrow(p.df)), directions, sep = ""), 
-        ID = p.df$ID, p.df[, c("Forward", "Reverse")], 
-        primer_length_fw = nchar(p.df$Forward), 
-		primer_length_rev = nchar(p.df$Reverse), 
-        Direction = directions,
-		Degeneracy_fw = sequence_degeneracies(p.df$Forward),
-		Degeneracy_rev = sequence_degeneracies(p.df$Reverse),
-        Run = sample.name,
-        stringsAsFactors = FALSE)
-    sel <- which(p.df$Direction == "fw") 
-    if (length(sel) != 0 && !is.na(fw.id)) {
-        p.df$ID[sel] <- paste0(p.df$ID[sel], fw.id)
-    }
-    sel <- which(p.df$Direction == "rev") 
-    if (length(sel) != 0 && !is.na(rev.id)) {
-        p.df$ID[sel] <- paste0(p.df$ID[sel], rev.id)
-    }
-    p.df$ID <- factor(p.df$ID, levels = p.df$ID)
-    p.df$Identifier <- factor(p.df$Identifier, levels = p.df$Identifier)
-    p.df <- Primers(p.df) # create Primers object
-    return(p.df)
-}
-#' Disambiguation of Primers.
-#'
-#' Disambiguates ambiguous primer sequences into all possible sequences.
-#'
-#' @param p.df Primer data frame.
-#' @return Data frame with disambiguated primers.
-#' @keywords internal
-disambiguate.primers <- function(p.df) {
-    f <- convert.from.iupac(p.df$Forward)
-    r <- convert.from.iupac(p.df$Reverse)
-    # combine
-    combis <- lapply(seq_along(f), function(x) expand.grid(f[[x]], r[[x]], stringsAsFactors = FALSE))
-    identifiers <- unlist(lapply(seq_along(combis), function(x) paste(p.df$ID[x], 
-        "_", seq_len(nrow(combis[[x]])), sep = "")))
-    df <- do.call(rbind, combis)
-    new.df <- data.frame(ID = identifiers, Forward = df[, 1], Reverse = df[, 2], 
-        stringsAsFactors = FALSE)
-    # message(new.df) message(class(new.df$Forward))
-    return(new.df)
-}
 #' Pairing of Forward and Reverse Primers.
 #'
 #' Pairs forward and reverse primers such that coverage is maximized 
@@ -1487,8 +1093,8 @@ pair_primers <- function(primer.df, template.df) {
         pair.df$Direction <- rep("both", nrow(combis))
         pair.df$ID <- factor(paste0(abbreviate(primer.df$ID[combis[,1]], 5), "+", abbreviate(primer.df$ID[combis[,2]], 5)))
         # select non-redundant pairs of primers:
-        cvg.matrix <- get.coverage.matrix(pair.df, template.df)
-        sel.cols <- remove.redundant.cols(seq_len(nrow(pair.df)), cvg.matrix)
+        cvg.matrix <- get_coverage_matrix(pair.df, template.df)
+        sel.cols <- remove_redundant_cols(seq_len(nrow(pair.df)), cvg.matrix)
         pair.df <- pair.df[sel.cols,]
     } else {
         pair.df <- NULL
@@ -1570,7 +1176,7 @@ write_primers <- function(primer.df, fname, ftype = c("FASTA", "CSV"),
 #' Otherwise, if either only forward primers or reverse primers exist, returns \code{fw}
 #' or \code{rev}, respectively.
 #' @keywords internal
-get.analysis.mode <- function(primers) {
+get_analysis_mode <- function(primers) {
     if (length(primers) == 0) {
         return(NULL)
     }
@@ -1636,7 +1242,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     }
     if (length(mode.directionality) == 0) {
         # determine directionality
-        mode.directionality <- get.analysis.mode(primer.df)
+        mode.directionality <- get_analysis_mode(primer.df)
     } else {
         # check input mode
         if (!mode.directionality %in% c("fw", "rev", "both")) {
@@ -1645,7 +1251,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     }
     if (cvg.definition == "constrained" && length(allowed.mismatches) == 0) {
         # use the vanilla coverage definition: faster and doesn't require mismatch information
-        cvd <- get_covered.vanilla(primer.df, template.df, mode.directionality)
+        cvd <- get_covered_vanilla(primer.df, template.df, mode.directionality)
     } else {
         cvg.data <- get_template_cvg_data(primer.df, template.df)
         # select only coverage events from the selected cvg definition
@@ -1691,7 +1297,7 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
 #' the direction is determined by the input primers.
 #' @return The IDs of all covered templates.
 #' @keywords internal
-get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL) {
+get_covered_vanilla <- function(primers, template.df, mode.directionality = NULL) {
     if (length(primers) == 0 || nrow(primers) == 0) {
         # no coverage if there's no input.
         return(0.0)
@@ -1715,7 +1321,7 @@ get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL
     rev.idx <- which(primers$Reverse != "")
     if (length(mode.directionality) == 0) {
         # determine directionality
-        mode.directionality <- get.analysis.mode(primers)
+        mode.directionality <- get_analysis_mode(primers)
     } else {
         # check input mode
         if (!mode.directionality %in% c("fw", "rev", "both")) {
@@ -1739,4 +1345,3 @@ get_covered.vanilla <- function(primers, template.df, mode.directionality = NULL
     cvd <- template.df$ID[cvd]
     return(cvd)
 }
-

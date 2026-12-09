@@ -67,7 +67,7 @@ native_dimer_data <- function(s1, s2, pcr, no.structures = FALSE) {
 #' @param no.structures Whether the dimerization structure shall be computed.
 #' @return Possible self-dimer conformations.
 #' @keywords internal
-get.self.dimers <- function(primers.1, primers.2, pcr, annealing.temp = NULL,
+get_self_dimers <- function(primers.1, primers.2, pcr, annealing.temp = NULL,
                             no.structures = FALSE) {
     # pairs (fw - fw, fw-rev, rev-rev)
     if (length(primers.1) != length(primers.2)) {
@@ -100,7 +100,7 @@ get.self.dimers <- function(primers.1, primers.2, pcr, annealing.temp = NULL,
 #'
 #' @return Data frame with potential cross dimers.
 #' @keywords internal
-get.cross.dimers <- function(primers.1, primers.2, pcr,
+get_cross_dimers <- function(primers.1, primers.2, pcr,
                             annealing.temp = NULL, check.idx = NULL, 
                             no.structures = FALSE,
                             mode = c("symmetric", "asymmetric")) {
@@ -149,31 +149,30 @@ get.cross.dimers <- function(primers.1, primers.2, pcr,
 #' @param k_salt_conc Potassium ion concentration.
 #' @param tris_salt_conc Tris buffer concentration.
 #' @param annealing.temp The PCR annealing temperature.
-#' @param for.shiny Whether the output is to be formatted for HTML.
 #' @param no.structures Whether dimerization structures shall be outputted.
 #' @param dntp_conc dNTP concentration, in mol/l.
 #' @return Data frame with thermodynamic information on all self dimers.
 #' @keywords internal
-compute.all.self.dimers <- function(primer.df, primer_conc, na_salt_conc, 
+compute_all_self_dimers <- function(primer.df, primer_conc, na_salt_conc, 
                      mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL,
-                     for.shiny = FALSE, no.structures = FALSE, dntp_conc = 8e-4) {
+                     no.structures = FALSE, dntp_conc = 8e-4) {
     # computes data frame with deltaG values of possible primer self-dimers considers
     # all directions: a primer can bind fw-fw, fw-rev, rev-rev
     #message("Computing self dimers @ ", annealing.temp)
     ions <- pcr_list(primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc,
                      tris_salt_conc, dntp_conc)
 
-    fw.fw <- get.self.dimers(primer.df$Forward, primer.df$Forward, 
+    fw.fw <- get_self_dimers(primer.df$Forward, primer.df$Forward, 
                              ions, annealing.temp, no.structures = no.structures)  # fw-fw primer dimers
     if (length(fw.fw) != 0) {
         fw.fw$Direction <- "fw-fw"
     }
-    rev.rev <- get.self.dimers(primer.df$Reverse, primer.df$Reverse, 
+    rev.rev <- get_self_dimers(primer.df$Reverse, primer.df$Reverse, 
                                ions, annealing.temp, no.structures = no.structures)  # rev-rev primer dimers
     if (length(rev.rev) != 0) {
         rev.rev$Direction <- "rev-rev"
     }
-    fw.rev <- get.self.dimers(primer.df$Forward, primer.df$Reverse, 
+    fw.rev <- get_self_dimers(primer.df$Forward, primer.df$Reverse, 
                               ions, annealing.temp, no.structures = no.structures)  # fw-rev primer dimers
     if (length(fw.rev) != 0) {
         fw.rev$Direction <- "fw-rev"
@@ -184,9 +183,6 @@ compute.all.self.dimers <- function(primer.df, primer_conc, na_salt_conc,
         results <- na.omit(results)
         # results$Idx1 is missing :o
         results$ID <- primer.df$ID[results$Idx1]
-    }
-    if (for.shiny) {
-        results <- view.dimer.df(results, "Self")
     }
     return(results)
 }
@@ -200,7 +196,7 @@ compute.all.self.dimers <- function(primer.df, primer_conc, na_salt_conc,
 #'
 #' @return The indices with smallest DeltaG for every primer.
 #' @keywords internal
-select.min.cross.idx <- function(deltaG, primers) {
+select_min_cross_idx <- function(deltaG, primers) {
     # select smallest deltaG idx from data frame of interaction terms, in the order
     # of the primers (NA if nothing is available)
     indices <- seq_along(primers)
@@ -226,36 +222,35 @@ select.min.cross.idx <- function(deltaG, primers) {
 #' @param tris_salt_conc Tris buffer concentration.
 #' @param annealing.temp The PCR annealing temperature.
 #' @param check.idx Indices of primers for checking cross-dimerization.
-#' @param for.shiny Whether to format for HTML output.
 #' @param no.structures Whether dimer structures shall not be determined.
 #' If \code{TRUE}, structures are not computed resulting in faster runtimes.
 #' @param dntp_conc dNTP concentration, in mol/l.
 #' @return All cross dimers.
 #' @keywords internal
 # p.df <- do.call(my_rbind, replicate(30, primer.df, simplify = FALSE))
-# X <- compute.all.cross.dimers.unfiltered(p.df, primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, check.idx = NULL, for.shiny = FALSE, no.structures = FALSE)
-compute.all.cross.dimers.unfiltered <- function(primer.df, primer_conc, na_salt_conc, 
+# X <- compute_all_cross_dimers_unfiltered(p.df, primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, check.idx = NULL, no.structures = FALSE)
+compute_all_cross_dimers_unfiltered <- function(primer.df, primer_conc, na_salt_conc, 
     mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL, check.idx = NULL,
-    for.shiny = FALSE, no.structures = FALSE, dntp_conc = 8e-4) {
+    no.structures = FALSE, dntp_conc = 8e-4) {
     # computes all combinations of cross dimers: fw-fw, rev-rev, fw-rev
     # check.idx: only compute cross-dimers for a subset of primers
     ions <- pcr_list(primer_conc, na_salt_conc, mg_salt_conc, k_salt_conc,
                      tris_salt_conc, dntp_conc)
     # message("Computing cross dimers @ ", annealing.temp)
     # fw-fw dimers
-    fw.fw <- get.cross.dimers(primer.df$Forward, primer.df$Forward, 
+    fw.fw <- get_cross_dimers(primer.df$Forward, primer.df$Forward, 
                               ions, annealing.temp, check.idx, no.structures)
     if (length(fw.fw) != 0) {
         fw.fw$Direction <- "fw-fw"
     }
     # rev-rev dimers
-    rev.rev <- get.cross.dimers(primer.df$Reverse, primer.df$Reverse, 
+    rev.rev <- get_cross_dimers(primer.df$Reverse, primer.df$Reverse, 
                                 ions, annealing.temp, check.idx, no.structures)
     if (length(rev.rev) != 0) {
         rev.rev$Direction <- "rev-rev"
     }
     # fw-rev dimers
-    fw.rev <- get.cross.dimers(primer.df$Forward, primer.df$Reverse, 
+    fw.rev <- get_cross_dimers(primer.df$Forward, primer.df$Reverse, 
                                ions, annealing.temp, check.idx, no.structures)
     if (length(fw.rev) != 0) {
         fw.rev$Direction <- "fw-rev"
@@ -267,94 +262,7 @@ compute.all.cross.dimers.unfiltered <- function(primer.df, primer_conc, na_salt_
         results$Primer_1 <- as.character(primer.df$ID[results$Idx1])
         results$Primer_2 <- as.character(primer.df$ID[results$Idx2])
     }
-    if (for.shiny) {
-        results <- view.dimer.df(results, "Cross")
-    }
     return(results)
-}
-#' Formats a Dimerization Structure for HTML.
-#' @param structures A character vector of dimerization structures.
-#' @return HTML-formatted character vectors.
-#' @keywords internal
-html.format.structure <- function(structures) {
-    # check if structures are already formatted
-    if (length(structures) == 0) {
-        return(structures)
-    }
-    if (grepl("<div", structures[[1]])) {
-        # already formatted!
-        return(structures)
-    }
-    # format structures for non-NA indices only
-    idx <- which(!is.na(structures))
-    pre <- "<div class = 'verbatim'>"
-    post <- "</div>"
-    s <- strsplit(structures[idx], "\n")
-    s <- unlist(lapply(s, function(x) {
-        if (length(x) != 0) {
-            paste0("<b>5'-</b>", x[[1]], "<b>-3'</b>", "<br>", 
-                paste0("   ", x[[2]]), 
-                "<br>", "<b>3'-</b>", x[[3]], "<b>-5'</b>")
-        } else {
-            ""
-        }
-    }))
-    out <- paste0(pre, s, post)
-    result <- rep(NA, length(structures))
-    result[idx] <- out
-    return(out)
-}
-#' Formatted dimerization data.
-#'
-#' Format a dimerization data frame for frontend output.
-#'
-#' @param dimers Dimerization data frame.
-#' @param type Type of dimerization.
-#'
-#' @return A data frame whose columns are formatted in a user-readable way.
-#' @keywords internal
-view.dimer.df <- function(dimers, type = c("Self", "Cross")) {
-    if (length(type) == 0) {
-        stop("Please supply a 'type' argument.")
-    }
-    type <- match.arg(type)
-    out <- dimers
-    if (type == "Self") {
-        struct.col <- "Self_Dimer_Structure"
-    } else {
-        struct.col <- "Cross_Dimer_Structure"
-    }
-    if (!struct.col %in% colnames(out)) {
-        # name wasn't changed yet ..
-        struct.col <- "Structure"
-    }
-    structures <- out[, struct.col]
-    out[, struct.col] <- html.format.structure(structures)
-    rm.cols <- c("Ambig_Index1", "Ambig_Index2") # Idx1, Idx2 retained for shiny
-    m <- match(rm.cols, colnames(out))
-    m <- m[!is.na(m)]
-    if (length(m) != 0) {
-        out <- out[,-m]
-    }
-    #out <- out[, "Primer2" != colnames(out)]  # remove primer2 col
-    ## re-write Idx1 to contain the idx of the 'other' primer
-    #if (type == "Cross") {
-    #    idx <- rep(NA, nrow(primer.df))
-    #    for (i in seq_along(primer.df$Forward)) {
-    #        if (is.na(out$Idx1[i])) {
-    #            next
-    #        }
-    #        if (out$Idx1[i] == i) {
-    #            idx[i] <- out$Idx2[i]
-    #        } else {
-    #            idx[i] <- out$Idx1[i]
-    #            
-    #        }
-    #    }
-    #    out$Idx1 <- primer.df$ID[idx]
-    #    out <- out[, "Idx2" != colnames(out)]
-    #}
-    return(out)
 }
 
 #' Self Dimerization.
@@ -368,26 +276,21 @@ view.dimer.df <- function(dimers, type = c("Self", "Cross")) {
 #' @param k_salt_conc Potassium ion concentration.
 #' @param tris_salt_conc Tris buffer concentration.
 #' @param annealing.temp The PCR annealing temperature.
-#' @param for.shiny Whether to format the table for HTML output.
 #' @param no.structures Whether dimerization structures shall be outputted.
 #' @param dntp_conc dNTP concentration, in mol/l.
 #' @return A formatted data frame with self-dimerization infos
 #' @keywords internal
-compute.all.self.dimers.frontend <- function(primer.df, primer_conc, na_salt_conc, 
+compute_all_self_dimers_frontend <- function(primer.df, primer_conc, na_salt_conc, 
                                     mg_salt_conc, k_salt_conc, tris_salt_conc, 
-                                    annealing.temp = NULL, for.shiny = FALSE,
-                                    no.structures = FALSE, dntp_conc = 8e-4) {
-    self.dimers <- compute.all.self.dimers(primer.df, primer_conc, na_salt_conc, 
-                                           mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, for.shiny = for.shiny, no.structures = no.structures,
+                                    annealing.temp = NULL, no.structures = FALSE, dntp_conc = 8e-4) {
+    self.dimers <- compute_all_self_dimers(primer.df, primer_conc, na_salt_conc, 
+                                           mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
                                            dntp_conc = dntp_conc)
     # select lowest energy binding mode of a self-dimer:
     self.dimers <- ddply(self.dimers, c("Idx1"), function(x) arrange(x, substitute(DeltaG))[1, ]) # i should retain the self primer index, right?
     self.dimers <- self.dimers[, c("DeltaG", "Structure", "Idx1", "Idx2")]
     if (length(self.dimers) != 0) {
         colnames(self.dimers) <- paste0("Self_Dimer_", colnames(self.dimers))
-    }
-    if (for.shiny) {
-        self.dimers <- view.dimer.df(self.dimers, "Self")
     }
     return(self.dimers)
 }
@@ -402,16 +305,14 @@ compute.all.self.dimers.frontend <- function(primer.df, primer_conc, na_salt_con
 #' @param k_salt_conc Potassium ion concentration.
 #' @param tris_salt_conc Tris buffer concentration.
 #' @param annealing.temp The PCR annealing temperature.
-#' @param for.shiny Whether to format the table for HTML output.
 #' @param no.structures Whether to compute structures of dimers.
 #' @param dntp_conc dNTP concentration, in mol/l.
 #' @return A formatted data frame with cross-dimerization infos
 #' @keywords internal
-compute.all.cross.dimers.frontend <- function(primer.df, primer_conc, na_salt_conc, 
-    mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL, for.shiny = FALSE,
-    no.structures = FALSE, dntp_conc = 8e-4) {
+compute_all_cross_dimers_frontend <- function(primer.df, primer_conc, na_salt_conc, 
+    mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp = NULL, no.structures = FALSE, dntp_conc = 8e-4) {
     # computes all combinations of cross dimers: fw-fw, rev-rev, fw-rev
-    results <- compute.all.cross.dimers.unfiltered(primer.df, primer_conc, na_salt_conc, 
+    results <- compute_all_cross_dimers_unfiltered(primer.df, primer_conc, na_salt_conc, 
         mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
         dntp_conc = dntp_conc)
     sel.cols <-  c("DeltaG", "Structure", "Idx1", "Idx2")
@@ -426,12 +327,9 @@ compute.all.cross.dimers.frontend <- function(primer.df, primer_conc, na_salt_co
                    stringsAsFactors =  FALSE)
         return(out)
     }
-    sel.idx <- select.min.cross.idx(results, primer.df$Forward)
+    sel.idx <- select_min_cross_idx(results, primer.df$Forward)
     result <- results[sel.idx, sel.cols]
     colnames(result) <- result.cols
     rownames(result) <- NULL
-    if (for.shiny) {
-        result <- view.dimer.df(result, "Cross")
-    }
     return(result)
 }

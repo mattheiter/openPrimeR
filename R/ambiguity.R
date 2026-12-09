@@ -76,7 +76,7 @@ expand_iupac <- function(seq, max.variants = 2^12) {
 #'
 #' @return A list containing the disambiguated input sequences.
 #' @keywords internal
-convert.from.iupac <- function(seqs) {
+convert_from_iupac <- function(seqs) {
     if (length(seqs) == 0) {
         return(NULL)
     }
@@ -92,7 +92,7 @@ convert.from.iupac <- function(seqs) {
 #'
 #' @return Consensus sequence of seqs.
 #' @keywords internal
-convert.to.iupac <- function(seqs) {
+convert_to_iupac <- function(seqs) {
      
     if (length(unique(nchar(seqs))) != 1) {
         warning("Cannot convert to IUPAC. Sequences have different lengths.")
@@ -130,8 +130,8 @@ rev.comp.sequence <- function(seq) {
 #'@return A list of lists containing the indices of seqs to be merged. 
 #'   For example [[1,2,3]] would indicate to merge primers 1, 2, and 3.
 #' @keywords internal
-get.merge.idx <- function(seqs, max.degeneracy) {
-    s <- convert.from.iupac(seqs)
+get_merge_idx <- function(seqs, max.degeneracy) {
+    s <- convert_from_iupac(seqs)
     merge.list <- NULL
     fw.l <- nchar(seqs)
     fw.lu <- unique(fw.l)
@@ -153,9 +153,9 @@ get.merge.idx <- function(seqs, max.degeneracy) {
         p.matrix <- ape::as.DNAbin(ape::as.alignment(strsplit(unlist(s[idx]), split = "")))
         # set rownames of p.matrix
         rownames(p.matrix) <- seq_along(rnames)
-        tree <- hclust.tree(p.matrix)
+        tree <- hclust_tree(p.matrix)
         if (length(tree) != 0) {
-            t.seqs <- get.tree.seqs(tree, max.degeneracy, p.matrix)
+            t.seqs <- get_tree_seqs(tree, max.degeneracy, p.matrix)
             if (length(t.seqs) != 0) {
                 # determine all possible merges of primers
                 merge.idx <- lapply(t.seqs$Merge_Idx, function(x) unique(rnames[as.numeric(strsplit(x, 
@@ -207,14 +207,14 @@ merge.ambig.primers <- function(primer.df, mode.directionality = c("fw", "rev", 
     }
     mode.directionality <- match.arg(mode.directionality) 
     if (mode.directionality == "fw") {
-        merge.idx <- get.merge.idx(primer.df$Forward, max.degeneracy)
+        merge.idx <- get_merge_idx(primer.df$Forward, max.degeneracy)
     } else if (mode.directionality == "rev") {
-        merge.idx <- get.merge.idx(primer.df$Reverse, max.degeneracy)
+        merge.idx <- get_merge_idx(primer.df$Reverse, max.degeneracy)
     } else {
         # mode both merge only if we can merge both, fw, and rev, or if one of them is
         # not present.
-        merge.idx.fw <- get.merge.idx(primer.df$Forward, max.degeneracy)
-        merge.idx.rev <- get.merge.idx(primer.df$Reverse, max.degeneracy)
+        merge.idx.fw <- get_merge_idx(primer.df$Forward, max.degeneracy)
+        merge.idx.rev <- get_merge_idx(primer.df$Reverse, max.degeneracy)
         idx.fw <- which(primer.df$Forward != "")
         idx.rev <- which(primer.df$Reverse != "")
         both <- intersect(idx.fw, idx.rev)
@@ -245,7 +245,7 @@ merge.ambig.primers <- function(primer.df, mode.directionality = c("fw", "rev", 
 #' Merges the entries of similar entries in the input primer data frame, given a list with merge indices.
 #'
 #' @param opti.result Input primer data frame.
-#' @param merge.idx List of lists with merge indices (get.merge.idx).
+#' @param merge.idx List of lists with merge indices (get_merge_idx).
 #' @param mode.directionality Direction of primers.
 #'
 #' @return A primer data frame where entries of similar primers are merged.
@@ -314,7 +314,7 @@ merge.primer.entries.single <- function(seqs, merge.idx) {
             # merge not indended for this direction
             next
         }
-        s <- convert.to.iupac(merge.seqs)
+        s <- convert_to_iupac(merge.seqs)
         new.seqs[i] <- s
     }
     return(as.character(new.seqs))

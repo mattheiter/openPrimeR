@@ -29,7 +29,7 @@ for (i in seq_along(params$primers)) {
     template.df <- params$templates[[i]]
     id <- primer.df$Run[1]
     caption <-  paste0("Overview of the *", id, "* primer set.")
-    out.df <- openPrimeR:::view.primers.report(primer.df, template.df)
+    out.df <- openPrimeR:::view_primers_report(primer.df, template.df)
     tab <- knitr::kable(out.df, row.names = FALSE, caption = caption,
                 escape = TRUE, longtable = FALSE)
     print(tab)

@@ -22,7 +22,7 @@ test_that("the view with the columns of version 1 agrees with the v1 columns", {
     view <- v1_columns(tables, x$primers, x$templates)
     # the view counts events up to the gate of the settings
     reference <- openPrimeR:::with_gate(openPrimeR:::gate_cutoff(x$settings),
-        x$settings, suppressWarnings(openPrimeR:::evaluate.basic.cvg(
+        x$settings, suppressWarnings(openPrimeR:::evaluate_basic_cvg(
             x$templates, x$primers, "fw", 5, "within",
             amino.acid.rule = FALSE)))
     for (name in names(view)) {
@@ -123,7 +123,7 @@ test_that("check_constraints computes each value once for a sequence", {
         openPrimeR:::store_info(openPrimeR:::session_store())$computations
     }
     active <- c("gc_ratio", "no_runs", "melting_temp_range")
-    compute <- openPrimeR:::compute.constraints
+    compute <- openPrimeR:::compute_constraints
     inputs <- list(x$primers, "fw", x$templates, x$settings, active)
     run <- function() {
         suppressWarnings(do.call(compute, inputs))

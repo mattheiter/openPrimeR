@@ -54,7 +54,7 @@ test_that("primer data frames get the columns of version 1", {
     primers <- primer.df[1:2, ]
     primers$Forward <- c("GGGGCCCCAAAAGGGGCCCC", "CAGGTGCAGCTGGTGCAG")
     primers$Reverse <- c("", "TTGGTGCCTGGGCTACAA")
-    found <- openPrimeR:::compute.secondary.structures(primers, "both", 55,
+    found <- openPrimeR:::compute_secondary_structures(primers, "both", 55,
         reference_pcr(8e-4), structures = TRUE)
     expected <- c("Structure_fw", "Structure_rev", "Structure_deltaG_fw",
         "Structure_deltaG_rev", "Structure_deltaG")

@@ -9,7 +9,7 @@
 \arguments{
 \item{opti.result}{Input primer data frame.}
 
-\item{merge.idx}{List of lists with merge indices (get.merge.idx).}
+\item{merge.idx}{List of lists with merge indices (get_merge_idx).}
 
 \item{mode.directionality}{Direction of primers.}
 }
