@@ -37,7 +37,8 @@ coverage_rules <- function(settings) {
 #' forward strand), \code{mismatches}, \code{mismatch_3prime} (the mismatch
 #' closest to the 3' end, 1 for the last position), \code{free_energy} (kcal/mol
 #' at 37 C, \code{NA} if not computed), \code{on_target}, \code{status}
-#' (\code{binds}, \code{rejected} or \code{off target}) and \code{reason}. The
+#' (\code{binds}, \code{rejected} or \code{off target}), \code{reason} and
+#' \code{positions} (the mismatched primer positions as \code{(3,17)}). The
 #' rules that were applied are in the attribute \code{rules}.
 #' @keywords internal
 find_binding_events <- function(primer.df, template.df, settings,
@@ -59,6 +60,8 @@ find_binding_events <- function(primer.df, template.df, settings,
         max.free.energy = rules$max.free.energy,
         pcr = PCR(settings), coding = coding)
     sites <- found$sites
+    sites$positions <- mismatch_strings(sites$mismatches,
+        found$mismatch_position)
     # Sites with more mismatches than allowed stay only as off-target sites
     # that have a 3' stretch.
     last <- sites$mismatch_3prime
@@ -91,10 +94,20 @@ find_binding_events <- function(primer.df, template.df, settings,
         start = sites$start, end = sites$end, mismatches = sites$mismatches,
         mismatch_3prime = sites$mismatch_3prime,
         free_energy = sites$free_energy, on_target = sites$on_target,
-        status = status, reason = reason, stringsAsFactors = FALSE)
+        status = status, reason = reason, positions = sites$positions,
+        stringsAsFactors = FALSE)
     attr(events, "rules") <- rules
     attr(events, "summarized") <- found$summarized
     events
+}
+
+# The mismatched primer positions of each site as "(3,17)", from the flat vector
+# of the positions of all sites in the order of the sites.
+mismatch_strings <- function(counts, positions) {
+    site <- rep.int(seq_along(counts), counts)
+    parts <- split(positions, factor(site, levels = seq_along(counts)))
+    vapply(parts, function(x) paste0("(", paste(x, collapse = ","), ")"),
+        character(1), USE.NAMES = FALSE)
 }
 
 # Sites in an anchored region that do not start at the anchor (a forward site
@@ -403,5 +416,114 @@ v1_columns <- function(tables, primer.df, template.df) {
         Binding_Position_End_rev = pasted("rev", "end"),
         Nbr_of_mismatches_fw = pasted("fw", "mismatches"),
         Nbr_of_mismatches_rev = pasted("rev", "mismatches"),
+        stringsAsFactors = FALSE)
+}
+
+# The sites of one direction that count for on-target or off-target coverage,
+# in the layout of `select_sites`: one site per primer and template (the one
+# with the fewest mismatches, then the first), with the row of the primer and
+# of the template. "basic" is string matching in the allowed region: it also
+# holds the sites that fail the rule on the 3' end, but not those with a
+# mismatch at the last base (the search never counts them).
+event_sites <- function(
+    events, primer.df, template.df, direction,
+    mode = c("on_target", "off_target", "basic")) {
+    mode <- match.arg(mode)
+    rules <- attr(events, "rules")
+    keep <- events$direction == direction
+    # the gate of the search: a site counts only if its last base matches and it
+    # binds strongly enough
+    last_base_matches <- is.na(events$mismatch_3prime) |
+        events$mismatch_3prime >= 2
+    too_weak <- !is.na(events$free_energy) & !is.na(rules$max.free.energy) &
+        events$free_energy > rules$max.free.energy
+    counts_with_gate <- last_base_matches & !too_weak
+    rejected_at_end <- events$reason %in% "mismatch at the 3' end" &
+        events$mismatch_3prime >= 2
+    keep <- keep & switch(mode,
+        on_target = events$status == "binds",
+        basic = events$on_target & (events$status == "binds" | rejected_at_end),
+        off_target = !events$on_target &
+            events$mismatches <= rules$allowed.mismatches &
+            counts_with_gate)
+    rows <- events[keep, , drop = FALSE]
+    sites <- data.frame(primer = match(rows$primer, primer.df$ID),
+        template = match(rows$template, template.df$ID),
+        start = rows$start, end = rows$end, in_region = rows$on_target,
+        mismatches = rows$mismatches, positions = rows$positions,
+        mismatch_3prime = rows$mismatch_3prime,
+        free_energy = rows$free_energy, stringsAsFactors = FALSE)
+    ordered <- order(sites$primer, sites$template, sites$mismatches,
+        sites$start)
+    sites <- sites[ordered, , drop = FALSE]
+    first <- !duplicated(sites[, c("primer", "template")])
+    sites <- sites[first, , drop = FALSE]
+    rownames(sites) <- NULL
+    sites
+}
+
+# The columns of coverage from the binding events, for on-target, off-target or
+# basic coverage: the layout of `basic_coverage_columns`.
+event_coverage_columns <- function(
+    events, primer.df, template.df,
+    mode = c("on_target", "off_target", "basic")) {
+    mode <- match.arg(mode)
+    sites <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
+        event_sites(events, primer.df, template.df, direction, mode)
+    })
+    basic_coverage_columns(sites$fw, sites$rev, primer.df, template.df)
+}
+
+# The per-site values of coverage that version 1 keeps as strings, one value per
+# covered template in the order of the templates: the free energy of annealing
+# (the lowest of the sites of a pair), the position of the mismatch closest to
+# the 3' end (Inf without one) and that all sites pass their rules.
+event_value_columns <- function(events, primer.df, template.df) {
+    on <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
+        event_sites(events, primer.df, template.df, direction, "on_target")
+    })
+    off <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
+        event_sites(events, primer.df, template.df, direction, "off_target")
+    })
+    sites <- rbind(on$fw, on$rev)
+    both <- primer.df$Direction == "both"
+    # a pair covers the templates that both of its sequences bind
+    key <- paste(sites$primer, sites$template)
+    count <- table(factor(key, levels = unique(key)))
+    keep <- !both[sites$primer] | count[key] == 2
+    sites <- sites[keep, , drop = FALSE]
+    sites$mismatch_3prime[is.na(sites$mismatch_3prime)] <- Inf
+    sites <- sites[order(sites$primer, sites$template), , drop = FALSE]
+    by_primer <- factor(sites$primer, levels = seq_len(nrow(primer.df)))
+    pasted <- function(column, f) {
+        value <- tapply(sites[[column]],
+            list(factor(sites$primer, levels = seq_len(nrow(primer.df))),
+                factor(sites$template, levels = seq_len(nrow(template.df)))),
+            f)
+        vapply(seq_len(nrow(primer.df)), function(i) {
+            x <- value[i, ]
+            paste(x[!is.na(x)], collapse = ",")
+        }, character(1))
+    }
+    energy <- tapply(sites$free_energy,
+        list(factor(sites$primer, levels = seq_len(nrow(primer.df))),
+            factor(sites$template, levels = seq_len(nrow(template.df)))), min)
+    mean_energy <- vapply(seq_len(nrow(primer.df)), function(i) {
+        x <- energy[i, ]
+        if (all(is.na(x))) 0 else mean(x, na.rm = TRUE)
+    }, numeric(1))
+    n_on <- tabulate(by_primer[!duplicated(sites[, c("primer", "template")])],
+        nrow(primer.df))
+    n_off <- tabulate(c(off$fw$primer, off$rev$primer), nrow(primer.df))
+    truths <- function(n) {
+        vapply(n, function(k) paste(rep("TRUE", k), collapse = ","),
+            character(1))
+    }
+    data.frame(annealing_DeltaG = pasted("free_energy", min),
+        mean_annealing_DeltaG = mean_energy,
+        T_EVAL_annealing_DeltaG = truths(n_on),
+        T_off_EVAL_annealing_DeltaG = truths(n_off),
+        terminal_mismatch_pos = pasted("mismatch_3prime", min),
+        T_EVAL_terminal_mismatch_pos = truths(n_on),
         stringsAsFactors = FALSE)
 }

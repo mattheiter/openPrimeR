@@ -388,3 +388,51 @@ test_that("the coverage spreadsheet needs no binding columns", {
     create_coverage_xls(bare, ref$inputs$templates, file, settings)
     expect_true(file.exists(file))
 })
+
+test_that("the coverage columns follow from the binding events", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    strict <- settings
+    conOptions(strict)$allowed_mismatches <- 3
+    cvg <- cvg_constraints(strict)
+    cvg$terminal_mismatch_pos["min"] <- 3
+    cvg_constraints(strict) <- cvg
+    prefixes <- c(on_target = "", basic = "Basic_", off_target = "Off_")
+    for (used in list(settings, strict)) {
+        for (name in names(ref$inputs$primers)) {
+            primers <- suppressWarnings(suppressMessages(
+                check_constraints(ref$inputs$primers[[name]], templates,
+                    used)))
+            events <- find_binding_events(primers, templates, used)
+            for (mode in names(prefixes)) {
+                new <- event_coverage_columns(events, primers, templates, mode)
+                for (column in colnames(new)) {
+                    old <- primers[[paste0(prefixes[[mode]], column)]]
+                    expect_equal(as.character(new[[column]]),
+                        as.character(old), info = paste(name, mode, column))
+                }
+            }
+        }
+    }
+})
+
+test_that("the value columns of coverage follow from the binding events", {
+    ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
+    templates <- ref$inputs$templates
+    for (name in names(ref$inputs$primers)) {
+        primers <- suppressWarnings(suppressMessages(
+            check_constraints(ref$inputs$primers[[name]], templates,
+                settings)))
+        events <- find_binding_events(primers, templates, settings)
+        new <- event_value_columns(events, primers, templates)
+        for (column in colnames(new)) {
+            if (column == "mean_annealing_DeltaG") {
+                expect_equal(new[[column]], primers[[column]], info = name)
+            } else {
+                expect_identical(as.character(new[[column]]),
+                    as.character(primers[[column]]),
+                    info = paste(name, column))
+            }
+        }
+    }
+})
