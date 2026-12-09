@@ -538,3 +538,14 @@ test_that("a large set warns and suggests splitting the templates", {
     expect_true(any(grepl("hard to use in one multiplex reaction", warned)))
     expect_true(any(grepl("splitting the templates into groups", warned)))
 })
+
+test_that("the correspondence of primers and templates needs no column", {
+    data(Ippolito)
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primer.df[1:4, ], template.df, settings)))
+    expect_true(check_correspondence(checked, template.df))
+    bare <- checked
+    bare$Covered_Seqs <- NULL
+    expect_true(check_correspondence(bare, template.df))
+    expect_false(check_correspondence(bare, template.df[1:10, ]))
+})
