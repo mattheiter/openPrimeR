@@ -1,3 +1,8 @@
+/* NOTICE (GNU GPL version 2, section 2a): this file is not the original of
+   Primer3. It was changed for the R package openPrimeR: the output to the
+   console was removed (tools/primer3/patches/thal_draw.c.patch), last
+   changed on 2026-12-06. See tools/primer3/README.md. */
+
 /* thal_draw.c — secondary-structure text-art renderers for ntthal.
    Split out of thal.c (this is only invoked when mode != THL_FAST,
    so it's orthogonal to the DP algorithm itself). */

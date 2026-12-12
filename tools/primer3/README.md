@@ -34,6 +34,17 @@ estimated).
 - [`patches/thal.c.patch`](patches/thal.c.patch) and [`patches/thal_draw.c.patch`](patches/thal_draw.c.patch)
   remove the output to the console, which R packages must not have. No computation is changed. With the modes
   that only printed (`THL_GENERAL`, `THL_DEBUG`) nothing is shown any more.
+- [`patches/thal.c.speed.patch`](patches/thal.c.speed.patch) (2026-12-12) speeds up `fillMatrix_dimer`, the duplex
+  search. For each cell it looked at every pair of bases on up to 30 diagonals and tested whether the pair is
+  complementary. Now a bit mask per diagonal holds the complementary pairs, and the loop visits only these, in the
+  same order as before (growing loop size, falling position on the first strand). Used when the first strand has up
+  to 62 bases and the second up to 200; otherwise the original loop runs. Energies and structures are unchanged:
+  60,000 random and edited pairs (lengths 6-60 and 6-290, all alignment types, several temperatures and loop
+  limits) gave identical energies, enthalpies, entropies, melting temperatures and drawn structures, and
+  `tests/cpp/test_thermo.cpp` pins values for loops and long strands. About 27% less time for a 21-mer duplex.
+- [`patches/thal_draw.c.z_notice.patch`](patches/thal_draw.c.z_notice.patch) and a notice at the top of `thal.c`
+  state that the files were changed, as section 2a of the GPL asks. The `z_` in the name makes it apply after
+  `thal_draw.c.patch`; patches are applied in the order of their names.
 
 ## Use
 

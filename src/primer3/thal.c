@@ -36,6 +36,15 @@
  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/* NOTICE (GNU GPL version 2, section 2a): this file is not the original of
+   Primer3. It was changed for the R package openPrimeR, last on 2026-12-12:
+   - the output to the console was removed (tools/primer3/patches/thal.c.patch);
+   - fillMatrix_dimer visits the pairs of bases that can form a loop closing
+     pair through a bit mask per anti-diagonal in place of testing every pair,
+     in the same order as before, so that energies and structures do not
+     change (tools/primer3/patches/thal.c.speed.patch).
+   The changes are listed in tools/primer3/README.md. */
+
 #include <limits.h>
 #include <errno.h>
 #include <stdio.h>
@@ -386,6 +395,24 @@ static void fillMatrix_dimer(int maxLoop, struct dpt_entry **dpt, double salt_S,
    double SH[2];
    double saved_RSH[2];
    double bestG, newG;
+   /* openPrimeR: partners[s] has bit ii set where the bases ii of the first
+      and s-ii of the second sequence are complementary, so that the loops
+      below visit only these pairs. Used for a first sequence of up to 62 bases
+      (THAL_MAX_ALIGN is 60) and a second one of up to 200. */
+   unsigned long long partners[264];
+   const int fast = oligo1_len <= 62 && oligo2_len <= 200;
+   if (fast) {
+      for (d = 0; d <= oligo1_len + oligo2_len; ++d) {
+         partners[d] = 0;
+      }
+      for (ii = 1; ii <= oligo1_len; ++ii) {
+         for (jj = 1; jj <= oligo2_len; ++jj) {
+            if (is_complement[numSeq1[ii]][numSeq2[jj]]) {
+               partners[ii + jj] |= 1ULL << ii;
+            }
+         }
+      }
+   }
 
    for (i = 1; i <= oligo1_len; ++i) {
       for (j = 1; j <= oligo2_len; ++j) {
@@ -411,6 +438,36 @@ static void fillMatrix_dimer(int maxLoop, struct dpt_entry **dpt, double salt_S,
                   dpt[i][j].tb_j = j-1;
                }
                bestG = dpt[i][j].h + saved_RSH[1] - TEMP_KELVIN * (dpt[i][j].s + saved_RSH[0]);
+               if (fast) {
+                  /* the same pairs in the same order as the loop below:
+                     by growing d, and for each d by falling ii */
+                  for (d = 3; d <= maxLoop + 2; d++) {
+                     const int sum = i + j - d;
+                     const int high = (i - 1 < sum - 1) ? i - 1 : sum - 1;
+                     const int low = (i - d + 1 > 1) ? i - d + 1 : 1;
+                     unsigned long long bits;
+                     if (sum < 2 || high < low) {
+                        continue;
+                     }
+                     bits = partners[sum] & (~0ULL >> (63 - high)) & (~0ULL << low);
+                     while (bits != 0) {
+                        ii = 63 - __builtin_clzll(bits);
+                        bits &= ~(1ULL << ii);
+                        jj = sum - ii;
+                        calc_bulge_internal_dimer(ii, jj, i, j, SH, (const struct dpt_entry **)dpt, salt_S, numSeq1, numSeq2);
+                        newG = SH[1]+saved_RSH[1] -TEMP_KELVIN*(SH[0]+saved_RSH[0]);
+                        if(newG < bestG ) {
+                           bestG = newG;
+                           if(!(equal(dpt[i][j].h, SH[1]) && equal(dpt[i][j].s, SH[0]))){
+                              dpt[i][j].tb_i = ii;
+                              dpt[i][j].tb_j = jj;
+                           }
+                           dpt[i][j].h = SH[1];
+                           dpt[i][j].s = SH[0];
+                        }
+                     }
+                  }
+               } else
                for(d = 3; d <= maxLoop + 2; d++) { /* max=30, length over 30 is not allowed */
                   ii = i - 1;
                   jj = - ii - d + (j + i);

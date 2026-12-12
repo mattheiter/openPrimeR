@@ -144,6 +144,32 @@ TEST_CASE("duplexes have the values of ntthal") {
                  -460.719, -163300, -20408.1, 55.5026);
 }
 
+// values of ntthal (Primer3 e23aa89) for a 24-mer in a loop, a bulge and a long
+// strand; the duplex search of the vendored code must keep them
+TEST_CASE("duplexes with loops and long strands have the values of ntthal") {
+    constexpr std::string_view probe = "GCTAAAGACAATTACATAACATAC";
+    check_values(
+        openprimer::duplex(
+            probe, "CTGTCTGAGACTAGAAGACATGTCTTTAGCGATGTATGTTATGTAATGATAGTGCACAC"
+                   "GACCGGCG"),
+        -309.054, -106100, -10247, 34.1973);
+    check_values(
+        openprimer::duplex(
+            probe, "GTTCCATCACCCTAAGTAACCGAATAATGCGTTCGCTCTAATTGTCTTTAGCGTATGTT"
+                   "ATGTTTGACTACGACGCGCTCATTCCCTTGTCGGAGAGTTATGGAACAAGGACG"),
+        -292.354, -101400, -10726.5, 35.5145);
+    // a second strand of 257 bases
+    check_values(
+        openprimer::duplex(
+            probe,
+            "ACGTCAGCACGAAACTTGTTGGCCCAGTGTGAATCGCTTAAGGGTTAAGTAAGTGTGATGTGTC"
+            "TTTAGCGATGTATGTTATGTAATCATACGCCTTTACTTGCTGTGTCCACCCCATCGGACTGGCA"
+            "TTTTTATTACACTCAGAAACAGAACTCGGGTAATTTTGACAGGTCACGCAGAGGCGCGCCCTC"
+            "CTGAAGTGCGTGGACACTCGCTATGAATCTCTGATTTACCCACTCTGCCAAACTCCAGCGCGG"
+            "TCA"),
+        -310.254, -106400, -10174.9, 33.9987);
+}
+
 TEST_CASE("salt, concentrations and temperature are passed on") {
     check_values(
         openprimer::duplex(
