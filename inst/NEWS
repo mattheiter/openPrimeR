@@ -1,4 +1,7 @@
 ## Version 1.99.1
+- plot_constraint_fulfillment() is titled "Primer quality control", moves the p-value to a caption, shortens the primer
+  identifiers readably, and no longer shows the melting temperature spread (a property of the set, covered by the Tm
+  range) as a column of identical tiles.
 - plot_primer_binding_regions() shows the number of binding sites of all primers along the templates, with positions
   counted from 1 as in the input, instead of one stacked bar per primer. Forward and reverse primers get a panel each
   (reverse primers are counted from the 3' end). The zones are called "Binding region" and "Extension side

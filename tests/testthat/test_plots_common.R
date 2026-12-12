@@ -28,3 +28,11 @@ test_that("the palette and the theme work", {
     expect_equal(length(plot_palette(12)), 12)
     expect_s3_class(theme_openprimer(), "theme")
 })
+
+test_that("constraint_labels names the constraints and keeps unknown ones", {
+    out <- constraint_labels(c("gc_ratio", "unknown_one"),
+        c("GC ratio", "Unknown"))
+    expect_equal(out, c("GC content", "Unknown"))
+    expect_equal(constraint_labels(character(0)), character(0))
+    expect_false(anyNA(constraint_labels(c("no_runs", "x"))))
+})

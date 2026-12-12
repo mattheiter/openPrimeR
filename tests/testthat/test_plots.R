@@ -220,3 +220,37 @@ test_that("position ticks start at 1", {
     }
     expect_equal(position_breaks(c(0.5, 150.5))[2], 20)
 })
+
+test_that("the fulfillment plot has one tile per primer and constraint", {
+    data(Ippolito, envir = environment())
+    primer.df <- evaluated(primer.df, template.df, settings)
+    show <- function(p.vals) {
+        plot <- plot_constraint_fulfillment(primer.df, settings,
+            plot.p.vals = p.vals)
+        plot
+    }
+    plot <- show(FALSE)
+    data <- plot$data
+    expect_equal(nrow(data), nlevels(data$ID) * nlevels(data$Constraint))
+    expect_equal(nlevels(data$ID), nrow(primer.df))
+    expect_true(all(data$Outcome %in% c("Passed", "Failed")))
+    expect_equal(plot$labels$title, "Primer quality control")
+    expect_null(plot$labels$caption)
+    # the p-value is in the caption, not in the title
+    with.p <- show(TRUE)
+    expect_equal(with.p$labels$title, "Primer quality control")
+    expect_match(with.p$labels$caption, "Fisher.*p = ")
+    render(plot)
+})
+
+test_that("the Tm spread of the set is not a column of the primers", {
+    data(Ippolito, envir = environment())
+    primer.df <- evaluated(primer.df, template.df, settings)
+    show <- function() {
+        plot_constraint_fulfillment(primer.df, settings, plot.p.vals = FALSE)
+    }
+    plot <- suppressWarnings(show())
+    expect_false("melting_temp_diff" %in% levels(plot$data$Constraint))
+    expect_true("melting_temp_range" %in% levels(plot$data$Constraint))
+    expect_null(plot$labels$caption)
+})

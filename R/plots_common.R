@@ -108,10 +108,42 @@ theme_openprimer <- function(base.size = 11) {
     ggplot2::theme_minimal(base_size = base.size) +
         ggplot2::theme(
             plot.title = ggplot2::element_text(face = "bold"),
+            axis.text = ggplot2::element_text(colour = "grey10"),
+            axis.title = ggplot2::element_text(colour = "grey10"),
+            strip.text = ggplot2::element_text(face = "bold", hjust = 0,
+                colour = "grey10"),
+            legend.text = ggplot2::element_text(colour = "grey10"),
+            plot.subtitle = ggplot2::element_text(colour = "grey25"),
             plot.title.position = "plot",
             plot.caption = ggplot2::element_text(colour = "grey40"),
             panel.grid.minor = ggplot2::element_blank(),
-            strip.text = ggplot2::element_text(face = "bold", hjust = 0),
             legend.title = ggplot2::element_text(face = "bold"),
             legend.position = "bottom")
+}
+
+#' Readable Names of the Constraints
+#'
+#' Names for the labels of plots. Constraints that are not known keep their
+#' short name.
+#'
+#' @param ids Constraint identifiers, e.g. \code{gc_ratio}.
+#' @param fallback Names for the unknown identifiers, one per identifier.
+#' @return A character vector of the length of \code{ids}.
+#' @keywords internal
+constraint_labels <- function(ids, fallback = ids) {
+    known <- c(
+        primer_length = "Primer length",
+        gc_clamp = "GC clamp",
+        gc_ratio = "GC content",
+        no_runs = "Base runs",
+        no_repeats = "Base repeats",
+        melting_temp_range = "Melting temperature",
+        self_dimerization = "Self dimers",
+        secondary_structure = "Hairpins",
+        primer_coverage = "Amplifies templates",
+        melting_temp_diff = "Tm spread",
+        cross_dimerization = "Cross dimers")
+    out <- unname(known[as.character(ids)])
+    out[is.na(out)] <- fallback[is.na(out)]
+    out
 }

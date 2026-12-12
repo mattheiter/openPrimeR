@@ -548,17 +548,27 @@ setMethod("plot_constraint_fulfillment",
                         constraint.settings, active.constraints,
                         mode.directionality, constraint.df)
     constraint.df <- update.constraint.values(constraint.df, eval.df)
-    title <- "Constraint fulfillment"
+    title <- "Primer quality control"
+    subtitle <- "Constraints that each primer passes or fails"
+    caption <- NULL
     if (plot.p.vals) {
         # compute p-vals
         p.data <- without_deprecation(
             primer_significance(constraint.df, active.constraints = active.constraints))
         if (length(p.data) != 0) {
             p.val <- as.numeric(p.data)
-            title <- paste0(title, " (p-value: ", format(p.val, scientific = TRUE, digits = 2), ")")
-        } 
+            caption <- paste0("Fisher's exact test against reference primer ",
+                "sets: p = ", format(p.val, scientific = TRUE, digits = 2))
+        }
     }
-    color.set <- c("#3e6ebc", "#c62f1d")
+    # the Tm spread is a property of the set, not of a primer; the Tm range
+    # constraint covers it for the primers
+    eval.cols <- setdiff(eval.cols, "EVAL_melting_temp_diff")
+    if (length(eval.cols) == 0) {
+        return(NULL)
+    }
+    state <- plot_state_colors()
+    color.set <- c("#9DBFDD", "#A83240")
     names(color.set) <- c("Passed", "Failed")
     eval.df <- data.frame(constraint.df[, eval.cols, drop = FALSE])
     if (all(do.call(c, eval.df), na.rm = TRUE)) {
@@ -587,16 +597,32 @@ setMethod("plot_constraint_fulfillment",
     xlab <- "Constraint"
     ylab <- "Primer"
     nbr.constraints <- length(unique(eval.m$Constraint))
-    eval.m$ID <- factor(unique(eval.m$ID))
-    levels(eval.m$ID) <- abbreviate(levels(eval.m$ID), getOption("openPrimeR.plot_abbrev"))
-    p <- ggplot2::ggplot(eval.m, ggplot2::aes(x = .data[["Constraint"]], y = .data[["ID"]])) + ggplot2::geom_tile(ggplot2::aes(fill = .data[["Outcome"]]),
-        colour = "black") + ggplot2::scale_fill_manual(values = colors) +
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60,
-                hjust = 1)) +
-        ggplot2::ggtitle(title) + ggplot2::xlab(xlab) + ggplot2::ylab(ylab) + 
-        ggplot2::theme(legend.title = ggplot2::element_text(face = "bold")) +
-        ggplot2::scale_x_discrete(labels = constraint.names) +
-        ggplot2::scale_y_discrete(limits = rev(levels(eval.m$ID))) # top primer should be the first entry in the plot
+    primer.order <- unique(as.character(constraint.df$ID))
+    eval.m$ID <- factor(short_ids(as.character(eval.m$ID)),
+        levels = unique(short_ids(primer.order)))
+    p <- ggplot2::ggplot(eval.m, ggplot2::aes(x = .data[["Constraint"]],
+            y = .data[["ID"]])) +
+        ggplot2::geom_tile(ggplot2::aes(fill = .data[["Outcome"]]),
+            colour = "white",
+            linewidth = if (nlevels(eval.m$ID) > 40) 0.3 else 0.8) +
+        ggplot2::scale_fill_manual(values = colors, name = NULL,
+            breaks = c("Passed", "Failed")) +
+        ggplot2::labs(title = title, subtitle = subtitle, caption = caption,
+            x = NULL, y = NULL) +
+        ggplot2::scale_x_discrete(position = "top",
+            labels = gsub("\n", " ", constraint_labels(
+                levels(eval.m$Constraint), constraint.names))) +
+        # top primer should be the first entry in the plot
+        ggplot2::scale_y_discrete(limits = rev(levels(eval.m$ID))) +
+        ggplot2::coord_cartesian(clip = "off") +
+        theme_openprimer() +
+        ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            axis.text.x = ggplot2::element_text(size = 10, angle = 45, hjust = 0,
+                vjust = 0),
+            legend.position = "top", legend.justification = "left",
+            plot.margin = grid::unit(c(5, 60, 5, 5), "pt"),
+            legend.text = ggplot2::element_text(size = 11),
+            legend.key.size = grid::unit(0.7, "cm"))
     return(p)
 })
 #' Comparison of Evaluation Results.
