@@ -1,4 +1,7 @@
 ## Version 1.99.1
+- Printing the result of design_primers() shows the designed primers, the lines of design_summary() and where the
+  rest is (x$opti, x$report), cut at 'openPrimeR.print_rows' primers; a design without primers says so. The result
+  is still a list (class DesignResult).
 - The argument 'per.mismatch' of plot_template_cvg() is deprecated; 'identity = TRUE' marks the templates that are
   amplified without mismatches.
 - plot_template_cvg() for several primer sets shows a matrix of template groups and sets with the share of the

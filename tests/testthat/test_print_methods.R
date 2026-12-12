@@ -199,3 +199,35 @@ test_that("a set that covers nothing says why", {
         suppressWarnings(check_constraints(primer.df, template.df, settings)),
         NA)
 })
+
+test_that("a design prints its primers, the summary and where the rest is", {
+    data(Ippolito)
+    templates <- template.df[1:20, ]
+    design <- suppressMessages(design_primers(templates, "fw", settings))
+    expect_s3_class(design, "DesignResult")
+    expect_true(is.list(design))
+    out <- capture.output(print(design))
+    text <- paste(out, collapse = "\n")
+    sequences <- as.character(design$opti$Forward)
+    found <- vapply(sequences, grepl, logical(1), x = text, fixed = TRUE)
+    expect_true(all(found))
+    lines <- design_summary(design, quiet = TRUE)
+    expect_true(all(lines %in% out))
+    expect_match(text, "x\\$report")
+    # the list stays a list
+    expect_s4_class(design$opti, "Primers")
+    expect_identical(design_summary(design, quiet = TRUE), lines)
+})
+
+test_that("a long design is cut and a design without primers says so", {
+    data(Ippolito)
+    templates <- template.df[1:20, ]
+    design <- suppressMessages(design_primers(templates, "both", settings))
+    expect_gt(nrow(design$opti), 1)
+    out <- capture.output(print(design, n = 1))
+    expect_true(any(grepl("more primers", out)))
+    empty <- design
+    empty$opti <- design$opti[0, ]
+    out <- capture.output(print(empty))
+    expect_match(out[1], "no primers were selected")
+})

@@ -198,6 +198,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         max.primers, options = options, progress = updateProgress)
     if (is.list(result)) {
         result$input_checks <- input_checks
+        class(result) <- c("DesignResult", "list")
     }
     result
 }

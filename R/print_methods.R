@@ -452,3 +452,47 @@ print.PrimerSubsets <- function(x, ...) {
     cat("The primers of one subset: x[[i]]\n")
     invisible(x)
 }
+
+# ---- design results
+
+#' Prints the Result of a Primer Design.
+#'
+#' Shows the designed primers, then the lines of \code{\link{design_summary}},
+#' then where the rest is. The result stays a list: use \code{$opti} for the
+#' primers, \code{$report} for the report, \code{$score} and so on.
+#'
+#' @param x The result of \code{\link{design_primers}}.
+#' @param n The number of primers to show, \code{Inf} for all. Default: the
+#' option \code{openPrimeR.print_rows} or 20.
+#' @param ... Not used.
+#' @return \code{x}, invisibly.
+#' @keywords internal
+#' @export
+print.DesignResult <- function(x, n = NULL, ...) {
+    n <- print_limit(n)
+    primers <- x$opti
+    count <- if (is.null(primers)) 0L else nrow(primers)
+    if (count == 0) {
+        cat("Primer design: no primers were selected.\n")
+        cat("\nNo primer met the constraints for any template. ",
+            "design_summary(x) says why;\n", "x$input_checks has the findings ",
+            "on the templates, x$report the details.\n", sep = "")
+        return(invisible(x))
+    }
+    kinds <- c("fw", "rev", "both")
+    direction <- table(factor(primer_direction(primers), levels = kinds))
+    parts <- paste(direction[direction > 0], names(direction)[direction > 0])
+    cat("Primer design: ", count, if (count == 1) " primer" else " primers",
+        " (", paste(parts, collapse = ", "), ")\n\n", sep = "")
+    print_rows(primer_overview(primers), n, "primers")
+    lines <- tryCatch(design_summary(x, quiet = TRUE),
+        error = function(e) character(0))
+    if (length(lines) > 0) {
+        cat("\n", paste0(lines, "\n"), sep = "")
+    }
+    cat("\nThe primers: x$opti (write_primers(x$opti, \"file.csv\")); ",
+        "evaluate them with check_constraints();\n",
+        "the report: x$report; the whole summary: design_summary(x).\n",
+        sep = "")
+    invisible(x)
+}
