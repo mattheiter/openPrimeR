@@ -1,4 +1,10 @@
 ## Version 1.99.0
+- The order of groups and templates in the coverage tables (get_template_cvg_data(), the covered templates of
+  get_cvg_ratio() and the template numbers of update_primer_cvg()) is the byte order of the IDs and no longer depends on
+  the locale of the computer (version 1 and earlier versions of this one followed the locale: on Windows the order was a
+  different one). The content is unchanged.
+- design_wizard() wrote paths with a backslash (Windows) unquoted into the script design.R, so that it could not be
+  sourced; the paths are now escaped.
 - The argument updateProgress (a callback of the Shiny frontend openPrimeRui, which is no longer maintained) of
   check_constraints(), design_primers(), get_initial_primers() and read_primers() is deprecated, like for.shiny and frontend.
 - The examples of create_report() run only with --run-donttest: they need pandoc and LaTeX, and the check of the previous

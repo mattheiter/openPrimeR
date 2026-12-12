@@ -29,6 +29,16 @@ test_that("the wizard writes files and a script that repeats the run", {
         as.character(direct$opti$Forward))
 })
 
+test_that("the script is valid R for paths with backslashes", {
+    # a Windows path has `\U`, which R reads as a unicode escape in a string
+    files <- list(settings = "C:\\Users\\me\\settings.xml",
+        templates = "C:\\Users\\me\\templates.rds")
+    code <- openPrimeR:::wizard_script(files, "\"fw\", settings", "today")
+    exprs <- parse(text = code)
+    expect_equal(eval(exprs[[2]][[3]][[2]]), files$settings)
+    expect_equal(eval(exprs[[3]][[3]][[2]]), files$templates)
+})
+
 test_that("nothing is written without a confirmation", {
     data(Ippolito)
     folder <- tempfile("wizard")

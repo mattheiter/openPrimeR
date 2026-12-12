@@ -168,13 +168,13 @@ primer_binding_regions_data <- function(primer.df, template.df,
 #'
 #' @param x A vector.
 #' @return Integers that order the values as \code{plyr} orders groups: by the
-#' levels of a factor, else by the sorted values.
+#' levels of a factor, else by the sorted values (byte order, so that the result does not depend on the locale).
 #' @keywords internal
 group_codes <- function(x) {
     if (is.factor(x)) {
         return(as.integer(addNA(x, ifany = TRUE)))
     }
-    match(x, sort(unique(x)))
+    match(x, sort(unique(x), method = "radix"))
 }
 
 #' Tells Whether a Primer Set Covers Nothing.

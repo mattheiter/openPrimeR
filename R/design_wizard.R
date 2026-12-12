@@ -126,8 +126,8 @@ wizard_apply_regions <- function(templates, regions, expressed) {
 wizard_script <- function(files, call_args, when) {
     c(paste("# Written by design_wizard() on", when),
         "library(openPrimeR)",
-        sprintf("settings <- read_settings(\"%s\")", files[["settings"]]),
-        sprintf("templates <- readRDS(\"%s\")", files[["templates"]]),
+        sprintf("settings <- read_settings(%s)", deparse1(files[["settings"]])),
+        sprintf("templates <- readRDS(%s)", deparse1(files[["templates"]])),
         sprintf("result <- design_primers(templates, %s)", call_args),
         "design_summary(result)")
 }
@@ -297,8 +297,8 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         return(invisible(NULL))
     }
     files <- wizard_write(folder, settings, prepared, call_args)
-    message("Written to ", folder, "; run source(\"", files[["script"]],
-        "\") to run the design.")
+    message("Written to ", folder, "; run source(", deparse1(files[["script"]]),
+        ") to run the design.")
     invisible(list(templates = prepared, settings = settings,
             call = call_args, files = files, estimate = result))
 }

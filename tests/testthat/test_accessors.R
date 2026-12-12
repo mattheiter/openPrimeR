@@ -10,6 +10,22 @@ counts_dropped <- function(stats) {
     stats[, !grepl("^N_primer", colnames(stats)), drop = FALSE]
 }
 
+# The stored results were made in an English locale; the order of groups and
+# templates is now the byte order, the same on every platform. The content of
+# the results is compared, in a fixed order.
+as_set <- function(x) {
+    vapply(strsplit(x, ",", fixed = TRUE), function(i) {
+        paste(sort(as.integer(i)), collapse = ",")
+    }, "")
+}
+
+by_key <- function(x) {
+    x <- x[order(as.character(x$Primer), as.character(x$Template),
+        x$Position, x$Number_of_mismatches, method = "radix"), ]
+    rownames(x) <- NULL
+    x
+}
+
 # the accessors on the stored inputs give what the plyr-based code of the
 # previous version gave
 test_that("the accessors agree with the previous results", {
@@ -52,17 +68,25 @@ test_that("the accessors agree with the previous results", {
             mm2 <- get_cvg_stats(primers, templates, allowed.mismatches = 2)
             expect_equal(counts_dropped(mm2),
                 counts_dropped(out("stats_mm2")))
-            expect_equal(openPrimeR:::update_primer_cvg(primers, templates, 3),
-                out("upd"))
+            upd <- openPrimeR:::update_primer_cvg(primers, templates, 3)
+            expected <- out("upd")
+            expect_equal(as_set(upd$Covered_Seqs), as_set(expected$Covered_Seqs))
+            upd$Covered_Seqs <- expected$Covered_Seqs <- NULL
+            expect_equal(upd, expected)
         }
         template_data <- out("tcd")
         template_data <- template_data[template_data$Status == "constrained", ]
         template_data$Status <- droplevels(template_data$Status)
         rownames(template_data) <- NULL
-        expect_equal(openPrimeR:::get_template_cvg_data(primers, templates),
-            template_data)
-        expect_equal(get_cvg_ratio(primers, templates, allowed.mismatches = 2),
-            out("ratio"))
+        expect_equal(by_key(openPrimeR:::get_template_cvg_data(primers,
+            templates)), by_key(template_data))
+        ratio <- get_cvg_ratio(primers, templates, allowed.mismatches = 2)
+        expected <- out("ratio")
+        expect_setequal(attr(ratio, "covered_templates"),
+            attr(expected, "covered_templates"))
+        attr(ratio, "covered_templates") <- NULL
+        attr(expected, "covered_templates") <- NULL
+        expect_equal(ratio, expected)
         # for pairs the previous code stopped with an error
         if (!is.null(out("stats_primer"))) {
             expect_equal(get_cvg_stats_primer(primers, templates),
@@ -172,4 +196,12 @@ test_that("a template that one direction covers does not count for pairs", {
         every <- covered(rep(TRUE, nrow(updated)))
         expect_setequal(every, intersect(fw, rev))
     }
+})
+
+test_that("groups are ordered by byte order, whatever the locale", {
+    # an English locale puts "a" before "B", the byte order "B" before "a"
+    x <- c("IGHV1-2*01", "IGHV1-18*01", "b", "B", "a")
+    expect_equal(openPrimeR:::group_codes(x), match(x, sort(x,
+        method = "radix")))
+    expect_equal(openPrimeR:::group_codes(c("b", "B", "a")), c(3L, 1L, 2L))
 })

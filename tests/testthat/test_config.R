@@ -16,7 +16,10 @@ test_that("empty answers keep the defaults and need confirmation", {
     expect_false(dir.exists(config_dir()))
     suppressMessages(path <- setup_wizard(answers = c(rep("", 13), "yes")))
     expect_true(file.exists(path))
-    expect_identical(dirname(path), config_dir())
+    # the same folder, spelled with / by dirname() and with \ by tempfile()
+    # on Windows
+    expect_identical(normalizePath(dirname(path), winslash = "/"),
+        normalizePath(config_dir(), winslash = "/"))
     stored <- read_config()
     shipped <- resolve_settings(NULL)
     expect_identical(PCR(stored$settings), PCR(shipped$settings))
