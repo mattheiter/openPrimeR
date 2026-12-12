@@ -65,10 +65,9 @@ Suggests:
     rmarkdown (>= 1.0),
     devtools (>= 1.12.0),
     doParallel (>= 1.0.10),
-    pander (>= 0.6.0),
     learnr (>= 0.9)
 SystemRequirements: C++20, optional: MAFFT (>= 7.305) for alignments, Pandoc
-    (>= 1.12.3) for PDF reports
+    (>= 1.12.3) for HTML reports
 biocViews: Software, Technology, Coverage, MultipleComparison
 VignetteBuilder: knitr
 Collate: 
