@@ -164,3 +164,26 @@ test_that("the comparison functions say what to pass", {
     expect_error(suppressWarnings(primer_significance(primers, template.df)),
         "no templates")
 })
+
+test_that("typing the object prints it, S4 and S3 entities alike", {
+    primers <- evaluated()
+    data(Ippolito)
+    subsets <- suppressWarnings(suppressMessages(
+        subset_primer_set(primers, template.df, k = 4)))
+    # capture.output(x) prints x as the console does for a typed name
+    typed <- function(x) paste(utils::capture.output(x), collapse = "\n")
+    expect_match(typed(primers), "Evaluation of 8 primers")
+    expect_match(typed(template.df), "Templates: 147")
+    expect_match(typed(uncovered(primers)), "Templates not covered")
+    expect_match(typed(set_summary(primers)), "By group:")
+    expect_match(typed(evaluation(primers)), "Tables: binding_events()",
+        fixed = TRUE)
+    expect_match(typed(subsets), "subsets of a primer set")
+    # the S3 methods are registered: they work from the installed package
+    classes <- c("Primers", "Templates", "ResultTable", "SetSummary",
+        "PrimerSubsets", "Evaluation")
+    found <- vapply(classes, function(class) {
+        !is.null(utils::getS3method("print", class, optional = TRUE))
+    }, logical(1))
+    expect_true(all(found))
+})
