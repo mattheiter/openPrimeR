@@ -26,7 +26,8 @@ ThermoConditions thermo_conditions(const PcrConditions &pcr,
     conditions.oligo = nano * pcr.primer;
     conditions.temperature = temperature;
     if (conditions.oligo <= 0 || !(temperature > 0) ||
-        (conditions.monovalent == 0 && conditions.divalent <= conditions.dntp)) {
+        (conditions.monovalent == 0 &&
+         conditions.divalent <= conditions.dntp)) {
         throw std::invalid_argument(
             "a primer concentration, a temperature above 0 K and monovalent "
             "cations, or more magnesium than dNTPs, are needed");

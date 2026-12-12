@@ -90,7 +90,9 @@ Rcpp::List rcpp_greedy_select(const Rcpp::List &covered,
     options.beta = beta;
     options.required = required;
     options.max_primers =
-        max_primers > 0 ? openprimer::r::count_argument(max_primers, "max_primers") : 0;
+        max_primers > 0
+            ? openprimer::r::count_argument(max_primers, "max_primers")
+            : 0;
     options.exhaustive = exhaustive;
     openprimer::ThreadPool pool(
         static_cast<unsigned>(threads > 0 ? threads : 1));
@@ -253,7 +255,8 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
 
     openprimer::DesignOptions options;
     options.rules.max_mismatches = static_cast<std::size_t>(max_mismatches);
-    options.rules.required_3prime = openprimer::r::count_argument(required_3prime, "required_3prime");
+    options.rules.required_3prime =
+        openprimer::r::count_argument(required_3prime, "required_3prime");
     options.rules.region = definition;
     options.gate.max_free_energy = max_free_energy;
     options.gate.required_3prime = options.rules.required_3prime;
@@ -306,7 +309,9 @@ Rcpp::List rcpp_design_select(SEXP pointer, const Rcpp::NumericVector &cost,
     options.beta = beta;
     options.required = required;
     options.max_primers =
-        max_primers > 0 ? openprimer::r::count_argument(max_primers, "max_primers") : 0;
+        max_primers > 0
+            ? openprimer::r::count_argument(max_primers, "max_primers")
+            : 0;
     options.local.max_iterations =
         local_iterations > 0 ? static_cast<std::size_t>(local_iterations) : 0;
     options.local.seed = openprimer::r::count_argument(seed, "seed");

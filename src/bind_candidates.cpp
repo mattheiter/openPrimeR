@@ -49,9 +49,9 @@ regions_of(const std::vector<std::string> &texts,
             const std::size_t length = texts[i].size();
             region.begin = std::min(
                 length, static_cast<std::size_t>(std::max(0, begin[k])));
-            region.end = std::clamp(
-                static_cast<std::size_t>(std::max(0, end[k])), region.begin,
-                length);
+            region.end =
+                std::clamp(static_cast<std::size_t>(std::max(0, end[k])),
+                           region.begin, length);
         }
         regions.push_back(region);
     }
@@ -90,7 +90,8 @@ openprimer::EnumerationOptions options_of(int min_length, int max_length,
     options.max_length = static_cast<std::size_t>(max_length);
     options.rule = overlap ? openprimer::RegionRule::overlap
                            : openprimer::RegionRule::within;
-    options.max_degeneracy = openprimer::r::count_argument(max_degeneracy, "max_degeneracy");
+    options.max_degeneracy =
+        openprimer::r::count_argument(max_degeneracy, "max_degeneracy");
     return options;
 }
 

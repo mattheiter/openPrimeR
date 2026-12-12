@@ -98,7 +98,8 @@ Rcpp::List rcpp_off_targets(
     rules.max_product_mismatches =
         static_cast<std::size_t>(max_product_mismatches);
     rules.max_sites = openprimer::r::count_argument(max_sites, "max_sites");
-    rules.max_products = openprimer::r::count_argument(max_products, "max_products");
+    rules.max_products =
+        openprimer::r::count_argument(max_products, "max_products");
     rules.summarize = summarize;
     rules.coding_plus =
         openprimer::r::codings(plus_state, plus_begin, plus_phase,

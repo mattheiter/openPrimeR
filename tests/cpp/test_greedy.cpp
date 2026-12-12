@@ -224,7 +224,7 @@ TEST_CASE("a share that is not exact as a double still stops at its count") {
     // 0.55 * 100 is 55.00000000000001: 55 templates meet the target
     Instance instance{CoverageMatrix(100, 100, std::size_t{1} << 28),
                       std::vector<double>(100, 1.0),
-                      std::vector<double>(100 * 100, 1.0), 100};
+                      std::vector<double>(100UL * 100UL, 1.0), 100};
     for (std::size_t p = 0; p < 100; ++p) {
         instance.coverage.set(p, p);
     }

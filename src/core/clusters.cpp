@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
-#include <limits>
 #include <string>
 #include <unordered_set>
 
@@ -24,8 +24,8 @@ std::uint64_t saturated_times(std::uint64_t product, std::uint64_t factor) {
 std::uint64_t degeneracy_of(const std::vector<BaseMask> &masks) {
     std::uint64_t product = 1;
     for (const BaseMask mask : masks) {
-        product = saturated_times(product,
-                                  static_cast<std::uint64_t>(std::popcount(mask)));
+        product = saturated_times(
+            product, static_cast<std::uint64_t>(std::popcount(mask)));
     }
     return product;
 }
@@ -114,7 +114,8 @@ std::vector<BaseMask> consensus(const CandidateSet &windows, std::size_t length,
                 variants = 0;
             } else {
                 variants = saturated_times(
-                    variants, static_cast<std::uint64_t>(std::popcount(masks[i])));
+                    variants,
+                    static_cast<std::uint64_t>(std::popcount(masks[i])));
             }
         }
         known += variants;

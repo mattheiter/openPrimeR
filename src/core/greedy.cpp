@@ -200,8 +200,8 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
     // the count that meets it is the next whole number above the product
     // less a rounding error
     const auto wanted = static_cast<std::size_t>(std::max(
-        0.0, std::ceil((options.required * static_cast<double>(templates)) -
-                       1e-9)));
+        0.0,
+        std::ceil((options.required * static_cast<double>(templates)) - 1e-9)));
     std::size_t covered_total = selection.covered_count();
     result.stop = GreedyStop::complete;
     auto finish = [&] {

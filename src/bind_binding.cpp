@@ -121,10 +121,10 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
         };
     }
     const std::vector<openprimer::PlacedSite> sites =
-        openprimer::find_best_by_region(encoded, set, rules, definition, pool,
-                                        openprimer::r::count_argument(max_sites, "max_sites"),
-                                        combined,
-                                        openprimer::r::control(R_PosInf));
+        openprimer::find_best_by_region(
+            encoded, set, rules, definition, pool,
+            openprimer::r::count_argument(max_sites, "max_sites"), combined,
+            openprimer::r::control(R_PosInf));
 
     const auto n = static_cast<R_xlen_t>(sites.size());
     Rcpp::IntegerVector primer(n);

@@ -89,8 +89,8 @@ TEST_CASE("a primer that no model can melt has no temperature") {
     const auto c = conditions();
     const std::string sixty(60, 'A');
     CHECK(openprimer::melting(sixty + "T", c) == std::nullopt);
-    CHECK(openprimer::melting("GATTACAGCT" + std::string(80, 'A') + "CCGG", c) ==
-          std::nullopt);
+    CHECK(openprimer::melting("GATTACAGCT" + std::string(80, 'A') + "CCGG",
+                              c) == std::nullopt);
     // 60 bases are still melted by thal
     CHECK(openprimer::melting(sixty, c).has_value());
 }
