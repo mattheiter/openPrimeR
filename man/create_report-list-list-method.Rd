@@ -24,7 +24,7 @@
 
 \item{sample.name}{An identifier for your analysis.}
 
-\item{used.settings}{A named list (with fields "fw" and "rev") containing the forward/reverse used design settings.}
+\item{used.settings}{Not used for a list of primer sets.}
 }
 \value{
 Creates an HTML file giving a report on the comparison of the input primers.

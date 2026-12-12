@@ -477,7 +477,7 @@ setMethod("create_report", c("Primers", "Templates"), function(primers, template
 #' @param fname A character vector giving the file to store the report in.
 #' @param settings A \code{DesignSettings} object.
 #' @param sample.name An identifier for your analysis.
-#' @param used.settings A named list (with fields "fw" and "rev") containing the forward/reverse used design settings.
+#' @param used.settings Not used for a list of primer sets.
 #' @return Creates an HTML file giving a report on the comparison of the input primers.
 #' @keywords internal
 #' @note
