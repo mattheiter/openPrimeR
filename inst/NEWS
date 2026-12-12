@@ -1,4 +1,7 @@
 ## Version 1.99.1
+- plot_template_cvg() shows the expected amplification (the coverage) per template group as a dot plot, sorted by coverage, with the
+  counts as labels; 'identity = TRUE' marks the coverage without mismatches. Plots get a shared light theme, a
+  colour-blind safe palette and readable shortened identifiers.
 - check_constraints() says so when no primer covers a template: only binding sites inside the binding region count as
   coverage (version 1 also counted sites outside it). The messages of the plots and of get_comparison_table() for
   primers that were not evaluated now say to run check_constraints() first.

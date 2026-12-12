@@ -111,6 +111,7 @@ Collate:
     'off_target.R'
     'optimization_algo.R'
     'penalty.R'
+    'plots_common.R'
     'plots_comparison.R'
     'settings.R'
     'plots_constraints.R'

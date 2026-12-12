@@ -724,6 +724,8 @@ setGeneric("plot_template_cvg",
 #' @param primers A \code{Primers} object with evaluated primer coverage.
 #' @param templates A \code{Templates} object containing the template sequences.
 #' @param per.mismatch Whether to stratify by mismatches.
+#' @param identity Whether to mark the coverage by primers that are identical
+#' to the template (no mismatches), next to the expected coverage.
 #' @param groups Identifiers of template groups for which plot should be created. By default, \code{groups} is set to \code{NULL} such that all 
 #' templates are considered.
 #' according to the number of mismatches between primer-template pairs.
@@ -731,7 +733,8 @@ setGeneric("plot_template_cvg",
 #' @keywords internal
 setMethod("plot_template_cvg", 
     signature(primers = "Primers", templates = "Templates"),
-    function(primers, templates, per.mismatch, groups = NULL) {
+    function(primers, templates, per.mismatch, groups = NULL,
+        identity = FALSE) {
         require_packages("ggplot2", "plotting")
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
@@ -749,7 +752,8 @@ setMethod("plot_template_cvg",
         # stratify by mismatches
         p <- plot_template_cvg_mismatches(primers, templates, groups)
     } else {
-        p <- plot_template_cvg_unstratified(primers, templates, groups)
+        p <- plot_template_cvg_unstratified(primers, templates, groups,
+            identity)
     }
     return(p)
 })
@@ -765,49 +769,70 @@ setMethod("plot_template_cvg",
 #' according to the number of mismatches between primer-template pairs.
 #' @return A plot showing the number of covered template sequences.
 #' @keywords internal
-plot_template_cvg_unstratified <- function(primers, templates, groups = NULL) {
-    # get statistics on expected coverage
+plot_template_cvg_unstratified <- function(primers, templates, groups = NULL,
+    identity = FALSE) {
+    # expected coverage: the calculated one, with the allowed mismatches
     stats <- get_cvg_stats(primers, templates)
     if (length(stats) == 0) {
         warning("No coverage statistics available for the input primers.")
         return(NULL)
     }
-    cvg.con <- paste0(round(stats[stats$Group == "Total", "Coverage_Ratio"] * 100, 0), "%")
-    # compute coverage stats according to text identity:
-    stats.txt <- get_cvg_stats(primers, templates, allowed.mismatches = 0)
-    cvg.txt <- paste0(round(stats.txt[stats.txt$Group == "Total", "Coverage_Ratio"] * 100, 0), "%")
-    # need to melt
-    # change names of columns
-    vars <- c("Group", "primer_coverage", "N")
-    p.df.con <- melt(stats[, vars], c("Group"), variable.name = "Status", value.name = "Count")
-    levels(p.df.con$Status) <- c("Expected Coverage (E)", "Available Templates")
-    vars <- c("Group", "primer_coverage")
-    p.df.txt <- melt(stats.txt[, vars], c("Group"), variable.name = "Status", value.name = "Count")
-    p.df.txt$Status <- "Identity Coverage (I)"
-    # integrate both coverage results
-    plot.df <- rbind(p.df.txt, p.df.con)
-    plot.df$Status <- factor(plot.df$Status, levels = unique(plot.df$Status))
-    # remove total cvg column
-    plot.df <- plot.df[plot.df$Group != "Total",]
-    # select groups
+    total <- stats[stats$Group == "Total", ]
+    plot.df <- stats[stats$Group != "Total", ]
     if (length(groups) != 0 && !"all" %in% groups) {
         plot.df <- plot.df[plot.df$Group %in% groups, ]
     }
-    colnames(plot.df)[colnames(plot.df) == "N"] <- "Available Templates"
-    xlab <- "Group"
-    ylab <- "Number of templates"
-    title <- paste0("Covered templates (I = ", cvg.txt, ", E = ", cvg.con, ")")
-    cols.1 <- brewer_colors(8, "Accent")[c(5, 8)]
-    cols.2 <- brewer_colors(8, "Blues")[3]
-    colors <- c(cols.2, cols.1)
-    names(colors) <- levels(plot.df$Status)
-    p <- ggplot2::ggplot(plot.df) + ggplot2::geom_bar(ggplot2::aes(x = .data[["Group"]], y = .data[["Count"]], fill = .data[["Status"]]), stat = "identity", 
-        position = "dodge") + ggplot2::xlab(xlab) + ggplot2::ggtitle(title) + 
-        ggplot2::ylab(ylab) + 
-        ggplot2::theme(axis.text.x = ggplot2::element_text(
-                angle = 90, 
-                hjust = 1, vjust = 0.5)) +
-        ggplot2::scale_fill_manual(values = colors)
+    plot.df <- data.frame(Group = as.character(plot.df$Group),
+        Covered = plot.df$primer_coverage, Available = plot.df$N,
+        stringsAsFactors = FALSE)
+    # templates without a group are not part of any group of the statistics
+    rest <- c(Available = total$N - sum(plot.df$Available),
+        Covered = total$primer_coverage - sum(plot.df$Covered))
+    if (rest[["Available"]] > 0 && !length(groups)) {
+        plot.df <- rbind(plot.df, data.frame(Group = "(no group)",
+            Covered = rest[["Covered"]], Available = rest[["Available"]],
+            stringsAsFactors = FALSE))
+    }
+    plot.df$Ratio <- plot.df$Covered / plot.df$Available
+    plot.df$Group <- factor(plot.df$Group,
+        levels = plot.df$Group[order(plot.df$Ratio, -plot.df$Available,
+            plot.df$Group, decreasing = c(FALSE, TRUE, TRUE),
+            method = "radix")])
+    title <- paste0("Expected amplification: ", sum(plot.df$Covered), " of ",
+        sum(plot.df$Available), " templates (",
+        round(100 * sum(plot.df$Covered) / sum(plot.df$Available)), "%)")
+    subtitle <- "Amplified by the primer set, per template group"
+    plot.df$Label <- paste0(plot.df$Covered, " of ", plot.df$Available,
+        "  (", round(100 * plot.df$Ratio), "%)")
+    state <- plot_state_colors()
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(y = .data[["Group"]])) +
+        ggplot2::geom_col(ggplot2::aes(x = 1), fill = state[["uncovered"]],
+            width = 0.55) +
+        ggplot2::geom_col(ggplot2::aes(x = .data[["Ratio"]]),
+            fill = state[["covered"]], width = 0.55) +
+        ggplot2::geom_text(ggplot2::aes(x = 1.03, label = .data[["Label"]]),
+            hjust = 0, size = 3.4, colour = "grey25") +
+        ggplot2::scale_x_continuous(limits = c(0, 1.38),
+            expand = ggplot2::expansion(mult = c(0, 0))) +
+        ggplot2::labs(title = title, subtitle = subtitle, x = NULL, y = NULL) +
+        theme_openprimer() +
+        ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            axis.text.x = ggplot2::element_blank(),
+            axis.text.y = ggplot2::element_text(size = 10, colour = "grey15"))
+    if (identity) {
+        txt <- get_cvg_stats(primers, templates, allowed.mismatches = 0)
+        txt <- txt[match(plot.df$Group, txt$Group), ]
+        ident <- data.frame(Group = plot.df$Group,
+            Ratio = txt$primer_coverage / plot.df$Available)
+        ident <- ident[!is.na(ident$Ratio), ]
+        p <- p + ggplot2::geom_segment(data = ident,
+            ggplot2::aes(x = .data[["Ratio"]], xend = .data[["Ratio"]],
+                y = as.numeric(.data[["Group"]]) - 0.38,
+                yend = as.numeric(.data[["Group"]]) + 0.38,
+                linetype = "Amplified without mismatches"),
+            colour = state[["fail"]], linewidth = 0.9, inherit.aes = FALSE) +
+            ggplot2::scale_linetype_manual(name = NULL, values = "solid")
+    }
     return(p)
 }
 #' Preparation of Data for Plotting Mismatch Template Coverage.

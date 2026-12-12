@@ -4,7 +4,12 @@
 \alias{plot_template_cvg_unstratified}
 \title{Bar Plot of Template Coverage.}
 \usage{
-plot_template_cvg_unstratified(primers, templates, groups = NULL)
+plot_template_cvg_unstratified(
+  primers,
+  templates,
+  groups = NULL,
+  identity = FALSE
+)
 }
 \arguments{
 \item{primers}{A \code{Primers} object with evaluated primer coverage.}

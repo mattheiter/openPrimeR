@@ -106,17 +106,44 @@ test_that("a set that covers nothing gives a message and no plot", {
 test_that("the coverage plot shows the counts of the templates by group", {
     data(Ippolito, envir = environment())
     primer.df <- evaluated(primer.df, template.df, settings)
-    data <- plot_template_cvg(primer.df, template.df)$data
-    of <- function(status) {
-        rows <- data[data$Status == status, ]
-        stats::setNames(rows$Count, as.character(rows$Group))
-    }
+    plot <- plot_template_cvg(primer.df, template.df)
+    data <- plot$data
     wanted <- table(template.df$Group)
-    available <- of("Available Templates")[names(wanted)]
-    expect_equal(unname(available), as.integer(wanted))
-    # identity coverage is part of the expected coverage, which is part of all
-    identity <- of("Identity Coverage (I)")[names(wanted)]
-    expected <- of("Expected Coverage (E)")[names(wanted)]
-    expect_true(all(identity <= expected))
-    expect_true(all(expected <= available))
+    expect_equal(sort(as.character(data$Group)), sort(names(wanted)))
+    available <- stats::setNames(data$Available, as.character(data$Group))
+    expect_equal(unname(available[names(wanted)]), as.integer(wanted))
+    expect_true(all(data$Covered <= data$Available))
+    expect_equal(data$Ratio, data$Covered / data$Available)
+    # sorted by coverage, the title gives the total
+    expect_false(is.unsorted(data$Ratio[order(as.integer(data$Group))]))
+    total <- round(100 * sum(data$Covered) / sum(data$Available))
+    expect_match(plot$labels$title, paste0(total, "%"), fixed = TRUE)
+    counts <- paste0(sum(data$Covered), " of ", sum(data$Available))
+    expect_match(plot$labels$title, counts, fixed = TRUE)
+    expect_false(grepl("I =", plot$labels$title))
+    # identity coverage is shown on request and is part of the expected one
+    with.identity <- plot_template_cvg(primer.df, template.df, identity = TRUE)
+    expect_gt(length(with.identity$layers), length(plot$layers))
+    identity <- with.identity$layers[[length(with.identity$layers)]]$data
+    ratio <- stats::setNames(data$Ratio, as.character(data$Group))
+    within <- ratio[as.character(identity$Group)] + 1e-9
+    expect_true(all(identity$Ratio <= within))
+})
+
+test_that("the coverage plot keeps uncovered groups and ungrouped templates", {
+    data(Ippolito, envir = environment())
+    templates <- template.df
+    templates$Group[1:3] <- NA
+    primer.df <- evaluated(primer.df[1, ], templates, settings)
+    data <- plot_template_cvg(primer.df, templates)$data
+    # every template is counted once
+    expect_equal(sum(data$Available), nrow(templates))
+    expect_true("(no group)" %in% data$Group)
+    expect_equal(data$Available[data$Group == "(no group)"], 3)
+    # groups that no primer covers are drawn, at zero
+    uncovered <- setdiff(unique(stats::na.omit(templates$Group)),
+        data$Group[data$Covered > 0])
+    expect_true(length(uncovered) > 0)
+    expect_true(all(uncovered %in% data$Group))
+    expect_true(all(data$Ratio[data$Group %in% uncovered] == 0))
 })

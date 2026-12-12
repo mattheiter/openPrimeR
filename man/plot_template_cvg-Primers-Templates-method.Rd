@@ -4,7 +4,13 @@
 \alias{plot_template_cvg,Primers,Templates-method}
 \title{Bar Plot of Template Coverage.}
 \usage{
-\S4method{plot_template_cvg}{Primers,Templates}(primers, templates, per.mismatch, groups = NULL)
+\S4method{plot_template_cvg}{Primers,Templates}(
+  primers,
+  templates,
+  per.mismatch,
+  groups = NULL,
+  identity = FALSE
+)
 }
 \arguments{
 \item{primers}{A \code{Primers} object with evaluated primer coverage.}
@@ -16,6 +22,9 @@
 \item{groups}{Identifiers of template groups for which plot should be created. By default, \code{groups} is set to \code{NULL} such that all 
 templates are considered.
 according to the number of mismatches between primer-template pairs.}
+
+\item{identity}{Whether to mark the coverage by primers that are identical
+to the template (no mismatches), next to the expected coverage.}
 }
 \value{
 A plot showing the number of covered template sequences.
