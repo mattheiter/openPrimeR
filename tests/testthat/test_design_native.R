@@ -564,14 +564,15 @@ test_that("the window goes by coverage, the target range, then size", {
     }
     all_covered <- rep(TRUE, 4)
     # equal coverage: the window in the range wins although it needs a primer
-    explored <- list(list(run(all_covered, 3, 1), run(all_covered, 3, 1),
-        run(all_covered, 4, 2)))
+    one <- run(all_covered, 3, 1)
+    explored <- list(list(one, one, run(all_covered, 4, 2)))
     best <- openPrimeR:::design_best_window
     expect_equal(best(explored, 3, windows, target), 3)
     # without a target the fewest primers, then the cost, decide as before
     expect_equal(best(explored, 3, windows, NULL), 1)
     # a window that covers more templates wins whatever its position
-    more <- list(list(run(c(TRUE, TRUE, FALSE, FALSE), 3, 1),
-        run(all_covered, 3, 1), run(c(TRUE, TRUE, TRUE, FALSE), 3, 1)))
+    partial <- run(c(TRUE, TRUE, FALSE, FALSE), 3, 1)
+    most <- run(c(TRUE, TRUE, TRUE, FALSE), 3, 1)
+    more <- list(list(partial, one, most))
     expect_equal(best(more, 3, windows, target), 2)
 })
