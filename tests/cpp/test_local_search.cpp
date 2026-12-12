@@ -64,7 +64,7 @@ std::vector<std::size_t> greedy_set(const Instance &instance) {
 
 LocalSearchResult run(const Instance &instance,
                       const std::vector<std::size_t> &start,
-                      LocalSearchOptions options, unsigned threads = 1,
+                      const LocalSearchOptions &options, unsigned threads = 1,
                       const std::vector<std::uint8_t> &allowed = {}) {
     ThreadPool pool(threads);
     const openprimer::QualityFn quality = [&](std::size_t p, std::size_t t) {

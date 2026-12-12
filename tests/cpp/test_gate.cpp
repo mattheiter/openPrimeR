@@ -196,6 +196,7 @@ TEST_CASE("the energy of a site is the same when it is asked for again") {
     const std::vector<openprimer::Primer> primers{
         openprimer::Primer(primer_text, "primer")};
     std::vector<openprimer::Template> templates;
+    templates.reserve(texts.size());
     for (const std::string &item : texts) {
         templates.emplace_back(item, "template",
                                openprimer::Region{0, item.size()});

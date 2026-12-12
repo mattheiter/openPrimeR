@@ -48,7 +48,7 @@ Instance random_instance(std::size_t primers, std::size_t templates,
     return instance;
 }
 
-GreedyResult run(const Instance &instance, GreedyOptions options,
+GreedyResult run(const Instance &instance, const GreedyOptions &options,
                  unsigned threads = 1, std::vector<std::uint8_t> allowed = {}) {
     ThreadPool pool(threads);
     const openprimer::QualityFn quality = [&](std::size_t p, std::size_t t) {
