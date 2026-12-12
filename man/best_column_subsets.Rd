@@ -4,7 +4,7 @@
 \alias{best_column_subsets}
 \title{Best Subsets of Columns.}
 \usage{
-best_column_subsets(cvg.matrix, merit = NULL, exact.limit = 20L)
+best_column_subsets(cvg.matrix, merit = NULL, exact.limit = 20L, timeout = Inf)
 }
 \arguments{
 \item{cvg.matrix}{Matrix with rows for templates and columns for primers;
@@ -14,6 +14,8 @@ entries above 0 mean coverage.}
 
 \item{exact.limit}{The largest number of columns that is searched
 completely.}
+
+\item{timeout}{Seconds after which the search stops with an error.}
 }
 \value{
 A data frame with \code{size}, \code{covered} and \code{exact} per

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 
@@ -99,7 +100,13 @@ melting_temperatures(std::span<const std::string_view> primers,
         [&](const Chunk &chunk) {
             for (std::size_t i = chunk.begin;
                  i < chunk.end && !chunk.stop.requested(); ++i) {
-                distinct[i] = melting(primers[first[i]], conditions);
+                try {
+                    distinct[i] = melting(primers[first[i]], conditions);
+                } catch (const std::invalid_argument &problem) {
+                    throw std::invalid_argument("query " +
+                                                std::to_string(first[i] + 1) +
+                                                ": " + problem.what());
+                }
             }
         },
         control);

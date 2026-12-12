@@ -444,10 +444,11 @@ Rcpp::List rcpp_design_assess(SEXP pointer, const Rcpp::IntegerVector &set,
 // The best subsets of every size of a set of primers (core/feasibility.hpp).
 // `covered` lists, for each primer, the templates it covers, counted from 1;
 // `merit` breaks ties (larger is better). Exact up to `exact_limit` primers.
+// Stops with an error after `timeout` seconds or on an interrupt.
 // [[Rcpp::export(rng = false)]]
 Rcpp::List rcpp_best_subsets(const Rcpp::List &covered, int templates,
-                             const Rcpp::NumericVector &merit,
-                             int exact_limit) {
+                             const Rcpp::NumericVector &merit, int exact_limit,
+                             double timeout) {
     const auto primers = static_cast<std::size_t>(covered.size());
     if (templates < 0 || exact_limit < 0) {
         Rcpp::stop("the number of templates and the limit must not be "
@@ -475,7 +476,13 @@ Rcpp::List rcpp_best_subsets(const Rcpp::List &covered, int templates,
     const std::vector<double> values(merit.begin(), merit.end());
     openprimer::SubsetOptions options;
     options.exact_limit = static_cast<std::size_t>(exact_limit);
-    const auto found = openprimer::best_subsets(coverage, set, values, options);
+    std::vector<openprimer::SubsetResult> found;
+    try {
+        found = openprimer::best_subsets(coverage, set, values, options,
+                                         openprimer::r::control(timeout));
+    } catch (const std::invalid_argument &problem) {
+        Rcpp::stop("%s", problem.what());
+    }
     Rcpp::IntegerVector size(static_cast<R_xlen_t>(found.size()));
     Rcpp::IntegerVector count(size.size());
     Rcpp::LogicalVector exact(size.size());

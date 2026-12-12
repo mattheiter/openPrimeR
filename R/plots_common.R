@@ -300,7 +300,8 @@ constraint_value_plot <- function(long, boundaries, highlight.set = NULL,
     if (single) {
         p <- p + ggplot2::theme(axis.text.y = ggplot2::element_blank())
     }
-    if (length(highlight.set) != 0) {
+    # with one set the labels are gone; the highlight must not bring them back
+    if (length(highlight.set) != 0 && !single) {
         sel <- levels(long$Run) %in% highlight.set
         p <- p + ggplot2::theme(axis.text.y = ggplot2::element_text(
             face = ifelse(sel, "bold", "plain")))

@@ -112,7 +112,11 @@ render_report <- function(params, report_template, out.file) {
             call. = FALSE)
         return(invisible(NULL))
     }
-    file.copy(built, out.file, overwrite = TRUE)
+    if (!isTRUE(file.copy(built, out.file, overwrite = TRUE))) {
+        warning("The report was created, but could not be written to '",
+            out.file, "'.", call. = FALSE)
+        return(invisible(NULL))
+    }
     invisible(out.file)
 }
 
@@ -143,6 +147,12 @@ my_read_fasta <- function(fasta.file, NTs) {
             Annot = lines[headers[i]])
     })
     names(seqs) <- vapply(seqs, attr, character(1), "name")
+    empty <- which(lengths(seqs) == 0)
+    if (length(empty) != 0) {
+        my_error("FastaEmptySequence", paste0("The sequences with the ",
+            "following headers are empty: ",
+            paste(names(seqs)[empty], collapse = ", ")))
+    }
     # check whether the seqs are in the NT alphabet
     sanity.check <- unlist(lapply(seqs, function(x) all(x %in% NTs)))
     idx <- which(!sanity.check)

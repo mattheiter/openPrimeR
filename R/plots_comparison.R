@@ -62,13 +62,6 @@ get_comparison_table <- function(templates, primers, sample.name = NULL) {
         all.results[[j]] <- set.stats
     }
     sample.result <- do.call(rbind.fill, all.results)
-    # sort sample result by cvg
-    if ("Coverage" %in% colnames(sample.result)) {
-        hits <- regexpr("[0-9\\.]+%", sample.result$Coverage)
-        cvg <- regmatches(sample.result$Coverage, hits)
-        cvg <- substr(cvg, 1, nchar(cvg) - 1)
-        o <- order(as.numeric(cvg), decreasing = TRUE)
-    }
     if (length(sample.result) != 0) {
         # nice labels for columns without underscores:
         colnames(sample.result) <- gsub("_", " ", colnames(sample.result))

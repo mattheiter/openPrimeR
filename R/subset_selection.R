@@ -88,10 +88,12 @@ get_redundant_cols <- function(cvg.matrix) {
 #' @param merit One value per column that breaks ties, larger is better.
 #' @param exact.limit The largest number of columns that is searched
 #' completely.
+#' @param timeout Seconds after which the search stops with an error.
 #' @return A data frame with \code{size}, \code{covered} and \code{exact} per
 #' size, with the list column \code{index} of the columns of each subset.
 #' @keywords internal
-best_column_subsets <- function(cvg.matrix, merit = NULL, exact.limit = 20L) {
+best_column_subsets <- function(cvg.matrix, merit = NULL,
+    exact.limit = 20L, timeout = Inf) {
     cov <- cvg.matrix > 0
     n <- ncol(cov)
     if (n == 0) {
@@ -105,7 +107,7 @@ best_column_subsets <- function(cvg.matrix, merit = NULL, exact.limit = 20L) {
         merit <- rep(0, n)
     }
     found <- rcpp_best_subsets(columns, nrow(cov), merit,
-        as.integer(exact.limit))
+        as.integer(exact.limit), timeout)
     out <- data.frame(size = found$size, covered = found$covered,
         exact = found$exact)
     out$index <- lapply(found$members, sort)

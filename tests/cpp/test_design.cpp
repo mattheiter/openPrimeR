@@ -263,6 +263,34 @@ TEST_CASE("qualities computed on demand give the results of whole rows") {
     CHECK(single[0].local.quality == fresh[0].local.quality);
 }
 
+TEST_CASE("a budget for the quality rows does not change the results") {
+    const Family f = family(80, 23);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(3);
+    const std::vector<double> cost(f.primers.size(), 0.1);
+    DesignOptions o = options(-11);
+    o.beta = 2;
+    o.local.max_iterations = 20;
+    std::vector<openprimer::DesignTarget> targets(1);
+    targets[0].allowed.assign(f.primers.size(), 1);
+    openprimer::DesignCoverage free_rows(f.primers, set, {}, o, pool);
+    const auto reference = free_rows.select(cost, o, targets, pool);
+    // room for a few rows only: the others are dropped and computed again
+    DesignOptions tight = o;
+    tight.max_quality_bytes = 2000;
+    openprimer::DesignCoverage bounded(f.primers, set, {}, tight, pool);
+    const auto limited = bounded.select(cost, tight, targets, pool);
+    REQUIRE(limited.size() == reference.size());
+    CHECK(limited[0].set == reference[0].set);
+    CHECK(limited[0].covered == reference[0].covered);
+    CHECK(limited[0].cost == reference[0].cost);
+    CHECK(limited[0].local.quality == reference[0].local.quality);
+    CHECK(free_rows.quality_bytes() > bounded.quality_bytes());
+    // one row is always there, whatever its size
+    CHECK(bounded.quality_bytes() <
+          tight.max_quality_bytes + (free_rows.quality_bytes() / 2));
+}
+
 TEST_CASE("the extra filter knows which candidate a quality is for") {
     const std::string site = "GCATGCGTCAGGATCCGTAGCATG";
     std::string mismatched = site;

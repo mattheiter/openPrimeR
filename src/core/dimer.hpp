@@ -31,17 +31,22 @@ struct Dimer {
 // Nothing if either is empty or has more than max_structure_length bases, or if
 // the variants of both make more than max_dimer_variant_pairs pairs. Throws
 // std::invalid_argument for symbols that are no IUPAC codes.
+// With `stop`, the search for the strongest pair of variants gives up when the
+// signal comes (the result is then of no use).
 std::optional<Dimer> dimer(std::string_view first, std::string_view second,
                            const ThermoConditions &conditions,
-                           bool structure = false);
+                           bool structure = false,
+                           const StopSignal *stop = nullptr);
 
 struct DimerQuery {
     std::string_view first;
     std::string_view second;
 };
 
-// One result per query; distinct pairs are computed once, on the pool. Without
-// `structure`, a pair and the same pair the other way round count as one.
+// One result per query; distinct pairs are computed once, on the pool. Throws
+// std::invalid_argument, naming the query, for a symbol that is no IUPAC code.
+// Without `structure`, a pair and the same pair the other way round count as
+// one.
 std::vector<std::optional<Dimer>> dimers(std::span<const DimerQuery> queries,
                                          const ThermoConditions &conditions,
                                          bool structure, ThreadPool &pool,

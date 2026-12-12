@@ -1072,7 +1072,6 @@ con_select <- function(active.constraints) {
     return(out)
 }
 
-tool.info <- get_static_tool_info()
 #' Format Constraint Names.
 #'
 #' Formats constraint names for frontend output.

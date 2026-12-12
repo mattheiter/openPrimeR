@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
+#include <stdexcept>
+#include <string>
 #include <unordered_map>
 #include <utility>
 
@@ -89,8 +91,14 @@ primer_hairpins(std::span<const HairpinQuery> queries,
                  i < chunk.end && !chunk.stop.requested(); ++i) {
                 ThermoConditions own = conditions;
                 own.temperature = queries[first[i]].temperature;
-                distinct[i] =
-                    primer_hairpin(queries[first[i]].primer, own, structure);
+                try {
+                    distinct[i] = primer_hairpin(queries[first[i]].primer, own,
+                                                 structure);
+                } catch (const std::invalid_argument &problem) {
+                    throw std::invalid_argument("query " +
+                                                std::to_string(first[i] + 1) +
+                                                ": " + problem.what());
+                }
             }
         },
         control);

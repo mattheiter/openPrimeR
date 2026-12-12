@@ -65,8 +65,8 @@ rcpp_design_assess <- function(pointer, set, cost, allowed, exact_limit, threads
     .Call(`_openPrimeR_rcpp_design_assess`, pointer, set, cost, allowed, exact_limit, threads, timeout)
 }
 
-rcpp_best_subsets <- function(covered, templates, merit, exact_limit) {
-    .Call(`_openPrimeR_rcpp_best_subsets`, covered, templates, merit, exact_limit)
+rcpp_best_subsets <- function(covered, templates, merit, exact_limit, timeout) {
+    .Call(`_openPrimeR_rcpp_best_subsets`, covered, templates, merit, exact_limit, timeout)
 }
 
 rcpp_prepare_strands <- function(plus, plus_begin, plus_end, minus_begin, minus_end, threads) {

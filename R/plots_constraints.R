@@ -571,8 +571,10 @@ setMethod("plot_constraint_fulfillment",
     caption <- NULL
     if (plot.p.vals) {
         # compute p-vals
+        # the Tm spread is not a constraint of a primer (it is dropped below)
         p.data <- without_deprecation(
-            primer_significance(constraint.df, active.constraints = active.constraints))
+            primer_significance(constraint.df, active.constraints =
+                setdiff(active.constraints, "melting_temp_diff")))
         if (length(p.data) != 0) {
             p.val <- as.numeric(p.data)
             caption <- paste0("Fisher's exact test against reference primer ",

@@ -255,15 +255,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_best_subsets
-Rcpp::List rcpp_best_subsets(const Rcpp::List& covered, int templates, const Rcpp::NumericVector& merit, int exact_limit);
-RcppExport SEXP _openPrimeR_rcpp_best_subsets(SEXP coveredSEXP, SEXP templatesSEXP, SEXP meritSEXP, SEXP exact_limitSEXP) {
+Rcpp::List rcpp_best_subsets(const Rcpp::List& covered, int templates, const Rcpp::NumericVector& merit, int exact_limit, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_best_subsets(SEXP coveredSEXP, SEXP templatesSEXP, SEXP meritSEXP, SEXP exact_limitSEXP, SEXP timeoutSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< const Rcpp::List& >::type covered(coveredSEXP);
     Rcpp::traits::input_parameter< int >::type templates(templatesSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type merit(meritSEXP);
     Rcpp::traits::input_parameter< int >::type exact_limit(exact_limitSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_best_subsets(covered, templates, merit, exact_limit));
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_best_subsets(covered, templates, merit, exact_limit, timeout));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -473,7 +474,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_design_replacements", (DL_FUNC) &_openPrimeR_rcpp_design_replacements, 6},
     {"_openPrimeR_rcpp_design_replacement_quality", (DL_FUNC) &_openPrimeR_rcpp_design_replacement_quality, 6},
     {"_openPrimeR_rcpp_design_assess", (DL_FUNC) &_openPrimeR_rcpp_design_assess, 7},
-    {"_openPrimeR_rcpp_best_subsets", (DL_FUNC) &_openPrimeR_rcpp_best_subsets, 4},
+    {"_openPrimeR_rcpp_best_subsets", (DL_FUNC) &_openPrimeR_rcpp_best_subsets, 5},
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 20},
     {"_openPrimeR_rcpp_store_new", (DL_FUNC) &_openPrimeR_rcpp_store_new, 1},

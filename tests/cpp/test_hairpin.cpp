@@ -166,6 +166,19 @@ TEST_CASE("distinct queries are computed once and results keep order") {
     CHECK(warm.free_energy > cold.free_energy);
 }
 
+TEST_CASE("an invalid symbol in a batch names the query") {
+    const auto c = conditions();
+    const std::vector<openprimer::HairpinQuery> queries = {
+        {"GGGGCCCCAAAAGGGGCCCC", 310.15}, {"GGGGCCXCAAAAGGGGCCCC", 310.15}};
+    openprimer::ThreadPool pool(2);
+    try {
+        openprimer::primer_hairpins(queries, c, false, pool);
+        FAIL("an invalid symbol must throw");
+    } catch (const std::invalid_argument &problem) {
+        CHECK(std::string(problem.what()).find("query 2") != std::string::npos);
+    }
+}
+
 TEST_CASE("the structure of random primers is always read") {
     const auto c = conditions(37);
     std::mt19937 random(7); // NOLINT(bugprone-random-generator-seed)

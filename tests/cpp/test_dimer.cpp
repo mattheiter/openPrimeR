@@ -1,6 +1,7 @@
 // The dimers of primers.
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <optional>
 #include <random>
@@ -123,6 +124,56 @@ TEST_CASE("the worst variant of ambiguous primers counts") {
     const double ab =
         must(openprimer::dimer(plain, "CAGGTGCAGCTGGTGGAGTG", c)).free_energy;
     CHECK(self <= ab);
+}
+
+TEST_CASE("the order of degenerate primers does not matter either") {
+    const auto c = conditions();
+    std::mt19937 random(17); // NOLINT(bugprone-random-generator-seed)
+    const std::string symbols = "ACGTRYSWKM";
+    for (int i = 0; i < 60; ++i) {
+        std::string a(16 + random() % 8, 'A');
+        std::string b(16 + random() % 8, 'A');
+        for (char &base : a) {
+            base = symbols[random() % symbols.size()];
+        }
+        for (char &base : b) {
+            base = symbols[random() % symbols.size()];
+        }
+        INFO(a << " " << b);
+        const auto ab = openprimer::dimer(a, b, c);
+        const auto ba = openprimer::dimer(b, a, c);
+        REQUIRE(ab.has_value() == ba.has_value());
+        if (ab && ba) {
+            CHECK(ab->free_energy ==
+                  doctest::Approx(ba->free_energy).epsilon(1e-9));
+        }
+    }
+}
+
+TEST_CASE("a stop signal ends the search over the variants") {
+    const auto c = conditions();
+    // 2^6 variants for each: 4,096 pairs
+    const std::string many = "RYRYRYGGCCTCTCCACTTAAACC";
+    const openprimer::Control control;
+    std::atomic<bool> stop{true};
+    const openprimer::StopSignal signal(stop, control);
+    CHECK_FALSE(openprimer::dimer(many, many, c, false, &signal));
+    stop = false;
+    const openprimer::StopSignal running(stop, control);
+    CHECK(openprimer::dimer(many, many, c, false, &running));
+}
+
+TEST_CASE("an invalid symbol in a batch names the query") {
+    const auto c = conditions();
+    const std::vector<openprimer::DimerQuery> queries = {
+        {forward, complement}, {forward, forward}, {"GGCCTXTCC", forward}};
+    openprimer::ThreadPool pool(2);
+    try {
+        openprimer::dimers(queries, c, false, pool);
+        FAIL("an invalid symbol must throw");
+    } catch (const std::invalid_argument &problem) {
+        CHECK(std::string(problem.what()).find("query 3") != std::string::npos);
+    }
 }
 
 TEST_CASE("unusable primers have no value") {

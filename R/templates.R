@@ -287,9 +287,16 @@ parse_header <- function(hdr, delim, hdr.str, id.column) {
     if (!id.column %in% colnames(result)) {
         my_warning("TemplateIDColNotFound", paste("ID column: ", id.column, " was not found in the header of the template. Using first available header variable as ID.", 
             sep = ""))
-        result <- cbind(ID = result[, 1], result, stringsAsFactors = FALSE)
+        # the header without its '>' is the identifier
+        ids <- trimws(sub("^>", "", result[, 1]))
+        result <- cbind(ID = ids, result, stringsAsFactors = FALSE)
     } else {
-        result <- cbind(ID = result[, id.column], result, stringsAsFactors = FALSE)
+        ids <- result[, id.column]
+        if (identical(id.column, "Header")) {
+            # the full header is the identifier, without its '>'
+            ids <- trimws(sub("^>", "", ids))
+        }
+        result <- cbind(ID = ids, result, stringsAsFactors = FALSE)
     }
     # create an identifier to match to leader sequences: should be unique and be
     # present in leader file

@@ -88,3 +88,12 @@ test_that("area 9: subsets are written when only a folder is given", {
     expect_true(dir.exists(folder))
     expect_gt(length(list.files(folder)), 0)
 })
+
+test_that("the search for the best subsets stops at the timeout", {
+    set.seed(3)
+    cvg <- matrix(rbinom(4000 * 22, 1, 0.3), 4000, 22)
+    expect_error(best_column_subsets(cvg, exact.limit = 22L, timeout = 1e-6),
+        "time", ignore.case = TRUE)
+    # without a timeout the same call finishes
+    expect_equal(nrow(best_column_subsets(cvg[, 1:8], exact.limit = 8L)), 8L)
+})

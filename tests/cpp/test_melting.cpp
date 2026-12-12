@@ -126,6 +126,19 @@ TEST_CASE("lower case is read, and unusable primers are reported") {
                     std::invalid_argument);
 }
 
+TEST_CASE("an invalid symbol in a batch names the primer") {
+    const auto c = conditions();
+    openprimer::ThreadPool pool(2);
+    const std::vector<std::string_view> primers = {"CAGGTGCAGCTGGTGCAG",
+                                                   "CAGGTGCAGCTXGTGCAG"};
+    try {
+        openprimer::melting_temperatures(primers, c, pool);
+        FAIL("an invalid symbol must throw");
+    } catch (const std::invalid_argument &problem) {
+        CHECK(std::string(problem.what()).find("query 2") != std::string::npos);
+    }
+}
+
 TEST_CASE("every distinct sequence is computed once and results keep order") {
     const auto c = conditions();
     openprimer::ThreadPool pool(3);

@@ -42,7 +42,8 @@ DesignCoverage::DesignCoverage(std::span<const Primer> primers,
       conditions_(options.conditions), quality_(options.quality),
       energies_(std::make_shared<EnergyCache>()),
       coverage_(gated_coverage(primers, templates, filter_, options, pool,
-                               control, gate_computed_, energies_)) {}
+                               control, gate_computed_, energies_)),
+      row_budget_(options.max_quality_bytes) {}
 
 DesignCoverage::QualityRow DesignCoverage::make_row(std::size_t primer) const {
     const auto bits = coverage_.row(primer);
@@ -62,8 +63,20 @@ DesignCoverage::QualityRow &DesignCoverage::row_of(std::size_t primer) {
     auto found = rows_.find(primer);
     if (found == rows_.end()) {
         found = rows_.emplace(primer, make_row(primer)).first;
+        const QualityRow &made = found->second;
+        row_bytes_ += (made.before.size() * sizeof(std::uint32_t)) +
+                      (made.values.size() * sizeof(float)) + made.done.size();
     }
     return found->second;
+}
+
+void DesignCoverage::trim_rows() {
+    if (row_bytes_ > row_budget_) {
+        rows_.clear();
+        row_bytes_ = 0;
+        last_ = static_cast<std::size_t>(-1);
+        last_row_ = nullptr;
+    }
 }
 
 void DesignCoverage::fill_qualities(std::size_t primer, QualityRow &row,
@@ -144,6 +157,9 @@ void DesignCoverage::prepare_qualities(std::size_t primer,
     if (wanted.empty()) {
         return;
     }
+    // no row is in use between two preparations: the qualities of the last
+    // candidate are asked for right after its own
+    trim_rows();
     fill_qualities(primer, row_of(primer), wanted, pool, control);
 }
 

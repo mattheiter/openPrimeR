@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <stdexcept>
+#include <string>
 #include <unordered_map>
 #include <utility>
 
@@ -29,7 +31,8 @@ struct QueryEqual {
 } // namespace
 
 std::optional<Dimer> dimer(std::string_view first, std::string_view second,
-                           const ThermoConditions &conditions, bool structure) {
+                           const ThermoConditions &conditions, bool structure,
+                           const StopSignal *stop) {
     if (first.empty() || second.empty()) {
         return std::nullopt;
     }
@@ -46,6 +49,9 @@ std::optional<Dimer> dimer(std::string_view first, std::string_view second,
     for (std::size_t i = 0; i < left->size(); ++i) {
         // a primer with itself: the pair (j, i) is the pair (i, j)
         for (std::size_t j = same ? i : 0; j < right->size(); ++j) {
+            if (stop != nullptr && stop->requested()) {
+                return std::nullopt;
+            }
             double energy = 0;
             std::string text;
             if (structure) {
@@ -73,6 +79,7 @@ std::vector<std::optional<Dimer>> dimers(std::span<const DimerQuery> queries,
                                          const Control &control) {
     std::unordered_map<DimerQuery, std::size_t, QueryHash, QueryEqual> known;
     std::vector<DimerQuery> distinct_queries;
+    std::vector<std::size_t> first_query; // of every distinct query
     std::vector<std::size_t> which(queries.size());
     for (std::size_t i = 0; i < queries.size(); ++i) {
         DimerQuery key = queries[i];
@@ -82,6 +89,7 @@ std::vector<std::optional<Dimer>> dimers(std::span<const DimerQuery> queries,
         const auto added = known.emplace(key, distinct_queries.size());
         if (added.second) {
             distinct_queries.push_back(key);
+            first_query.push_back(i);
         }
         which[i] = added.first->second;
     }
@@ -92,9 +100,15 @@ std::vector<std::optional<Dimer>> dimers(std::span<const DimerQuery> queries,
         [&](const Chunk &chunk) {
             for (std::size_t i = chunk.begin;
                  i < chunk.end && !chunk.stop.requested(); ++i) {
-                distinct[i] =
-                    dimer(distinct_queries[i].first, distinct_queries[i].second,
-                          conditions, structure);
+                try {
+                    distinct[i] = dimer(distinct_queries[i].first,
+                                        distinct_queries[i].second, conditions,
+                                        structure, &chunk.stop);
+                } catch (const std::invalid_argument &problem) {
+                    throw std::invalid_argument(
+                        "query " + std::to_string(first_query[i] + 1) + ": " +
+                        problem.what());
+                }
             }
         },
         control);

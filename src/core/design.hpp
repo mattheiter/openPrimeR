@@ -38,6 +38,10 @@ struct DesignOptions {
     LocalSearchOptions local;    // iterations 0 skips the search
     SubsetOptions subsets;
     std::size_t max_bytes = std::size_t{1} << 31;
+    // What the binding qualities that were asked for may take; beyond it the
+    // rows of earlier candidates are dropped and computed again if needed. The
+    // results do not depend on it.
+    std::size_t max_quality_bytes = std::size_t{1} << 29;
     // The templates that count (one bit each, as a row of the coverage); empty
     // for all. The others are treated as covered, and `required` is the share
     // of those that count.
@@ -137,6 +141,10 @@ public:
     [[nodiscard]] std::size_t quality_rows() const noexcept {
         return rows_.size();
     }
+    // the memory of these rows
+    [[nodiscard]] std::size_t quality_bytes() const noexcept {
+        return row_bytes_;
+    }
 
 private:
     // The qualities of one candidate: one value for each template it covers,
@@ -167,6 +175,9 @@ private:
                         const Control &control);
     // the row of a candidate, made when first asked for
     QualityRow &row_of(std::size_t primer);
+    // drops all rows if they take more than the budget; only where no row is
+    // in use
+    void trim_rows();
 
     std::span<const Primer> primers_;
     const TemplateSet &templates_;
@@ -180,6 +191,8 @@ private:
     std::shared_ptr<EnergyCache> energies_;
     CoverageMatrix coverage_;
     std::unordered_map<std::size_t, QualityRow> rows_;
+    std::size_t row_bytes_ = 0;
+    std::size_t row_budget_ = 0;
     // the row asked for last; rows stay where they are when others are added
     std::size_t last_ = static_cast<std::size_t>(-1);
     QualityRow *last_row_ = nullptr;

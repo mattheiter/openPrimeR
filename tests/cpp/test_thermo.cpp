@@ -219,6 +219,49 @@ TEST_CASE("the end that has to pair can be that of either strand") {
                  -242.684, -80100, -4831.6, 14.1091);
 }
 
+TEST_CASE("the drawing of a hairpin gives its pairs, also with loops") {
+    std::mt19937 random(5); // NOLINT(bugprone-random-generator-seed)
+    int with_loops = 0;
+    for (int k = 0; k < 1500; ++k) {
+        std::string strand(20 + (random() % 30), 'A');
+        for (char &base : strand) {
+            base = "ACGT"[random() % 4];
+        }
+        const auto drawn = openprimer::hairpin_drawn(strand, {});
+        if (!drawn) {
+            continue;
+        }
+        INFO(strand);
+        const std::string &pairs = drawn->pairs;
+        REQUIRE(pairs.size() == strand.size());
+        // balanced, and every pair is a Watson-Crick pair
+        std::vector<std::size_t> open;
+        for (std::size_t i = 0; i < pairs.size(); ++i) {
+            if (pairs[i] == '(') {
+                open.push_back(i);
+            } else if (pairs[i] == ')') {
+                REQUIRE_FALSE(open.empty());
+                const char a = strand[open.back()];
+                const char b = strand[i];
+                CHECK(((a == 'A' && b == 'T') || (a == 'T' && b == 'A') ||
+                       (a == 'C' && b == 'G') || (a == 'G' && b == 'C')));
+                open.pop_back();
+            }
+        }
+        CHECK(open.empty());
+        CHECK(pairs.find('(') != std::string::npos);
+        // a stem that is broken by a loop on one or both sides
+        std::size_t stems = 0;
+        for (std::size_t i = 0; i < pairs.size(); ++i) {
+            if (pairs[i] == '(' && (i == 0 || pairs[i - 1] != '(')) {
+                ++stems;
+            }
+        }
+        with_loops += stems > 1 ? 1 : 0;
+    }
+    CHECK(with_loops > 0);
+}
+
 TEST_CASE("hairpins have the values of ntthal") {
     check_values(openprimer::hairpin("GGGGCCCCAAAAGGGGCCCC"), -171.73, -61600,
                  -8338.06, 85.5534);

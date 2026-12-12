@@ -194,3 +194,16 @@ test_that("the report is created without LaTeX", {
     expect_false(grepl("textit|\\\\begin", text))
     expect_true(grepl("<i>", text, fixed = TRUE))
 })
+
+test_that("a FASTA file with an empty sequence is refused, by name", {
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">a", "ACGTACGT", ">b", ">c", "ACGTACGT"), file)
+    expect_error(read_templates(file), "empty: b")
+})
+
+test_that("plain FASTA headers become identifiers without the '>'", {
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">A1", "ACGTACGTAC", ">B2 note", "ACGTACGTAG"), file)
+    ids <- as.data.frame(suppressWarnings(read_templates(file)))$ID
+    expect_equal(ids, c("A1", "B2 note"))
+})

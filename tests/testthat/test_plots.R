@@ -372,6 +372,10 @@ test_that("the value plot marks the values outside the allowed range", {
     # highlighted sets are drawn in bold
     marked <- constraint_value_plot(long, limits, highlight.set = "a")
     expect_equal(marked$theme$axis.text.y$face, c("plain", "bold"))
+    # one set has no labels, also with a highlight
+    alone <- constraint_value_plot(long[long$Run == "a", ], limits,
+        highlight.set = "a")
+    expect_s3_class(alone$theme$axis.text.y, "element_blank")
     ggplot2::ggplot_build(plot)
 })
 

@@ -1,4 +1,9 @@
 ## Version 1.99.1
+- read_templates() without a header structure uses the header without its '>' as the identifier (it was '>A1'), so the
+  showcase data sets have identifiers such as 'TRBV5-6' and 'Ighv14-2'. A FASTA file with an empty sequence is refused
+  and names it. The batch functions for dimers, hairpins and melting temperatures name the query with an invalid
+  symbol. The binding qualities a design asks for take at most 512 MB (more are dropped and computed again, with the
+  same result). A report that could not be written to its file now says so.
 - The design is faster. The free energy of a binding site is found with a vectorised search of the duplex in thal (same
   energies and structures, about a quarter less time per energy), the energies are kept for all threads, and binding
   qualities are only computed for the templates a selection step needs: 1,500 templates on 4 cores took 52 s before and
