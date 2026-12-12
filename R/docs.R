@@ -96,7 +96,7 @@ NULL
 #' XML format.}
 #' \item{\code{write_templates}}{Stores a set of templates as a FASTA or CSV
 #' file.}
-#' \item{\code{create_report}}{Creates a PDF report for analyzed primer sets.}
+#' \item{\code{create_report}}{Creates a HTML report for analyzed primer sets.}
 #' \item{\code{create_coverage_xls}}{Creation of an XLS spreadsheet
 #' providing an overview of the covered
 #' template sequences for each primer. Each cell in the spreadsheet
