@@ -9,7 +9,8 @@ primer_binding_regions_data(
   template.df,
   direction = c("both", "fw", "rev"),
   group = NULL,
-  relation = c("fw", "rev")
+  relation = c("fw", "rev"),
+  coordinates = c("region", "template")
 )
 }
 \arguments{
@@ -22,6 +23,9 @@ primer_binding_regions_data(
 \item{group}{The groups for which binding data shall be retrieved.}
 
 \item{relation}{Binding region data relative to forward/reverse binding region?}
+
+\item{coordinates}{\code{region}: positions relative to the end of the binding
+region; \code{template}: positions in the template, starting at 1.}
 }
 \value{
 Data frame with primer binding data.

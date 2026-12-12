@@ -543,13 +543,25 @@ mismatch_sites <- function(primers, templates) {
 # allowed region of the template: from its end for forward primers ("fw"), from
 # its start for reverse primers ("rev"). One row per site, forward sites first.
 binding_regions_from_sites <- function(sites, primers, templates, direction,
-    relation) {
+    relation, coordinates = c("region", "template")) {
+    coordinates <- match.arg(coordinates)
     sites <- sites[sites$Coverage_Type == "constrained", , drop = FALSE]
     sites <- sites[sites$Template %in% templates$ID, , drop = FALSE]
     wanted <- if (direction == "both") c("fw", "rev") else direction
     sites <- sites[sites$Direction %in% wanted, , drop = FALSE]
     row <- match(sites$Template, templates$ID)
-    if (relation == "fw") {
+    if (coordinates == "template") {
+        # positions of the template as given, counted from the 5' end (the
+        # 3' end for the reverse relation), starting at 1
+        width <- nchar(as.character(templates$Sequence))[row]
+        if (relation == "fw") {
+            start <- sites$Start
+            finish <- sites$End
+        } else {
+            start <- width - sites$End + 1L
+            finish <- width - sites$Start + 1L
+        }
+    } else if (relation == "fw") {
         end <- as.integer(templates$Allowed_End_fw)[row]
         start <- sites$Start - end - 1L
         finish <- sites$End - end - 1L

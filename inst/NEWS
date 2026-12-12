@@ -1,4 +1,8 @@
 ## Version 1.99.1
+- plot_primer_binding_regions() shows the number of binding sites of all primers along the templates, with positions
+  counted from 1 as in the input, instead of one stacked bar per primer. Forward and reverse primers get a panel each
+  (reverse primers are counted from the 3' end). The zones are called "Binding region" and "Extension side
+  (amplicon)". It works the same for 5 and 50 primers.
 - plot_template_cvg() shows the expected amplification (the coverage) per template group as a dot plot, sorted by coverage, with the
   counts as labels; 'identity = TRUE' marks the coverage without mismatches. Plots get a shared light theme, a
   colour-blind safe palette and readable shortened identifiers.

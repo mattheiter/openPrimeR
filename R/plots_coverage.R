@@ -134,10 +134,14 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
 #' @param direction Primer direction
 #' @param group The groups for which binding data shall be retrieved.
 #' @param relation Binding region data relative to forward/reverse binding region?
+#' @param coordinates \code{region}: positions relative to the end of the binding
+#' region; \code{template}: positions in the template, starting at 1.
 #' @return Data frame with primer binding data.
 #' @keywords internal
 primer_binding_regions_data <- function(primer.df, template.df, 
-    direction = c("both", "fw", "rev"), group = NULL, relation = c("fw", "rev")) {
+    direction = c("both", "fw", "rev"), group = NULL, relation = c("fw", "rev"),
+    coordinates = c("region", "template")) {
+    coordinates <- match.arg(coordinates)
     if (length(relation) == 0) {
         stop("Please provide the 'relation' arg.")
     }
@@ -160,7 +164,7 @@ primer_binding_regions_data <- function(primer.df, template.df,
     sites <- mismatch_sites(primer.df, template.df)
     if (!is.null(sites)) {
         return(binding_regions_from_sites(sites, primer.df, template.df,
-            direction, relation))
+            direction, relation, coordinates))
     }
     stop(primer.df$Run[1], ": the primer coverage is not computed. Run ",
             "check_constraints(primers, templates, settings) first.", call. = FALSE)

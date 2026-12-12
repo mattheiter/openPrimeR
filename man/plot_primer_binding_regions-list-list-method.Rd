@@ -10,7 +10,7 @@
   direction = c("both", "fw", "rev"),
   group = NULL,
   relation = c("fw", "rev"),
-  region.names = c("Binding region", "Amplification region"),
+  region.names = c("Binding region", "Extension side (amplicon)"),
   highlight.set = NULL
 )
 }

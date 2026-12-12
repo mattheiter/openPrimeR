@@ -147,3 +147,76 @@ test_that("the coverage plot keeps uncovered groups and ungrouped templates", {
     expect_true(all(uncovered %in% data$Group))
     expect_true(all(data$Ratio[data$Group %in% uncovered] == 0))
 })
+
+test_that("binding_depth counts the sites over each position", {
+    sites <- data.frame(Run = "a", xmin = c(-5, -4, 2), xmax = c(-3, -1, 2),
+        Count = c(2, 1, 4))
+    depth <- binding_depth(sites)
+    at <- stats::setNames(depth$Sites, depth$Position)
+    expect_equal(unname(at[c("-5", "-4", "-3", "-2", "-1", "0", "2")]),
+        c(2, 3, 3, 1, 1, 0, 4))
+    two <- rbind(sites, transform(sites, Run = "b", Count = 1))
+    depth <- binding_depth(two)
+    expect_equal(sort(unique(as.character(depth$Run))), c("a", "b"))
+    expect_equal(max(depth$Sites[depth$Run == "b"]), 2)
+})
+
+test_that("the binding site plot sums over the primers, counting from 1", {
+    data(Ippolito, envir = environment())
+    templates <- assign_binding_regions(template.df, regions = c(1, 150))
+    primer.df <- evaluated(primer.df, templates, settings)
+    plot <- plot_primer_binding_regions(primer.df, templates)
+    depth <- plot$data
+    expect_named(depth, c("Run", "Position", "Sites"))
+    # positions of the templates start at 1; no more sites than primers times
+    # templates at any position
+    expect_true(min(depth$Position) >= 1)
+    expect_true(max(depth$Sites) <= nrow(primer.df) * nrow(templates))
+    # all sites lie in the binding region, 1 to 150
+    expect_true(all(depth$Sites[depth$Position > 150] == 0))
+    zones <- plot$layers[[1]]$data
+    expect_equal(zones$xmin, 0.5)
+    expect_equal(zones$xmax, 150.5)
+    regions <- unlist(lapply(plot$layers, function(l) l$data$Region))
+    expect_false(any(grepl("Amplification", regions)))
+    render(plot)
+    from.end <- plot_primer_binding_regions(primer.df, templates,
+        relation = "rev", direction = "fw")
+    render(from.end)
+    # the set has only forward primers
+    none <- function() {
+        plot_primer_binding_regions(primer.df, templates, direction = "rev")
+    }
+    expect_message(expect_null(none()), "no binding sites of rev")
+})
+
+test_that("forward and reverse primers get a panel each, counted from 1", {
+    data(Enterovirus_A71_VP1, envir = environment())
+    templates <- Enterovirus_A71_VP1[1:40, ]
+    settings <- suppressMessages(read_settings("A_Taq_PCR_design"))
+    design <- function() {
+        design_primers(templates, "both", settings, required.cvg = 0.9,
+            max.degen = 4, max.primers = 0)
+    }
+    designed <- suppressWarnings(suppressMessages(design()))
+    primers <- evaluated(designed$opti, templates, settings)
+    expect_setequal(primers$Direction, c("fw", "rev"))
+    both <- plot_primer_binding_regions(primers, templates)
+    expect_equal(levels(both$data$Run), c("Forward primers", "Reverse primers"))
+    expect_true(min(both$data$Position) >= 1)
+    render(both)
+})
+
+test_that("position ticks start at 1", {
+    for (limits in list(c(0.5, 150.5), c(1, 5), c(0.5, 800.5))) {
+        ticks <- position_breaks(limits)
+        expect_equal(ticks[1], 1)
+        expect_false(is.unsorted(ticks, strictly = TRUE))
+        expect_true(all(ticks == round(ticks)))
+        # the second tick is not squeezed against the first
+        if (length(ticks) > 2) {
+            expect_gte(ticks[2] - 1, (ticks[3] - ticks[2]) / 3)
+        }
+    }
+    expect_equal(position_breaks(c(0.5, 150.5))[2], 20)
+})

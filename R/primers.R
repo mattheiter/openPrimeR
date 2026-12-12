@@ -794,7 +794,7 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
 setGeneric("plot_primer_binding_regions", 
     function(primers, templates, direction = c("both", "fw", "rev"), 
         group = NULL, relation = c("fw", "rev"), 
-        region.names = c("Binding region", "Amplification region"), ...) {
+        region.names = c("Binding region", "Extension side (amplicon)"), ...) {
         standardGeneric("plot_primer_binding_regions")
 })
 #' Plot of Primer Binding Regions for a Single Primer Set.
@@ -820,7 +820,7 @@ setMethod("plot_primer_binding_regions",
     function(primers, templates,
         direction = c("both", "fw", "rev"), group = NULL, 
         relation = c("fw", "rev"), 
-        region.names = c("Binding region", "Amplification region")) {
+        region.names = c("Binding region", "Extension side (amplicon)")) {
         require_packages("ggplot2", "plotting")
         
         relation <- match.arg(relation)
@@ -858,7 +858,7 @@ create_region_boxes <- function(primers, templates, relation, region.names, ymin
             region.info.l <- data.frame("Region" = region.names[1], "xmin" = rect.x.leader, "xmax" = rect.x.leader.end, "ymin" = ymin, "ymax" = ymax)
             region.info.t <- data.frame("Region" = region.names[2], "xmin" = rect.x.leader.end + 1, "xmax" = xmax, "ymin" = ymin, "ymax" = ymax)
             region.df <- rbind(region.info.l, region.info.t)
-            region.df$Run <- unique(primers[i]$Run)
+            region.df$Run <- primers[[i]]$Run[1]
             region.df$RelStartPosition <- rel.binding.start
             regions[[i]] <- region.df 
             #binding.starts[[i]] <- data.frame("Run" = names(primer.data)[i], "Position" = rel.binding.start)
@@ -885,7 +885,7 @@ create_region_boxes <- function(primers, templates, relation, region.names, ymin
             region.info.l <- data.frame("Region" = region.names[1], "xmin" = rect.x.leader, "xmax" = rect.x.leader.end, "ymin" = ymin, "ymax" = ymax)
             region.info.t <- data.frame("Region" = region.names[2], "xmin" = rect.x.leader.end + 1, "xmax" = xmax, "ymin" = ymin, "ymax" = ymax)
             region.df <- rbind(region.info.l, region.info.t)
-            region.df$Run <- unique(primers[i]$Run)
+            region.df$Run <- primers[[i]]$Run[1]
             region.df$RelStartPosition <- rel.binding.start
             regions[[i]] <- region.df 
             #binding.starts[[i]] <- data.frame("Run" = names(primer.data)[i], "RelStartPosition" = rel.binding.start)
@@ -913,27 +913,29 @@ setMethod("plot_primer_binding_regions",
     function(primers, templates,
         direction = c("both", "fw", "rev"), group = NULL, 
         relation = c("fw", "rev"), 
-        region.names = c("Binding region", "Amplification region"), 
+        region.names = c("Binding region", "Extension side (amplicon)"), 
         highlight.set = NULL) {
         require_packages("ggplot2", "plotting")
 
     if (length(region.names) != 2) {
         stop("Need 2 region names.")
     }
-    xlab <- "Location"
     direction <- match.arg(direction)
     relation <- match.arg(relation)
-    xlab <- "Binding position"
-    plot.data <- lapply(seq_along(primers), function(x) primer_binding_regions_data(primers[[x]], 
-        templates[[x]], direction, group, relation))
-    # annotate with run info
-    runs <- get_run_names(primers)
-    plot.data <- lapply(seq_along(plot.data), function(x) if (length(plot.data[[x]]) != 
-        0 && nrow(plot.data[[x]]) != 0) {
-        cbind(plot.data[[x]], Run = rep(primers[[x]]$Run[1], nrow(plot.data[[x]])))
-    })
-    plot.df <- do.call(rbind, plot.data)
-    if (!is(plot.df, "data.frame")) {
+    # forward and reverse primers bind at different ends of the templates: each
+    # direction is drawn in its own panel, in the orientation of its primers
+    views <- if (direction == "both") {
+        list(list(dir = "fw", rel = "fw", label = "Forward primers"),
+            list(dir = "rev", rel = "rev", label = "Reverse primers"))
+    } else {
+        list(list(dir = direction, rel = relation, label = NULL))
+    }
+    collected <- binding_site_panels(primers, templates, views, group,
+        region.names)
+    plot.df <- collected$sites
+    if (is.null(plot.df)) {
+        message("There are no binding sites of ", direction, " primers to ",
+            "plot.")
         return(NULL)
     }
     if (length(highlight.set) != 0) {
@@ -947,95 +949,193 @@ setMethod("plot_primer_binding_regions",
             highlight.set <- highlight.set[!is.na(m)]
         }
     }
-    # new annotation function for rectangle plot
-    plot.df <- ddply(plot.df, c("ID", "Start", "End", "Run"), summarize, Count = length(substitute(ID)))
-    # cumulate counts for multiple primer IDs -> ymax value for rectangles
-    plot.df$ymax <- ave(plot.df$Count, plot.df$Start, plot.df$End, plot.df$Run, FUN = cumsum)
-    # ymin: cumulative sum minus the current count
-    plot.df$ymin <- plot.df$ymax - plot.df$Count
-    colnames(plot.df)[colnames(plot.df) %in% c("Start", "End")] <- c("xmin", "xmax")
-    #print(plot.df)
-    levels <- unique(plot.df$Run)
-    plot.df$Run <- factor(plot.df$Run, levels = levels[order(levels)])
-    bwidth <- 10 # cover 10 positions with one bar
-    ymin <- min(c(-1, -0.1 * max(plot.df$ymax)))
-    ymax <- -0.2 # slightly negative to retain the border of the box
-    # consider widest range of allowed regions from all template sets:
-    ############################
-    # set boundaries of the plot:
-    xmin <- min(plot.df$xmin)
-    xmax <- max(plot.df$xmax)
-    ## require a minimal length for the region segments
-    if (xmin > 50) {
-        xmin <- -50
-    }
-    if (xmax < 50) {
-        xmax <- 50
-    }
-    region.df <- create_region_boxes(primers, templates, relation, region.names, ymin, ymax, xmax)
-    xmin <- min(xmin, min(region.df$xmin))
-    x.ticks <- pretty(seq(xmin, xmax))
-    x.labels <- x.ticks
-    x.labels[x.labels > 0] <- paste0("+", x.labels[x.labels > 0])
-    rect.colors <- c("#e5f4ff", "#ffefe5")
-    names(rect.colors) <- region.names
-    r.colors <- rep(rect.colors, length(levels(plot.df$Run)))
-    plot.df$ID <- abbreviate(plot.df$ID, getOption("openPrimeR.plot_abbrev")) # shorten primer IDs
-    pal <- getOption("openPrimeR.plot_colors")["Primer"] # the RColorBrewer palette to use
-    primer.colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, "ID"])))
-    names(primer.colors) <- unique(plot.df[, "ID"])
-    primer.colors <- c(rect.colors, primer.colors)
-    p <- ggplot2::ggplot(plot.df) + ggplot2::ylab("Number of coverage events") + 
-        ggplot2::xlab(xlab) + 
-        ggplot2::ggtitle("Sites of primer binding in the templates")  +
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 0.5, vjust = 0.5)) +
-         ggplot2::scale_x_continuous(limits = c(xmin, xmax),
-                           breaks = x.ticks,
-                           labels = x.labels) + 
-        ggplot2::geom_vline(xintercept = -1, colour = "red") + # end of binding region
-        ggplot2::geom_vline(data = region.df, ggplot2::aes(xintercept = .data[["RelStartPosition"]]), colour = "red") + # start of binding region
-        # rectangles for histogram of binding events:
-        ggplot2::geom_rect(data = plot.df, 
-                  mapping = ggplot2::aes(xmin = .data[["xmin"]], xmax = .data[["xmax"]],
-                                      ymin = .data[["ymin"]], ymax = .data[["ymax"]],
-                                      fill = .data[["ID"]]),
-                    linetype = "blank", alpha = 0.35) + # rectangles show some overlap due to the transparency!!
-       ggplot2::scale_fill_manual(values = primer.colors, breaks = unique(plot.df$ID)) + 
-        # x-axis rectangles to annotate binding/amplification region:
-        ggplot2::geom_rect(data = region.df, 
-            mapping = ggplot2::aes(xmin=.data[["xmin"]], xmax=.data[["xmax"]], 
-                        ymin=.data[["ymin"]], ymax=.data[["ymax"]], fill = .data[["Region"]]),
-            alpha = 0.5,
-            colour = "#3d3835", 
-            linewidth = 0.3, show.legend = FALSE)
+    depth <- binding_depth(plot.df)
+    zones <- binding_zones(collected$regions, region.names, plot.df)
+    p <- ggplot2::ggplot(depth) +
+        ggplot2::geom_rect(data = zones[zones$zone == 1, ],
+            ggplot2::aes(xmin = .data[["xmin"]], xmax = .data[["xmax"]],
+                ymin = -Inf, ymax = Inf), fill = "#E3EEF8") +
+        ggplot2::geom_rect(data = zones[zones$zone == 2, ],
+            ggplot2::aes(xmin = .data[["xmin"]], xmax = .data[["xmax"]],
+                ymin = -Inf, ymax = Inf), fill = "#FBEBDB") +
+        ggplot2::geom_text(data = zones, ggplot2::aes(
+            x = (.data[["xmin"]] + .data[["xmax"]]) / 2, y = Inf,
+            label = sub(" \\(", "\n(", .data[["Region"]])), vjust = 1.3,
+            lineheight = 0.9, size = 3.4, colour = "grey30") +
+        ggplot2::geom_col(ggplot2::aes(x = .data[["Position"]],
+            y = .data[["Sites"]]), width = 1, fill = "#0072B2") +
+        ggplot2::scale_y_continuous(
+            expand = ggplot2::expansion(mult = c(0, 0.3)),
+            limits = c(0, NA)) +
+        ggplot2::scale_x_continuous(breaks = position_breaks) +
+        ggplot2::labs(title = "Where the primers bind",
+            subtitle = paste("Binding sites of all primers along the",
+                "templates (reverse primers: counted from the 3' end)"),
+            x = "Position in the template (bases)", y = "Binding sites") +
+        theme_openprimer()
     if (length(unique(plot.df$Run)) > 1) {
-        # show facets and don't show individual primer legend
-        p <- p + ggplot2::facet_wrap(~Run, ncol = 2) +
-            ggplot2::guides(fill = "none")
-    } else {
-        # only show rectangle text for single plot
-        p <- p + ggplot2::geom_text(data=region.df, 
-            ggplot2::aes(x = .data[["xmin"]] +
-                          (.data[["xmax"]] - .data[["xmin"]]) / 2,
-                      y = .data[["ymin"]] +
-                          (.data[["ymax"]] - .data[["ymin"]]) / 2,
-                      label = .data[["Region"]]), size = 4)
-
-    }
-    if (length(unique(plot.df$ID)) > 15) {
-        # don't show legend for many primers
-        p <- p + ggplot2::guides(fill = "none")
+        stacked <- length(views) > 1 && length(primers) == 1
+        p <- p + ggplot2::facet_wrap(~Run, ncol = if (stacked) 1 else 2)
     }
     if (length(highlight.set) != 0) {
-        # highlight selected sets
-        # highlight of strip.text (facet part) individually doesn't work
-        # -> this is the solution i came up with
-        highlights <- data.frame(Run = highlight.set)
-        p <- p + ggplot2::geom_rect(data=highlights,ggplot2::aes(xmin=-Inf, xmax=Inf, 
-                    ymin=-Inf, ymax=Inf), fill='red', alpha=0.1)
+        highlights <- data.frame(Run = unique(plot.df$Run[
+            plot.df$Set %in% highlight.set]))
+        p <- p + ggplot2::geom_rect(data = highlights, ggplot2::aes(
+            xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),
+            fill = "red", alpha = 0.1)
     }
     return(p)
 })
+
+#' Binding Sites of Several Sets and Directions
+#'
+#' Collects the binding sites and the binding regions of the panels of the
+#' binding site plot: one panel for every set and view (direction).
+#'
+#' @param primers,templates Lists of primer sets and template sets.
+#' @param views A list of lists with \code{dir}, \code{rel} and \code{label}
+#' (\code{NULL} to name the panel after the set).
+#' @param group The template groups.
+#' @param region.names Names of the two regions.
+#' @return A list with \code{sites} (\code{Run} is the panel, \code{Set} the
+#' primer set, \code{xmin}, \code{xmax} and \code{Count} the sites; \code{NULL}
+#' without sites) and \code{regions}, the binding regions of the panels.
+#' @keywords internal
+binding_site_panels <- function(primers, templates, views, group,
+    region.names) {
+    sites <- list()
+    regions <- list()
+    for (view in views) {
+        for (i in seq_along(primers)) {
+            found <- primer_binding_regions_data(primers[[i]], templates[[i]],
+                view$dir, group, view$rel, coordinates = "template")
+            if (length(found) == 0 || nrow(found) == 0) {
+                next
+            }
+            set <- primers[[i]]$Run[1]
+            panel <- if (is.null(view$label)) {
+                set
+            } else if (length(primers) == 1) {
+                view$label
+            } else {
+                paste0(set, ": ", tolower(view$label))
+            }
+            # the sites of one primer at one place, counted
+            found <- stats::aggregate(list(Count = rep(1, nrow(found))),
+                list(ID = as.character(found$ID), Start = found$Start,
+                    End = found$End), sum)
+            found <- data.frame(ID = found$ID, xmin = found$Start,
+                xmax = found$End, Count = found$Count, Run = panel, Set = set,
+                stringsAsFactors = FALSE)
+            sites[[length(sites) + 1]] <- found
+            regions[[length(regions) + 1]] <- template_regions(
+                templates[[i]], view$rel, panel, group)
+        }
+    }
+    if (length(sites) == 0) {
+        return(list(sites = NULL, regions = NULL))
+    }
+    sites <- do.call(rbind, sites)
+    sites$Run <- factor(sites$Run, levels = unique(sites$Run))
+    list(sites = sites, regions = do.call(rbind, regions))
+}
+
+# axis ticks for positions that start at 1: 1, then the round numbers
+position_breaks <- function(limits) {
+    ticks <- pretty(limits, 8)
+    ticks <- ticks[ticks > 1 & ticks >= limits[1] & ticks == round(ticks)]
+    step <- if (length(ticks) > 1) ticks[2] - ticks[1] else 1
+    if (length(ticks) > 0 && ticks[1] - 1 < step / 3) {
+        ticks <- ticks[-1]
+    }
+    c(1, ticks)
+}
+
+#' Number of Binding Sites over the Positions
+#'
+#' Counts, for every position, the binding sites of all primers of a set that
+#' cover it. The identity of the primers does not matter here, so that the
+#' result does not grow with the number of primers.
+#'
+#' @param plot.df Binding sites with \code{Run}, \code{xmin}, \code{xmax} and
+#' \code{Count}.
+#' @return A data frame with \code{Run}, \code{Position} and \code{Sites}.
+#' @keywords internal
+binding_depth <- function(plot.df) {
+    from <- min(plot.df$xmin)
+    to <- max(plot.df$xmax)
+    positions <- seq.int(from, to)
+    depth <- lapply(split(plot.df, as.character(plot.df$Run)), function(df) {
+        change <- numeric(length(positions) + 1)
+        for (i in seq_len(nrow(df))) {
+            lo <- df$xmin[i] - from + 1
+            hi <- df$xmax[i] - from + 1
+            change[lo] <- change[lo] + df$Count[i]
+            change[hi + 1] <- change[hi + 1] - df$Count[i]
+        }
+        data.frame(Run = df$Run[1], Position = positions,
+            Sites = cumsum(change)[seq_along(positions)])
+    })
+    out <- do.call(rbind, depth)
+    rownames(out) <- NULL
+    out
+}
+
+#' Zones of the Binding Site Plot
+#'
+#' The binding region and the extension side of it, for every set.
+#'
+#' @param regions The binding regions of the panels, see
+#' \code{template_regions}.
+#' @param region.names Names of the two regions.
+#' @param plot.df The binding sites, to get the extent of the axis.
+#' @return A data frame with \code{Run}, \code{Region}, \code{zone},
+#' \code{xmin} and \code{xmax}.
+#' @keywords internal
+binding_zones <- function(regions, region.names, plot.df) {
+    runs <- levels(plot.df$Run)
+    zones <- lapply(runs, function(run) {
+        box <- regions[regions$Run == run, ]
+        sites <- plot.df[plot.df$Run == run, ]
+        from <- min(c(box$start, sites$xmin))
+        to <- max(box$end, na.rm = TRUE)
+        end <- max(to + 50, sites$xmax)
+        rbind(data.frame(Run = run, Region = region.names[1], zone = 1,
+                xmin = from - 0.5, xmax = to + 0.5),
+            data.frame(Run = run, Region = region.names[2], zone = 2,
+                xmin = to + 0.5, xmax = end + 0.5))
+    })
+    zones <- do.call(rbind, zones)
+    zones$Run <- factor(zones$Run, levels = runs)
+    zones
+}
+
+#' Binding Regions in the Positions of the Templates
+#'
+#' @param templates A \code{Templates} object.
+#' @param relation \code{fw}: positions counted from the 5' end; \code{rev}:
+#' from the 3' end.
+#' @param panel The name of the panel.
+#' @param group The template groups, or \code{NULL}.
+#' @return A data frame with \code{Run}, \code{start} and \code{end} of the
+#' binding region of every template, counted from 1.
+#' @keywords internal
+template_regions <- function(templates, relation, panel, group = NULL) {
+    if (!is.null(group) && !"all" %in% group) {
+        templates <- templates[templates$Group %in% group, ]
+    }
+    width <- nchar(as.character(templates$Sequence))
+    from <- as.numeric(templates[[paste0("Allowed_Start_", relation)]])
+    to <- as.numeric(templates[[paste0("Allowed_End_", relation)]])
+    if (relation == "rev") {
+        flipped <- c(width - to + 1, width - from + 1)
+        from <- flipped[seq_along(width)]
+        to <- flipped[length(width) + seq_along(width)]
+    }
+    keep <- !is.na(from) & !is.na(to)
+    data.frame(Run = rep(panel, sum(keep)), start = from[keep], end = to[keep],
+        stringsAsFactors = FALSE)
+}
 
 #' Pairing of Forward and Reverse Primers.
 #'

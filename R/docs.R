@@ -171,8 +171,9 @@ NULL
 #' \item{\code{plot_constraint_deviation}}{(Deprecated) Plots the deviation of
 #' primer properties from the target ranges.}
 #' \item{\code{plot_primer_binding_regions}}{Visualizes the number of binding
-#' events of the primers
-#' with respect to the allowed binding regions in the templates.}
+#' sites of all primers along the templates (positions start at 1), with the
+#' allowed binding region and the extension side of it marked. Forward and
+#' reverse primers have a panel each.}
 #' \item{\code{plot_conservation}}{Plots the template sequence conservation
 #' (range [0,1]) according to
 #' the Shannon entropy of the sequences.}
