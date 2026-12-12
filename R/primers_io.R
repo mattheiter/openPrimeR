@@ -19,10 +19,7 @@
 #' @export
 #' @examples
 #'
-#' primer.fasta <- system.file("extdata", "IMGT_data", "primers", "IGHV",
-#'     "Ippolito2012.fasta",
-#'     package = "openPrimeR"
-#' )
+#' primer.fasta <- example_file("IGHV/Ippolito2012.fasta")
 #' primer.df <- read_primers(primer.fasta, "_fw", "_rev")
 #' # Read multiple FASTA files
 #' fasta.files <- list.files(
@@ -35,10 +32,7 @@
 #' )[1:3]
 #' primer.data <- read_primers(fasta.files)
 #' # Read primers from a CSV file
-#' primer.csv <- system.file("extdata", "IMGT_data", "comparison",
-#'     "primer_sets", "IGL", "IGL_openPrimeR2017.csv",
-#'     package = "openPrimeR"
-#' )
+#' primer.csv <- example_file("IGL_openPrimeR2017.csv")
 #' primer.df <- read_primers(primer.csv)
 #' # Read multiple primer CSV files
 #' primer.files <- list.files(

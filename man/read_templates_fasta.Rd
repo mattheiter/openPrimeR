@@ -50,8 +50,7 @@ An object of class \code{Templates}.
 Read template sequences from a FASTA file.
 }
 \examples{
-fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-              "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 template.df <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 }

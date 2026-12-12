@@ -22,8 +22,7 @@
 #' @examples
 #' 
 #' # Load a settings object
-#' filename <- system.file("extdata", "settings", 
-#'                  "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+#' filename <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(filename)
 #' # Modify the constraints
 #' constraints(settings)$gc_clamp["min"] <- 0
@@ -489,7 +488,10 @@ parse_constraints <- function(xml_data) {
 #' a default XMl settings file is loaded. Please review the 
 #' function's examples to learn more about the default settings. If you want
 #' to load custom settings, you can store a modified \code{DesignSettings}
-#' object as an XML file using \code{\link{write_settings}}.
+#' object as an XML file using \code{\link{write_settings}}. The name of a
+#' settings file that ships with the package is enough for \code{filename}, for
+#' example \code{read_settings("A_Taq_PCR_design")} (see
+#' \code{\link{example_file}}).
 #'
 #' @return \code{read_settings} returns an object of class \code{DesignSettings}.
 #' @export
@@ -515,7 +517,12 @@ read_settings <- function(filename = list.files(
     }
     filename <- filename[1]
     if (!file.exists(filename)) {
-        stop("Could not find settings file: '", filename, "'")
+        # the name of a settings file that ships with the package
+        filename <- tryCatch(example_file(filename),
+            error = function(e) {
+                stop("Could not find settings file: '", filename, "'",
+                    call. = FALSE)
+            })
     }
     message("Reading settings file: ", basename(filename))
     # Validate XML prior to reading the settings
@@ -657,8 +664,7 @@ constraints_xml_format <- function(constraints, set.name) {
 #' @examples
 #' 
 #' # Store settings to disk
-#' xml <- system.file("extdata", "settings", 
-#'        "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+#' xml <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(xml)
 #' out.file <- tempfile("my_settings", fileext = ".xml")
 #' write_settings(settings, out.file)

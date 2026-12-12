@@ -574,8 +574,7 @@ PCR(settings)
 PCR(settings)$use_taq_polymerase <- FALSE
 
 # Load a settings object
-filename <- system.file("extdata", "settings", 
-                 "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+filename <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(filename)
 # Modify the constraints
 constraints(settings)$gc_clamp["min"] <- 0

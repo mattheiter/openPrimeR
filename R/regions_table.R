@@ -38,8 +38,7 @@ template_key <- function(id) {
 #' \code{start}, \code{end}, and \code{expressed} where the file says it.
 #' @export
 #' @examples
-#' file <- system.file("extdata", "showcase",
-#'     "Homo_sapiens_TRBV_regions.gff3", package = "openPrimeR")
+#' file <- example_file("Homo_sapiens_TRBV_regions.gff3")
 #' regions <- regions_from_annotation(file, "signal_peptide")
 #' head(regions)
 regions_from_annotation <- function(file, feature = NULL,

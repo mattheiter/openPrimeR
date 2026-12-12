@@ -64,8 +64,7 @@ set_finding <- function(severity, check, ids, what, advice = "") {
 #' \code{message}. It has no rows if nothing looks wrong.
 #' @export
 #' @examples
-#' file <- system.file("extdata", "showcase",
-#'     "Homo_sapiens_TRBV_templates.fasta", package = "openPrimeR")
+#' file <- example_file("Homo_sapiens_TRBV_templates.fasta")
 #' templates <- assign_binding_regions(read_templates(file))
 #' check_templates(templates)
 check_templates <- function(template.df, direction = c("both", "fw", "rev"),

@@ -1,4 +1,10 @@
 ## Version 1.99.1
+- example_file() finds the example files that ship with the package by name, without system.file(): example_file()
+  lists them, example_file("Homo_sapiens_TRBV_templates.fasta") gives the path. read_settings() accepts the name of a
+  shipped settings file, for example read_settings("A_Taq_PCR_design"). The examples of the manual pages use them.
+- Five template sets of the showcase files are R data sets with their binding regions assigned: Homo_sapiens_TRBV,
+  Mus_musculus_IGHV, Coxsackievirus_A10_VP1, Enterovirus_A71_VP1 and HIV1_subtype_B_pol (data(Homo_sapiens_TRBV)). See
+  ?Showcase for the sources.
 - The order of groups and templates in the coverage tables (get_template_cvg_data(), the covered templates of
   get_cvg_ratio() and the template numbers of update_primer_cvg()) is the byte order of the IDs and no longer depends on
   the locale of the computer (version 1 and earlier versions of this one followed the locale: on Windows the order was a

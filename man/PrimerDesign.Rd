@@ -257,8 +257,7 @@ mouse <- read_templates(
 leaders <- regions_from_annotation(
     file.path(showcase, "Mus_musculus_IGHV_regions.gff3"), "signal_peptide")
 mouse <- assign_binding_regions(mouse, regions = leaders)
-mouse.settings <- read_settings(system.file("extdata", "settings",
-    "A_Taq_PCR_design.xml", package = "openPrimeR"))
+mouse.settings <- read_settings(example_file("A_Taq_PCR_design.xml"))
 # Covering 114 of the 115 templates takes 20 primers, a set that is still
 # routine in one tube (a smaller one is possible with max.primers).
 mouse.primers <- design_primers(mouse, "fw", mouse.settings)

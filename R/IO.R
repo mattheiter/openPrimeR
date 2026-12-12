@@ -356,8 +356,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
 #' and LaTeX (http://latex-project.org).
 #' @examples
 #' 
-#' setting.xml <- system.file("extdata", "settings", 
-#'                  "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+#' setting.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(setting.xml)
 #' # The reports need pandoc and LaTeX, and take long on a builder.
 #' \donttest{

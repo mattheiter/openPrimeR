@@ -131,8 +131,7 @@ m <- match(cvd, template.df$ID)
 my.templates <- template.df[m,]
 create_coverage_xls(my.primers, my.templates, filename, settings)
 
-setting.xml <- system.file("extdata", "settings", 
-                 "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+setting.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(setting.xml)
 # The reports need pandoc and LaTeX, and take long on a builder.
 \donttest{
@@ -153,8 +152,7 @@ create_report(primer.data, template.data, out.file.comp, settings)
 }
 
 # Store settings to disk
-xml <- system.file("extdata", "settings", 
-       "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+xml <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(xml)
 out.file <- tempfile("my_settings", fileext = ".xml")
 write_settings(settings, out.file)

@@ -14,8 +14,7 @@
 #' @examples
 #' 
 #' data(Ippolito)
-#' filename <- system.file("extdata", "settings", 
-#'              "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+#' filename <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(filename)
 #' # Only retain the primers fulfilling the GC clamp constraint:
 #' filtered.df <- filter_primers(primer.df, template.df, settings,

@@ -76,8 +76,7 @@ validate_templates <-  function(object) {
 #' @examples
 #' 
 #' # Load a set of templates:
-#' fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-#'      "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+#' fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 #' hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 #' template.df <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 setClass("Templates",
@@ -326,16 +325,14 @@ parse_header <- function(hdr, delim, hdr.str, id.column) {
 #' @export
 #' @examples
 #' # Load templates from a FASTA file
-#' fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-#'           "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+#' fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 #' hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 #' template.df.fasta <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 #' # Load mutliple FASTA files
 #' fasta.files <- c(fasta.file, fasta.file)
 #' template.df.fastas <- read_templates(fasta.files, hdr.structure, "|", "GROUP")
 #' # Load templates from a previously stored CSV file
-#' csv.file <- system.file("extdata", "IMGT_data", "comparison", 
-#'                "templates", "IGH_templates.csv", package = "openPrimeR")
+#' csv.file <- example_file("templates/IGH_templates.csv")
 #' template.df.csv <- read_templates(csv.file)
 #' # Load multiple CSV files:
 #' csv.files <- c(csv.file, csv.file)
@@ -536,8 +533,7 @@ read_templates_multiple <- function(filenames,  hdr.structure = NULL, delim = NU
 #' @return An object of class \code{Templates}.
 #' @keywords internal
 #' @examples
-#' fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-#'               "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+#' fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 #' hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 #' template.df <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL, id.column = NULL, 

@@ -104,6 +104,7 @@ Collate:
     'docs.R'
     'errors.R'
     'evaluation.R'
+    'example_files.R'
     'filters.R'
     'helper_functions.R'
     'initialize_primers.R'

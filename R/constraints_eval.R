@@ -291,8 +291,7 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' @examples
 #' 
 #' data(Ippolito)
-#' settings.xml <- system.file("extdata", "settings", 
-#'                  "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+#' settings.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(settings.xml)
 #' # Check GC clamp and number of runs for all primers:
 #' constraint.df <- check_constraints(primer.df, template.df, 

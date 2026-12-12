@@ -42,8 +42,7 @@ the template and positions counted from 0, as BED does; \code{direction}
 tells the direction, since the file cannot.
 }
 \examples{
-file <- system.file("extdata", "showcase",
-    "Homo_sapiens_TRBV_regions.gff3", package = "openPrimeR")
+file <- example_file("Homo_sapiens_TRBV_regions.gff3")
 regions <- regions_from_annotation(file, "signal_peptide")
 head(regions)
 }

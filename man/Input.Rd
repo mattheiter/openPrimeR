@@ -205,7 +205,10 @@ if \code{filename} is not provided,
 a default XMl settings file is loaded. Please review the 
 function's examples to learn more about the default settings. If you want
 to load custom settings, you can store a modified \code{DesignSettings}
-object as an XML file using \code{\link{write_settings}}.
+object as an XML file using \code{\link{write_settings}}. The name of a
+settings file that ships with the package is enough for \code{filename}, for
+example \code{read_settings("A_Taq_PCR_design")} (see
+\code{\link{example_file}}).
 
 When loading primers via \code{read_primers}, the input arguments
 \code{fw.id}, \code{rev.id}, \code{merge.ambig}, and \code{max.degen}
@@ -318,21 +321,18 @@ and \code{FALSE} otherwise.
 \examples{
 
 # Load a set of templates:
-fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-     "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 template.df <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 # Load templates from a FASTA file
-fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-          "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 template.df.fasta <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 # Load mutliple FASTA files
 fasta.files <- c(fasta.file, fasta.file)
 template.df.fastas <- read_templates(fasta.files, hdr.structure, "|", "GROUP")
 # Load templates from a previously stored CSV file
-csv.file <- system.file("extdata", "IMGT_data", "comparison", 
-               "templates", "IGH_templates.csv", package = "openPrimeR")
+csv.file <- example_file("templates/IGH_templates.csv")
 template.df.csv <- read_templates(csv.file)
 # Load multiple CSV files:
 csv.files <- c(csv.file, csv.file)
@@ -342,8 +342,7 @@ mixed.files <- c(csv.file, fasta.file)
 template.data <- read_templates(mixed.files)
 
 # Load a set of primers
-primer.location <- system.file("extdata", "IMGT_data", "primers", "IGHV", 
-                     "Ippolito2012.fasta", package = "openPrimeR")
+primer.location <- example_file("IGHV/Ippolito2012.fasta")
 primer.df <- read_primers(primer.location, "_fw", "_rev")
 
 # Select available settings
@@ -354,10 +353,7 @@ available.settings <- list.files(
 filename <- available.settings[1]
 settings <- read_settings(filename)
 
-primer.fasta <- system.file("extdata", "IMGT_data", "primers", "IGHV",
-    "Ippolito2012.fasta",
-    package = "openPrimeR"
-)
+primer.fasta <- example_file("IGHV/Ippolito2012.fasta")
 primer.df <- read_primers(primer.fasta, "_fw", "_rev")
 # Read multiple FASTA files
 fasta.files <- list.files(
@@ -370,10 +366,7 @@ fasta.files <- list.files(
 )[1:3]
 primer.data <- read_primers(fasta.files)
 # Read primers from a CSV file
-primer.csv <- system.file("extdata", "IMGT_data", "comparison",
-    "primer_sets", "IGL", "IGL_openPrimeR2017.csv",
-    package = "openPrimeR"
-)
+primer.csv <- example_file("IGL_openPrimeR2017.csv")
 primer.df <- read_primers(primer.csv)
 # Read multiple primer CSV files
 primer.files <- list.files(

@@ -485,8 +485,7 @@ check_restriction_sites_single <- function(primer.seqs, template.seqs, adapter.a
 #' @examples
 #' 
 #' # Load a set of primers
-#' primer.location <- system.file("extdata", "IMGT_data", "primers", "IGHV", 
-#'                      "Ippolito2012.fasta", package = "openPrimeR")
+#' primer.location <- example_file("IGHV/Ippolito2012.fasta")
 #' primer.df <- read_primers(primer.location, "_fw", "_rev")
 setClass("Primers",
    contains = c("data.frame"), validity = validate_primers)

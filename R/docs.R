@@ -1074,3 +1074,68 @@ NULL
 #'     Palettes available are Accent, Blues, Set1, Set2 and Set3 (ColorBrewer).}
 #' }
 "_PACKAGE"
+
+# ---- Showcase data sets
+#' Showcase Template Sets.
+#'
+#' Five sets of template sequences with their binding regions assigned, ready
+#' for \code{\link{design_primers}} and \code{\link{check_constraints}}. They
+#' are the content of the files in the \code{showcase} folder of the package
+#' (see \code{\link{example_file}}), which show how to read such files with
+#' \code{\link{read_templates}} and \code{\link{assign_binding_regions}}.
+#'
+#' @rdname Showcase
+#' @name Showcase
+#' @docType data
+#' @keywords datasets
+#' @aliases Homo_sapiens_TRBV Mus_musculus_IGHV Coxsackievirus_A10_VP1
+#' Enterovirus_A71_VP1 HIV1_subtype_B_pol
+#' @usage data(Homo_sapiens_TRBV)
+#' data(Mus_musculus_IGHV)
+#' data(Coxsackievirus_A10_VP1)
+#' data(Enterovirus_A71_VP1)
+#' data(HIV1_subtype_B_pol)
+#' @description
+#' \describe{
+#' \item{\code{Homo_sapiens_TRBV}}{73 coding sequences of the human T cell
+#' receptor beta V genes.}
+#' \item{\code{Mus_musculus_IGHV}}{115 coding sequences of the mouse
+#' immunoglobulin heavy chain V genes.}
+#' \item{\code{Coxsackievirus_A10_VP1}}{106 sequences of the VP1 capsid protein
+#' of coxsackievirus A10 (894 nt).}
+#' \item{\code{Enterovirus_A71_VP1}}{144 sequences of the VP1 capsid protein of
+#' enterovirus A71 (888 to 894 nt).}
+#' \item{\code{HIV1_subtype_B_pol}}{901 sequences of the pol gene of HIV-1
+#' subtype B (2991 to 3039 nt, with the stop codon).}
+#' }
+#'
+#' @format Each data set is a \code{Templates} object named like the data set.
+#' The TRBV and IGHV sets have the leader of every template (the first coding
+#' exon) as the binding region of forward primers, which is not expressed: the
+#' leader is replaced by the signal peptide of an expression vector in the main
+#' use case. The viral sets have no leader, the whole gene is expressed: the
+#' binding regions are anchored at the first base for forward primers and at the
+#' last base for reverse primers (\code{assign_binding_regions(templates)}).
+#' Design both directions of the viral sets with an amplicon limit above the
+#' length of the gene (\code{amplicon_max}).
+#'
+#' @source The sequences of TRBV and IGHV are the coding sequences of the
+#' human and mouse gene sets of Ensembl (BioMart, biotypes TR_V_gene and
+#' IG_V_gene), retrieved on 2026-12-08; only sequences that start with ATG, have
+#' unambiguous bases and an annotated first coding exon are included, without
+#' duplicate sequences. The viral sequences are the annotated coding sequences
+#' of complete genomes in NCBI Nucleotide (GenBank), retrieved on 2026-12-08;
+#' the IDs are the GenBank accessions. The scripts that made the data sets are
+#' in \code{data-raw/showcase_datasets.R} of the source package.
+#' @references Ensembl, \url{https://www.ensembl.org}; please cite Ensembl when
+#' you use the TRBV and IGHV sets. NCBI Nucleotide (GenBank),
+#' \url{https://www.ncbi.nlm.nih.gov/nucleotide/}.
+#' @seealso \code{\link{Data}} for the data sets with primers,
+#' \code{\link{example_file}} for the files they were made from.
+#' @examples
+#' data(Homo_sapiens_TRBV)
+#' Homo_sapiens_TRBV
+#' # the forward primers bind in the leader, which is not expressed
+#' head(as.data.frame(Homo_sapiens_TRBV)[, c("ID", "Allowed_Start_fw",
+#'     "Allowed_End_fw", "Expressed_fw")])
+NULL
