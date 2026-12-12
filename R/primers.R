@@ -514,7 +514,7 @@ my_format_df <- function (x) {
         x[, i] <- as.character(x[, i])
     }
     char.trunc <- function(x, trunc.char = 20) {
-        trunc.char <- max(0L, suppressWarnings(as.integer(trunc.char[1L])), na.rm=TRUE)
+        trunc.char <- max(0L, as_count(trunc.char[1L]), na.rm=TRUE)
         if (!is.character(x) || trunc.char <= 0L) return(x)
         idx <- which(nchar(x) > trunc.char)
         x[idx] <- paste(substr(x[idx], 1L, as.integer(trunc.char)), "...", sep="")

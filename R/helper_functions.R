@@ -163,3 +163,54 @@ brewer_colors <- function(n, name) {
 percent_labels <- function(x) {
     paste0(format(round(100 * x, 1), trim = TRUE, drop0trailing = TRUE), "%")
 }
+
+#' Converts Text to Numbers Without Warnings.
+#'
+#' Text that is not a number gives \code{NA}, without the warning of
+#' \code{as.numeric}.
+#'
+#' @param x A vector, text or numbers.
+#' @return A numeric vector of the length of \code{x}.
+#' @keywords internal
+as_number <- function(x) {
+    if (is.numeric(x)) {
+        return(as.numeric(x))
+    }
+    x <- as.character(x)
+    number <- "^\\s*[-+]?([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][-+]?[0-9]+)?\\s*$"
+    ok <- !is.na(x) & (grepl(number, x) | trimws(x) %in% c("Inf", "-Inf"))
+    out <- rep(NA_real_, length(x))
+    out[ok] <- as.numeric(x[ok])
+    out
+}
+
+#' Converts Text to Integers Without Warnings.
+#'
+#' @param x A vector, text or numbers.
+#' @return An integer vector; values that are not numbers or do not fit give
+#' \code{NA}.
+#' @keywords internal
+as_count <- function(x) {
+    value <- trunc(as_number(x))
+    value[!is.na(value) & abs(value) > .Machine$integer.max] <- NA_real_
+    as.integer(value)
+}
+
+#' Smallest and Largest Value Without Warnings.
+#'
+#' @param x A numeric vector.
+#' @return The minimum (\code{Inf} if there is no value) or the maximum
+#' (\code{-Inf} if there is none), ignoring \code{NA}.
+#' @name extreme_value
+#' @keywords internal
+NULL
+
+#' @rdname extreme_value
+smallest <- function(x) {
+    if (all(is.na(x))) Inf else min(x, na.rm = TRUE)
+}
+
+#' @rdname extreme_value
+largest <- function(x) {
+    if (all(is.na(x))) -Inf else max(x, na.rm = TRUE)
+}

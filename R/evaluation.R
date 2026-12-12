@@ -37,7 +37,7 @@ constraint_table <- function(primer.df, settings) {
             }
             rows[[length(rows) + 1]] <- data.frame(primer = primer.df$ID,
                 constraint = name, direction = direction,
-                value = suppressWarnings(as.numeric(primer.df[[column]])),
+                value = as_number(primer.df[[column]]),
                 min = lower, max = upper,
                 passed = as.logical(passed), stringsAsFactors = FALSE)
         }
@@ -210,8 +210,8 @@ dimer_table <- function(primer.df) {
         data.frame(primer = as.character(primer.df$ID), type = type,
             delta_g = as.numeric(energy),
             structure = as.character(pick("Structure")),
-            idx1 = suppressWarnings(as.integer(pick("Idx1"))),
-            idx2 = suppressWarnings(as.integer(pick("Idx2"))),
+            idx1 = as_count(pick("Idx1")),
+            idx2 = as_count(pick("Idx2")),
             stringsAsFactors = FALSE)
     }
     table <- rbind(one("self", "Self_Dimer"), one("cross", "Cross_Dimer"))
@@ -706,7 +706,7 @@ legacy_events <- function(primers, templates) {
         sequence <- primers[[own]][i]
         last <- vapply(where, function(w) {
             digits <- strsplit(gsub("[()]", "", w), ",")[[1]]
-            at <- suppressWarnings(as.numeric(digits))
+            at <- as_number(digits)
             at <- at[!is.na(at)]
             if (length(at) == 0) NA_real_ else nchar(sequence) - max(at) + 1
         }, numeric(1), USE.NAMES = FALSE)

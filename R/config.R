@@ -42,7 +42,7 @@ read_config <- function() {
     if (file.exists(files[["options"]])) {
         stored <- read.dcf(files[["options"]])[1, ]
         options$expressed <- !identical(tolower(stored[["expressed"]]), "no")
-        number <- function(name) suppressWarnings(as.numeric(stored[[name]]))
+        number <- function(name) as_number(stored[[name]])
         options$max_degen <- number("max_degen")
         options$max_primers <- number("max_primers")
         options$threads <- number("threads")
@@ -152,7 +152,7 @@ parse_answer <- function(question, reply) {
     if (question$type == "text") {
         return(reply)
     }
-    number <- suppressWarnings(as.numeric(reply))
+    number <- as_number(reply)
     lowest <- if (question$type == "integer") 1 else 0
     if (is.na(number) || number < lowest) {
         return(NULL)

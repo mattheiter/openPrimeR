@@ -94,7 +94,7 @@ off_target_report <- function(
     affected <- integer(length(ids))
     for (i in unique(off$primer)) {
         rows <- off[off$primer == i, , drop = FALSE]
-        strongest[i] <- suppressWarnings(min(rows$free_energy, na.rm = TRUE))
+        strongest[i] <- smallest(rows$free_energy)
         affected[i] <- length(unique(rows$template))
     }
     strongest[is.infinite(strongest)] <- NA_real_
@@ -166,12 +166,12 @@ design_score <- function(
     penalties <- penalty_from_deviations(deviations, options$alpha)
     extra <- c(spread = 0, dimer = 0, off_target = 0)
     spread <- opti(settings)$melting_temp_diff
-    low <- suppressWarnings(min(opti$melting_lowest, na.rm = TRUE))
-    high <- suppressWarnings(max(opti$melting_highest, na.rm = TRUE))
+    low <- smallest(opti$melting_lowest)
+    high <- largest(opti$melting_highest)
     if (!is.null(spread) && is.finite(low) && is.finite(high)) {
         extra[["spread"]] <- max(0, high - low - unname(spread["max"])) / 5
     }
-    worst <- suppressWarnings(min(dimers$energy, na.rm = TRUE))
+    worst <- smallest(dimers$energy)
     if (is.finite(worst)) {
         extra[["dimer"]] <- max(0, options$cross.dimer - worst) / 2
     }

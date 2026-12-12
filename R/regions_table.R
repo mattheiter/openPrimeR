@@ -103,8 +103,8 @@ read_gff3_regions <- function(file, feature, direction, id) {
             stop("Some features have no attribute '", id, "'.", call. = FALSE)
         }
     }
-    start <- suppressWarnings(as.integer(get(4)[keep]))
-    end <- suppressWarnings(as.integer(get(5)[keep]))
+    start <- as_count(get(4)[keep])
+    end <- as_count(get(5)[keep])
     if (anyNA(start) || anyNA(end)) {
         stop("The start and end of a GFF3 feature must be whole numbers.",
             call. = FALSE)
@@ -126,8 +126,8 @@ read_gff3_regions <- function(file, feature, direction, id) {
 read_bed_regions <- function(file, direction) {
     fields <- read_table_lines(file, 3L)
     get <- function(i) vapply(fields, function(x) x[i], character(1))
-    start <- suppressWarnings(as.integer(get(2)))
-    end <- suppressWarnings(as.integer(get(3)))
+    start <- as_count(get(2))
+    end <- as_count(get(3))
     if (anyNA(start) || anyNA(end)) {
         stop("The start and end of a BED line must be whole numbers.",
             call. = FALSE)
