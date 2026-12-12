@@ -426,3 +426,54 @@ test_that("the subset plot shows the coverage that each primer adds", {
     expect_match(plot$labels$title, "Amplification gained")
     render(plot)
 })
+
+test_that("labels are placed without overlap and inside the plot", {
+    x <- c(1, 1.1, 1.2, 5, 9)
+    y <- c(0.5, 0.52, 0.5, 0.9, 0.1)
+    labels <- c("alpha_one", "beta_two", "gamma_three", "delta", "eps")
+    spots <- place_labels(x, y, labels, c(0, 10), c(0, 1))
+    expect_equal(nrow(spots), 5)
+    placed <- !is.na(spots$lx)
+    expect_true(sum(placed) >= 3)
+    box <- spots[placed, c("x0", "y0", "x1", "y1")]
+    expect_true(all(box >= -1e-9 & box <= 1 + 1e-9))
+    apart <- function(a, b) {
+        box$x1[a] <= box$x0[b] || box$x1[b] <= box$x0[a] ||
+            box$y1[a] <= box$y0[b] || box$y1[b] <= box$y0[a]
+    }
+    pairs <- t(utils::combn(nrow(box), 2))
+    expect_true(all(apply(pairs, 1, function(i) apart(i[1], i[2]))))
+    # a single point is placed next to it
+    one <- place_labels(2, 0.5, "x", c(0, 10), c(0, 1))
+    expect_false(one$far)
+    expect_equal(one$hjust, 0)
+})
+
+test_that("a set is dominated if another has fewer primers and more cvg", {
+    size <- c(5, 3, 8, 3, 6)
+    cvg <- c(0.5, 0.6, 0.9, 0.6, 0.4)
+    expect_equal(is_dominated(size, cvg), c(TRUE, FALSE, FALSE, FALSE, TRUE))
+})
+
+test_that("the set size plot has a point for each set, colored by passing", {
+    data(Comparison, envir = environment())
+    sel <- c(1, 5, 12)
+    check <- function(i) {
+        check_constraints(primer.data[[i]], template.data[[i]], settings)
+    }
+    sets <- suppressWarnings(suppressMessages(lapply(sel, check)))
+    plot <- plot_cvg_vs_set_size(sets, template.data[sel])
+    expect_equal(nrow(plot$data), 3)
+    expect_equal(plot$data$Set_Size, vapply(sets, nrow, 1L))
+    expect_true(all(plot$data$Passing >= 0 & plot$data$Passing <= 1))
+    expect_equal(plot$data$Passing, vapply(sets, share_passing_all, 1))
+    expect_true(all(plot$data$Passing <= 1))
+    expect_null(plot$labels$caption)
+    marked <- plot_cvg_vs_set_size(sets, template.data[sel],
+        highlight.set = plot$data$Run[1])
+    expect_gt(length(marked$layers), length(plot$layers))
+    plain <- plot_cvg_vs_set_size(sets, template.data[sel],
+        show.labels = FALSE)
+    expect_lt(length(plain$layers), length(plot$layers))
+    render(plot)
+})

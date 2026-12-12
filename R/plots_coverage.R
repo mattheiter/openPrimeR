@@ -1,3 +1,39 @@
+#' Sets That Another Set Beats
+#'
+#' A set is dominated if another set has at most as many primers and
+#' amplifies at least as much, and is better in one of the two.
+#'
+#' @param size,coverage Numbers of primers and amplification of the sets.
+#' @return A logical for each set.
+#' @keywords internal
+is_dominated <- function(size, coverage) {
+    vapply(seq_along(size), function(i) {
+        better <- size <= size[i] & coverage >= coverage[i] &
+            (size < size[i] | coverage > coverage[i])
+        any(better)
+    }, logical(1))
+}
+
+#' Share of the Primers that Fulfill All Constraints
+#'
+#' @param primers A \code{Primers} object with evaluated constraints.
+#' @return The share of primers whose evaluated constraints (except for the
+#' melting temperature spread of the set) are all fulfilled, \code{NA} without
+#' an evaluation.
+#' @keywords internal
+share_passing_all <- function(primers) {
+    if (nrow(primers) == 0) {
+        return(NA_real_)
+    }
+    flags <- asS3(with_eval_flags(primers))
+    cols <- setdiff(grep("^EVAL_", colnames(flags), value = TRUE),
+        "EVAL_melting_temp_diff")
+    if (length(cols) == 0) {
+        return(NA_real_)
+    }
+    mean(apply(flags[, cols, drop = FALSE], 1, all, na.rm = TRUE))
+}
+
 #' @rdname Plots
 #' @name Plots
 #' @aliases plot_cvg_vs_set_size
@@ -22,13 +58,15 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
     if (any(template.classes != "Templates") || any(primer.classes != "Primers")) {
         stop("Check types of primers/templates.")
     }
-    cvg <- unlist(lapply(seq_along(primer.data), function(x) get_cvg_ratio(primer.data[[x]], 
-                                                      template.data[[x]])))
-    set.size <- unlist(lapply(primer.data, function(primer.df) nrow(primer.df)))
+    cvg <- vapply(seq_along(primer.data), function(x) {
+        as.numeric(get_cvg_ratio(primer.data[[x]], template.data[[x]]))
+    }, numeric(1))
+    set.size <- vapply(primer.data, nrow, integer(1))
     set.names <- get_run_names(primer.data)
-    plot.df <- data.frame("Run" = set.names, "Coverage" = cvg, "Set_Size" = set.size)
-    title <- "Coverage vs set size"
-     if (length(highlight.set) != 0) {
+    plot.df <- data.frame(Run = set.names, Coverage = cvg, Set_Size = set.size,
+        Passing = vapply(primer.data, share_passing_all, numeric(1)),
+        stringsAsFactors = FALSE)
+    if (length(highlight.set) != 0) {
         # check whether highlight set is specified correctly
         m <- match(highlight.set, plot.df$Run)
         na.idx <- which(is.na(m))
@@ -39,50 +77,60 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
             highlight.set <- highlight.set[!is.na(m)]
         }
     }
-    pal <- getOption("openPrimeR.plot_colors")["Run"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, "Run"])))
-    # determine rate of constraint fulfillment:
-    fulfilled.rate <- unlist(lapply(primer.data, function(x) {
-        fulfilled.counts <- create_fulfilled_counts(x)
-        if (nrow(fulfilled.counts) != 0) {
-            fulfilled.counts <- fulfilled.counts[!grepl("Run", colnames(fulfilled.counts))]
-            ok.names <- which(!grepl("_failure", colnames(fulfilled.counts)))
-            rate <- sum(fulfilled.counts[ok.names]) / (nrow(x) * length(ok.names))
-        } else {
-            # empty primer set
-            rate <- 0
-        }
-    }))
-    #print(fulfilled.rate)
-    plot.df$Constraint_Fulfillment_Rate <- fulfilled.rate
-    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], size = .data[["Constraint_Fulfillment_Rate"]])) + 
-    # trans = scales::probability_trans("exp")
-        ggplot2::scale_radius(limits = c(0,1), range = c(1,10),
-            labels = percent_labels, 
-            name = "Constraint Fulfillment") + 
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5)) +
-        ggplot2::scale_y_continuous(labels = percent_labels, limits = c(0, 1)) +
-        ggplot2::xlab("Number of primers") +
-        ggplot2::ggtitle(title) +
-        # only show integer values
-        ggplot2::scale_x_continuous(breaks = function(x) unique(as.integer(pretty(x)))) +
-        ggplot2::scale_colour_manual(values = colors)
-
-    # decide whether to add some jitter
-    overplotted <- vapply(seq_len(nrow(plot.df)), function(x) any(plot.df$Set_Size[x] - plot.df$Set_Size[-x] == 0 & abs(plot.df$Coverage[x] - plot.df$Coverage[-x]) < 0.2), logical(1))
-    if (any(overplotted)) {
-        # there's overplotting of points -> add some jitter
-        p <- p + ggplot2::geom_point(ggplot2::aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21, position = ggplot2::position_jitter(width = 0.35, height = 0.0))
-    } else {
-        p <- p + ggplot2::geom_point(ggplot2::aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21)
-    }
-    if (show.labels) {
-        p <- p + ggplot2::geom_text(ggplot2::aes(label = .data[["Run"]],
-                  hjust = 0, vjust = 0), check_overlap = TRUE, size = 3) 
-    }
+    xlim <- range(plot.df$Set_Size) + c(-0.5, 0.5) * max(1, diff(range(
+        plot.df$Set_Size))) * 0.25
+    xlim[1] <- max(0, xlim[1])
+    ylim <- c(-0.04, 1.06)
+    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Set_Size"]],
+        y = .data[["Coverage"]]))
     if (length(highlight.set) != 0) {
-        p <- p + ggplot2::geom_point(data = plot.df[plot.df$Run %in% highlight.set,], colour="black", shape=1, size=5, stroke = 3, alpha = 0.6)  
-   } 
+        ring <- plot.df[plot.df$Run %in% highlight.set, ]
+        p <- p + ggplot2::geom_point(data = ring, size = 7, shape = 1,
+            stroke = 1.2, colour = "black")
+    }
+    p <- p + ggplot2::geom_point(ggplot2::aes(fill = .data[["Passing"]]),
+        shape = 21, size = 4.5, colour = "grey35", stroke = 0.6)
+    p <- p + ggplot2::scale_fill_gradient(low = "#DCEBF7", high = "#08306B",
+        limits = c(0, 1), labels = percent_labels, na.value = "grey70",
+        name = "Primers passing\nall constraints",
+        guide = ggplot2::guide_colourbar(barheight = 6, barwidth = 0.7))
+    if (show.labels) {
+        # the best trade-offs are labelled first, then the others by their
+        # amplification
+        front <- !is_dominated(plot.df$Set_Size, plot.df$Coverage)
+        o <- order(!front, -plot.df$Coverage, plot.df$Set_Size, plot.df$Run,
+            method = "radix")
+        spots <- place_labels(plot.df$Set_Size[o], plot.df$Coverage[o],
+            plot.df$Run[o], xlim, ylim)
+        spots$Run <- plot.df$Run[o]
+        spots$x <- plot.df$Set_Size[o]
+        spots$y <- plot.df$Coverage[o]
+        spots <- spots[!is.na(spots$lx), ]
+        # a label away from its point gets a line to it
+        away <- spots[spots$far, ]
+        if (nrow(away) > 0) {
+            p <- p + ggplot2::geom_segment(data = away, ggplot2::aes(
+                x = .data[["x"]], y = .data[["y"]], xend = .data[["lx"]],
+                yend = .data[["ly"]]), colour = "grey60", linewidth = 0.3,
+                inherit.aes = FALSE)
+        }
+        p <- p + ggplot2::geom_text(data = spots, ggplot2::aes(
+            x = .data[["lx"]], y = .data[["ly"]], label = .data[["Run"]],
+            hjust = .data[["hjust"]], vjust = .data[["vjust"]]),
+            size = 3, colour = "grey10", inherit.aes = FALSE)
+    }
+    p <- p + ggplot2::scale_y_continuous(labels = percent_labels,
+        breaks = seq(0, 1, 0.25), limits = ylim,
+        expand = ggplot2::expansion(0)) +
+        ggplot2::scale_x_continuous(
+            breaks = function(x) unique(as.integer(pretty(x))), limits = xlim,
+            expand = ggplot2::expansion(0)) +
+        ggplot2::labs(title = "Amplification versus set size",
+            subtitle = paste("Sets at the top left amplify many templates",
+                "with few primers"),
+            x = "Number of primers", y = "Templates amplified") +
+        theme_openprimer() +
+        ggplot2::theme(legend.position = "right")
     return(p)
 }
 
@@ -95,7 +143,9 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
 plot_penalty_vs_set_size <- function(primer.data, settings, 
         active.constraints = names(constraints(settings)), alpha = 0) {
     require_packages("ggplot2", "plotting")
-    deprecate_v2("'plot_penalty_vs_set_size'", "openPrimeR 2 merges this plot into other views.")
+    deprecate_v2("'plot_penalty_vs_set_size'", paste("Use",
+        "plot_cvg_vs_set_size() and plot_constraint_fulfillment() to compare",
+        "the sets."))
     if (length(primer.data) == 0) {
         return(NULL)
     }

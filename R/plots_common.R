@@ -308,3 +308,99 @@ constraint_value_plot <- function(long, boundaries, highlight.set = NULL,
     }
     p
 }
+
+#' Place Labels next to Points without Overlap
+#'
+#' Chooses for every label one of four positions (right, left, above, below)
+#' where it neither overlaps a label placed before, nor a point, nor leaves
+#' the plot. The labels are placed in the order given.
+#'
+#' @param x,y The points.
+#' @param labels The labels.
+#' @param xlim,ylim The extent of the plot in data units.
+#' @param char.width The width of a character, as a fraction of the plot
+#' width.
+#' @param height The height of a label, as a fraction of the plot height.
+#' @return A data frame with the position of the label (\code{lx}, \code{ly})
+#' and \code{hjust} and \code{vjust}, one row for each point; \code{far} says
+#' that the label is away from its point; \code{x0}, \code{y0}, \code{x1},
+#' \code{y1} are the box of the label as fractions of the plot. \code{lx} is
+#' \code{NA} where there is no room for the label.
+#' @keywords internal
+place_labels <- function(x, y, labels, xlim, ylim, char.width = 0.0118,
+    height = 0.048) {
+    n <- length(x)
+    nx <- (x - xlim[1]) / diff(xlim)
+    ny <- (y - ylim[1]) / diff(ylim)
+    width <- nchar(as.character(labels)) * char.width
+    gap <- 0.018
+    boxes <- matrix(NA_real_, nrow = 0, ncol = 4)
+    out <- data.frame(lx = x, ly = y, hjust = 0, vjust = 0.5, far = FALSE,
+        x0 = NA_real_, y0 = NA_real_, x1 = NA_real_, y1 = NA_real_)
+    hit <- function(box, others) {
+        if (nrow(others) == 0) {
+            return(FALSE)
+        }
+        across <- box[1] < others[, 3] & box[3] > others[, 1]
+        upon <- box[2] < others[, 4] & box[4] > others[, 2]
+        any(across & upon)
+    }
+    # the points themselves are obstacles
+    pts <- cbind(nx - 0.02, ny - 0.03, nx + 0.02, ny + 0.03)
+    for (i in seq_len(n)) {
+        cand <- list()
+        for (far in c(1, 2.5, 4)) {
+            g <- gap * far
+            cand <- c(cand, list(
+                right = c(nx[i] + g, ny[i] - height / 2,
+                    nx[i] + g + width[i], ny[i] + height / 2),
+                left = c(nx[i] - g - width[i], ny[i] - height / 2,
+                    nx[i] - g, ny[i] + height / 2),
+                above = c(nx[i] - width[i] / 2, ny[i] + g,
+                    nx[i] + width[i] / 2, ny[i] + g + height),
+                below = c(nx[i] - width[i] / 2, ny[i] - g - height,
+                    nx[i] + width[i] / 2, ny[i] - g),
+                upright = c(nx[i] + g, ny[i] + g,
+                    nx[i] + g + width[i], ny[i] + g + height),
+                upleft = c(nx[i] - g - width[i], ny[i] + g,
+                    nx[i] - g, ny[i] + g + height),
+                downright = c(nx[i] + g, ny[i] - g - height,
+                    nx[i] + g + width[i], ny[i] - g),
+                downleft = c(nx[i] - g - width[i], ny[i] - g - height,
+                    nx[i] - g, ny[i] - g)))
+        }
+        obstacles <- rbind(boxes, pts[-i, , drop = FALSE])
+        chosen <- NULL
+        for (k in seq_along(cand)) {
+            box <- cand[[k]]
+            inside <- box[1] >= 0 && box[3] <= 1 && box[2] >= 0 && box[4] <= 1
+            if (inside && !hit(box, obstacles)) {
+                chosen <- k
+                break
+            }
+        }
+        if (is.null(chosen)) {
+            # no room: the label is left out
+            out$lx[i] <- NA_real_
+            out$ly[i] <- NA_real_
+            next
+        }
+        box <- cand[[chosen]]
+        boxes <- rbind(boxes, box)
+        # the label sits at its box: the anchor is the corner next to the point
+        side <- names(cand)[chosen]
+        out$far[i] <- chosen > 8
+        out[i, c("x0", "y0", "x1", "y1")] <- box
+        right <- grepl("right$", side)
+        left <- grepl("left$", side)
+        up <- grepl("^up|above", side)
+        down <- grepl("^down|below", side)
+        fx <- if (right) box[1] else if (left) box[3] else mean(box[c(1, 3)])
+        fy <- if (up) box[2] else if (down) box[4] else mean(box[c(2, 4)])
+        out$lx[i] <- xlim[1] + fx * diff(xlim)
+        out$ly[i] <- ylim[1] + fy * diff(ylim)
+        out$hjust[i] <- if (right) 0 else if (left) 1 else 0.5
+        out$vjust[i] <- if (up) 0 else if (down) 1 else 0.5
+    }
+    out
+}

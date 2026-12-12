@@ -1,4 +1,8 @@
 ## Version 1.99.1
+- plot_cvg_vs_set_size() colours each set by the share of its primers that pass all constraints, on one light-to-dark
+  scale, and labels as many sets as fit without overlap (best trade-offs first), with lines to labels away from their
+  points. plot_penalty_vs_set_size() stays deprecated; its message names plot_cvg_vs_set_size() and
+  plot_constraint_fulfillment() instead.
 - plot_primer_subsets() shows a waterfall: each bar is the share of templates that a primer adds to the primers before
   it, labelled with the primer and the running total, with the target as a dashed line.
 - plot_primer() is deprecated: plot_primer_binding_regions() shows where the primers bind. plot_constraint_deviation()
