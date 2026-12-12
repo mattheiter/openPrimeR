@@ -196,7 +196,12 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
         result.coverable += static_cast<std::size_t>(std::popcount(word));
     }
 
-    const double wanted = options.required * static_cast<double>(templates);
+    // a share such as 0.55 of 100 templates is 55.000000000000007 as a double:
+    // the count that meets it is the next whole number above the product
+    // less a rounding error
+    const auto wanted = static_cast<std::size_t>(std::max(
+        0.0, std::ceil((options.required * static_cast<double>(templates)) -
+                       1e-9)));
     std::size_t covered_total = selection.covered_count();
     result.stop = GreedyStop::complete;
     auto finish = [&] {
@@ -211,7 +216,7 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
     std::size_t steps = 0;
     while (true) {
         if (options.required < 1.0 && !result.picks.empty() &&
-            static_cast<double>(covered_total) >= wanted) {
+            covered_total >= wanted) {
             result.stop = GreedyStop::target;
             break;
         }

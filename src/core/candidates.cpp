@@ -10,7 +10,8 @@ namespace openprimer {
 
 namespace {
 
-constexpr std::size_t shard_count = 64;
+constexpr std::size_t shard_bits = 6;
+constexpr std::size_t shard_count = std::size_t{1} << shard_bits;
 
 struct Record {
     std::uint64_t hash;
@@ -60,7 +61,7 @@ public:
             grow();
         }
         const std::size_t mask = slots_.size() - 1;
-        std::size_t slot = record.hash & mask;
+        std::size_t slot = slot_of(record.hash, mask);
         while (slots_[slot] != empty) {
             Entry &entry = entries_[slots_[slot]];
             if (entry.hash == record.hash && entry.length == record.length &&
@@ -87,11 +88,16 @@ public:
 
 private:
     static constexpr std::uint32_t empty = 0xFFFFFFFFu;
+    // The shard is the hash modulo the number of shards, so those low bits
+    // are alike in a table; the slot comes from the bits above them.
+    static std::size_t slot_of(std::uint64_t hash, std::size_t mask) {
+        return static_cast<std::size_t>(hash >> shard_bits) & mask;
+    }
     void grow() {
         const std::size_t size = slots_.empty() ? 1024 : slots_.size() * 2;
         slots_.assign(size, empty);
         for (std::size_t i = 0; i < entries_.size(); ++i) {
-            std::size_t slot = entries_[i].hash & (size - 1);
+            std::size_t slot = slot_of(entries_[i].hash, size - 1);
             while (slots_[slot] != empty) {
                 slot = (slot + 1) & (size - 1);
             }

@@ -144,8 +144,16 @@ public:
 
 private:
     void visit(std::size_t index, std::size_t depth, double merit) {
-        if ((++nodes_ & 0xFFFF) == 0 && control_.poll) {
-            control_.poll();
+        if ((++nodes_ & 0xFFFF) == 0) {
+            if (control_.cancel != nullptr && control_.cancel->cancelled()) {
+                throw Cancelled();
+            }
+            if (control_.deadline && Clock::now() >= *control_.deadline) {
+                throw TimedOut();
+            }
+            if (control_.poll) {
+                control_.poll();
+            }
         }
         if (depth > 0) {
             const std::size_t covered = popcount(union_[depth]);

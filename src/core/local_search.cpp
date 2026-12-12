@@ -319,7 +319,11 @@ LocalSearchResult local_search(const CoverageMatrix &coverage,
         ++result.iterations;
         // remove a random part of the set
         std::vector<std::size_t> kept = current;
-        std::shuffle(kept.begin(), kept.end(), rng);
+        // Fisher-Yates by hand: std::shuffle differs between the standard
+        // libraries, and the same seed must give the same set everywhere
+        for (std::size_t i = kept.size(); i > 1; --i) {
+            std::swap(kept[i - 1], kept[rng() % i]);
+        }
         const auto remove = std::max<std::size_t>(
             1, static_cast<std::size_t>(std::ceil(
                    options.remove_share * static_cast<double>(kept.size()))));
@@ -367,7 +371,17 @@ LocalSearchResult local_search(const CoverageMatrix &coverage,
 
     // swaps, until none is made
     for (std::size_t pass = 0; pass < 20 && !result.interrupted; ++pass) {
-        const std::size_t made = search.swap_pass(current, pool, control);
+        std::size_t made = 0;
+        try {
+            made = search.swap_pass(current, pool, control);
+        } catch (const Cancelled &) {
+            result.interrupted = true;
+        } catch (const TimedOut &) {
+            result.interrupted = true;
+        }
+        if (result.interrupted) {
+            break;
+        }
         result.swaps += made;
         if (made == 0) {
             break;

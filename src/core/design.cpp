@@ -192,9 +192,12 @@ Replacements DesignCoverage::replacements(std::span<const std::size_t> set,
                                           std::span<const double> cost,
                                           std::span<const std::uint8_t> allowed,
                                           std::size_t limit) const {
-    if (cost.size() != primers_.size() ||
-        (!allowed.empty() && allowed.size() != primers_.size())) {
+    if (cost.size() != primers_.size()) {
         throw std::invalid_argument("every candidate needs a cost");
+    }
+    if (!allowed.empty() && allowed.size() != primers_.size()) {
+        throw std::invalid_argument(
+            "'allowed' needs an entry for every candidate");
     }
     const std::vector<std::uint64_t> alone = covered_alone(set, position);
     const RequiredTemplates required(alone);

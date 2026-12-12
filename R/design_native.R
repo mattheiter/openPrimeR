@@ -456,7 +456,7 @@ design_reweigh <- function(first, select, options, required.cvg, prior) {
         }
         a <- first[[i]]
         b <- second[[i]]
-        wanted <- ceiling(required.cvg * a$coverable)
+        wanted <- ceiling(required.cvg * a$coverable - 1e-9)
         got <- function(r) min(sum(r$covered), wanted)
         better <- got(b) > got(a) ||
             (got(b) == got(a) && length(b$set) < length(a$set))

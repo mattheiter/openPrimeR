@@ -5,6 +5,7 @@
 #include <bit>
 #include <numeric>
 #include <stdexcept>
+#include <limits>
 #include <string>
 #include <unordered_set>
 
@@ -12,10 +13,19 @@ namespace openprimer {
 
 namespace {
 
+// a product that stops growing at the largest number: more variants than that
+// are over any limit, and a wrapped product would look small
+std::uint64_t saturated_times(std::uint64_t product, std::uint64_t factor) {
+    constexpr auto largest = std::numeric_limits<std::uint64_t>::max();
+    return (factor != 0 && product > largest / factor) ? largest
+                                                       : product * factor;
+}
+
 std::uint64_t degeneracy_of(const std::vector<BaseMask> &masks) {
     std::uint64_t product = 1;
     for (const BaseMask mask : masks) {
-        product *= static_cast<std::uint64_t>(std::popcount(mask));
+        product = saturated_times(product,
+                                  static_cast<std::uint64_t>(std::popcount(mask)));
     }
     return product;
 }
@@ -103,7 +113,8 @@ std::vector<BaseMask> consensus(const CandidateSet &windows, std::size_t length,
             if ((masks[i] & ~result[i]) != 0) {
                 variants = 0;
             } else {
-                variants *= static_cast<std::uint64_t>(std::popcount(masks[i]));
+                variants = saturated_times(
+                    variants, static_cast<std::uint64_t>(std::popcount(masks[i])));
             }
         }
         known += variants;
