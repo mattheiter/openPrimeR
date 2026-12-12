@@ -108,7 +108,7 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
                 sel <- which(template.df[cvd.idx, strat] == s)
                 cvd.idx[sel]
             })
-            cvg.counts <- sapply(cvg.idx, length)
+            cvg.counts <- vapply(cvg.idx, length, integer(1))
             cvd.seqs <- sapply(cvg.idx, function(x) {
                 paste(template.df$Identifier[x],
                     collapse = ","
@@ -133,7 +133,7 @@ plot_primer_cvg_unstratified <- function(p.df, template.df, groups = NULL) {
     group.colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df[, strat])))
     plot.df$ID <- factor(plot.df$ID)
     unique.cvd.idx <- compute_unique_covered_idx(plot.df, template.df)
-    unique.cvg <- sapply(unique.cvd.idx, length)
+    unique.cvg <- vapply(unique.cvd.idx, length, integer(1))
     unique.cvg.ratio <- unique.cvg / nrow(template.df)
     p.df.unique <- plot.df
     p.df.unique$Coverage_Type <- "Unique Coverage"

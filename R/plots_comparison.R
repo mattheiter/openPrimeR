@@ -31,13 +31,13 @@ get_comparison_table <- function(templates, primers, sample.name = NULL) {
             stop("Please ensure that you provide the same number of templates as primers.")
         }
     }
-    template.classes <- sapply(templates, function(x) class(x))
+    template.classes <- vapply(templates, function(x) class(x)[1], character(1))
     if (any(template.classes != "Templates")) {
         stop("Input templates should be a list with objects ",
              "of class 'Templates'.")
 
     }
-    primer.classes <- sapply(primers, function(x) class(x))
+    primer.classes <- vapply(primers, function(x) class(x)[1], character(1))
     if (any(primer.classes != "Primers")) {
         stop("Input primers should be a list with objects ",
              "of class 'Primers'.")
@@ -91,7 +91,7 @@ prepare_constraint_plot <- function(primer.data,
         return(NULL)
     }
     # check type of primers
-    primer.classes <- sapply(primer.data, function(x) class(x))
+    primer.classes <- vapply(primer.data, function(x) class(x)[1], character(1))
     if (any(primer.classes != "Primers")) {
         stop("Input primers should be lists with objects ",
              "of class 'Primers' ...")
@@ -220,7 +220,7 @@ plot_primer_comparison_box <- function(primer.data,
     plot.df.rev <- plot.df[plot.df$Direction == "Reverse" & plot.df$ID %in% plot.df$ID[rev.idx],]
     plot.df <- rbind(plot.df.fw, plot.df.rev, plot.df[plot.df$Direction == "Overall",])
     ########
-    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[sapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]))]))
+    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[vapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]), logical(1))]))
     con.levels <- unique(con.names)[order(unique(con.names))]
     constraint.names <- unlist(constraints_to_unit(con.levels, TRUE))
     plot.df$Constraint <- factor(con.names, levels = con.levels,

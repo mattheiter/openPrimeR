@@ -17,8 +17,8 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
         return(NULL)
     }
     # check type of primer and template data
-    template.classes <- sapply(template.data, function(x) class(x))
-    primer.classes <- sapply(primer.data, function(x) class(x))
+    template.classes <- vapply(template.data, function(x) class(x)[1], character(1))
+    primer.classes <- vapply(primer.data, function(x) class(x)[1], character(1))
     if (any(template.classes != "Templates") || any(primer.classes != "Primers")) {
         stop("Check types of primers/templates.")
     }
@@ -69,7 +69,7 @@ plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE,
         ggplot2::scale_colour_manual(values = colors)
 
     # decide whether to add some jitter
-    overplotted <- sapply(seq_len(nrow(plot.df)), function(x) any(plot.df$Set_Size[x] - plot.df$Set_Size[-x] == 0 & abs(plot.df$Coverage[x] - plot.df$Coverage[-x]) < 0.2))
+    overplotted <- vapply(seq_len(nrow(plot.df)), function(x) any(plot.df$Set_Size[x] - plot.df$Set_Size[-x] == 0 & abs(plot.df$Coverage[x] - plot.df$Coverage[-x]) < 0.2), logical(1))
     if (any(overplotted)) {
         # there's overplotting of points -> add some jitter
         p <- p + ggplot2::geom_point(ggplot2::aes(fill = .data[["Run"]], color = NULL), alpha = 0.65, pch=21, position = ggplot2::position_jitter(width = 0.35, height = 0.0))
@@ -100,7 +100,7 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
         return(NULL)
     }
     # check types
-    primer.classes <- sapply(primer.data, function(x) class(x))
+    primer.classes <- vapply(primer.data, function(x) class(x)[1], character(1))
     if (any(primer.classes != "Primers")) {
         stop("Ensure that 'primer.data' is a list of 'Primers' objects.")
     }
@@ -419,7 +419,7 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
     if (length(primer.subsets) == 0) {
         return(NULL)
     }
-    if (!all(sapply(primer.subsets, function(x) is(x, "Primers")))) {
+    if (!all(vapply(primer.subsets, function(x) is(x, "Primers"), logical(1)))) {
         stop("All subsets should represent primer sets.")
     }
     if (!is(template.df, "Templates")) {
@@ -1300,8 +1300,8 @@ setMethod("get_cvg_stats", signature(primers = "list"),
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
-    template.classes <- sapply(templates, function(x) class(x))
-    primer.classes <- sapply(primers, function(x) class(x))
+    template.classes <- vapply(templates, function(x) class(x)[1], character(1))
+    primer.classes <- vapply(primers, function(x) class(x)[1], character(1))
     if (any(template.classes != "Templates") || any(primer.classes != "Primers")) {
         stop("Check types of primers/templates.")
     }

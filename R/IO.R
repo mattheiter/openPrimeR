@@ -416,7 +416,7 @@ setMethod("create_report", c("Primers", "Templates"), function(primers, template
     if (!is(settings, "DesignSettings") ) {
         stop("Settings are invalid.")
     }
-    if (any(sapply(used.settings, function(x) !is(x, "DesignSettings")))) {
+    if (any(vapply(used.settings, function(x) !is(x, "DesignSettings"), logical(1)))) {
         stop("used.settings are invalid.")
     }
     if (!"primer_coverage" %in% colnames(primers)) {
@@ -461,8 +461,8 @@ setMethod("create_report", c("list", "list"), function(primers, templates,
     if (length(primers) == 0 || length(templates) == 0) {
         stop("No primer/template data was inputted.")
     }
-    template.classes <- sapply(templates, function(x) class(x))
-    primer.classes <- sapply(primers, function(x) class(x))
+    template.classes <- vapply(templates, function(x) class(x)[1], character(1))
+    primer.classes <- vapply(primers, function(x) class(x)[1], character(1))
     if (any(template.classes != "Templates") || any(primer.classes != "Primers")) {
         stop("Check types of primers/templates.")
     }

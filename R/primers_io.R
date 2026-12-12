@@ -125,7 +125,7 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
             detail <- "Annotating primers"
             updateProgress(1 / 2, detail, "inc")
         }
-        primer.seqs <- sapply(primers, function(x) paste(tolower(x), collapse = ""))
+        primer.seqs <- vapply(primers, function(x) paste(tolower(x), collapse = ""), character(1))
         headers <- sapply(primers, function(x) attr(x, "Annot"))
         if (length(sample.name) == 0) {
             # use fasta name without file ending as sample name

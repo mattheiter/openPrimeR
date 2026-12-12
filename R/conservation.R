@@ -145,8 +145,8 @@ get_tree_seqs <- function(tree, max.degen, primer.candidates) {
     }
     if (length(selected.seqs) != 0) {
         node.result <- data.frame(ID = paste(primer.IDs, sep = ""), Sequence = selected.seqs, 
-            Degeneracy = degeneracy.count, Merge_Idx = sapply(merge.idx, function(x) paste(x, 
-                collapse = ",", sep = "")), stringsAsFactors = FALSE)
+            Degeneracy = degeneracy.count, Merge_Idx = vapply(merge.idx, function(x) paste(x, 
+                collapse = ",", sep = ""), character(1)), stringsAsFactors = FALSE)
         # remove duplicates
         node.result <- node.result[!duplicated(node.result$Sequence), ]
     } else {

@@ -579,7 +579,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
         id.column <- "HEADER"  # use the full header as the ID column
     }
     # retrieve seqs/replace gap char
-    s <- sapply(seqs, function(x) paste(x, collapse = ""))
+    s <- vapply(seqs, function(x) paste(x, collapse = ""), character(1))
     hdr <- sapply(seqs, function(x) attr(x, "Annot"))
     # determine IDs and groups parse hdr structure
     hdr.str <- paste(substr(hdr.structure, 1, 1), 
@@ -643,7 +643,7 @@ read_sequences <- function(fasta.file, gap.character) {
     }
     allowed.nts <- c(tolower(names(IUPAC_CODE_MAP)), gap.character)
     seqs <- my_read_fasta(fasta.file, allowed.nts)
-    s <- sapply(seqs, function(x) paste(x, collapse = ""))
+    s <- vapply(seqs, function(x) paste(x, collapse = ""), character(1))
     hdr <- sapply(seqs, function(x) attr(x, "Annot"))
     d <- data.frame(Identifier = seq_along(s), Header = hdr, Sequence = s, Sequence_Length = nchar(s), 
         stringsAsFactors = FALSE)

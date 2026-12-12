@@ -254,8 +254,11 @@ valid_hint <- function(question) {
 #' @seealso \code{\link{show_config}}, \code{\link{reset_config}}
 #' @export
 #' @examples
-#' \dontrun{
-#' setup_wizard()
+#' # scripted answers: the last one declines, so nothing is stored
+#' setup_wizard(answers = c(rep("", 13), "no"))
+#' \donttest{
+#' # asks the questions
+#' if (interactive()) setup_wizard()
 #' }
 setup_wizard <- function(answers = NULL, preset = c("A", "B", "C")) {
     preset <- match.arg(preset)
@@ -364,8 +367,10 @@ show_config <- function() {
 #' @seealso \code{\link{setup_wizard}}
 #' @export
 #' @examples
-#' \dontrun{
-#' reset_config()
+#' # scripted answer: keep the configuration
+#' reset_config(answers = "n")
+#' \donttest{
+#' if (interactive()) reset_config()
 #' }
 reset_config <- function(ask = interactive(), answers = NULL) {
     files <- config_files()

@@ -204,8 +204,8 @@ create_initial_primer_set <- function(template.df, primer.lengths, mode.directio
 #' init.primers <- get_initial_primers("InitialPrimers", template.df, 
 #'                          c(18,18), "fw", init.algo = "naive")
 #' # Tree-based primer initialization (requires MAFFT)
-#' \dontrun{
-#' init.primers <- get_initial_primers("InitialPrimers", template.df, 
+#' if (nzchar(Sys.which("mafft"))) {
+#'     init.primers <- get_initial_primers("InitialPrimers", template.df, 
 #'                          c(18,18), "fw", init.algo = "tree")
 #' }
 get_initial_primers <- function(sample, template.df, primer.lengths, 

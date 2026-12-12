@@ -70,9 +70,9 @@ update_template_cvg <- function(template.df, primer.df,
         } else {
             primer.IDs <- lapply(idx, function(x) primer.df$Identifier[x])
         }
-        template.df$Covered_By_Primers <- sapply(primer.IDs, function(x) paste(x, collapse = ","))
+        template.df$Covered_By_Primers <- vapply(primer.IDs, function(x) paste(x, collapse = ","), character(1))
         # n.b.: for primers with two directions, template cvg is total nbr of fw/rev primers!
-        template.df$primer_coverage <- sapply(primer.IDs, length)
+        template.df$primer_coverage <- vapply(primer.IDs, length, integer(1))
         # individual direction coverage:
         new.entries <- data.frame(
             Covered_By_Primers_fw = "",
@@ -93,7 +93,7 @@ update_template_cvg <- function(template.df, primer.df,
                     collapse = ","
                 )
             })
-            template.df$primer_coverage_fw <- sapply(primer.IDs.fw, length)
+            template.df$primer_coverage_fw <- vapply(primer.IDs.fw, length, integer(1))
         }
         if (mode.directionality == "rev" || mode.directionality == "both") {
             idx.rev <- lapply(idx, function(x) intersect(x, rev.primer.idx))
@@ -103,7 +103,7 @@ update_template_cvg <- function(template.df, primer.df,
                     collapse = ","
                 )
             })
-            template.df$primer_coverage_rev <- sapply(primer.IDs.rev, length)
+            template.df$primer_coverage_rev <- vapply(primer.IDs.rev, length, integer(1))
         }
     }
     return(template.df)

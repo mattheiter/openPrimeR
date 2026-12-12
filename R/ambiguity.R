@@ -100,8 +100,8 @@ convert_to_iupac <- function(seqs) {
     }
     N <- nchar(seqs)[1]
     s <- strsplit(toupper(seqs), split = "")
-    seq <- sapply(seq_len(N), function(x) paste(sapply(seq_along(s), function(y) s[[y]][x]), 
-        collapse = ""))
+    seq <- vapply(seq_len(N), function(x) paste(sapply(seq_along(s), function(y) s[[y]][x]), 
+        collapse = ""), character(1))
     res <- paste(tolower(mergeIUPACLetters(seq)), collapse = "")
     return(res)
 }
@@ -115,8 +115,8 @@ convert_to_iupac <- function(seqs) {
 #' @return The reverse complement of the input sequences.
 #' @keywords internal
 rev.comp.sequence <- function(seq) {
-       s <- sapply(strsplit(seq, split = ""), function(x) paste(rev(comp(x, ambiguous = TRUE)), 
-        collapse = ""))
+       s <- vapply(strsplit(seq, split = ""), function(x) paste(rev(comp(x, ambiguous = TRUE)), 
+        collapse = ""), character(1))
     return(s)
 }
 
@@ -160,8 +160,8 @@ get_merge_idx <- function(seqs, max.degeneracy) {
                 # determine all possible merges of primers
                 merge.idx <- lapply(t.seqs$Merge_Idx, function(x) unique(rnames[as.numeric(strsplit(x, 
                   ",")[[1]])]))
-                merge.idx <- merge.idx[sapply(merge.idx, function(x) length(x) > 
-                  1)]
+                merge.idx <- merge.idx[vapply(merge.idx, function(x) length(x) > 
+                  1, logical(1))]
                 merge.sel <- merge.select(merge.idx)  # select only possible merges
                 merge.indices <- c(merge.indices, merge.sel)
             }
@@ -178,7 +178,7 @@ get_merge_idx <- function(seqs, max.degeneracy) {
 #' @return The smallest number of possible merge operations as an index list.
 #' @keywords internal
 merge.select <- function(merge.idx) {
-      merge.len <- sapply(merge.idx, length)
+      merge.len <- vapply(merge.idx, length, integer(1))
     merge.idx <- merge.idx[order(merge.len, decreasing = TRUE)]  # sort by size of merge
     merge.out <- NULL  # vector of lists
     for (i in seq_along(merge.idx)) {
@@ -218,20 +218,20 @@ merge.ambig.primers <- function(primer.df, mode.directionality = c("fw", "rev", 
         idx.fw <- which(primer.df$Forward != "")
         idx.rev <- which(primer.df$Reverse != "")
         both <- intersect(idx.fw, idx.rev)
-        m.fw <- merge.idx.fw[sapply(merge.idx.fw, function(x) !any(x %in% both))]  # merges of primers ONLY fw
-        m.rev <- merge.idx.rev[sapply(merge.idx.rev, function(x) !any(x %in% both))]  # merges of primers ONLY rev
+        m.fw <- merge.idx.fw[vapply(merge.idx.fw, function(x) !any(x %in% both), logical(1))]  # merges of primers ONLY fw
+        m.rev <- merge.idx.rev[vapply(merge.idx.rev, function(x) !any(x %in% both), logical(1))]  # merges of primers ONLY rev
         # dont allow merges of primers containing both directions with primers containing
         # only one direction.  we might miss some merges among primers with both
         # directions, but that's ok.
         b.merges <- NULL # merges for pairs of primers
         if (length(merge.idx.fw) != 0 && length(merge.idx.rev) != 0) {
-            both.merges.fw <- which(sapply(merge.idx.fw, function(x) all(x %in% both)))
-            both.merges.rev <- which(sapply(merge.idx.rev, function(x) all(x %in% 
-                both)))
+            both.merges.fw <- which(vapply(merge.idx.fw, function(x) all(x %in% both), logical(1)))
+            both.merges.rev <- which(vapply(merge.idx.rev, function(x) all(x %in% 
+                both), logical(1)))
             # if there's primers to be merged of one direction, check whether they perfectly agree with another pair
             if (length(both.merges.fw) != 0) {
-                both.merges <- which(sapply(merge.idx.fw[both.merges.fw], function(x) any(sapply(merge.idx.rev[both.merges.rev], 
-                  function(y) all(x == y)))))
+                both.merges <- which(vapply(merge.idx.fw[both.merges.fw], function(x) any(sapply(merge.idx.rev[both.merges.rev], 
+                  function(y) all(x == y))), logical(1)))
                 b.merges <- merge.idx.fw[both.merges.fw[both.merges]]  # merges of primers for both directions
             }
         } 

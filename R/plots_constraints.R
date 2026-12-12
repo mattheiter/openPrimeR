@@ -38,7 +38,7 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
     plot.df.fw <- plot.df[plot.df$Direction == "Forward" & plot.df$ID %in% constraint.df$ID[fw.idx],]
     plot.df.rev <- plot.df[plot.df$Direction == "Reverse" & plot.df$ID %in% constraint.df$ID[rev.idx],]
     plot.df <- rbind(plot.df.fw, plot.df.rev, plot.df[plot.df$Direction == "Overall",])
-    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[sapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]))]))
+    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[vapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]), logical(1))]))
     plot.df$Constraint <- factor(con.names, levels = unique(con.names)[order(unique(con.names))])
     # convert to percentage deviations
     myfun <- function(value, con.name, constraint.settings) {
@@ -103,7 +103,7 @@ plot_constraint_histogram <- function(primer.df, con.cols, con.identifier, bound
     plot.df.fw <- plot.df[plot.df$Direction == "Forward" & plot.df$ID %in% primer.df$ID[fw.idx],]
     plot.df.rev <- plot.df[plot.df$Direction == "Reverse" & plot.df$ID %in% primer.df$ID[rev.idx],]
     plot.df <- rbind(plot.df.fw, plot.df.rev, plot.df[plot.df$Direction == "Overall",])
-    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[sapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]))]))
+    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[vapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]), logical(1))]))
     con.levels <- unique(con.names)[order(unique(con.names))]
     constraint.names <- unlist(constraints_to_unit(con.levels, TRUE))
     plot.df$Constraint <- factor(con.names, levels = con.levels,
@@ -211,8 +211,8 @@ primer_set_parameter_stats <- function(primer.df, mode.directionality, lex.seq) 
     val.name <- lapply(col.idx, function(x) colnames(primer.df)[x])
     # use frontend identifiers for columns:
     names(val.name) <- constraints_to_unit(names(val.name), use.unit = FALSE)
-    single.idx <- which(sapply(val.name, function(x) length(x) == 1))
-    double.idx <- which(sapply(val.name, function(x) length(x) == 2))
+    single.idx <- which(vapply(val.name, function(x) length(x) == 1, logical(1)))
+    double.idx <- which(vapply(val.name, function(x) length(x) == 2, logical(1)))
     # select which direction features to show:
     sel.cols <- val.name[single.idx] # always show features for both directions
     # select by directionality
@@ -469,7 +469,7 @@ setMethod("plot_constraint",
     #print("nfacets plot_constraint()")
     #print(nfacets)
     # check type of primers
-    primer.classes <- sapply(primers, function(x) class(x))
+    primer.classes <- vapply(primers, function(x) class(x)[1], character(1))
     if (any(primer.classes != "Primers")) {
         stop("Please check whether all supplied primers have the right type.")
     }
@@ -861,7 +861,7 @@ setMethod("plot_constraint_deviation",
     function(primers, settings, active.constraints, deviation.per.primer = FALSE) {
         require_packages("ggplot2", "plotting")
         # check class of primer.data entries
-        c <- sapply(primers, class)
+        c <- vapply(primers, function(x) class(x)[1], character(1))
         if (!all(c == "Primers")) {
             stop("Please ensure that all 'primers' objects are of class 'Primers'.")
         }

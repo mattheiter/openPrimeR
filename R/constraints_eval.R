@@ -408,8 +408,8 @@ get_constraint_value_idx <- function(active.constraints, constraint.df) {
         stop("active.constraints: incorrect values. The following ",
             "constraints were not available: ", msg)
     }
-    check.active <- sapply(active.constraints, function(x) any(!CONSTRAINTS.TO.VALUE.MAPPING[[x]] %in% 
-        colnames(constraint.df)))
+    check.active <- vapply(active.constraints, function(x) any(!CONSTRAINTS.TO.VALUE.MAPPING[[x]] %in% 
+        colnames(constraint.df)), logical(1))
     if (any(check.active)) {
         idx <- which(check.active)
         warning(paste("Some active constraints were not contained in constraint.df according to the constraints to value mapping: ", 

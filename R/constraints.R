@@ -167,7 +167,7 @@ setMethod("show", "ConstraintSettings", function(object) {
 check_abstract_constraint <- function(settings) {
     # checks for errors when defining abstract constraints
     errors <- NULL
-    classes <- sapply(settings, class)
+    classes <- vapply(settings, function(x) class(x)[1], character(1))
     if (!all(classes %in% c("numeric", "integer"))) {
         msg <- "Please provide only numeric constraints."
         errors <- c(errors, msg)

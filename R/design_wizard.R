@@ -169,8 +169,13 @@ wizard_script <- function(files, call_args, when) {
 #' \code{\link{suggest_binding_regions}}
 #' @export
 #' @examples
-#' \dontrun{
-#' design_wizard()
+#' data(Ippolito)
+#' # scripted answers (direction, binding regions, expressed, mismatches,
+#' # degeneracy, primers, coverage, folder, confirmation); "no" writes nothing
+#' answers <- c("fw", "keep", "yes", "", "", "", "", tempfile("wizard"), "no")
+#' design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
+#' \donttest{
+#' if (interactive()) design_wizard(template.df)
 #' }
 design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
     estimate = TRUE) {

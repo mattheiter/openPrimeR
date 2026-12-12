@@ -420,7 +420,7 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
         idx <- lapply(lex.seq$Header, function(x) grep(substring(x, 1, 30), l.seq$Header, fixed = TRUE))
     }
     # ensure that each template has a unique leader
-    hit.len <- sapply(idx, length)
+    hit.len <- vapply(idx, length, integer(1))
     nbr.of.hits <- sum(hit.len)
     if (any(hit.len == 0 | hit.len > 1)) {
         if (any(hit.len == 0)) {
@@ -450,7 +450,7 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
     }
     # select indices that are available if multiple leader regions are given for one
     # sample, take the 1st one arbtirarily
-    sel.idx.zero <- which(sapply(idx, length) == 0)
+    sel.idx.zero <- which(vapply(idx, length, integer(1)) == 0)
     idx <- sapply(seq_along(idx), function(x) {
         if (x %in% sel.idx.zero) {
             NA
@@ -570,9 +570,9 @@ write_templates <- function(template.df, fname, ftype = c("FASTA", "CSV")) {
 #' @note \code{score_conservation} requires the MAFFT software
 #' for multiple alignments (http://mafft.cbrc.jp/alignment/software/).
 #' @examples
-#' \dontrun{
 #' data(Ippolito)
-#' entropy.data <- score_conservation(template.df, gap.char = "-", win.len = 18, by.group = TRUE)
+#' if (nzchar(Sys.which("mafft"))) {
+#'     entropy.data <- score_conservation(template.df, gap.char = "-", win.len = 18, by.group = TRUE)
 #' }
 score_conservation <- function(template.df, gap.char = "-",
                                win.len = 30, by.group = TRUE) {

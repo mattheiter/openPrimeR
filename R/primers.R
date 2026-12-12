@@ -108,7 +108,7 @@ restriction_hits <- function(bad.regions, DB) {
         enzyme <- as.character(DB$nam[i])
         temp <- vmatchPattern(DB$rep[i], bad.seqs, 
                 max.mismatch = 0, with.indels = FALSE)
-        hits <- sapply(temp, function(x) length(x) != 0)
+        hits <- vapply(temp, function(x) length(x) != 0, logical(1))
         if (length(hits) == 0) {
             NULL
         } else {
@@ -274,7 +274,7 @@ check_restriction_sites_single <- function(primer.seqs, template.seqs, adapter.a
     # sysdata is available within the package automatically: enzdata
     #############
     # use only restriction sites without degeneracies for simplicity..
-    counts <- sapply(regmatches(enzdata$site, gregexpr("[a-z]", enzdata$site, perl=TRUE)), length)
+    counts <- vapply(regmatches(enzdata$site, gregexpr("[a-z]", enzdata$site, perl=TRUE)), length, integer(1))
     sel <- which(counts == 0)
     DB <- enzdata[sel,]
     if (!is.null(selected)) {
@@ -327,7 +327,7 @@ check_restriction_sites_single <- function(primer.seqs, template.seqs, adapter.a
         idx <- lapply(seq_len(nrow(hit.db)), function(x) which(as.logical(hit.db[x,])))
         hit.names <- lapply(idx, function(x) colnames(hit.db)[x])
         found.DB.idx <- lapply(seq_along(hit.names), function(x) idx[[x]][which(hit.names[[x]] %in% common.DB$nam)])
-        no.hit.idx <- intersect(which(sapply(found.DB.idx, length) == 0), which(sapply(idx, length) != 0))
+        no.hit.idx <- intersect(which(vapply(found.DB.idx, length, integer(1)) == 0), which(vapply(idx, length, integer(1)) != 0))
         if (length(no.hit.idx) != 0) {
             # no hit in the common restriction sites -> check for the most specific rare restriction site
             found.DB.idx[no.hit.idx] <- lapply(seq_along(no.hit.idx), function(x) idx[[no.hit.idx[x]]][which.max(nchar(DB$rep[idx[[no.hit.idx[x]]]]))])
@@ -770,7 +770,7 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
         # set corresponding entries in new.df to updated values
         cvd.identifier <- unlist(lapply(strsplit(cvd$Covered_Seqs, split = ","), function(x) paste(template.df$Identifier[match(x, template.df$ID)], collapse = ",")))
         new.df[m, 'Covered_Seqs'] <- cvd.identifier
-        new.df[m, 'primer_coverage'] <- sapply(strsplit(cvd.identifier, split = ","), length)
+        new.df[m, 'primer_coverage'] <- vapply(strsplit(cvd.identifier, split = ","), length, integer(1))
     }
     # update primer data frame with new values
     new.primer.df <- primer.df
@@ -1079,7 +1079,7 @@ pair_primers <- function(primer.df, template.df) {
         cvd.shared <- lapply(seq_len(nrow(combis)), 
             function(x) intersect(cvd[[combis[x,1]]], cvd[[combis[x,2]]])
         )
-        cvg.shared <- sapply(cvd.shared, length)
+        cvg.shared <- vapply(cvd.shared, length, integer(1))
         combis$Coverage <- cvg.shared
         # exclude pairs that don't share any coverage
         sel.combis <- which(combis$Coverage != 0)

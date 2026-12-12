@@ -311,9 +311,9 @@ check_setting <- function(known.options, options, mandatory.options = NULL) {
         c <- sapply(seq_along(options), function(x) !(class(options[[x]]) %in% known.options[m][[x]]) & !is.null(options[[x]]))
         if (any(c)) {
             idx <- which(c)
-            msgs <- sapply(idx, function(x) paste("Supplied class incorrect: ",  names(options[which(c)]), 
-                    ".Class was: ", sapply(options, class)[c], ", but should have been: ", 
-                    paste(known.options[m][[which(c)]], collapse = " or "), ".", sep = ""))
+            msgs <- vapply(idx, function(x) paste("Supplied class incorrect: ",  names(options[which(c)]), 
+                    ".Class was: ", vapply(options, function(x) class(x)[1], character(1))[c], ", but should have been: ", 
+                    paste(known.options[m][[which(c)]], collapse = " or "), ".", sep = ""), character(1))
             return(msgs)
         }
     }
@@ -331,9 +331,9 @@ check_setting <- function(known.options, options, mandatory.options = NULL) {
         }
         if (any(c)) {
             idx <- which(c)
-            msgs <- sapply(idx, function(x) paste("Supplied class was incorrect for '",  names(mandatory.options)[x],
-                    "'. Class was '", sapply(options, class)[m[x]], "', but should have been '", 
-                    paste(mandatory.options[[x]], collapse = " or "), "'.", sep = ""))
+            msgs <- vapply(idx, function(x) paste("Supplied class was incorrect for '",  names(mandatory.options)[x],
+                    "'. Class was '", vapply(options, function(x) class(x)[1], character(1))[m[x]], "', but should have been '", 
+                    paste(mandatory.options[[x]], collapse = " or "), "'.", sep = ""), character(1))
             return(msgs)
         }
     }

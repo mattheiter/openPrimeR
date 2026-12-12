@@ -23,12 +23,12 @@ dir_copy <- function(src.dir, dest.dir, overwrite) {
 #' @return A data frame containing all data in \code{primer.data}.
 #' @keywords internal
 rbind.primer.data <- function(primer.data) {
-    if (length(primer.data) == 0 || all(sapply(primer.data, function(x) nrow(x) == 
-        0))) {
+    if (length(primer.data) == 0 || all(vapply(primer.data, function(x) nrow(x) == 
+        0, logical(1)))) {
         return(NULL)
     }
     # select non-zero primer sets
-    idx <- sapply(primer.data, function(x) nrow(x) != 0)
+    idx <- vapply(primer.data, function(x) nrow(x) != 0, logical(1))
     run.names <- get_run_names(primer.data)[idx]
     unique.names <- make.unique(run.names)
     idx <- which(idx)
@@ -48,7 +48,7 @@ rbind.primer.data <- function(primer.data) {
 my_rbind <- function(...) {
     df <- rbind.fill(...)
     args <- list(...)
-    classes <- sapply(args, class)
+    classes <- vapply(args, function(x) class(x)[1], character(1))
     if (length(args) == 0) {
         return(NULL)
     }
