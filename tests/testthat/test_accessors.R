@@ -14,14 +14,14 @@ counts_dropped <- function(stats) {
 # templates is now the byte order, the same on every platform. The content of
 # the results is compared, in a fixed order.
 as_set <- function(x) {
-    vapply(strsplit(x, ",", fixed = TRUE), function(i) {
-        paste(sort(as.integer(i)), collapse = ",")
-    }, "")
+    sorted <- function(i) paste(sort(as.integer(i)), collapse = ",")
+    vapply(strsplit(x, ",", fixed = TRUE), sorted, "")
 }
 
 by_key <- function(x) {
-    x <- x[order(as.character(x$Primer), as.character(x$Template),
-        x$Position, x$Number_of_mismatches, method = "radix"), ]
+    keys <- list(as.character(x$Primer), as.character(x$Template),
+        x$Position, x$Number_of_mismatches)
+    x <- x[do.call(order, c(keys, method = "radix")), ]
     rownames(x) <- NULL
     x
 }
@@ -70,7 +70,8 @@ test_that("the accessors agree with the previous results", {
                 counts_dropped(out("stats_mm2")))
             upd <- openPrimeR:::update_primer_cvg(primers, templates, 3)
             expected <- out("upd")
-            expect_equal(as_set(upd$Covered_Seqs), as_set(expected$Covered_Seqs))
+            expect_equal(as_set(upd$Covered_Seqs),
+                as_set(expected$Covered_Seqs))
             upd$Covered_Seqs <- expected$Covered_Seqs <- NULL
             expect_equal(upd, expected)
         }
@@ -78,8 +79,8 @@ test_that("the accessors agree with the previous results", {
         template_data <- template_data[template_data$Status == "constrained", ]
         template_data$Status <- droplevels(template_data$Status)
         rownames(template_data) <- NULL
-        expect_equal(by_key(openPrimeR:::get_template_cvg_data(primers,
-            templates)), by_key(template_data))
+        cvg_data <- openPrimeR:::get_template_cvg_data(primers, templates)
+        expect_equal(by_key(cvg_data), by_key(template_data))
         ratio <- get_cvg_ratio(primers, templates, allowed.mismatches = 2)
         expected <- out("ratio")
         expect_setequal(attr(ratio, "covered_templates"),
@@ -201,7 +202,7 @@ test_that("a template that one direction covers does not count for pairs", {
 test_that("groups are ordered by byte order, whatever the locale", {
     # an English locale puts "a" before "B", the byte order "B" before "a"
     x <- c("IGHV1-2*01", "IGHV1-18*01", "b", "B", "a")
-    expect_equal(openPrimeR:::group_codes(x), match(x, sort(x,
-        method = "radix")))
+    byte_order <- sort(x, method = "radix")
+    expect_equal(openPrimeR:::group_codes(x), match(x, byte_order))
     expect_equal(openPrimeR:::group_codes(c("b", "B", "a")), c(3L, 1L, 2L))
 })

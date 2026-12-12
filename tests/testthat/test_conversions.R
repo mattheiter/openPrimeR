@@ -1,16 +1,16 @@
 context("Conversions without warnings")
 
 test_that("as_number gives NA for text that is not a number, without warning", {
-    expect_silent(out <- openPrimeR:::as_number(c("1", " 2.5 ", "-3e2", ".5",
-        "a", "", NA, "1,2", "Inf")))
+    text <- c("1", " 2.5 ", "-3e2", ".5", "a", "", NA, "1,2", "Inf")
+    expect_silent(out <- openPrimeR:::as_number(text))
     expect_equal(out, c(1, 2.5, -300, 0.5, NA, NA, NA, NA, Inf))
     expect_equal(openPrimeR:::as_number(c(1L, 2L)), c(1, 2))
     expect_equal(openPrimeR:::as_number(character(0)), numeric(0))
 })
 
 test_that("as_count truncates and gives NA for what does not fit", {
-    expect_silent(out <- openPrimeR:::as_count(c("3", "3.7", "-2.5", "x",
-        "1e12", NA)))
+    text <- c("3", "3.7", "-2.5", "x", "1e12", NA)
+    expect_silent(out <- openPrimeR:::as_count(text))
     expect_equal(out, c(3L, 3L, -2L, NA, NA, NA))
 })
 
