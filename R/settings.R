@@ -431,13 +431,12 @@ check_interval <- function(constraints) {
 #' \code{FALSE} otherwise.
 #' @keywords internal
 check_limits <- function(constraint.settings, constraint.limits) {
-    check <- sapply(seq_along(constraint.settings), function(x) {
+    check <- vapply(seq_along(constraint.settings), function(x) {
         id <- names(constraint.settings)[x]
         setting <- constraint.settings[[id]]
         limit <- constraint.limits[[id]]
         return(all(check_limit_value(setting, limit)))
-        }
-    )
+        }, logical(1))
     idx <- which(!check)
     if (length(idx) != 0) {
         msg <- paste("Whoops - A Limit was tighter than the constraint setting:",

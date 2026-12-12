@@ -36,11 +36,6 @@ show <- openPrimeR:::report_show_plot
 ```{r child = 'disclaimer.Rmd'}
 ```
 
-```{r summary}
-facts <- openPrimeR:::report_facts(primers, templates)
-cat(openPrimeR:::report_facts_html(facts))
-```
-
 # Primer sets
 
 ```{r primer_summary}

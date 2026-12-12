@@ -1276,7 +1276,7 @@ get_analysis_mode <- function(primers) {
     if (length(primers) == 0) {
         return(NULL)
     }
-    if (nrow(primers) == 0) {
+    if (isTRUE(nrow(primers) == 0)) {
         return("both") # nothing to tell the direction from
     }
     mode <- "both"

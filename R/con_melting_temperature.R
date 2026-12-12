@@ -120,7 +120,7 @@ get_melting_temp_diff <- function(Tm.fw, Tm.rev) {
     if (length(rev.idx) != 0) {
         temp.diff.rev[rev.idx] <- sapply(rev.idx, function(x) max(c(abs(Tm.rev[x] - Tm.rev), abs(Tm.rev[x] - Tm.fw)), na.rm = TRUE))
     }
-    temp.diff <- sapply(seq_along(temp.diff.fw), function(x) max(c(temp.diff.fw[x], temp.diff.rev[x])))
+    temp.diff <- pmax(temp.diff.fw, temp.diff.rev)
     return(temp.diff)
 }
 

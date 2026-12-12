@@ -260,10 +260,10 @@ coverage_matrix_at <- function(primer.df, template.df, allowed,
     allowed.idx <- allowed_mismatch_index(primer.df, allowed)
     cur.df <- primer.df
     cvd.idx <- covered_indices(primer.df, template.df)
-    cur.df$Covered_Seqs <- sapply(seq_along(allowed.idx), function(x) {
+    cur.df$Covered_Seqs <- vapply(seq_along(allowed.idx), function(x) {
         paste(template.df$Identifier[cvd.idx[[x]][allowed.idx[[x]]]],
             collapse = ",")
-    })
+    }, character(1))
     cur.t.df <- update_template_cvg(template.df, cur.df)
     if (length(constraint) == 0) {
         return(t(get_coverage_matrix(cur.df, cur.t.df)))

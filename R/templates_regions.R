@@ -88,21 +88,21 @@ update_template_cvg <- function(template.df, primer.df,
         if (mode.directionality == "fw" || mode.directionality == "both") {
             idx.fw <- lapply(idx, function(x) intersect(x, fw.primer.idx))
             primer.IDs.fw <- lapply(idx.fw, function(x) primer.df$Identifier[x])
-            template.df$Covered_By_Primers_fw <- sapply(primer.IDs.fw, function(x) {
+            template.df$Covered_By_Primers_fw <- vapply(primer.IDs.fw, function(x) {
                 paste(x,
                     collapse = ","
                 )
-            })
+            }, character(1))
             template.df$primer_coverage_fw <- vapply(primer.IDs.fw, length, integer(1))
         }
         if (mode.directionality == "rev" || mode.directionality == "both") {
             idx.rev <- lapply(idx, function(x) intersect(x, rev.primer.idx))
             primer.IDs.rev <- lapply(idx.rev, function(x) primer.df$Identifier[x])
-            template.df$Covered_By_Primers_rev <- sapply(primer.IDs.rev, function(x) {
+            template.df$Covered_By_Primers_rev <- vapply(primer.IDs.rev, function(x) {
                 paste(x,
                     collapse = ","
                 )
-            })
+            }, character(1))
             template.df$primer_coverage_rev <- vapply(primer.IDs.rev, length, integer(1))
         }
     }
