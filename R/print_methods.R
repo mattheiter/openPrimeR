@@ -229,8 +229,9 @@ primer_overview_all <- function(primers, ev = NULL) {
     table$Covers <- ifelse(is.na(covered), "", as.character(covered))
     if ("Degeneracy_fw" %in% colnames(primers)) {
         # the number of sequences that the ambiguous bases stand for
-        table$Variants <- as.character(ifelse(direction == "rev",
-            primers$Degeneracy_rev, primers$Degeneracy_fw))
+        variants <- ifelse(direction == "rev", primers$Degeneracy_rev,
+            primers$Degeneracy_fw)
+        table$Variants <- as.character(variants)
     }
     table
 }

@@ -554,7 +554,7 @@ test_that("the correspondence of primers and templates needs no column", {
     expect_false(check_correspondence(bare, template.df[1:10, ]))
 })
 
-test_that("the window is chosen by coverage, then the target range, then size", {
+test_that("the window goes by coverage, the target range, then size", {
     windows <- data.frame(from = c(56, 59, 61), to = c(61, 64, 66))
     target <- c(min = 61, max = 71)
     expect_equal(openPrimeR:::window_overlap(windows, target), c(0, 0.6, 1))
@@ -566,13 +566,12 @@ test_that("the window is chosen by coverage, then the target range, then size", 
     # equal coverage: the window in the range wins although it needs a primer
     explored <- list(list(run(all_covered, 3, 1), run(all_covered, 3, 1),
         run(all_covered, 4, 2)))
-    expect_equal(openPrimeR:::design_best_window(explored, 3, windows, target),
-        3)
+    best <- openPrimeR:::design_best_window
+    expect_equal(best(explored, 3, windows, target), 3)
     # without a target the fewest primers, then the cost, decide as before
-    expect_equal(openPrimeR:::design_best_window(explored, 3, windows, NULL),
-        1)
+    expect_equal(best(explored, 3, windows, NULL), 1)
     # a window that covers more templates wins whatever its position
     more <- list(list(run(c(TRUE, TRUE, FALSE, FALSE), 3, 1),
         run(all_covered, 3, 1), run(c(TRUE, TRUE, TRUE, FALSE), 3, 1)))
-    expect_equal(openPrimeR:::design_best_window(more, 3, windows, target), 2)
+    expect_equal(best(more, 3, windows, target), 2)
 })
