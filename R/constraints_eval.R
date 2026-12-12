@@ -369,8 +369,25 @@ check_constraints <- function(primer.df, template.df, settings,
         attr(constraint.df, "score") <- set_score(constraint.df, template.df,
             settings)
     }
+    note_no_coverage(constraint.df, template.df)
     constraint.df <- strip_internal_columns(constraint.df, v1.columns)
     return(constraint.df)
+}
+
+# Tells why a set that covers nothing may do so: coverage counts the sites
+# inside the binding region only.
+note_no_coverage <- function(primers, templates) {
+    covered <- primers$primer_coverage
+    if (nrow(primers) == 0 || nrow(templates) == 0 || is.null(covered) ||
+        any(covered != 0, na.rm = TRUE)) {
+        return(invisible(NULL))
+    }
+    message("No primer covers a template. Only binding sites inside the ",
+        "binding region count as coverage (version 1 also counted sites ",
+        "outside it, with 'allowed_other_binding_ratio', which is gone). ",
+        "Check the region with validate_binding_regions() and widen it with ",
+        "assign_binding_regions(), or raise 'allowed_mismatches'.")
+    invisible(NULL)
 }
 
 
@@ -411,8 +428,10 @@ get_constraint_value_idx <- function(active.constraints, constraint.df) {
         colnames(constraint.df)), logical(1))
     if (any(check.active)) {
         idx <- which(check.active)
-        warning(paste("Some active constraints were not contained in constraint.df according to the constraints to value mapping: ", 
-            paste(active.constraints[check.active], collapse = ","), sep = ""))
+        warning("The primers have no values for: ",
+            paste(active.constraints[check.active], collapse = ", "),
+            ". Run check_constraints(primers, templates, settings) first.",
+            call. = FALSE)
     }
     value.idx <- lapply(CONSTRAINTS.TO.VALUE.MAPPING[active.constraints[!check.active]], function(x) match(x, 
         colnames(constraint.df)))

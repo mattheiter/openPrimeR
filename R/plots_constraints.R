@@ -205,7 +205,9 @@ primer_set_parameter_stats <- function(primer.df, mode.directionality, lex.seq) 
     eval.cols <- setdiff(eval.cols, removed.settings)
     col.idx <- get_constraint_value_idx(eval.cols, primer.df)
     if (length(col.idx) == 0) {
-        warning("No properties available to display stats for: ", primer.df$Run[1])
+        warning("No properties available to display stats for: ", primer.df$Run[1],
+            ". Run check_constraints(primers, templates, settings) first.",
+            call. = FALSE)
         return(NULL)
     }
     val.name <- lapply(col.idx, function(x) colnames(primer.df)[x])

@@ -1,4 +1,7 @@
 ## Version 1.99.1
+- check_constraints() says so when no primer covers a template: only binding sites inside the binding region count as
+  coverage (version 1 also counted sites outside it). The messages of the plots and of get_comparison_table() for
+  primers that were not evaluated now say to run check_constraints() first.
 - Printing is readable. Primers (typing the object, print(), show()) show a header with the numbers of the evaluation,
   if there is one (primers, templates, coverage, what is not covered, how many primers fail a constraint), and a table
   with one row per primer: length, melting temperature, GC ratio, the templates it covers and the constraints it does not

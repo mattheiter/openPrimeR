@@ -150,7 +150,8 @@ primer_binding_regions_data <- function(primer.df, template.df,
         return(NULL)
     }
     if (!"primer_coverage" %in% colnames(primer.df)) {
-        stop(primer.df$Run[1], ": Please compute the primer coverage first.")
+        stop(primer.df$Run[1], ": the primer coverage is not computed. Run ",
+            "check_constraints(primers, templates, settings) first.", call. = FALSE)
     }
     if (!is.null(group) && !"all" %in% group) { # select template subset
         idx <- which(template.df$Group %in% group)
@@ -161,7 +162,8 @@ primer_binding_regions_data <- function(primer.df, template.df,
         return(binding_regions_from_sites(sites, primer.df, template.df,
             direction, relation))
     }
-    stop(primer.df$Run[1], ": Please compute the primer coverage first.")
+    stop(primer.df$Run[1], ": the primer coverage is not computed. Run ",
+            "check_constraints(primers, templates, settings) first.", call. = FALSE)
 }
 
 #' Integer Codes of Groups in the Order of plyr.
@@ -511,7 +513,8 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
         stop("Please provide a valid template data frame.")
     }
     if (!"primer_coverage" %in% colnames(primer.df)) {
-        stop(primer.df$Run[1], ": Please compute the primer coverage first.")
+        stop(primer.df$Run[1], ": the primer coverage is not computed. Run ",
+            "check_constraints(primers, templates, settings) first.", call. = FALSE)
     }
     if (is.null(identifier)) { # plot all primers
         identifier <- primer.df$Identifier
@@ -533,7 +536,8 @@ get_plot_primer_data <- function(primer.df, template.df, identifier = NULL, rela
         return(plot_primer_data_from_sites(sites, primer.df[m, ], template.df,
             relation))
     }
-    stop(primer.df$Run[1], ": Please compute the primer coverage first.")
+    stop(primer.df$Run[1], ": the primer coverage is not computed. Run ",
+            "check_constraints(primers, templates, settings) first.", call. = FALSE)
 }
 
 # The table of the primer plot, one row per sequence or primer with its

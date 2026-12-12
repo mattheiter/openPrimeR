@@ -187,3 +187,15 @@ test_that("typing the object prints it, S4 and S3 entities alike", {
     }, logical(1))
     expect_true(all(found))
 })
+
+test_that("a set that covers nothing says why", {
+    data(Ippolito)
+    # forward primers that bind in the framework region, outside the leader
+    leader <- assign_binding_regions(template.df, regions = c(1, 20))
+    expect_message(
+        suppressWarnings(check_constraints(primer.df, leader, settings)),
+        "No primer covers a template")
+    expect_message(
+        suppressWarnings(check_constraints(primer.df, template.df, settings)),
+        NA)
+})
