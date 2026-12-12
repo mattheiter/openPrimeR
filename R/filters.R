@@ -100,8 +100,8 @@ filter_by_constraints <- function(filtered.df, constraint.df, current.constraint
     # evaluate currently active constraints
     eval.df <- eval_constraints(constraint.df, current.constraints, active.constraints, 
         mode.directionality, filtered.df)
-    idx.add <- which(!colnames(eval.df) %in% constraint.df)
-    idx.rep <- which(colnames(eval.df) %in% constraint.df)
+    idx.add <- which(!colnames(eval.df) %in% colnames(constraint.df))
+    idx.rep <- which(colnames(eval.df) %in% colnames(constraint.df))
     add.df <- constraint.df
     if (length(idx.add) != 0) {
         add.df[, colnames(eval.df)[idx.add]] <- eval.df[, idx.add]

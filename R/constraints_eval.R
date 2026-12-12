@@ -498,8 +498,9 @@ eval_constraints <- function(constraint.df, constraint.settings, active.constrai
     # determine if we should constrain both fw and rev, or only one direction
     fw.idx <- which(primer.df$Forward != "")
     rev.idx <- which(primer.df$Reverse != "")
-    all.constraints <- vector("list", length(active.constraints))
-    names(all.constraints) <- paste("EVAL_", active.constraints, sep = "")
+    # one entry per constraint that has values; named by the constraint
+    all.constraints <- vector("list", length(value.idx))
+    names(all.constraints) <- paste("EVAL_", names(value.idx), sep = "")
     for (i in seq_along(value.idx)) {
         active.constraint <- names(value.idx)[i]
         #message(paste("evaluating constraint: ", active.constraint, sep = ""))

@@ -35,11 +35,21 @@ constraint_table <- function(primer.df, settings) {
             } else if (grepl("_rev$", column)) {
                 direction <- "rev"
             }
+            # a primer has no value in a direction it does not have
+            has <- rep.int(TRUE, nrow(primer.df))
+            fw_ok <- "Forward" %in% colnames(primer.df)
+            rev_ok <- "Reverse" %in% colnames(primer.df)
+            if (!is.na(direction) && direction == "fw" && fw_ok) {
+                has <- primer.df$Forward != ""
+            } else if (!is.na(direction) && direction == "rev" && rev_ok) {
+                has <- primer.df$Reverse != ""
+            }
             rows[[length(rows) + 1]] <- data.frame(primer = primer.df$ID,
                 constraint = name, direction = direction,
                 value = as_number(primer.df[[column]]),
                 min = lower, max = upper,
-                passed = as.logical(passed), stringsAsFactors = FALSE)
+                passed = as.logical(passed),
+                stringsAsFactors = FALSE)[has, , drop = FALSE]
         }
     }
     if (length(rows) == 0) {
@@ -513,7 +523,8 @@ mismatch_sites <- function(primers, templates) {
     if (is.null(events)) {
         return(NULL)
     }
-    events <- events[events$on_target, , drop = FALSE]
+    events <- events[events$on_target & events$template %in% templates$ID, ,
+        drop = FALSE]
     events <- events[order(events$mismatches), , drop = FALSE]
     needed <- ifelse(primers$Direction == "both", 2L, 1L)
     names(needed) <- as.character(primers$ID)

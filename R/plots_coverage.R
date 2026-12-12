@@ -1196,7 +1196,7 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
     }
     run.names <- get_run_names(primers)
     max.mm <- max(vapply(primers, max_site_mismatches, numeric(1)))
-    cvg <- parallel::mclapply(seq_along(primers), function(x) {
+    cvg <- lapply(seq_along(primers), function(x) {
         # supply allowed mismatch arg to show the same number of mismatches for all sets in the plot's facets
         plot.df <- prepare_template_cvg_mm_data(primers[[x]], templates[[x]],
                     allowed.mismatches = max.mm)

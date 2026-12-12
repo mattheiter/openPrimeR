@@ -110,7 +110,7 @@ test_that("the result tables print a header, a limit and a note", {
     expect_match(as_text(uncovered(primers)), "Templates not covered: 24 rows")
     expect_match(as_text(binding_events(primers)), "Binding events:")
     expect_match(as_text(constraint_values(primers), n = 2),
-        "Constraint values: 120 rows")
+        "Constraint values: 80 rows")
     expect_match(as_text(primer_coverage(primers)), "Primer coverage: 8 rows")
 })
 

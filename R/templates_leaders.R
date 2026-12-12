@@ -851,7 +851,7 @@ update.binding.ranges.by.conservation <- function(template.df,
         start.position = allowed.region[, 1], step.size = step.size,
         groups = template.df$Group
     )
-    primer.ranges <- parallel::mclapply(
+    primer.ranges <- lapply(
         seq_along(bins),
         function(x) {
             select_primer_region_by_conservation(

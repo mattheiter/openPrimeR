@@ -65,7 +65,8 @@ test_that("constraint values are numbers with their limits", {
     expect_true(is.numeric(table$value))
     expect_true(all(table$primer %in% ev$primers$primer))
     length_rows <- table[table$constraint == "primer_length", ]
-    expect_setequal(length_rows$direction, c("fw", "rev"))
+    # the example primers are forward primers: no rows for the reverse direction
+    expect_setequal(length_rows$direction, "fw")
     # per-event constraints are in the events, not here
     expect_false("annealing_DeltaG" %in% table$constraint)
     # the table agrees with the pass column of the primers
@@ -553,4 +554,29 @@ test_that("the flags of the constraints are in the evaluation, not the table", {
     ))
     expect_true("EVAL_gc_ratio" %in% colnames(old))
     expect_true("Tm_C_fw" %in% colnames(old))
+})
+
+test_that("area 6b: no value rows for a direction a set lacks", {
+    data(Ippolito, envir = environment())
+    primers <- primer.df[1:3, ]
+    primers$Reverse <- ""
+    primers$Direction <- "fw"
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primers, template.df, settings)))
+    values <- constraint_values(checked)
+    expect_false(any(values$direction %in% "rev"))
+    expect_true(any(values$direction %in% "fw"))
+})
+
+test_that("area 6b: fw-rev cross dimers try every ordered pair", {
+    pcr <- openPrimeR:::pcr_list(4e-7, 0.05, 0.003, 0, 0.01, 8e-4)
+    fw <- c("CAGGTGCAGCTGGTGGAGTC", "GAGGTGCAGCTGTTGGAGTC", "CCCCAAAAGGGG")
+    rev <- c("TTTTTTTTTTTT", "GACTCCACCAGCTGCACCTG", "AAAAAAAAAAAA")
+    found <- openPrimeR:::get_cross_dimers(fw, rev, pcr, mode = "asymmetric")
+    pairs <- paste(found$Idx1, found$Idx2)
+    # all 6 pairs with different indices, including the lower triangle
+    expect_true(all(c("2 1", "3 1", "3 2", "1 2") %in% pairs))
+    expect_false(any(found$Idx1 == found$Idx2))
+    same <- openPrimeR:::get_cross_dimers(fw, fw, pcr, mode = "symmetric")
+    expect_true(all(same$Idx1 < same$Idx2))
 })

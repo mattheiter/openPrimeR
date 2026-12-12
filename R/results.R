@@ -10,7 +10,10 @@ coverage_rules <- function(settings) {
     # a mismatch at the last base of the primer never counts, as in design
     min_3prime <- 2
     if ("terminal_mismatch_pos" %in% names(cvg)) {
-        min_3prime <- as.numeric(cvg$terminal_mismatch_pos["min"])
+        value <- as.numeric(cvg$terminal_mismatch_pos["min"])
+        if (!is.na(value)) {
+            min_3prime <- value
+        }
     }
     # the gate of the coverage is the same for design and evaluation
     cutoff <- gate_cutoff(settings)

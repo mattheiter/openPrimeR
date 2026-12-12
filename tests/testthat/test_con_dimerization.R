@@ -33,6 +33,19 @@ test_that("Self Dimerization", {
     expect_equal(nchar(gsub("[^|]", "", structure[2])), 18)
 })
 
+test_that("a primer without a computable self dimer keeps its row", {
+    data(Ippolito)
+    settings <- dimer_settings(settings)
+    primers <- without_dimers(primer.df[1:4, ])
+    primers$Forward[2] <- paste(rep("ACGT", 16), collapse = "")
+    expect_warning(constraint.df <- check_constraints(primers, template.df,
+        settings, active.constraints = "self_dimerization"),
+        "could not be computed")
+    expect_equal(nrow(constraint.df), 4)
+    expect_true(is.na(constraint.df$Self_Dimer_DeltaG[2]))
+    expect_false(anyNA(constraint.df$Self_Dimer_DeltaG[-2]))
+})
+
 test_that("Cross Dimerization", {
     data(Ippolito)
     settings <- dimer_settings(settings)

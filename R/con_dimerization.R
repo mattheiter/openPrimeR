@@ -109,16 +109,20 @@ get_cross_dimers <- function(primers.1, primers.2, pcr,
         return(NULL)
     }
     #message("Creating dimer combinations ...")
-    if (mode == "symmetric") {
-        # fewer options for combinations: can exclude self-dimers, as well as already
-        # considered combinations (e.g. if we have 1-2, we don't need to 2-1 if 2 in the
-        # right set and 2 in the left set correspond to each other).
-        combis <- do.call("rbind", parallel::mclapply(seq_along(primers.1), function(x) expand.grid(x, 
-            seq_along(primers.2)[-(seq_len(x))])))
+    n1 <- length(primers.1)
+    n2 <- length(primers.2)
+    all.pairs <- cbind(rep(seq_len(n1), each = n2), rep(seq_len(n2), n1))
+    # a primer does not pair with itself here (see the self dimers)
+    # symmetric: fw-fw and rev-rev pairs are the same in both orders;
+    # asymmetric: fw-rev pairs, where the order matters
+    keep <- if (mode == "symmetric") {
+        all.pairs[, 2] > all.pairs[, 1]
     } else {
-        # all combinations
-        combis <- do.call("rbind", parallel::mclapply(seq_along(primers.1), function(x) expand.grid(x, 
-            seq_along(primers.2))))
+        all.pairs[, 2] != all.pairs[, 1]
+    }
+    combis <- as.data.frame(all.pairs[keep, , drop = FALSE])
+    if (nrow(combis) == 0) {
+        return(NULL)
     }
     if (length(check.idx) != 0) {
         combi.idx <- which(apply(combis, 1, function(x) any(x %in% check.idx)))
@@ -251,7 +255,8 @@ compute_all_cross_dimers_unfiltered <- function(primer.df, primer_conc, na_salt_
     }
     # fw-rev dimers
     fw.rev <- get_cross_dimers(primer.df$Forward, primer.df$Reverse, 
-                               ions, annealing.temp, check.idx, no.structures)
+                               ions, annealing.temp, check.idx, no.structures,
+                               mode = "asymmetric")
     if (length(fw.rev) != 0) {
         fw.rev$Direction <- "fw-rev"
     }
@@ -288,10 +293,16 @@ compute_all_self_dimers_frontend <- function(primer.df, primer_conc, na_salt_con
                                            dntp_conc = dntp_conc)
     # select lowest energy binding mode of a self-dimer:
     self.dimers <- ddply(self.dimers, c("Idx1"), function(x) arrange(x, substitute(DeltaG))[1, ]) # i should retain the self primer index, right?
-    self.dimers <- self.dimers[, c("DeltaG", "Structure", "Idx1", "Idx2")]
-    if (length(self.dimers) != 0) {
-        colnames(self.dimers) <- paste0("Self_Dimer_", colnames(self.dimers))
+    if (length(self.dimers) == 0 || nrow(self.dimers) == 0) {
+        return(NULL)
     }
+    self.dimers <- self.dimers[, c("DeltaG", "Structure", "Idx1", "Idx2")]
+    # one row per primer, in the order of the primers: a primer without a
+    # computable energy (e.g. too long) has NA entries
+    self.dimers <- self.dimers[match(seq_len(nrow(primer.df)),
+                                     self.dimers$Idx1), , drop = FALSE]
+    rownames(self.dimers) <- NULL
+    colnames(self.dimers) <- paste0("Self_Dimer_", colnames(self.dimers))
     return(self.dimers)
 }
 #' Cross Dimerization.
