@@ -296,10 +296,15 @@ design_prepare <- function(template.df, direction, candidates, settings,
     sequences[is.na(sequences)] <- ""
     pcr <- PCR(settings)
     # hard limits, the cheap ones first; the rest of the rows is not computed
-    store <- session_store()
-    rows <- rcpp_store_add(store$pointer, sequences)
-    gated <- store_tiered(store, design_hard_limits(settings), pcr, 37, rows,
-        timeout)
+    if (length(sequences) == 0) {
+        # nothing to check: an empty selection of rows would mean all rows
+        gated <- list(failed = character(0))
+    } else {
+        store <- session_store()
+        rows <- rcpp_store_add(store$pointer, sequences)
+        gated <- store_tiered(store, design_hard_limits(settings),
+            pcr, 37, rows, timeout)
+    }
     allowed <- sequences != "" & is.na(gated$failed)
     prep <- list(direction = direction, candidates = candidates,
         sequences = sequences, allowed = which(allowed),
@@ -345,7 +350,8 @@ design_windows <- function(preps, settings, step = 1) {
     if (!is.finite(low) || !is.finite(high) || high - low <= diff) {
         return(NULL)
     }
-    from <- seq(floor(low), high - diff, by = step)
+    # the last window ends at the highest temperature, not below it
+    from <- unique(c(seq(floor(low), high - diff, by = step), high - diff))
     data.frame(from = from, to = from + diff)
 }
 
@@ -412,8 +418,10 @@ design_run <- function(prep, required.cvg, max.primers, timeout, options,
     }
     started <- proc.time()[["elapsed"]]
     coverage <- design_coverage(prep, timeout, options)
-    left <- max(0, timeout - (proc.time()[["elapsed"]] - started))
     select <- function(beta) {
+        # every selection gets what is left of the time, not what was left
+        # before the first one
+        left <- max(0, timeout - (proc.time()[["elapsed"]] - started))
         rcpp_design_select(coverage, prep$cost, beta, required.cvg,
             max.primers, local.iterations, options$seed, options$exact.limit,
             targets, if (is.null(universe)) logical(0) else universe,

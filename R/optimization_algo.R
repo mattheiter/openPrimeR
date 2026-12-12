@@ -23,7 +23,7 @@
 #' If melting temperature differences are a constraint,
 #' the optimization procedure automatically samples ranges of melting
 #' temperatures to find optimal sets for all possible temperatures.
-#' You can select the used optimization algorithm via \code{optia.algo}, where
+#' You can select the used optimization algorithm via \code{opti.algo}, where
 #' you can set "Greedy"; "ILP" is deprecated and also uses the greedy
 #' algorithm, since the integer linear programs were removed.
 #'

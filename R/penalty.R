@@ -51,6 +51,13 @@ penalty_ranges <- function(settings,
             tolerance_upper = side(bound(limit, "max") - upper),
             stringsAsFactors = FALSE)
     })
+    if (length(rows) == 0) {
+        none <- numeric(0)
+        empty <- data.frame(constraint = character(0), lower = none,
+            upper = none, tolerance_lower = none, tolerance_upper = none,
+            stringsAsFactors = FALSE)
+        return(empty)
+    }
     do.call(rbind, rows)
 }
 

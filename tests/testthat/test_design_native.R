@@ -245,6 +245,9 @@ test_that("primers that differ at one position merge into a degenerate one", {
     result <- design_consolidate(both, "fw", sub, settings, 4, options)
     expect_equal(nrow(result$set), 1)
     expect_equal(sequence_degeneracy(as.character(result$set$Forward)), 2)
+    # the columns that describe the sequence follow the merge
+    expect_equal(result$set$Degeneracy_fw, 2)
+    expect_equal(result$set$primer_length_fw, nchar(one))
     before <- sequence_coverage(c(one, two), sub, settings, "fw")
     after <- sequence_coverage(as.character(result$set$Forward), sub,
         settings, "fw")
@@ -575,4 +578,20 @@ test_that("the window goes by coverage, the target range, then size", {
     most <- run(c(TRUE, TRUE, TRUE, FALSE), 3, 1)
     more <- list(list(partial, one, most))
     expect_equal(best(more, 3, windows, target), 2)
+})
+
+test_that("the melting windows reach the highest candidates", {
+    tm <- c(50.3, 60.4)
+    prep <- list(melting = data.frame(lowest = tm, highest = tm))
+    data(Ippolito, envir = environment())
+    windows <- design_windows(list(prep), settings)
+    expect_gte(max(windows$to), 60.4)
+})
+
+test_that("scoring with no penalised property works", {
+    data(Ippolito)
+    minimal <- settings
+    constraints(minimal) <- constraints(minimal)["primer_length"]
+    forward <- as.character(primer.df$Forward)[1:3]
+    expect_no_error(primer_deviations(forward, minimal))
 })

@@ -1,4 +1,4 @@
-# Consolidation, reports and score of a design (split from design_native.R, E9-34).
+# Consolidation, reports and score of a design (from design_native.R, E9-34).
 
 # Degenerate consolidation (E7-08): primers of one direction that differ at a
 # few positions are replaced by their degenerate merge if the merge is within
@@ -7,10 +7,8 @@
 # `options$merge.delta`, and it forms no more pairs below `options$cross.dimer`
 # with the other primers of the set (`others` are those of the other direction)
 # than its sources did. Repeats until no pair can be merged.
-design_consolidate <- function(
-  set, direction, template.df, settings,
-  max.degen, options, others = character(0)
-) {
+design_consolidate <- function(set, direction, template.df, settings,
+    max.degen, options, others = character(0)) {
     column <- if (direction == "fw") "Forward" else "Reverse"
     sequences <- as.character(set[[column]])
     merges <- list()
@@ -63,6 +61,15 @@ design_consolidate <- function(
                 sequences <- sequences[-j]
                 set <- set[-j, ]
                 set[[column]][i] <- merged[k]
+                # the columns that describe the sequence follow it
+                dir <- if (column == "Forward") "fw" else "rev"
+                if (paste0("Degeneracy_", dir) %in% names(set)) {
+                    set[[paste0("Degeneracy_", dir)]][i] <- degeneracy[k]
+                }
+                if (paste0("primer_length_", dir) %in% names(set)) {
+                    set[[paste0("primer_length_", dir)]][i] <-
+                        nchar(merged[k])
+                }
                 done <- TRUE
                 break
             }
@@ -76,10 +83,8 @@ design_consolidate <- function(
 
 # Off-target binding of the final set: sites outside the allowed region that
 # bind at the cutoff, per primer, and the number of likely products.
-off_target_report <- function(
-  opti, template.df, settings, cutoff,
-  max.length = 3000
-) {
+off_target_report <- function(opti, template.df, settings, cutoff,
+    max.length = 3000) {
     rules <- coverage_rules(settings)
     found <- core_off_targets(opti, template.df, rules$allowed.mismatches,
         rules$region,
@@ -99,7 +104,10 @@ off_target_report <- function(
     }
     strongest[is.infinite(strongest)] <- NA_real_
     # of these, what can give an unintended product
-    single <- length(unique(sites$direction)) == 1
+    # one direction if only forward or only reverse primers are in the set
+    both <- any(nzchar(as.character(opti$Forward))) &&
+        any(nzchar(as.character(opti$Reverse)))
+    single <- !both
     counted <- off_target_by_primer(off_target_rows(
         off_target_table(sites),
         single, max.length
@@ -157,10 +165,8 @@ binding_summary <- function(opti, template.df, settings, options) {
 }
 
 # The score of the final set with its components (E7-09, roadmap section 4.2).
-design_score <- function(
-  opti, template.df, settings, options, binding,
-  reports, dimers, off_target
-) {
+design_score <- function(opti, template.df, settings, options, binding,
+    reports, dimers, off_target) {
     sequences <- c(as.character(opti$Forward), as.character(opti$Reverse))
     deviations <- primer_deviations(sequences[sequences != ""], settings)
     penalties <- penalty_from_deviations(deviations, options$alpha)
@@ -168,7 +174,8 @@ design_score <- function(
     spread <- opti(settings)$melting_temp_diff
     low <- smallest(opti$melting_lowest)
     high <- largest(opti$melting_highest)
-    if (!is.null(spread) && is.finite(low) && is.finite(high)) {
+    has_spread <- !is.null(spread) && "max" %in% names(spread)
+    if (has_spread && is.finite(low) && is.finite(high)) {
         extra[["spread"]] <- max(0, high - low - unname(spread["max"])) / 5
     }
     worst <- smallest(dimers$energy)
@@ -196,10 +203,8 @@ design_score <- function(
 # The score of a given set of primers (E9-19): the components of the score of
 # a design, with what a set shows by itself. The size term needs the lower bound
 # of a design and stays out.
-set_score <- function(
-  primer.df, template.df, settings,
-  options = design_options(settings)
-) {
+set_score <- function(primer.df, template.df, settings,
+    options = design_options(settings)) {
     gate <- function(code) with_gate(options$gate, settings, code)
     binding <- gate(binding_summary(primer.df, template.df, settings, options))
     cutoff <- options$off.target
@@ -447,12 +452,10 @@ design_report <- function(prep, found, template.df, window = NULL) {
 #' @param max.primers Largest number of primers per direction, 0 for none.
 #' @return As \code{\link{design_primers}}.
 #' @keywords internal
-design_primers_native <- function(
-  template.df, mode.directionality, settings,
-  required.cvg, timeout, max.degen, primer.df = NULL, sample.name = "",
-  max.primers = 0, cluster.mismatches = 2, options = design_options(),
-  progress = NULL
-) {
+design_primers_native <- function(template.df, mode.directionality, settings,
+    required.cvg, timeout, max.degen, primer.df = NULL, sample.name = "",
+    max.primers = 0, cluster.mismatches = 2, options = design_options(),
+    progress = NULL) {
     left <- design_deadline(timeout)
     directions <- if (mode.directionality == "both") {
         c("fw", "rev")
@@ -512,11 +515,27 @@ design_primers_native <- function(
         )
         return(NULL)
     }
+    if (!all(usable)) {
+        # half of the request cannot be met: say so, with the reasons
+        lost <- names(usable)[!usable]
+        reasons <- table(unlist(lapply(preps[lost], function(p) {
+            p$failed[!is.na(p$failed)]
+        })))
+        names_of <- ifelse(lost == "fw", "forward", "reverse")
+        why <- if (length(reasons) > 0) {
+            counts <- paste(names(reasons), reasons, sep = " = ",
+                collapse = ", ")
+            paste0(" Candidates rejected by: ", counts, ".")
+        }
+        warning("No ", paste(names_of, collapse = " or "), " primers can be ",
+            "designed within the limits of the settings: the design has only ",
+            "the other direction.", why, call. = FALSE)
+    }
     # also on an error or an interrupt
     on.exit(design_release(preps), add = TRUE)
     gate <- function(code) with_gate(options$gate, settings, code)
     run_gated <- function(p, windows, universe,
-                          iterations = options$local.iterations, prior = 0L) {
+        iterations = options$local.iterations, prior = 0L) {
         run <- function() {
             design_run(
                 p, required.cvg, max.primers, left("selection"), options,
