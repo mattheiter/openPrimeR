@@ -579,6 +579,8 @@ primer_plot_table <- function(plot.data) {
 plot_primer <- function(primer.df, template.df, identifier = NULL, 
                         relation = c("fw", "rev"), 
                         region.names = c("Binding region", "Amplification region")) {
+    deprecate_v2("'plot_primer'", paste("Use plot_primer_binding_regions(),",
+        "which shows where the primers bind along the templates."))
     require_packages("ggplot2", "plotting")
 
     if (length(region.names) != 2) {

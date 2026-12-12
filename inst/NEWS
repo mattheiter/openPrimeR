@@ -1,4 +1,6 @@
 ## Version 1.99.1
+- plot_primer() is deprecated: plot_primer_binding_regions() shows where the primers bind. plot_constraint_deviation()
+  stays deprecated, its message now names plot_constraint_fulfillment() and plot_constraint() as the replacements.
 - plot_constraint() shows the values of the primer properties in one design for one set and for several: a panel
   per property in the order of the settings, the allowed range shaded, the middle half of each set as a bar, a dot per
   primer, and the dots outside the allowed range in red. The same view replaces the boxplots of plot_cvg_constraints().

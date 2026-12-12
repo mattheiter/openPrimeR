@@ -34,7 +34,8 @@ test_that("deprecated functions warn once", {
         function() plot_constraint_fulfillment(primer.data[1:2], settings,
             plot.p.vals = TRUE),
         function() plot_constraint_deviation(primer.df, settings),
-        function() plot_cvg_constraints(primer.df, settings))
+        function() plot_cvg_constraints(primer.df, settings),
+        function() plot_primer(primer.df[1, ], template.df))
     for (call in calls) {
         expect_length(notices(call()), 1)
     }

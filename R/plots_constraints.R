@@ -920,7 +920,9 @@ setMethod("plot_cvg_constraints",
 #' @include primers.R settings.R
 setGeneric("plot_constraint_deviation", 
     function(primers, settings, active.constraints = names(constraints(settings)), ...) {
-        deprecate_v2("'plot_constraint_deviation'", "openPrimeR 2 merges this plot into other views.")
+        deprecate_v2("'plot_constraint_deviation'", paste("Use",
+            "plot_constraint_fulfillment(), which shows how far a primer is",
+            "past a limit, and plot_constraint() for the values."))
         if (is(settings, "DesignSettings")) {
             # use only the constraints that are defined in the settings
             active.constraints <- active.constraints[active.constraints %in% names(constraints(settings))]

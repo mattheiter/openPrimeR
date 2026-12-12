@@ -15,9 +15,13 @@ following still works in this version but will be removed.
 \item \code{check_restriction_sites}: no replacement. Designed primers carry
 no adapters, and the check needs the package \code{pwalign}.
 \item \code{plot_penalty_vs_set_size}, \code{plot_primer_cvg},
-\code{plot_primer_subsets}, \code{plot_constraint_fulfillment},
-\code{plot_constraint_deviation} and \code{plot_cvg_constraints}: openPrimeR 2
-merges these plots into fewer views.
+\code{plot_primer_subsets}, \code{plot_constraint_fulfillment} and
+\code{plot_cvg_constraints}: openPrimeR 2 merges these plots into fewer
+views.
+\item \code{plot_constraint_deviation}: use
+\code{plot_constraint_fulfillment} (it shades the failed tiles by the
+distance past the limit) and \code{plot_constraint}.
+\item \code{plot_primer}: use \code{plot_primer_binding_regions}.
 \item \code{score_conservation}, \code{select_regions_by_conservation} and
 \code{plot_conservation}: use \code{suggest_binding_regions}.
 }

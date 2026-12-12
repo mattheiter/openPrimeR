@@ -70,8 +70,8 @@ test_that("the binding plots render", {
     data(Ippolito, envir = environment())
     primer.df <- evaluated(primer.df, template.df, settings)
     render(plot_primer_binding_regions(primer.df, template.df))
-    render(plot_primer(primer.df[1, ], template.df))
-    render(plot_primer(primer.df[1:3, ], template.df))
+    render(suppressWarnings(plot_primer(primer.df[1, ], template.df)))
+    render(suppressWarnings(plot_primer(primer.df[1:3, ], template.df)))
 })
 
 test_that("the plots render for a large set", {
@@ -99,8 +99,8 @@ test_that("a set that covers nothing gives a message and no plot", {
     expect_message(expect_null(mm()), "nothing to plot")
     expect_message(expect_null(plot_primer_binding_regions(none, leader)),
         "nothing to plot")
-    expect_message(expect_null(plot_primer(none[1:2, ], template.df)),
-        "nothing to plot")
+    old <- function() suppressWarnings(plot_primer(none[1:2, ], template.df))
+    expect_message(expect_null(old()), "nothing to plot")
 })
 
 test_that("the coverage plot shows the counts of the templates by group", {
