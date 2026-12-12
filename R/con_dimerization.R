@@ -203,15 +203,18 @@ compute_all_self_dimers <- function(primer.df, primer_conc, na_salt_conc,
 select_min_cross_idx <- function(deltaG, primers) {
     # select smallest deltaG idx from data frame of interaction terms, in the order
     # of the primers (NA if nothing is available)
-    indices <- seq_along(primers)
-    sel.idx <- unlist(lapply(indices, function(x) {
-        idx <- which(deltaG$Idx1 == x | deltaG$Idx2 == x)
-        if (length(idx) == 0) {
-            return(NA)
+    # rows of each primer, found once (a row belongs to both of its primers)
+    rows <- seq_len(nrow(deltaG))
+    owner <- c(deltaG$Idx1, deltaG$Idx2)
+    by_primer <- split(c(rows, rows), factor(owner, levels = seq_along(primers)))
+    sel.idx <- vapply(by_primer, function(idx) {
+        if (length(idx) == 0 || all(is.na(deltaG$DeltaG[idx]))) {
+            return(NA_integer_)
         }
-        min.idx <- which.min(deltaG$DeltaG[idx])
-        ret <- idx[min.idx]
-    }))
+        # the first row of the smallest energy, in the order of the table
+        idx <- sort(unique(idx))
+        idx[which.min(deltaG$DeltaG[idx])]
+    }, integer(1), USE.NAMES = FALSE)
     return(sel.idx)
 }
 #' Cross dimerization

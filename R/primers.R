@@ -1276,6 +1276,9 @@ get_analysis_mode <- function(primers) {
     if (length(primers) == 0) {
         return(NULL)
     }
+    if (nrow(primers) == 0) {
+        return("both") # nothing to tell the direction from
+    }
     mode <- "both"
     if (all(primers$Forward == "" | is.na(primers$Forward))) {
         mode <- "rev"
@@ -1355,7 +1358,8 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
         # retrieve only the allowed coverage events
         if (length(allowed.mismatches) != 0) {
             # select only events with less or equal the allowed number of mismatches
-            cvg.data <- cvg.data[cvg.data$Number_of_mismatches <= allowed.mismatches,]
+            cvg.data <- cvg.data[which(cvg.data$Number_of_mismatches <=
+                allowed.mismatches), ]
         } 
         cvd <- unique(cvg.data$Template)
     }

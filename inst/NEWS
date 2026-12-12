@@ -1,4 +1,7 @@
 ## Version 1.99.1
+- Reading templates with "." as the gap character no longer empties the sequences; a binding region that starts on a gap
+  starts at the next base; leaders given as a file are matched to their own templates; "rm.keywords" are plain,
+  case-insensitive words.
 - suggest_binding_regions() ranks the intervals by the share of templates with a candidate first, then by the number of
   primers. The off-target term of the design score is 0.75 times the worst primer plus 0.25 times the mean of all
   primers, so that improving any primer changes the score; design scores can differ from earlier 1.99 builds. The

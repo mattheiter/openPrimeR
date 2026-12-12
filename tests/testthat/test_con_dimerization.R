@@ -66,3 +66,10 @@ test_that("Cross Dimerization", {
     # the energy does not get weaker than it was
     expect_lte(test.df[, "Cross_Dimer_DeltaG"], prev.G + 1e-6)
 })
+
+test_that("E10-16: the smallest cross dimer is found for every primer", {
+    d <- data.frame(Idx1 = c(1, 1, 2), Idx2 = c(2, 3, 3),
+        DeltaG = c(-5, -9, -7))
+    expect_equal(openPrimeR:::select_min_cross_idx(d, c("a", "b", "c", "d")),
+        c(2L, 3L, 2L, NA))
+})

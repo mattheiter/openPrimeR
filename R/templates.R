@@ -242,7 +242,7 @@ remove_seqs_by_keyword <- function(template.df, keyword = "partial") {
         # nothing to remove
         return(template.df)
     }
-    rm.idx <- unique(unlist(lapply(keyword, function(x) grep(x, template.df$Header))))
+    rm.idx <- unique(unlist(lapply(keyword, function(x) grep(tolower(x), tolower(template.df$Header), fixed = TRUE))))
     if (length(rm.idx) != 0) {
         template.df <- template.df[-rm.idx, ]
     }

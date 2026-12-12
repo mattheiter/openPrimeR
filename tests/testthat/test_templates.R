@@ -32,3 +32,20 @@ test_that("area 7: limits are compared by name", {
     expect_equal(unname(check(c(min = 1, max = 5), c(min = 2, max = 9))),
         c(FALSE, TRUE))
 })
+
+test_that("E10-16: gaps, keywords and leaders of historic code", {
+    ungap <- openPrimeR:::ungap_sequence
+    expect_equal(ungap(c("ac.gt", "a..c"), "."), c("acgt", "ac"))
+    interval <- function(seq, start, end) {
+        df <- data.frame(InputSequence = seq, stringsAsFactors = FALSE)
+        unlist(openPrimeR:::binding_interval_ungapped(df, start, end, "-"))
+    }
+    expect_equal(interval("-acgtacgtacgt", 1, 4), c(1, 3))
+    expect_equal(interval("a-cgtacgtacgt", 2, 5), c(2, 4))
+    expect_equal(interval("acgtacgt", 2, 5), c(2, 5))
+    data(Ippolito, envir = environment())
+    kept <- openPrimeR:::remove_seqs_by_keyword(template.df[1:5, ], "(")
+    expect_equal(nrow(kept), 5)
+    expect_equal(openPrimeR:::get_analysis_mode(primer.df[0, ]), "both")
+    expect_equal(openPrimeR:::get_analysis_mode(primer.df[1:3, ]), "fw")
+})

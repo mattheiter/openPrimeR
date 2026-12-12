@@ -9,22 +9,21 @@
 #' @return \code{seqs} with gaps removed.
 #' @keywords internal
 ungap_sequence <- function(seqs, gap.char = "-") {
-    seqs <- gsub(gap.char, "", seqs)
+    seqs <- gsub(gap.char, "", seqs, fixed = TRUE)
     return(seqs)
 }
 binding_interval_ungapped <- function(template.df, start, end, gap.char) {
     # adjust the binding positions with gaps to those without gaps
     # gap count from start of seq until the end of the allowed region
-    gap.count.before <- sapply(
-        strsplit(substring(template.df$InputSequence, 1, start), split = ""),
-        function(x) length(which(x == gap.char))
-    )
-    gap.count.within <- sapply(
-        strsplit(substring(template.df$InputSequence, start, end), split = ""),
-        function(x) length(which(x == gap.char))
-    )
+    # a start on a gap is the next residue: count the gaps before the start
+    gaps_until <- function(position) {
+        vapply(strsplit(substring(template.df$InputSequence, 1, position),
+            split = ""), function(x) sum(x == gap.char), numeric(1))
+    }
+    gap.count.before <- gaps_until(start - 1)
+    gap.count.until.end <- gaps_until(end)
     start <- start - gap.count.before
-    end <- end - gap.count.before - gap.count.within
+    end <- end - gap.count.until.end
     return(list(start, end))
 }
 #' Retrieval of Binding Regions
@@ -202,7 +201,7 @@ create_uniform_leaders <- function(fw.interval, rev.interval, template.df, gap.c
         if (rev.interval[1] > rev.interval[2]) {
             stop("Reverse binding region was no proper interval.")
         }
-    } else if (length(rev.interval) > 1) {
+    } else if (length(rev.interval) > 0) {
         stop("Reverse binding region was no proper interval.")
     }
     fw.leaders <- retrieve_leader_region(template.df, "fw", fw.interval[1], fw.interval[2], gap.char, FALSE)
@@ -466,6 +465,8 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
     sel.idx <- idx[sel.idx.lex] # ids of the leader.seqs with a template
     ######
     template.df <- lex.seq[sel.idx.lex, ]
+    # the templates' own identifiers, before columns of the leaders are added
+    own.identifier <- template.df$Identifier
     idx.add <- which(!(colnames(l.seq) %in% colnames(template.df)))
     leader.col <- paste("Allowed", "_", direction, sep = "")
     template.df[, leader.col] <- l.seq$Allowed[sel.idx] # replace the leader
@@ -516,7 +517,7 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
         my_warning("LeadersNotFound", warn.msg)
     }
     final.df <- retrieve_leader_region(template.df, direction, leader.s, leader.e, gap.char, TRUE) # retrieve leader region: overwrites values of other directions
-    final.df <- cbind(final.df, "TemplateIdentifier" = template.df$Identifier)
+    final.df <- cbind(final.df, "TemplateIdentifier" = own.identifier)
     if (FALSE) {
         if (any(leader.s.ok)) {
             # set allowed region start/end
