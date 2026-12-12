@@ -36,7 +36,8 @@ std::optional<double> binding_energy(std::span<const BaseMask> primer,
     if (primer.size() != site.size()) {
         throw std::invalid_argument("a primer and its site differ in length");
     }
-    if (primer.size() > max_structure_length) {
+    // nothing to bind, or too long for the model: no energy
+    if (primer.empty() || primer.size() > max_structure_length) {
         return std::nullopt;
     }
     const auto listed = site_variants(primer, site);

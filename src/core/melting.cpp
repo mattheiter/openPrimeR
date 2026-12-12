@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cmath>
 #include <limits>
 #include <string>
 #include <unordered_map>
@@ -38,6 +39,10 @@ Single melt_variant(const std::string &variant,
         oligotm(variant.c_str(), conditions.oligo, conditions.monovalent,
                 conditions.divalent, conditions.dntp, 0, 0.6, 0,
                 santalucia_auto, santalucia, 0);
+    // oligotm gives an error value for sequences over its length limit
+    if (result.Tm == OLIGOTM_ERROR) {
+        return {nan, nan, nan};
+    }
     return {result.Tm, nan, nan};
 }
 
@@ -60,6 +65,10 @@ std::optional<Melting> melting(std::string_view primer,
     result.highest = -std::numeric_limits<double>::infinity();
     for (const std::string &variant : *listed) {
         const Single one = melt_variant(variant, diluted);
+        if (std::isnan(one.temperature)) {
+            // no temperature for a variant: none for the primer
+            return std::nullopt;
+        }
         result.highest = std::max(result.highest, one.temperature);
         if (one.temperature < result.lowest) {
             result.lowest = one.temperature;

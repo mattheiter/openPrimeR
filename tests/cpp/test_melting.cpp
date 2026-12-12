@@ -83,16 +83,16 @@ TEST_CASE("the temperature follows the conditions in the expected direction") {
     CHECK(must(openprimer::melting(primer, warm)).lowest == base);
 }
 
-TEST_CASE(
-    "a primer longer than thal takes melts as oligotm, without energies") {
-    const std::string longer(80, 'A');
-    const std::string sequence = "GATTACAGCT" + longer + "CCGGTTAA";
+TEST_CASE("a primer that no model can melt has no temperature") {
+    // thal takes up to 60 bases and oligotm up to 36: nothing is left above
+    // 60, where oligotm returns an error value instead of a temperature
     const auto c = conditions();
-    const auto found = must(openprimer::melting(sequence, c));
-    CHECK(found.lowest ==
-          doctest::Approx(oligotm_of(sequence, c)).epsilon(1e-9));
-    CHECK(std::isnan(found.enthalpy));
-    CHECK(std::isnan(found.entropy));
+    const std::string sixty(60, 'A');
+    CHECK(openprimer::melting(sixty + "T", c) == std::nullopt);
+    CHECK(openprimer::melting("GATTACAGCT" + std::string(80, 'A') + "CCGG", c) ==
+          std::nullopt);
+    // 60 bases are still melted by thal
+    CHECK(openprimer::melting(sixty, c).has_value());
 }
 
 TEST_CASE("an ambiguous primer reports its lowest and highest variant") {

@@ -124,3 +124,12 @@ test_that("a limit needs a known property", {
     bad <- list(nonsense = c(0, 1))
     expect_error(openPrimeR:::store_tiered(store, bad, pcr))
 })
+
+test_that("a primer too long for the melting models has no temperature", {
+    data(Ippolito, envir = environment())
+    long <- paste(rep("acgtgcatgc", 7), collapse = "")
+    tm <- primer_property(c(long, "caggtgcagctggtggagtc"), "melting_lowest",
+        PCR(settings))
+    expect_true(is.na(tm[1]))
+    expect_gt(tm[2], 50)
+})
