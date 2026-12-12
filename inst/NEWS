@@ -1,4 +1,4 @@
-## Version 1.99.0
+## Version 1.99.1
 - The order of groups and templates in the coverage tables (get_template_cvg_data(), the covered templates of
   get_cvg_ratio() and the template numbers of update_primer_cvg()) is the byte order of the IDs and no longer depends on
   the locale of the computer (version 1 and earlier versions of this one followed the locale: on Windows the order was a
