@@ -718,6 +718,46 @@ setMethod("plot_constraint_fulfillment",
             legend.key.size = grid::unit(0.5, "cm"))
     return(p)
 })
+#' Cells of the Comparison of Constraint Fulfillment
+#'
+#' @param ratios The data frame of \code{prepare_constraint_plot} with
+#' \code{Run}, \code{Constraint} and \code{Ratio}, including the
+#' constraint \code{all}.
+#' @return A data frame with a row for each set and constraint: \code{Run}
+#' (a factor, the sets with the most primers passing everything first),
+#' \code{Label} (a factor, the hardest constraint first, the overall row in
+#' the part \code{Overall}), \code{Ratio}, \code{Text} and \code{Dark}
+#' (whether the text on the tile has to be white).
+#' @keywords internal
+fulfillment_matrix <- function(ratios) {
+    cells <- data.frame(Run = as.character(ratios$Run),
+        Constraint = as.character(ratios$Constraint), Ratio = ratios$Ratio,
+        stringsAsFactors = FALSE)
+    overall <- cells$Constraint == "all"
+    mean.ratio <- tapply(cells$Ratio[!overall], cells$Constraint[!overall],
+        mean)
+    hardest <- names(mean.ratio)[order(mean.ratio, names(mean.ratio),
+        method = "radix")]
+    names.of <- unlist(constraints_to_unit(hardest, FALSE))
+    labels <- constraint_labels(hardest, names.of)
+    overall.label <- "All constraints"
+    cells$Label <- ifelse(overall, overall.label,
+        labels[match(cells$Constraint, hardest)])
+    cells$Part <- ifelse(overall, "Overall", "Constraints")
+    # the sets that pass most come first
+    by.set <- cells$Ratio[overall][match(unique(cells$Run),
+        cells$Run[overall])]
+    runs <- unique(cells$Run)[order(-by.set, unique(cells$Run),
+        method = "radix")]
+    cells$Run <- factor(cells$Run, levels = runs)
+    # top to bottom: the hardest constraint first, the overall row last
+    cells$Label <- factor(cells$Label, levels = rev(c(labels, overall.label)))
+    cells$Part <- factor(cells$Part, levels = c("Constraints", "Overall"))
+    cells$Text <- paste0(round(100 * cells$Ratio), "%")
+    cells$Dark <- factor(cells$Ratio < 0.35, levels = c(FALSE, TRUE))
+    cells
+}
+
 #' Comparison of Evaluation Results.
 #'
 #' Plots the percentage of primers fulfilling the specified
@@ -741,7 +781,9 @@ setMethod("plot_constraint_fulfillment",
         require_packages("ggplot2", "plotting")
 
     constraint.settings <- constraints(settings)[names(constraints(settings)) %in% active.constraints]
-    new.df <- prepare_constraint_plot(primers, constraint.settings, plot.p.vals) 
+    # the Tm spread of a set is covered by the Tm range of its primers
+    new.df <- prepare_constraint_plot(primers, constraint.settings,
+        plot.p.vals, all.row = TRUE, drop = "melting_temp_diff")
     if (length(new.df) == 0) {
         # no constraint to plot
         return(NULL)
@@ -757,26 +799,42 @@ setMethod("plot_constraint_fulfillment",
             highlight.set <- highlight.set[!is.na(m)]
         }
     }
-    constraint.names <- unlist(constraints_to_unit(levels(new.df$Constraint), FALSE))
-    pal <- getOption("openPrimeR.plot_colors")["Constraint"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(new.df[, "Constraint"])))
-    # plot
-    p <- ggplot2::ggplot(new.df) + 
-            ggplot2::geom_bar(mapping = ggplot2::aes(x = .data[["Constraint"]], y = .data[["Ratio"]], 
-            fill = .data[["Constraint"]]), position = "dodge", stat = "identity") +
-            ggplot2::scale_y_continuous(labels = percent_labels) + ggplot2::ylab("Fulfillment ratio") + 
-            ggplot2::xlab("Constraint") + ggplot2::ggtitle("Evaluation of constraints") + 
-            ggplot2::theme(
-            axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)) +
-            ggplot2::facet_wrap(~Run, ncol = ncol) + 
-            ggplot2::guides(fill = "none") + # remove legend: is redundant here
-            ggplot2::scale_x_discrete(labels = constraint.names) + 
-           ggplot2::scale_fill_manual(labels = constraint.names, values = colors)
-
+    cells <- fulfillment_matrix(new.df)
+    runs <- levels(cells$Run)
+    show.text <- length(runs) <= 14
+    ratio.colors <- c("#7F1626", "#E58A82", "#F6E3DF", "#9DBFDD")
+    p <- ggplot2::ggplot(cells, ggplot2::aes(x = .data[["Run"]],
+            y = .data[["Label"]])) +
+        ggplot2::geom_tile(ggplot2::aes(fill = .data[["Ratio"]]),
+            colour = "white", linewidth = 0.8) +
+        ggplot2::scale_fill_gradientn(colours = ratio.colors,
+            values = c(0, 0.4, 0.7, 1), limits = c(0, 1),
+            labels = percent_labels, name = "Primers passing",
+            guide = ggplot2::guide_colourbar(barwidth = 8, barheight = 0.6,
+                title.position = "left", title.vjust = 0.8)) +
+        ggplot2::scale_x_discrete(position = "top") +
+        ggplot2::facet_grid(Part ~ ., scales = "free_y", space = "free_y") +
+        ggplot2::labs(title = "Primer quality control by set",
+            subtitle = "Share of the primers of each set that pass a constraint",
+            x = NULL, y = NULL) +
+        ggplot2::coord_cartesian(clip = "off") +
+        theme_openprimer() +
+        ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            strip.text = ggplot2::element_blank(),
+            panel.spacing.y = grid::unit(10, "pt"),
+            axis.text.x = ggplot2::element_text(size = 10, angle = 45,
+                hjust = 0, vjust = 0),
+            plot.margin = grid::unit(c(5, 60, 5, 5), "pt"),
+            legend.position = "top", legend.justification = "left")
+    if (show.text) {
+        p <- p + ggplot2::geom_text(ggplot2::aes(label = .data[["Text"]],
+            colour = .data[["Dark"]]), size = 3.2, show.legend = FALSE) +
+            ggplot2::scale_colour_manual(values = c("grey10", "white"))
+    }
     if (length(highlight.set) != 0) {
-        # highlight selected sets (facet part can't be colored!!)
-        highlights <- data.frame(Run = highlight.set)
-        p <- p + ggplot2::geom_rect(data=highlights,ggplot2::aes(xmin=-Inf, xmax=Inf, ymin=-Inf, ymax=Inf), fill='red', alpha=0.1)
+        marked <- cells[cells$Run %in% highlight.set, ]
+        p <- p + ggplot2::geom_tile(data = marked, fill = NA,
+            colour = "black", linewidth = 1)
     }
     return(p)
 })

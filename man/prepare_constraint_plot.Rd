@@ -4,7 +4,13 @@
 \alias{prepare_constraint_plot}
 \title{Preparation of Comparison Plot for Evaluation.}
 \usage{
-prepare_constraint_plot(primer.data, constraint.settings, plot.p.vals = FALSE)
+prepare_constraint_plot(
+  primer.data,
+  constraint.settings,
+  plot.p.vals = FALSE,
+  all.row = FALSE,
+  drop = NULL
+)
 }
 \arguments{
 \item{primer.data}{List with objects of class \code{Primers}. Each 
@@ -16,6 +22,11 @@ in \code{primer.data}.}
 
 \item{plot.p.vals}{Whether p-values from Fisher's exact test
 should be annotated for every primer set.}
+
+\item{all.row}{Whether to add the share of primers that fulfill all
+constraints (the constraint \code{all}).}
+
+\item{drop}{Constraints to leave out.}
 }
 \value{
 Plot indicating the ratio of primers

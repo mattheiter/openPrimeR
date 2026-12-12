@@ -291,3 +291,49 @@ test_that("the fulfillment plot gives each failed tile its deviation", {
     plain <- suppressWarnings(show(FALSE))$data
     expect_false("Shade" %in% names(plain))
 })
+
+test_that("the comparison of sets is a matrix of constraints and sets", {
+    data(Comparison, envir = environment())
+    sel <- c(1, 5, 12)
+    check <- function(i) {
+        check_constraints(primer.data[[i]], template.data[[i]], settings)
+    }
+    sets <- suppressWarnings(suppressMessages(lapply(sel, check)))
+    show <- function(...) {
+        suppressWarnings(plot_constraint_fulfillment(sets, settings, ...))
+    }
+    plot <- show()
+    cells <- plot$data
+    runs <- vapply(sets, function(x) x$Run[1], "")
+    expect_setequal(levels(cells$Run), runs)
+    # one cell for every set and row, the ratios are shares
+    expect_equal(nrow(cells), length(runs) * nlevels(cells$Label))
+    expect_true(all(cells$Ratio >= 0 & cells$Ratio <= 1))
+    expect_false("Tm spread" %in% levels(cells$Label))
+    # the last row is the share of primers that pass every constraint, and
+    # it can not exceed the share for any single constraint
+    overall <- cells[cells$Label == "All constraints", ]
+    expect_equal(as.character(overall$Part), rep("Overall", length(runs)))
+    for (run in runs) {
+        mine <- cells[cells$Run == run, ]
+        top <- mine$Ratio[mine$Label == "All constraints"]
+        expect_true(top <= min(mine$Ratio) + 1e-9)
+    }
+    # the sets with most primers passing everything come first
+    expect_false(is.unsorted(rev(overall$Ratio[order(overall$Run)])))
+    # the hardest constraint is on top
+    single <- cells[cells$Part == "Constraints", ]
+    mean.ratio <- tapply(single$Ratio, as.character(single$Label), mean)
+    shown <- rev(levels(single$Label))
+    shown <- shown[shown %in% names(mean.ratio)]
+    expect_false(is.unsorted(mean.ratio[shown]))
+    # highlighted sets get an outline, an unknown one a warning
+    marked <- show(highlight.set = runs[1])
+    expect_gt(length(marked$layers), length(plot$layers))
+    unknown <- function() {
+        plot_constraint_fulfillment(sets, settings, highlight.set = "nothing")
+    }
+    expect_warning(suppressWarnings(unknown(), classes = "deprecatedWarning"),
+        "not available")
+    ggplot2::ggplot_build(plot)
+})

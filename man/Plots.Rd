@@ -238,8 +238,12 @@ are covered by individual primers.}
 properties.
 The current constraint settings are indicated with dashed lines.}
 \item{\code{plot_constraint_fulfillment}}{(Deprecated) Visualizes which
-primers pass the constraints
-and which primers break the constraints}
+primers pass the constraints and which break them, with the distance past
+the limit for failed ones. For a list of primer sets, it shows the share of
+primers that pass each constraint in every set. The column "Amplifies
+templates" is the constraint \code{primer_coverage}: a primer passes if it
+covers at least the required number of templates (\code{min}, by default 1,
+i.e. any template).}
 \item{\code{plot_cvg_constraints}}{(Deprecated) Plots the distribution of the
 coverage constraint values.}
 \item{\code{plot_constraint_deviation}}{(Deprecated) Plots the deviation of

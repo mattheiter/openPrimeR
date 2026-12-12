@@ -84,12 +84,16 @@ get_comparison_table <- function(templates, primers, sample.name = NULL) {
 #' in \code{primer.data}.
 #' @param plot.p.vals Whether p-values from Fisher's exact test
 #' should be annotated for every primer set.
+#' @param all.row Whether to add the share of primers that fulfill all
+#' constraints (the constraint \code{all}).
+#' @param drop Constraints to leave out.
 #' @return Plot indicating the ratio of primers
 #' fulfilling the constraints specified in \code{constraint.settings}
 #' for each primer set in \code{primer.data}. 
 #' @keywords internal
 prepare_constraint_plot <- function(primer.data, 
-        constraint.settings, plot.p.vals = FALSE) {
+        constraint.settings, plot.p.vals = FALSE, all.row = FALSE,
+        drop = NULL) {
     if (length(primer.data) == 0) {
         return(NULL)
     }
@@ -105,6 +109,7 @@ prepare_constraint_plot <- function(primer.data,
     # determine available columns of the primer sets
     primer.data <- lapply(primer.data, with_eval_flags)
     eval.cols <- get_eval_cols(primer.data, constraint.settings)
+    eval.cols <- setdiff(eval.cols, paste0("EVAL_", drop))
     if (length(eval.cols) == 0) {
         # nothing to plot
         return(NULL)
@@ -138,6 +143,11 @@ prepare_constraint_plot <- function(primer.data,
             if (nrow(eval.df) != 0) {
                 df <- data.frame(t(apply(eval.df, 2, function(x) length(which(x))/nrow(eval.df))))
                 df <- cbind(Run = unique(primer.df$Run), P_value = p.val, df)
+                if (all.row) {
+                    # the primers that fulfill every constraint
+                    every <- apply(eval.df, 1, all, na.rm = TRUE)
+                    df$EVAL_all <- mean(every)
+                }
                 m.df <- melt(df, c("Run", "P_value"), variable.name = "Constraint", value.name = "Ratio")
             } else {
                 m.df <- NULL
