@@ -1,4 +1,8 @@
 ## Version 1.99.1
+- plot_constraint() shows the values of the primer properties in one design for one set and for several: a panel
+  per property in the order of the settings, the allowed range shaded, the middle half of each set as a bar, a dot per
+  primer, and the dots outside the allowed range in red. The same view replaces the boxplots of plot_cvg_constraints().
+  The melting temperature spread of the set is left out when other properties are plotted with it.
 - plot_constraint_fulfillment() is titled "Primer quality control", moves the p-value to a caption, shortens the primer
   identifiers readably, and no longer shows the melting temperature spread (a property of the set, covered by the Tm
   range) as a column of identical tiles. Failed tiles are shaded by how far the value is past the limit and show the

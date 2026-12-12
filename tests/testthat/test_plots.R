@@ -337,3 +337,69 @@ test_that("the comparison of sets is a matrix of constraints and sets", {
         "not available")
     ggplot2::ggplot_build(plot)
 })
+
+test_that("the value plot marks the values outside the allowed range", {
+    long <- data.frame(ID = paste0("p", 1:6), Run = rep(c("a", "b"), each = 3),
+        Constraint = "gc_ratio", Value = c(0.3, 0.5, 0.55, 0.45, 0.7, NA),
+        Direction = "Forward", stringsAsFactors = FALSE)
+    limits <- list(gc_ratio = c(min = 0.4, max = 0.6))
+    plot <- constraint_value_plot(long, limits)
+    data <- plot$data
+    # values that are not there are not drawn
+    expect_equal(nrow(data), 5)
+    outside <- as.character(data$Allowed) == "Outside"
+    expect_equal(data$Value[outside], c(0.3, 0.7))
+    expect_equal(levels(data$Run), c("b", "a"))
+    expect_equal(nlevels(data$Panel), 1)
+    # the allowed range is a band in the panel
+    band <- plot$layers[[1]]$data
+    expect_equal(c(band$lo, band$hi), c(0.4, 0.6))
+    # a one-sided limit extends the band to the edge
+    one <- constraint_value_plot(long, list(gc_ratio = c(min = 0.4)))
+    expect_equal(one$layers[[1]]$data$hi, Inf)
+    expect_null(constraint_value_plot(long[0, ], limits))
+    # highlighted sets are drawn in bold
+    marked <- constraint_value_plot(long, limits, highlight.set = "a")
+    expect_equal(marked$theme$axis.text.y$face, c("plain", "bold"))
+    ggplot2::ggplot_build(plot)
+})
+
+test_that("values are taken from the columns of the direction of the primer", {
+    df <- data.frame(ID = c("f", "r"), Run = "s", Forward = c("ACGT", ""),
+        Reverse = c("", "ACGT"), Tm_C_fw = c(60, NA), Tm_C_rev = c(NA, 62),
+        stringsAsFactors = FALSE)
+    columns <- list(melting_temp_range = c("Tm_C_fw", "Tm_C_rev"))
+    long <- constraint_long(df, columns)
+    expect_equal(long$ID, c("f", "r"))
+    expect_equal(long$Value, c(60, 62))
+    expect_equal(long$Direction, c("Forward", "Reverse"))
+    expect_equal(constraint_axis_labels(c("gc_ratio", "some_new_one")),
+        c("GC content (fraction of bases)", "some new one"))
+    expect_equal(without_set_property(c("gc_ratio", "melting_temp_diff")),
+        "gc_ratio")
+    expect_equal(without_set_property("melting_temp_diff"),
+        "melting_temp_diff")
+})
+
+test_that("plot_constraint shows one panel per property, for one set or many", {
+    data(Ippolito, envir = environment())
+    primer.df <- evaluated(primer.df, template.df, settings)
+    ids <- c("gc_ratio", "melting_temp_range")
+    one <- plot_constraint(primer.df, settings, ids)
+    expect_equal(nlevels(one$data$Panel), 2)
+    expect_equal(nrow(one$data), 2 * nrow(primer.df))
+    data(Comparison, envir = environment())
+    check <- function(i) {
+        check_constraints(primer.data[[i]], template.data[[i]], settings)
+    }
+    sets <- suppressWarnings(suppressMessages(lapply(c(1, 5), check)))
+    many <- plot_constraint(sets, settings, ids)
+    expect_equal(nlevels(many$data$Run), 2)
+    # the panels follow the order of the settings
+    every <- names(constraints(settings))
+    all.panels <- plot_constraint(primer.df, settings, every)$data$Panel
+    wanted <- constraint_axis_labels(setdiff(every, "melting_temp_diff"))
+    expect_equal(levels(all.panels), wanted[wanted %in% levels(all.panels)])
+    render(one)
+    render(many)
+})

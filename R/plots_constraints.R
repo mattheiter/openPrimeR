@@ -90,73 +90,12 @@ plot_constraint_histogram <- function(primer.df, con.cols, con.identifier, bound
     if (any(unlist(lapply(con.cols, function(x) !x %in% colnames(primer.df))))) {
         return(NULL)
     }
-    plot.df <- melt(asS3(primer.df), id.vars = c("ID"), 
-        measure.vars = unlist(con.cols),
-        variable.name = "Constraint", 
-        value.name = "Value")
-    # Select only fw values for fw primers etc.
-    fw.idx <- which(primer.df$Forward != "")
-    rev.idx <- which(primer.df$Reverse != "")
-    # determine whether an entry in plot df concerns forward or reverse primers or any type:
-    plot.df$Direction <- ifelse(grepl("_fw", plot.df$Constraint), "Forward", 
-                            ifelse(grepl("_rev", plot.df$Constraint), "Reverse", "Overall"))
-    plot.df.fw <- plot.df[plot.df$Direction == "Forward" & plot.df$ID %in% primer.df$ID[fw.idx],]
-    plot.df.rev <- plot.df[plot.df$Direction == "Reverse" & plot.df$ID %in% primer.df$ID[rev.idx],]
-    plot.df <- rbind(plot.df.fw, plot.df.rev, plot.df[plot.df$Direction == "Overall",])
-    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[vapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]), logical(1))]))
-    con.levels <- unique(con.names)[order(unique(con.names))]
-    constraint.names <- unlist(constraints_to_unit(con.levels, TRUE))
-    plot.df$Constraint <- factor(con.names, levels = con.levels,
-                                labels = sapply(constraint.names, function(x) {
-                                    paste(deparse(x, width.cutoff = 500L),
-                                        collapse = "")
-                                }))
-    plot.colors <- c(Forward = brewer_colors(8, "Accent")[5], Reverse = "#0B4D46", Overall = brewer_colors(8, 
-        "Accent")[2])
-    boundary.data <- NULL # store plot boundaries
-    cons <- as.character(levels(plot.df$Constraint))
-    for (i in seq_along(cons)) {
-        con <- cons[i] 
-        con.name <- con.levels[i]
-        bound <- boundaries[[con.name]] 
-        if (length(bound) == 0) {
-            warning("Bound for ", con.name, " not available.")
-            next
-        }
-        cur.bound <- data.frame(Constraint = rep(con, length(bound)),
-                                Z = bound)
-        boundary.data <- rbind(boundary.data, cur.bound)
-    }
+    long <- constraint_long(primer.df, con.cols)
     # values that were not computed cannot be drawn: say how many
-    missing <- is.na(plot.df$Value)
-    plot.df <- plot.df[!missing, , drop = FALSE]
-    caption <- if (any(missing)) {
-        paste(sum(missing), "values that were not computed are not shown")
-    } else {
-        NULL
-    }
-    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Value"]], fill = .data[["Direction"]])) +
-        ggplot2::xlab("Value") + 
-        ggplot2::ylab("Count") + ggplot2::ggtitle("Constraints", subtitle = caption) + 
-        ggplot2::scale_fill_manual(values = plot.colors) + 
-        ggplot2::geom_histogram()
-    if (length(con.identifier) > 1) {
-        # create multiple facets
-        p <- p + ggplot2::facet_wrap(as.formula("~Constraint"), scales = "free_x", ncol = 2,
-                            labeller = ggplot2::label_parsed)
-
-    } else {
-        # change y axis label to con.identifier
-        p <- p + ggplot2::xlab(con.identifier[[1]])
-    }
-    if (length(boundary.data) != 0) {
-        p <- p + ggplot2::geom_vline(data = boundary.data, 
-                    ggplot2::aes(xintercept = .data[["Z"]]),
-                    linewidth = 0.25, colour = "red", linetype = 2)
-    }
-    if (length(x.limits) != 0) {
-        # don't lose bars outside of limits
-        p <- p + ggplot2::coord_cartesian(xlim = x.limits)  
+    p <- constraint_value_plot(long, boundaries, xlim = x.limits)
+    if (!is.null(p) && any(is.na(long$Value))) {
+        p <- p + ggplot2::labs(caption = paste(sum(is.na(long$Value)),
+            "values that were not computed are not shown"))
     }
     return(p)
 }
@@ -406,6 +345,15 @@ setGeneric("plot_constraint",
         }
         standardGeneric("plot_constraint")
 })
+# The Tm spread is a property of the set, covered by the Tm range of its
+# primers: it is left out when other constraints are plotted with it.
+without_set_property <- function(constraints) {
+    if (length(constraints) > 1) {
+        constraints <- setdiff(constraints, "melting_temp_diff")
+    }
+    constraints
+}
+
 #' Histogram of Constraint Values.
 #'
 #' Plots a histogram of constraint values.
@@ -431,6 +379,7 @@ setMethod("plot_constraint",
     if (!is(primers, "Primers")) {
         stop("Please input a 'Primers' object for 'primers'.")
     }
+    active.constraints <- without_set_property(active.constraints)
     con.idx <- get_constraint_value_idx(active.constraints, primers)
     con.cols <- lapply(con.idx, function(x) names(primers)[x])
     if (length(settings) != 0 && is(settings, "DesignSettings")) {
@@ -468,6 +417,7 @@ setMethod("plot_constraint",
     if (length(primers) == 0 || length(active.constraints) == 0) {
         return(NULL)
     }
+    active.constraints <- without_set_property(active.constraints)
     #print("nfacets plot_constraint()")
     #print(nfacets)
     # check type of primers

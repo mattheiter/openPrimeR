@@ -147,3 +147,164 @@ constraint_labels <- function(ids, fallback = ids) {
     out[is.na(out)] <- fallback[is.na(out)]
     out
 }
+
+#' Axis Labels of the Constraints
+#'
+#' Names of the properties with their units, for the panels of the plots of
+#' values. Unknown constraints get their identifier with spaces.
+#'
+#' @param ids Constraint identifiers.
+#' @return A character vector of the length of \code{ids}.
+#' @keywords internal
+constraint_axis_labels <- function(ids) {
+    known <- c(
+        primer_length = "Primer length (bases)",
+        gc_clamp = "G or C among the last 5 bases",
+        gc_ratio = "GC content (fraction of bases)",
+        no_runs = "Longest run of one base",
+        no_repeats = "Longest repeat of a base pair",
+        melting_temp_range = "Melting temperature (°C)",
+        melting_temp_diff = "Melting temperature spread (°C)",
+        self_dimerization = "Self dimer ΔG at 37 °C (kcal/mol)",
+        secondary_structure = "Hairpin ΔG at 37 °C (kcal/mol)",
+        cross_dimerization = "Cross dimer ΔG at 37 °C (kcal/mol)",
+        primer_coverage = "Templates covered by the primer")
+    out <- unname(known[as.character(ids)])
+    out[is.na(out)] <- gsub("_", " ", as.character(ids)[is.na(out)])
+    out
+}
+
+#' Values of Primers in Long Form
+#'
+#' One row for each primer and property, with the values that belong to the
+#' direction of the primer (forward values for forward primers, reverse values
+#' for reverse ones, the single value of a property of both).
+#'
+#' @param df A data frame (or \code{Primers} object) with \code{ID},
+#' \code{Run}, \code{Forward}, \code{Reverse} and the value columns.
+#' @param con.cols A named list: the names are the constraints and the
+#' entries the columns with their values.
+#' @return A data frame with \code{ID}, \code{Run}, \code{Constraint} (the
+#' name), \code{Value} and \code{Direction}.
+#' @keywords internal
+constraint_long <- function(df, con.cols) {
+    df <- asS3(df)
+    cols <- unlist(con.cols)
+    owner <- rep(names(con.cols), lengths(con.cols))
+    long <- lapply(seq_along(cols), function(i) {
+        direction <- if (grepl("_fw$", cols[i])) {
+            "Forward"
+        } else if (grepl("_rev$", cols[i])) {
+            "Reverse"
+        } else {
+            "Overall"
+        }
+        keep <- switch(direction, Forward = df$Forward != "",
+            Reverse = df$Reverse != "", rep(TRUE, nrow(df)))
+        data.frame(ID = df$ID[keep], Run = df$Run[keep],
+            Constraint = rep(owner[i], sum(keep)),
+            Value = suppressWarnings(as.numeric(as.character(df[[cols[i]]])))[
+                keep],
+            Direction = rep(direction, sum(keep)), stringsAsFactors = FALSE)
+    })
+    do.call(rbind, long)
+}
+
+#' Plot of the Values of Primer Properties
+#'
+#' A panel for each property, a dot for each primer, a box for each set, and
+#' the allowed range as a shaded band. The same plot serves one set and
+#' several.
+#'
+#' @param long Values in the form of \code{constraint_long}.
+#' @param boundaries A list of the limits (\code{min} and/or \code{max}) of
+#' the constraints.
+#' @param highlight.set Sets to print in bold.
+#' @param ncol The number of columns of panels.
+#' @param show.points Whether to draw a dot for each value.
+#' @param xlim Limits of the value axis, or \code{NULL}.
+#' @return A \code{ggplot}, or \code{NULL} if there is nothing to show.
+#' @keywords internal
+constraint_value_plot <- function(long, boundaries, highlight.set = NULL,
+    ncol = NULL, show.points = TRUE, xlim = NULL) {
+    long <- long[!is.na(long$Value), , drop = FALSE]
+    if (nrow(long) == 0) {
+        return(NULL)
+    }
+    # the order of the settings, unknown constraints last
+    ids <- unique(long$Constraint)
+    ids <- ids[order(match(ids, names(boundaries)), ids, method = "radix")]
+    labels <- constraint_axis_labels(ids)
+    long$Panel <- factor(labels[match(long$Constraint, ids)], levels = labels)
+    runs <- sort(unique(as.character(long$Run)), method = "radix")
+    long$Run <- factor(as.character(long$Run), levels = rev(runs))
+    limits <- lapply(ids, function(id) {
+        b <- boundaries[[id]]
+        data.frame(Panel = labels[ids == id],
+            lo = if ("min" %in% names(b)) b[["min"]] else -Inf,
+            hi = if ("max" %in% names(b)) b[["max"]] else Inf)
+    })
+    limits <- do.call(rbind, limits)
+    limits$Panel <- factor(limits$Panel, levels = labels)
+    at <- match(as.character(long$Panel), as.character(limits$Panel))
+    inside <- long$Value >= limits$lo[at] & long$Value <= limits$hi[at]
+    states <- c("Within the allowed range", "Outside")
+    long$Allowed <- factor(ifelse(inside, states[1], states[2]),
+        levels = states)
+    single <- length(runs) == 1
+    columns <- if (!is.null(ncol)) ncol else if (length(ids) == 1) 1 else 2
+    where <- ggplot2::aes(x = .data[["Value"]], y = .data[["Run"]])
+    band <- ggplot2::aes(xmin = .data[["lo"]], xmax = .data[["hi"]],
+        ymin = -Inf, ymax = Inf)
+    p <- ggplot2::ggplot(long, where)
+    p <- p + ggplot2::geom_rect(data = limits, band, fill = "#E3EEF8",
+        inherit.aes = FALSE)
+    # the middle half of each set as a soft bar, without whiskers
+    p <- p + ggplot2::geom_boxplot(outlier.shape = NA, coef = 0, width = 0.5,
+        fill = "#CBD5DF", colour = NA)
+    if (show.points) {
+        shapes <- c(Forward = 16, Reverse = 17, Overall = 16)
+        both <- all(c("Forward", "Reverse") %in% long$Direction)
+        jitter <- ggplot2::position_jitter(width = 0, height = 0.17, seed = 1)
+        dots <- ggplot2::aes(colour = .data[["Allowed"]],
+            shape = .data[["Direction"]], alpha = .data[["Allowed"]],
+            size = .data[["Allowed"]])
+        # values inside the range are quiet, the ones outside are loud
+        p <- p + ggplot2::geom_point(dots, position = jitter)
+        p <- p + ggplot2::scale_size_manual(values = c(1.4, 2.4),
+            guide = "none")
+        p <- p + ggplot2::scale_alpha_manual(values = c(0.65, 1),
+            guide = "none")
+        shown <- if (both) c("Forward", "Reverse") else NULL
+        p <- p + ggplot2::scale_shape_manual(values = shapes, name = NULL,
+            breaks = shown)
+    }
+    p <- p +
+        ggplot2::scale_colour_manual(values = c("#2B6CA3", "#A83240"),
+            name = NULL, drop = FALSE) +
+        ggplot2::facet_wrap(~Panel, scales = "free_x", ncol = columns) +
+        ggplot2::labs(title = "Primer properties",
+            subtitle = paste("Each dot is a primer; the shaded range is",
+                "allowed", if (single) paste0("(", runs, ")") else ""),
+            x = NULL, y = NULL) +
+        theme_openprimer() +
+        ggplot2::theme(legend.position = "top",
+            legend.justification = "left",
+            panel.grid.major.y = ggplot2::element_blank(),
+            panel.spacing.x = grid::unit(24, "pt"),
+            panel.spacing.y = grid::unit(18, "pt"),
+            panel.grid.minor.x = ggplot2::element_blank(),
+            panel.grid.major.x = ggplot2::element_line(colour = "grey92"))
+    if (single) {
+        p <- p + ggplot2::theme(axis.text.y = ggplot2::element_blank())
+    }
+    if (length(highlight.set) != 0) {
+        sel <- levels(long$Run) %in% highlight.set
+        p <- p + ggplot2::theme(axis.text.y = ggplot2::element_text(
+            face = ifelse(sel, "bold", "plain")))
+    }
+    if (length(xlim) != 0) {
+        p <- p + ggplot2::coord_cartesian(xlim = xlim)
+    }
+    p
+}

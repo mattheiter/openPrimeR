@@ -212,14 +212,10 @@ plot_primer_comparison_box <- function(primer.data,
     if (any(unlist(lapply(con.cols, function(x) !x %in% colnames(plot.df))))) {
         return(NULL)
     }
-    plot.df <- melt(plot.df, id.vars = c("ID", "Run", "Forward", "Reverse"), 
-        measure.vars = unlist(con.cols),
-        variable.name = "Constraint", 
-        value.name = "Value")
-    # check whether there's any variable available for plotting ...
+    long <- constraint_long(plot.df, con.cols)
     if (length(highlight.set) != 0) {
         # check whether highlight set is specified correctly
-        m <- match(highlight.set, plot.df$Run)
+        m <- match(highlight.set, long$Run)
         na.idx <- which(is.na(m))
         if (length(na.idx) != 0) {
             msg <- paste("Highlight set not available in data:",
@@ -228,108 +224,7 @@ plot_primer_comparison_box <- function(primer.data,
             highlight.set <- highlight.set[!is.na(m)]
         }
     }
-    # Select only fw values for fw primers etc.
-    fw.idx <- which(plot.df$Forward != "")
-    rev.idx <- which(plot.df$Reverse != "")
-    plot.df$Direction <- ifelse(grepl("_fw", plot.df$Constraint), "Forward", ifelse(grepl("_rev", plot.df$Constraint), "Reverse", "Overall"))
-    plot.df.fw <- plot.df[plot.df$Direction == "Forward" & plot.df$ID %in% plot.df$ID[fw.idx],]
-    plot.df.rev <- plot.df[plot.df$Direction == "Reverse" & plot.df$ID %in% plot.df$ID[rev.idx],]
-    plot.df <- rbind(plot.df.fw, plot.df.rev, plot.df[plot.df$Direction == "Overall",])
-    ########
-    con.names <- unlist(lapply(plot.df$Constraint, function(x) names(con.cols)[vapply(seq_along(con.cols), function(y) any(x %in% con.cols[[y]]), logical(1))]))
-    con.levels <- unique(con.names)[order(unique(con.names))]
-    constraint.names <- unlist(constraints_to_unit(con.levels, TRUE))
-    plot.df$Constraint <- factor(con.names, levels = con.levels,
-                                labels = sapply(constraint.names, function(x) {
-                                    paste(deparse(x, width.cutoff = 500L),
-                                        collapse = "")
-                                }))
-    #######
-    #plot.df$Constraint <- gsub("_fw", "", plot.df$Constraint)
-    #plot.df$Constraint <- gsub("_rev", "", plot.df$Constraint)
-    title <- "Constraints"
-    boundary.data <- NULL # store plot boundaries
-    cons <- as.character(levels(plot.df$Constraint))
-    #mod.names <- unlist(lapply(con.cols, function(x) gsub("_fw", "", x[1])))
-    for (i in seq_along(cons)) {
-        con <- cons[i] 
-        con.name <- con.levels[i]
-        bound <- boundaries[[con.name]]
-        if (length(bound) == 0) {
-            warning("Constraint boundary for ", con.name, " is not available.")
-            next
-        }
-        cur.bound <- data.frame(Constraint = rep(con, length(bound)),
-                                Z = bound)
-        boundary.data <- rbind(boundary.data, cur.bound)
-    }
-    plot.df$Run <- abbreviate(plot.df$Run, getOption("openPrimeR.plot_abbrev"))
-    plot.df$Run <- factor(plot.df$Run, levels = unique(plot.df$Run)[order(as.character(unique(plot.df$Run)))])
-    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Run"]], y = .data[["Value"]], colour = .data[["Run"]])) + 
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)) +
-        ggplot2::ggtitle(title) + ggplot2::ylab("Value") +
-        ggplot2::geom_boxplot(outlier.shape = NA) +
-        ggplot2::guides(colour = "none") # remove legend: is redundant here
-    if (length(con.identifier) > 1) {
-        # multiple constraints are plotted
-        p <- p + ggplot2::facet_wrap(as.formula("~Constraint"), 
-                scales = "free_y", ncol = nfacets, 
-                labeller = ggplot2::label_parsed)
-    } else {
-        # a single constraint is plotted
-        p <- p + ggplot2::ylab(con.identifier[[1]])
-    }
-    if (show.points) {
-        p <- p + ggplot2::geom_point(alpha = 0.25, position = ggplot2::position_jitter(width = 0.25, 
-            height = 0))
-    }
-    # set colors:
-    pal <- getOption("openPrimeR.plot_colors")["Run"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df$Run)))
-    p <- p + ggplot2::scale_colour_manual(values = colors)
-    if (length(boundary.data) != 0) {
-        p <- p + ggplot2::geom_hline(data = boundary.data, ggplot2::aes(yintercept = .data[["Z"]]),
-                    linewidth = 0.25, 
-                    colour = "red", linetype = 2)
-    }
-    if (length(y.limits) != 0) {
-        p <- p + ggplot2::coord_cartesian(ylim = y.limits)  # don't lose bars outside of limits
-    }
-    annotation.constraints <- c("cross_dimerization", "self_dimerization", "secondary_structure")
-    if (length(con.cols) == 1 && names(con.cols)[1] %in% annotation.constraints) {
-        # requires library grid
-        if (names(con.cols)[1] %in% c("cross_dimerization", "self_dimerization")) {
-            text.high <- "Dimerization\nunlikely"
-            text.low <- "Dimerization\nlikely"
-        } else if (names(con.cols)[1] == "secondary_structure") {
-            text.high <- "Secondary structure\nunlikely"
-            text.low <- "Secondary structure\nlikely"
-        }
-        label.col <- "grey20"
-        text_high <- grid::textGrob(text.high, gp=grid::gpar(fontsize=13, fontface="bold", col = label.col ))
-        text_low <- grid::textGrob(text.low, gp=grid::gpar(fontsize=13, fontface="bold", col = label.col))
-        x.pos <- -1 # position on the x axis of annotation
-        high.pos <- max(plot.df$Value, na.rm = TRUE) + 0.1 * min(plot.df$Value, na.rm=TRUE)
-        low.pos <- min(plot.df$Value, na.rm = TRUE) - 0.1 * min(plot.df$Value, na.rm= TRUE)
-        #######
-        p <- p + ggplot2::theme(plot.margin = grid::unit(c(1,1,1,6), "lines")) +
-        ggplot2::annotation_custom(text_high, ymin = high.pos, ymax = high.pos, xmin=x.pos,xmax=x.pos) + 
-        ggplot2::annotation_custom(text_low,ymin = low.pos, ymax = low.pos,xmin=x.pos,xmax=x.pos) +
-        ggplot2::scale_x_discrete(expand = c(0.1,0.0)) +
-        ggplot2::geom_segment(ggplot2::aes(x = x.pos, y = high.pos + 0.25 * min(plot.df$Value, na.rm = TRUE), xend = x.pos, 
-                    yend = low.pos - 0.25 * min(plot.df$Value, na.rm = TRUE)), color = label.col, linewidth = 1.25,
-                    arrow = grid::arrow(length = grid::unit(0.03, "npc")))
-    }
-    if (length(highlight.set) != 0) {
-        # highlight selected sets
-        sel <- levels(plot.df$Run) %in% highlight.set
-        p <- p + ggplot2::theme(
-                axis.text.x = ggplot2::element_text(
-                    face=ifelse(sel, "bold","plain"),
-                    colour = ifelse(sel, 
-                            "grey20", "grey30")))
-                    #size = ifelse(sel, 
-                            #x.labels.size + 1, x.labels.size)))
-    }
+    p <- constraint_value_plot(long, boundaries, highlight.set = highlight.set,
+        ncol = nfacets, show.points = show.points, xlim = y.limits)
     return(p)
 }
