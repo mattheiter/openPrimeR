@@ -118,6 +118,7 @@ Collate:
     'plots_coverage_deprecated.R'
     'primer_significance.R'
     'primers_io.R'
+    'print_methods.R'
     'property_store.R'
     'region_ranking.R'
     'regions_table.R'

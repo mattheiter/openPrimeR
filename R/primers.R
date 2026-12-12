@@ -569,10 +569,6 @@ my_show_df <- function(x, topn = 3,
     print(toprint,right=TRUE)
     invisible()
 }
-setMethod("show", "Primers", function(object) {
-    # overwrite the 'print' function in order to limit the output
-    my_show_df(asS3(object))
-})
 setMethod("summary", "Primers", function(object) {
     stats <- primer_set_parameter_stats(object, get_analysis_mode(object), NULL)
     return(stats)

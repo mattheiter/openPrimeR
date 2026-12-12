@@ -12,12 +12,18 @@
 #'                    MoreArgs = list(settings = settings))
 #' tab <- get_comparison_table(template.data[1:3], primer.data[1:3], "IGH")
 get_comparison_table <- function(templates, primers, sample.name = NULL) {
+    if (is(templates, "Primers") && is(primers, "Templates")) {
+        stop("The arguments are in the wrong order: call ",
+            "get_comparison_table(templates, primers).", call. = FALSE)
+    }
     if (is(templates, "Templates") && is(primers, "Primers")) {
         templates <- list(templates)
         primers <- list(primers)
     } 
     if (!is(templates, "list") || !is(primers, "list")) {
-        stop("'templates' and 'primers' should be lists.")
+        stop("Pass a 'Templates' and a 'Primers' object, or a list of each, ",
+            "in this order: get_comparison_table(templates, primers).",
+            call. = FALSE)
     }
     if (length(templates) != 0) {
         if (length(sample.name) == 0) {

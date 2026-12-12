@@ -89,10 +89,6 @@ setMethod("initialize", "Templates",
         .Object <- callNextMethod(.Object, ...)
     }
 ) 
-setMethod("show", "Templates", function(object) {
-    # overwrite the 'print' function
-    my_show_df(asS3(object))
-})
 #' @rdname Input
 #' @name Input
 #' @aliases Templates-class

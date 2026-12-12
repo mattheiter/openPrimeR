@@ -266,6 +266,9 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
         best <- all.subsets[all.subsets$size == size, ]
         subset <- p.df[best$index[[1]], ]
         attr(subset, "exact") <- best$exact
+        columns <- best$index[[1]]
+        hits <- rowSums(cvg.matrix[, columns, drop = FALSE])
+        attr(subset, "coverage") <- mean(hits > 0)
         if (length(out.loc) != 0) {
             file <- file.path(out.loc, paste0("subset_k=", size, ".csv"))
             write.csv(subset, file, row.names = FALSE)
@@ -278,5 +281,6 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
         message("Some subsets are the best found, not proven optimal ",
             "(attribute 'exact').")
     }
+    class(top.primers) <- c("PrimerSubsets", "list")
     top.primers
 }

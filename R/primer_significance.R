@@ -68,7 +68,10 @@ primer_significance <- function(primer.df, set.name = NULL, active.constraints =
         set.name <- primer.df$Run[1]
     } 
     if (length(set.name) > 1) {
-        stop("Set name should have length 1.")
+        stop("'set.name' should be one name for the set (the second argument ",
+            "of primer_significance(), by default the Run of the primers); ",
+            "the function takes evaluated primers and no templates.",
+            call. = FALSE)
     }
     # evaluate counts of primer.df
     primer.df <- with_eval_flags(primer.df)

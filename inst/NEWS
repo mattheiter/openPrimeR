@@ -1,4 +1,18 @@
 ## Version 1.99.1
+- Printing is readable. Primers (typing the object, print(), show()) show a header with the numbers of the evaluation,
+  if there is one (primers, templates, coverage, what is not covered, how many primers fail a constraint), and a table
+  with one row per primer: length, melting temperature, GC ratio, the templates it covers and the constraints it does not
+  meet by name. Primers without an evaluation show a short table and say to run check_constraints(). Templates show the
+  number, the lengths, the groups and whether and where the binding regions are set, then a table of the first
+  templates. Long tables stop after 20 rows with a note; print(x, n = Inf) or the option openPrimeR.print_rows change
+  that, print(x, full = TRUE) gives the table of version 1. The objects stay data frames: $, [, head() and
+  as.data.frame() are unchanged.
+- The tables of binding_events(), template_coverage(), primer_coverage(), constraint_values(), uncovered() and
+  validate_binding_regions() print a header and the first rows (validate_binding_regions() starts with a summary of the
+  regions). set_summary() prints like the header of the evaluation, with the groups; subset_primer_set() prints one line
+  per subset, with its coverage (attribute "coverage" of each subset). Their classes extend data.frame and list, so
+  nothing else changes.
+- get_comparison_table() and primer_significance() say what to pass when called with the arguments in the wrong order.
 - example_file() finds the example files that ship with the package by name, without system.file(): example_file()
   lists them, example_file("Homo_sapiens_TRBV_templates.fasta") gives the path. read_settings() accepts the name of a
   shipped settings file, for example read_settings("A_Taq_PCR_design"). The examples of the manual pages use them.

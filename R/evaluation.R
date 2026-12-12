@@ -338,11 +338,15 @@ evaluation <- function(x) {
 
 #' @rdname evaluation
 #' @export
-binding_events <- function(x) evaluation(x)$events
+binding_events <- function(x) {
+    result_table(evaluation(x)$events, "Binding events")
+}
 
 #' @rdname evaluation
 #' @export
-template_coverage <- function(x) evaluation(x)$templates
+template_coverage <- function(x) {
+    result_table(evaluation(x)$templates, "Template coverage")
+}
 
 #' @rdname evaluation
 #' @export
@@ -351,22 +355,30 @@ primer_coverage <- function(x) {
     names(table)[names(table) == "covered"] <- "n_covered"
     names(table)[names(table) == "unique"] <- "n_unique"
     names(table)[names(table) == "off_target"] <- "n_off_target"
-    table
+    result_table(table, "Primer coverage")
 }
 
 #' @rdname evaluation
 #' @export
-constraint_values <- function(x) evaluation(x)$constraints
+constraint_values <- function(x) {
+    result_table(evaluation(x)$constraints, "Constraint values")
+}
 
 #' @rdname evaluation
 #' @export
-set_summary <- function(x) evaluation(x)$set
+set_summary <- function(x) {
+    set <- evaluation(x)$set
+    class(set) <- c("SetSummary", "list")
+    set
+}
 
 #' @rdname evaluation
 #' @export
 uncovered <- function(x) {
     table <- evaluation(x)$templates
-    table[!table$covered, c("template", "group", "reason"), drop = FALSE]
+    columns <- c("template", "group", "reason")
+    result_table(table[!table$covered, columns, drop = FALSE],
+        "Templates not covered")
 }
 
 #' Coverage as Text
@@ -381,20 +393,8 @@ format_coverage <- function(n, total) {
 
 #' @export
 print.Evaluation <- function(x, ...) {
-    set <- x$set
-    cat("Evaluation of ", set$primers, " primers on ", set$templates,
-        " templates\n", sep = "")
-    covered <- round(set$coverage * set$templates)
-    cat("Coverage: ", format_coverage(covered, set$templates), "\n", sep = "")
-    if (length(set$uncovered) > 0) {
-        why <- paste0(names(set$uncovered), " (", as.integer(set$uncovered),
-            ")", collapse = ", ")
-        cat("Not covered: ", why, "\n", sep = "")
-    }
-    checked <- x$constraints$passed
-    failed <- x$constraints[!is.na(checked) & !checked, ]
-    cat("Constraints not met: ", length(unique(failed$primer)), " of ",
-        set$primers, " primers\n", sep = "")
+    failed <- failed_primer_count(x$constraints)
+    cat(paste0(evaluation_header(x$set, failed), "\n"), sep = "")
     cat("Tables: binding_events(), template_coverage(), primer_coverage(), ",
         "constraint_values(), set_summary()\n", sep = "")
     invisible(x)

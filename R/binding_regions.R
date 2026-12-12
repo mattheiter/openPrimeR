@@ -215,5 +215,9 @@ validate_binding_regions <- function(template.df, direction = c("fw", "rev"),
             bad[["outlying"]], " outlying of ", length(status), " templates.",
             call. = FALSE)
     }
-    result
+    have <- paste0(sum(!missing), " of ", length(status),
+        " templates have a region, ", range_text(length.of[!missing]), " nt")
+    summary <- c(have, paste0("Status: ", count_text(status)))
+    result_table(result, paste0("Binding region validation (", direction, ")"),
+        summary)
 }

@@ -33,10 +33,18 @@ test_that("the tables are computed once, when first read", {
 
 test_that("the accessors return the tables", {
     ev <- evaluation(evaluated_set())
-    expect_identical(binding_events(ev), ev$events)
-    expect_identical(template_coverage(ev), ev$templates)
-    expect_identical(constraint_values(ev), ev$constraints)
-    expect_identical(set_summary(ev), ev$set)
+    # the tables only differ in the class that controls the printing
+    plain <- function(x) {
+        class(x) <- setdiff(class(x), c("ResultTable", "SetSummary"))
+        attr(x, "what") <- NULL
+        attr(x, "after") <- NULL
+        x
+    }
+    expect_s3_class(binding_events(ev), "data.frame")
+    expect_identical(plain(binding_events(ev)), ev$events)
+    expect_identical(plain(template_coverage(ev)), ev$templates)
+    expect_identical(plain(constraint_values(ev)), ev$constraints)
+    expect_identical(plain(set_summary(ev)), ev$set)
     pc <- primer_coverage(ev)
     wanted <- c("n_covered", "coverage", "n_unique", "n_off_target", "passed")
     expect_true(all(wanted %in% names(pc)))
