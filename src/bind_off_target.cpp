@@ -82,6 +82,9 @@ Rcpp::List rcpp_off_targets(
     std::vector<openprimer::Strand> intended;
     intended.reserve(static_cast<std::size_t>(reverse.size()));
     for (const int value : reverse) {
+        if (value == NA_LOGICAL) {
+            Rcpp::stop("The direction of every primer must be known (no NA).");
+        }
         intended.push_back(value != 0 ? openprimer::Strand::minus
                                       : openprimer::Strand::plus);
     }
@@ -94,8 +97,8 @@ Rcpp::List rcpp_off_targets(
     rules.max_product_length = static_cast<std::size_t>(max_product_length);
     rules.max_product_mismatches =
         static_cast<std::size_t>(max_product_mismatches);
-    rules.max_sites = static_cast<std::size_t>(max_sites);
-    rules.max_products = static_cast<std::size_t>(max_products);
+    rules.max_sites = openprimer::r::count_argument(max_sites, "max_sites");
+    rules.max_products = openprimer::r::count_argument(max_products, "max_products");
     rules.summarize = summarize;
     rules.coding_plus =
         openprimer::r::codings(plus_state, plus_begin, plus_phase,

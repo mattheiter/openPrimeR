@@ -6,6 +6,7 @@
 
 #include <Rcpp.h>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,10 @@ std::string label(const Rcpp::CharacterVector &strings, R_xlen_t index,
 // the elements as C++ strings; NA is an error
 std::vector<std::string> strings(const Rcpp::CharacterVector &values,
                                  const char *what);
+
+// A count or limit given as a double: NaN and negative values are errors, and a
+// value beyond what the type holds (Inf, for no limit) is the largest value.
+std::uint64_t count_argument(double value, const char *what);
 
 // R interrupts stop the computation; a finite timeout gives it a deadline
 Control control(double timeout_seconds);

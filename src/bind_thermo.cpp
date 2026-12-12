@@ -83,8 +83,8 @@ rcpp_melting_temperatures(const Rcpp::CharacterVector &primers,
     for (R_xlen_t i = 0; i < size; ++i) {
         const auto &one = found[static_cast<std::size_t>(i)];
         if (one) {
-            lowest[i] = one->lowest;
-            highest[i] = one->highest;
+            lowest[i] = value(one->lowest);
+            highest[i] = value(one->highest);
             enthalpy[i] = value(one->enthalpy);
             entropy[i] = value(one->entropy);
         }
@@ -138,7 +138,8 @@ Rcpp::DataFrame rcpp_primer_hairpins(const Rcpp::CharacterVector &primers,
                                    Rcpp::Named("stringsAsFactors") = false);
 }
 
-// The dimers of pairs of primers, in kcal/mol at 37 C (0 where nothing pairs),
+// The dimers of pairs of primers, in kcal/mol at the temperature given in K
+// (0 where nothing pairs),
 // with the structure as three lines of text if `structures`. NA for empty
 // primers, primers with more than 60 bases and pairs with too many variants.
 // The concentrations are those of rcpp_binding_energies.
@@ -200,7 +201,7 @@ Rcpp::NumericVector rcpp_binding_quality(const Rcpp::NumericVector &free_energy,
     try {
         rules.check();
     } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
+        Rcpp::stop("%s", problem.what());
     }
     Rcpp::NumericVector result(free_energy.size());
     for (R_xlen_t i = 0; i < free_energy.size(); ++i) {

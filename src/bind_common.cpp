@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <cstddef>
 #include <optional>
 #include <utility>
@@ -34,7 +35,22 @@ std::vector<std::string> strings(const Rcpp::CharacterVector &values,
     return result;
 }
 
+std::uint64_t count_argument(double value, const char *what) {
+    if (std::isnan(value) || value < 0) {
+        Rcpp::stop("%s must be a number that is not negative.", what);
+    }
+    // 2^64 is the first double that no std::uint64_t holds
+    constexpr double beyond = 18446744073709551616.0;
+    if (value >= beyond) {
+        return std::numeric_limits<std::uint64_t>::max();
+    }
+    return static_cast<std::uint64_t>(value);
+}
+
 Control control(double timeout_seconds) {
+    if (std::isnan(timeout_seconds) || timeout_seconds < 0) {
+        Rcpp::stop("The timeout must be a number of seconds, not negative.");
+    }
     Control result;
     // runs on R's thread and throws if the user interrupted
     result.poll = [] { Rcpp::checkUserInterrupt(); };

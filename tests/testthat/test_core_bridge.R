@@ -103,3 +103,17 @@ test_that("a running core computation can be interrupted", {
     # and the core works afterwards
     expect_identical(openPrimeR:::core_wait(5, 1, threads = 2), 5L)
 })
+
+test_that("limits and timeouts of the bindings are checked", {
+    expect_error(openPrimeR:::rcpp_choose_threads(0L, NaN, 0), "not negative")
+    expect_error(openPrimeR:::rcpp_choose_threads(0L, -1, 0), "not negative")
+    # no limit: Inf is the largest number, not undefined
+    expect_no_error(openPrimeR:::rcpp_choose_threads(0L, Inf, 0))
+    primers <- c("caggtgcagctggtggagtc")
+    pcr <- c(0, 0.0015, 0.05, 0, 0.0008, 2e-7, 1e-11)
+    expect_no_error(openPrimeR:::rcpp_melting_temperatures(primers, pcr, 1L))
+    # a primer of 70 bases has no melting temperature
+    long <- paste(rep("acgtgcatgc", 7), collapse = "")
+    found <- openPrimeR:::rcpp_melting_temperatures(long, pcr, 1L)
+    expect_true(is.na(found$lowest))
+})

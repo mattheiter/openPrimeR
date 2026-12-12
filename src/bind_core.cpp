@@ -19,8 +19,8 @@ Rcpp::List rcpp_choose_threads(int requested, double shared_bytes,
     const openprimer::Machine machine = openprimer::detect_machine();
     const openprimer::ThreadChoice choice = openprimer::choose_threads(
         static_cast<unsigned>(requested > 0 ? requested : 0),
-        {static_cast<std::uint64_t>(shared_bytes),
-         static_cast<std::uint64_t>(bytes_per_thread)},
+        {openprimer::r::count_argument(shared_bytes, "shared_bytes"),
+         openprimer::r::count_argument(bytes_per_thread, "bytes_per_thread")},
         machine);
     return Rcpp::List::create(
         Rcpp::Named("threads") = static_cast<int>(choice.threads),

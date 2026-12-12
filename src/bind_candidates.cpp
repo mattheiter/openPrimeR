@@ -45,8 +45,13 @@ regions_of(const std::vector<std::string> &texts,
         openprimer::Region region{0, texts[i].size()};
         const auto k = static_cast<R_xlen_t>(i);
         if (begin[k] != NA_INTEGER && end[k] != NA_INTEGER) {
-            region.begin = static_cast<std::size_t>(std::max(0, begin[k]));
-            region.end = static_cast<std::size_t>(std::max(0, end[k]));
+            // a region may reach past its template or be empty: clamp it
+            const std::size_t length = texts[i].size();
+            region.begin = std::min(
+                length, static_cast<std::size_t>(std::max(0, begin[k])));
+            region.end = std::clamp(
+                static_cast<std::size_t>(std::max(0, end[k])), region.begin,
+                length);
         }
         regions.push_back(region);
     }
@@ -85,7 +90,7 @@ openprimer::EnumerationOptions options_of(int min_length, int max_length,
     options.max_length = static_cast<std::size_t>(max_length);
     options.rule = overlap ? openprimer::RegionRule::overlap
                            : openprimer::RegionRule::within;
-    options.max_degeneracy = static_cast<std::uint64_t>(max_degeneracy);
+    options.max_degeneracy = openprimer::r::count_argument(max_degeneracy, "max_degeneracy");
     return options;
 }
 
@@ -167,7 +172,7 @@ SEXP rcpp_initial_candidates(SEXP sequences_sexp, SEXP region_begin_sexp,
         std::vector<openprimer::Template> oriented;
         oriented.reserve(texts.size());
         for (std::size_t i = 0; i < texts.size(); ++i) {
-            oriented.emplace_back(texts[i], "t" + std::to_string(i + 1),
+            oriented.emplace_back(texts[i], "template " + std::to_string(i + 1),
                                   regions[i]);
         }
         const openprimer::TemplateSet template_set(std::move(oriented), &pool,

@@ -48,6 +48,11 @@ Rcpp::List rcpp_greedy_select(const Rcpp::List &covered,
     for (std::size_t p = 0; p < primers; ++p) {
         const Rcpp::IntegerVector row = covered[static_cast<R_xlen_t>(p)];
         indices[p].assign(row.begin(), row.end());
+        // the quality of an event is looked up by bisection
+        if (!std::is_sorted(indices[p].begin(), indices[p].end())) {
+            Rcpp::stop("The templates of candidate %d must be sorted.",
+                       static_cast<int>(p) + 1);
+        }
         for (const int t : row) {
             if (t == NA_INTEGER || t < 1 || t > templates) {
                 Rcpp::stop("candidate %d covers a template that does not exist",
@@ -85,7 +90,7 @@ Rcpp::List rcpp_greedy_select(const Rcpp::List &covered,
     options.beta = beta;
     options.required = required;
     options.max_primers =
-        max_primers > 0 ? static_cast<std::size_t>(max_primers) : 0;
+        max_primers > 0 ? openprimer::r::count_argument(max_primers, "max_primers") : 0;
     options.exhaustive = exhaustive;
     openprimer::ThreadPool pool(
         static_cast<unsigned>(threads > 0 ? threads : 1));
@@ -248,7 +253,7 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
 
     openprimer::DesignOptions options;
     options.rules.max_mismatches = static_cast<std::size_t>(max_mismatches);
-    options.rules.required_3prime = static_cast<std::uint64_t>(required_3prime);
+    options.rules.required_3prime = openprimer::r::count_argument(required_3prime, "required_3prime");
     options.rules.region = definition;
     options.gate.max_free_energy = max_free_energy;
     options.gate.required_3prime = options.rules.required_3prime;
@@ -264,7 +269,7 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
                                          handle->coding, definition, reverse),
             options, pool, openprimer::r::control(timeout));
     } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
+        Rcpp::stop("%s", problem.what());
     }
     return Rcpp::XPtr<DesignHandle>(handle.release(), true);
 }
@@ -301,10 +306,10 @@ Rcpp::List rcpp_design_select(SEXP pointer, const Rcpp::NumericVector &cost,
     options.beta = beta;
     options.required = required;
     options.max_primers =
-        max_primers > 0 ? static_cast<std::size_t>(max_primers) : 0;
+        max_primers > 0 ? openprimer::r::count_argument(max_primers, "max_primers") : 0;
     options.local.max_iterations =
         local_iterations > 0 ? static_cast<std::size_t>(local_iterations) : 0;
-    options.local.seed = static_cast<std::uint64_t>(seed);
+    options.local.seed = openprimer::r::count_argument(seed, "seed");
     options.subsets.exact_limit =
         exact_limit > 0 ? static_cast<std::size_t>(exact_limit) : 0;
     const std::vector<double> costs(cost.begin(), cost.end());
@@ -339,7 +344,7 @@ Rcpp::List rcpp_design_select(SEXP pointer, const Rcpp::NumericVector &cost,
         results = handle.coverage->select(costs, options, runs, pool,
                                           openprimer::r::control(timeout));
     } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
+        Rcpp::stop("%s", problem.what());
     }
     Rcpp::List out(static_cast<R_xlen_t>(results.size()));
     for (std::size_t r = 0; r < results.size(); ++r) {
@@ -367,7 +372,7 @@ rcpp_design_replacements(SEXP pointer, const Rcpp::IntegerVector &set,
             members, static_cast<std::size_t>(position) - 1, costs, mask,
             limit > 0 ? static_cast<std::size_t>(limit) : 0);
     } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
+        Rcpp::stop("%s", problem.what());
     }
     Rcpp::IntegerVector candidates(
         static_cast<R_xlen_t>(found.candidates.size()));
@@ -396,7 +401,7 @@ Rcpp::NumericVector rcpp_design_replacement_quality(
             members, static_cast<std::size_t>(position) - 1, wanted, pool,
             openprimer::r::control(timeout));
     } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
+        Rcpp::stop("%s", problem.what());
     }
     return Rcpp::NumericVector(sums.begin(), sums.end());
 }
@@ -422,7 +427,7 @@ Rcpp::List rcpp_design_assess(SEXP pointer, const Rcpp::IntegerVector &set,
         result = handle.coverage->assess(members, costs, subsets, mask, pool,
                                          openprimer::r::control(timeout));
     } catch (const std::invalid_argument &problem) {
-        Rcpp::stop(problem.what());
+        Rcpp::stop("%s", problem.what());
     }
     return design_result_list(result);
 }

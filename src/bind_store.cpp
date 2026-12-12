@@ -95,7 +95,7 @@ Rcpp::NumericVector rcpp_store_values(SEXP pointer, const std::string &property,
         }
         return result;
     } catch (const std::invalid_argument &error) {
-        Rcpp::stop(error.what());
+        Rcpp::stop("%s", error.what());
     }
 }
 
@@ -208,6 +208,6 @@ Rcpp::List rcpp_store_tiered(SEXP pointer, const Rcpp::IntegerVector &rows,
         return Rcpp::List::create(Rcpp::Named("failed") = failed,
                                   Rcpp::Named("evaluated") = evaluated);
     } catch (const std::invalid_argument &error) {
-        Rcpp::stop(error.what());
+        Rcpp::stop("%s", error.what());
     }
 }
