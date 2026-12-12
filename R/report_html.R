@@ -13,8 +13,9 @@ report_table <- function(table, caption = NULL, escape = TRUE, class = NULL) {
         colnames(table) <- html_escape(colnames(table))
     }
     attr <- if (is.null(class)) "" else sprintf("class=\"%s\"", class)
-    html <- as.character(knitr::kable(table, format = "html",
-        row.names = FALSE, escape = FALSE, table.attr = attr))
+    html <- knitr::kable(table, format = "html", row.names = FALSE,
+        escape = FALSE, table.attr = attr)
+    html <- as.character(html)
     note <- if (!is.null(caption)) {
         sprintf("<p class=\"caption\">%s</p>", caption)
     }
