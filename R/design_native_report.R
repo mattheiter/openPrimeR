@@ -183,7 +183,12 @@ design_score <- function(opti, template.df, settings, options, binding,
         extra[["dimer"]] <- max(0, options$cross.dimer - worst) / 2
     }
     off <- off_target$primers$penalty
-    extra[["off_target"]] <- if (length(off) > 0) max(off) else 0
+    # the worst primer counts most, the mean of all primers a little
+    extra[["off_target"]] <- if (length(off) > 0) {
+        0.75 * max(off) + 0.25 * mean(off)
+    } else {
+        0
+    }
     bound <- vapply(
         reports[intersect(names(reports), c("fw", "rev"))],
         function(r) r$lower_bound, numeric(1)

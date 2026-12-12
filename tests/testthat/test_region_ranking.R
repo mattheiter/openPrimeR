@@ -83,3 +83,11 @@ test_that("bad arguments are reported", {
     expect_error(suggest_binding_regions(data.frame(a = 1), "fw"),
         "valid template")
 })
+
+test_that("intervals that reach more templates rank before smaller sets", {
+    templates <- site_templates(20)
+    ranking <- suggest_binding_regions(templates, "fw", win.len = 20,
+        width = 40, mismatches = 1, extend = 40, step = 10)
+    ok <- ranking$primers > 0
+    expect_true(all(diff(ranking$covered[ok]) <= 1e-12))
+})

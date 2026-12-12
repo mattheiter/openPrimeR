@@ -163,8 +163,9 @@ suggest_binding_regions <- function(template.df, direction = c("fw", "rev"),
             windows = n.windows, current = o == 0)
     }))
     # intervals without a candidate come last
-    ranking <- order(table$primers == 0, table$primers, -table$coverage,
-        table$start)
+    # the share of templates with a candidate comes first, then the size
+    ranking <- order(table$primers == 0, -table$covered, table$primers,
+        -table$coverage, table$start)
     table <- table[ranking, ]
     table$rank <- seq_len(nrow(table))
     rownames(table) <- NULL

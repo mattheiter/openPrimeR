@@ -346,13 +346,16 @@ result_tables <- function(primer.df, template.df, settings, events = NULL) {
     }, numeric(1))
     direction <- ifelse(primer.df$Direction == "both", "both",
         as.character(primer.df$Direction))
+    # a pair covers the templates that it amplifies; a single-direction primer
+    # the templates that it binds (it amplifies only together with the others)
+    per_primer <- ifelse(direction == "both", rowSums(cover), rowSums(own))
     binding <- events[events$status == "binds", , drop = FALSE]
     by_primer <- factor(binding$primer, levels = primer.df$ID)
     mismatches <- tapply(binding$mismatches, by_primer, mean)
     off_target <- events$primer[events$status == "off target"]
     off <- table(factor(off_target, levels = primer.df$ID))
     primers <- data.frame(primer = primer.df$ID, direction = direction,
-        covered = rowSums(own), coverage = rowSums(own) / n_templates,
+        covered = per_primer, coverage = per_primer / n_templates,
         unique = unique_count, off_target = as.integer(off),
         mean_mismatches = as.numeric(mismatches), stringsAsFactors = FALSE)
     rownames(primers) <- NULL

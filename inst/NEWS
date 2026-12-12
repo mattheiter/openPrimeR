@@ -1,4 +1,8 @@
 ## Version 1.99.1
+- suggest_binding_regions() ranks the intervals by the share of templates with a candidate first, then by the number of
+  primers. The off-target term of the design score is 0.75 times the worst primer plus 0.25 times the mean of all
+  primers, so that improving any primer changes the score; design scores can differ from earlier 1.99 builds. The
+  primer table of an evaluation counts, for a primer with both sequences, the templates that the pair amplifies.
 - design_primers() picks the melting window of the set by templates covered first, then by how much of the window lies
   inside the target range 'melting_temp_range', then by the number of primers. A window below the target range no
   longer wins by saving a primer: on 30 Ippolito templates with the high stringency settings the primers inside the

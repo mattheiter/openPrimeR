@@ -580,3 +580,14 @@ test_that("area 6b: fw-rev cross dimers try every ordered pair", {
     same <- openPrimeR:::get_cross_dimers(fw, fw, pcr, mode = "symmetric")
     expect_true(all(same$Idx1 < same$Idx2))
 })
+
+test_that("a pair covers what it amplifies, a single primer what it binds", {
+    for (primers in reference_sets()) {
+        ev <- evaluation(primers)
+        pairs <- ev$primers$direction == "both"
+        if (any(pairs)) {
+            p <- ev$primers[pairs, ]
+            expect_true(all(p$covered >= p$unique))
+        }
+    }
+})
