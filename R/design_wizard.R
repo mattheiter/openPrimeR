@@ -129,7 +129,11 @@ wizard_script <- function(files, call_args, when) {
         sprintf("settings <- read_settings(%s)", deparse1(files[["settings"]])),
         sprintf("templates <- readRDS(%s)", deparse1(files[["templates"]])),
         sprintf("result <- design_primers(templates, %s)", call_args),
-        "design_summary(result)")
+        "design_summary(result)",
+        "# Next: an HTML report of this design (needs Pandoc and rmarkdown)",
+        paste0("# create_report(result$opti, templates, \"report.html\", ",
+            "settings,"),
+        "#     used.settings = result$used_constraints)")
 }
 
 #' Wizard to Prepare a Design

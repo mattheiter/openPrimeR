@@ -60,3 +60,12 @@ report_facts_html <- function(facts) {
     }
     paste0("<div class=\"facts\">", paste(boxes, collapse = ""), "</div>\n")
 }
+
+# Draws a plot in the report; a plot that could not be made (NULL, with a
+# message) leaves no trace instead of the text NULL.
+report_show_plot <- function(plot) {
+    if (inherits(plot, "ggplot")) {
+        print(plot)
+    }
+    invisible(NULL)
+}

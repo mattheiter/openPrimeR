@@ -159,3 +159,10 @@ test_that("PCR entries that no calculation uses are deprecated and not reported"
     expect_true(any(grepl("Taq", openPrimeR:::create_PCR_table(PCR(settings),
         "backend")[[1]], ignore.case = TRUE)))
 })
+
+test_that("settings written by write_settings read without a notice", {
+    data(Ippolito, envir = environment())
+    file <- tempfile(fileext = ".xml")
+    write_settings(settings, file)
+    expect_length(notices(read_settings(file)), 0)
+})

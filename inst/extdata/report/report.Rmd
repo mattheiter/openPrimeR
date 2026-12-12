@@ -30,6 +30,7 @@ ggplot2::theme_set(ggplot2::theme_grey(base_size = 11))
 primers <- params$primers
 templates <- params$templates
 html_table <- openPrimeR:::report_table
+show <- openPrimeR:::report_show_plot
 ```
 
 ```{r child = 'disclaimer.Rmd'}
@@ -54,35 +55,29 @@ cat(html_table(out.df, paste0("The primers, as a snapshot. ",
 # Amplification of the templates
 
 ```{r template_coverage_plot, fig.height = 4.5}
-suppressWarnings(openPrimeR::plot_template_cvg(primers, templates))
+show(suppressWarnings(openPrimeR::plot_template_cvg(primers, templates)))
 ```
 
 ```{r cvg_subsets, fig.height = 5}
 primer.subsets <- openPrimeR::subset_primer_set(primers, templates)
-openPrimeR:::without_deprecation(openPrimeR::plot_primer_subsets(primer.subsets,
-    templates, required.cvg = params$required_cvg))
+show(openPrimeR:::without_deprecation(openPrimeR::plot_primer_subsets(
+    primer.subsets, templates, required.cvg = params$required_cvg)))
 ```
 
-```{r binding_regions_fw, fig.height = 5}
-if (params$direction == "fw" || params$direction == "both") {
-    openPrimeR::plot_primer_binding_regions(primers, templates, relation = "fw")
-}
-```
-
-```{r binding_regions_rev, fig.height = 5}
-if (params$direction == "rev" || params$direction == "both") {
-    openPrimeR::plot_primer_binding_regions(primers, templates, relation = "rev")
-}
+```{r binding_regions, fig.height = 5}
+# a set of both directions is drawn with a panel for each direction
+show(openPrimeR::plot_primer_binding_regions(primers, templates,
+    relation = if (params$direction == "rev") "rev" else "fw"))
 ```
 
 # Quality of the primers
 
 ```{r plot_constraints_fulfilled, fig.height = 6}
-openPrimeR::plot_constraint_fulfillment(primers, params$settings)
+show(openPrimeR::plot_constraint_fulfillment(primers, params$settings))
 ```
 
 ```{r plot_constraint_values, fig.height = 6}
-openPrimeR::plot_constraint(primers, params$settings)
+show(openPrimeR::plot_constraint(primers, params$settings))
 ```
 
 ```{r child = 'parameters.Rmd'}

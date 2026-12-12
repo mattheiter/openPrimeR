@@ -15,6 +15,7 @@ check_deprecated_settings(filename, con.setting)
 Nothing; signals a deprecation warning.
 }
 \description{
-The files shipped with the package are not reported.
+The files shipped with the package and the files that \code{write_settings}
+wrote are not reported.
 }
 \keyword{internal}

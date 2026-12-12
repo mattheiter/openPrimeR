@@ -2,7 +2,9 @@
 - create_report() writes one self-contained HTML file instead of a PDF: no LaTeX is needed, only Pandoc, rmarkdown and
   knitr. A file name that ends in .pdf is changed to .html; print the report to PDF from the browser if you need one.
   The primers table is a short snapshot, the plots are those of the new plot designs, and the tables of settings no
-  longer list the unused entries.
+  longer list the unused entries. The print of a design result and the script written by design_wizard() point to
+  create_report() as the next step (the print only if Pandoc, rmarkdown and knitr are there).
+- Settings files written by write_settings() are read without a deprecation notice.
 - The PCR settings 'use_taq_polymerase' and 'cycles' are deprecated: no calculation ever used them. Settings files of
   your own that name them get a deprecation notice; the entries stay valid.
 - Printing the result of design_primers() shows the designed primers, the lines of design_summary() and where the

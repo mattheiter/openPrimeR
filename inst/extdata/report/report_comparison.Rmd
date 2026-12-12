@@ -30,6 +30,7 @@ primers <- params$primers
 templates <- params$templates
 settings <- params$settings
 html_table <- openPrimeR:::report_table
+show <- openPrimeR:::report_show_plot
 ```
 
 ```{r child = 'disclaimer.Rmd'}
@@ -56,35 +57,35 @@ cat(html_table(tab, paste0("The primer sets. Brackets give the interquartile ",
 # Amplification of the templates
 
 ```{r template_cvg_matrix, fig.height = 5.5}
-suppressWarnings(openPrimeR::plot_template_cvg(primers, templates))
+show(suppressWarnings(openPrimeR::plot_template_cvg(primers, templates)))
 ```
 
 ```{r cvg_vs_size, fig.height = 6}
-openPrimeR::plot_cvg_vs_set_size(primers, templates)
+show(openPrimeR::plot_cvg_vs_set_size(primers, templates))
 ```
 
 ```{r binding_plot_fw, fig.height = 5}
 idx <- which(vapply(params$direction, function(x) x %in% c("fw", "both"), logical(1)))
 if (length(idx) != 0) {
-    openPrimeR::plot_primer_binding_regions(primers[idx], templates[idx], relation = "fw")
+    show(openPrimeR::plot_primer_binding_regions(primers[idx], templates[idx], relation = "fw"))
 }
 ```
 
 ```{r binding_plot_rev, fig.height = 5}
-idx <- which(vapply(params$direction, function(x) x %in% c("rev", "both"), logical(1)))
+idx <- which(params$direction == "rev")
 if (length(idx) != 0) {
-    openPrimeR::plot_primer_binding_regions(primers[idx], templates[idx], relation = "rev")
+    show(openPrimeR::plot_primer_binding_regions(primers[idx], templates[idx], relation = "rev"))
 }
 ```
 
 # Quality of the primers
 
 ```{r constraints_matrix, fig.height = 6}
-openPrimeR::plot_constraint_fulfillment(primers, settings)
+show(openPrimeR::plot_constraint_fulfillment(primers, settings))
 ```
 
 ```{r constraint_values, fig.height = 7}
-openPrimeR::plot_constraint(primers, settings)
+show(openPrimeR::plot_constraint(primers, settings))
 ```
 
 ```{r child = 'parameters.Rmd'}

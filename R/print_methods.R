@@ -492,7 +492,12 @@ print.DesignResult <- function(x, n = NULL, ...) {
     }
     cat("\nThe primers: x$opti (write_primers(x$opti, \"file.csv\")); ",
         "evaluate them with check_constraints();\n",
-        "the report: x$report; the whole summary: design_summary(x).\n",
+        "the details: x$report; the whole summary: design_summary(x).\n",
         sep = "")
+    if (all(check_report_deps())) {
+        cat("Next: create_report(x$opti, <templates>, \"report.html\", ",
+            "<settings>, used.settings = x$used_constraints) writes an ",
+            "HTML report of this design.\n", sep = "")
+    }
     invisible(x)
 }

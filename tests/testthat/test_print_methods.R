@@ -214,6 +214,9 @@ test_that("a design prints its primers, the summary and where the rest is", {
     lines <- design_summary(design, quiet = TRUE)
     expect_true(all(lines %in% out))
     expect_match(text, "x\\$report")
+    if (all(openPrimeR:::check_report_deps())) {
+        expect_match(text, "create_report")
+    }
     # the list stays a list
     expect_s4_class(design$opti, "Primers")
     expect_identical(design_summary(design, quiet = TRUE), lines)
