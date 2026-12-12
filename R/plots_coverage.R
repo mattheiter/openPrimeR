@@ -777,6 +777,11 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
 #'                                  per.mismatch = TRUE)
 setGeneric("plot_template_cvg", 
     function(primers, templates, per.mismatch = FALSE, ...) {
+        if (isTRUE(per.mismatch)) {
+            deprecate_v2("The argument 'per.mismatch' of 'plot_template_cvg'",
+                paste("Use 'identity = TRUE' to mark the templates that are",
+                    "amplified without mismatches."))
+        }
         standardGeneric("plot_template_cvg")
 })
 

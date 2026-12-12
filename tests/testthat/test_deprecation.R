@@ -49,6 +49,15 @@ test_that("deprecated arguments warn", {
         regions = c(1, 30), primer.length = 20)), 1)
     expect_length(notices(assign_binding_regions(template.df[1:2], 
         regions = c(1, 30))), 0)
+    primers <- suppressWarnings(suppressMessages(check_constraints(
+        primer.df, assign_binding_regions(template.df, regions = c(1, 150)),
+        settings)))
+    templates <- assign_binding_regions(template.df, regions = c(1, 150))
+    stratified <- function() {
+        plot_template_cvg(primers, templates, per.mismatch = TRUE)
+    }
+    expect_length(notices(stratified()), 1)
+    expect_length(notices(plot_template_cvg(primers, templates)), 0)
     # fw and rev as intervals or region files are deprecated
     expect_length(notices(assign_binding_regions(template.df[1:2], 
         c(1, 30), NULL)), 1)

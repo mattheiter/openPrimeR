@@ -179,6 +179,8 @@ note_changed_settings <- function(filename, con.setting) {
 #' \code{design_primers}, \code{get_initial_primers} and \code{read_primers}
 #' (a callback of the Shiny frontend, which is no longer maintained).
 #' \item \code{merge.ambig = "merge"} of \code{read_primers}.
+#' \item \code{per.mismatch = TRUE} of \code{plot_template_cvg}: use
+#' \code{identity = TRUE}.
 #' }
 #'
 #' @section Saved objects:

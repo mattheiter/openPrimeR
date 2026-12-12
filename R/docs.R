@@ -203,11 +203,11 @@ NULL
 #' \code{templates} should be a \code{Templates} object.
 #' If \code{primers} is a list, then \code{templates} should be a list of
 #' \code{Templates} objects.
-#' @param per.mismatch A logical specifying whether the visualization should be
-#' stratified
-#' according to the allowed number of mismatches. By default,
-#' \code{per.mismatch} is set to \code{FALSE} such that the overall coverage
-#' is plotted.
+#' @param per.mismatch (Deprecated) A logical specifying whether the
+#' visualization should be stratified according to the allowed number of
+#' mismatches. By default, \code{per.mismatch} is set to \code{FALSE} such that
+#' the overall coverage is plotted. Use \code{identity = TRUE} of
+#' \code{plot_template_cvg} to mark the coverage without mismatches.
 #' @param settings An object of class \code{DesignSettings} containing
 #' the constraints to be considered.
 #' @param active.constraints A character vector containing the identifiers

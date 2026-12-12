@@ -1,4 +1,6 @@
 ## Version 1.99.1
+- The argument 'per.mismatch' of plot_template_cvg() is deprecated; 'identity = TRUE' marks the templates that are
+  amplified without mismatches.
 - plot_template_cvg() for several primer sets shows a matrix of template groups and sets with the share of the
   templates that each set amplifies, instead of stacked bars, with an overall row and the sets sorted by it.
 - plot_cvg_vs_set_size() colours each set by the share of its primers that pass all constraints, on one light-to-dark

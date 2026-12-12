@@ -18,14 +18,20 @@ test_that("the coverage plots render for one set", {
     data(Ippolito, envir = environment())
     primer.df <- evaluated(primer.df, template.df, settings)
     render(plot_template_cvg(primer.df, template.df))
-    render(plot_template_cvg(primer.df, template.df, per.mismatch = TRUE))
+    stratified <- function() {
+        plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
+    }
+    render(suppressWarnings(stratified()))
     render(plot_cvg_vs_set_size(list(primer.df), list(template.df)))
 })
 
 test_that("the mismatch plot colours the bars by status", {
     data(Ippolito, envir = environment())
     primer.df <- evaluated(primer.df, template.df, settings)
-    plot <- plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
+    stratified <- function() {
+        plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
+    }
+    plot <- suppressWarnings(stratified())
     built <- ggplot2::ggplot_build(plot)
     expect_gt(length(unique(built$data[[1]]$fill)), 1)
     # the facets are the mismatch settings with their coverage
@@ -39,7 +45,10 @@ test_that("the comparison plots render for several sets", {
         evaluated(primers, templates, settings)
     }, primer.data[1:4], templates)
     draws(plot_template_cvg(sets, templates))
-    draws(plot_template_cvg(sets, templates, per.mismatch = TRUE))
+    stratified <- function() {
+        plot_template_cvg(sets, templates, per.mismatch = TRUE)
+    }
+    draws(suppressWarnings(stratified()))
     draws(plot_cvg_vs_set_size(sets, templates))
     draws(plot_constraint(sets, settings))
 })
@@ -83,7 +92,7 @@ test_that("the plots render for a large set", {
     primers <- primer.df[seq_len(min(30, nrow(primer.df))), ]
     done <- evaluated(primers, big, settings, "primer_coverage")
     render(plot_template_cvg(done, big))
-    render(plot_template_cvg(done, big, per.mismatch = TRUE))
+    render(suppressWarnings(plot_template_cvg(done, big, per.mismatch = TRUE)))
     render(plot_primer_binding_regions(done, big))
 })
 
@@ -95,7 +104,9 @@ test_that("a set that covers nothing gives a message and no plot", {
     expect_equal(sum(none$primer_coverage), 0)
     expect_message(expect_null(plot_template_cvg(none, leader)),
         "nothing to plot")
-    mm <- function() plot_template_cvg(none, leader, per.mismatch = TRUE)
+    mm <- function() {
+        suppressWarnings(plot_template_cvg(none, leader, per.mismatch = TRUE))
+    }
     expect_message(expect_null(mm()), "nothing to plot")
     expect_message(expect_null(plot_primer_binding_regions(none, leader)),
         "nothing to plot")

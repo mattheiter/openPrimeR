@@ -173,11 +173,11 @@ primers with evaluated primer coverage.}
 If \code{identifier} is set to \code{NULL} (the default), all primers are
 considered.}
 
-\item{per.mismatch}{A logical specifying whether the visualization should be
-stratified
-according to the allowed number of mismatches. By default,
-\code{per.mismatch} is set to \code{FALSE} such that the overall coverage
-is plotted.}
+\item{per.mismatch}{(Deprecated) A logical specifying whether the
+visualization should be stratified according to the allowed number of
+mismatches. By default, \code{per.mismatch} is set to \code{FALSE} such that
+the overall coverage is plotted. Use \code{identity = TRUE} of
+\code{plot_template_cvg} to mark the coverage without mismatches.}
 
 \item{entropy.df}{A data frame with entropies.
 Each row gives the entropies of a group of related template
