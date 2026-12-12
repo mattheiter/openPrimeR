@@ -11,7 +11,7 @@ group_codes(x)
 }
 \value{
 Integers that order the values as \code{plyr} orders groups: by the
-levels of a factor, else by the sorted values.
+levels of a factor, else by the sorted values (byte order, so that the result does not depend on the locale).
 }
 \description{
 Integer Codes of Groups in the Order of plyr.

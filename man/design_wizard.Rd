@@ -46,8 +46,13 @@ In a session that is not interactive nothing is asked and nothing is
 written, unless \code{answers} is given.
 }
 \examples{
-\dontrun{
-design_wizard()
+data(Ippolito)
+# scripted answers (direction, binding regions, expressed, mismatches,
+# degeneracy, primers, coverage, folder, confirmation); "no" writes nothing
+answers <- c("fw", "keep", "yes", "", "", "", "", tempfile("wizard"), "no")
+design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
+\donttest{
+if (interactive()) design_wizard(template.df)
 }
 }
 \seealso{

@@ -20,8 +20,10 @@ sessions.}
 Remove the Stored Configuration
 }
 \examples{
-\dontrun{
-reset_config()
+# scripted answer: keep the configuration
+reset_config(answers = "n")
+\donttest{
+if (interactive()) reset_config()
 }
 }
 \seealso{

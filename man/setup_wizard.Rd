@@ -38,8 +38,11 @@ In a session that is not interactive nothing is asked and nothing is stored,
 unless \code{answers} is given.
 }
 \examples{
-\dontrun{
-setup_wizard()
+# scripted answers: the last one declines, so nothing is stored
+setup_wizard(answers = c(rep("", 13), "no"))
+\donttest{
+# asks the questions
+if (interactive()) setup_wizard()
 }
 }
 \seealso{

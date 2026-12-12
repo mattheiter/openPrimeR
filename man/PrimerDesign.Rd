@@ -236,8 +236,8 @@ data(Ippolito)
 init.primers <- get_initial_primers("InitialPrimers", template.df, 
                          c(18,18), "fw", init.algo = "naive")
 # Tree-based primer initialization (requires MAFFT)
-\dontrun{
-init.primers <- get_initial_primers("InitialPrimers", template.df, 
+if (nzchar(Sys.which("mafft"))) {
+    init.primers <- get_initial_primers("InitialPrimers", template.df, 
                          c(18,18), "fw", init.algo = "tree")
 }
 

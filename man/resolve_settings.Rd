@@ -11,7 +11,8 @@ resolve_settings(settings = NULL)
 or missing or \code{NULL}.}
 }
 \value{
-A list with the \code{settings}, the \code{source} in words and the
+A list with the \code{settings}, the \code{source} in words, the
+\code{file} they were read from (\code{NULL} for an object) and the
 stored \code{options}, \code{NULL} unless the stored configuration was used.
 }
 \description{

@@ -118,8 +118,8 @@ degen <- score_degen(seq)
 # Score the primers
 data(Ippolito)
 primer.scores <- score_primers(primer.df, settings)
-\dontrun{
 data(Ippolito)
-entropy.data <- score_conservation(template.df, gap.char = "-", win.len = 18, by.group = TRUE)
+if (nzchar(Sys.which("mafft"))) {
+    entropy.data <- score_conservation(template.df, gap.char = "-", win.len = 18, by.group = TRUE)
 }
 }
