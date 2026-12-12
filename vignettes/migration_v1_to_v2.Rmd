@@ -165,3 +165,9 @@ set found so far.
 openPrimeR 2 needs R 4.6 or later and a C++20 compiler. MELTING, ViennaRNA, OligoArrayAux and MAFFT are no longer
 required. ggplot2, openxlsx, rmarkdown and the other packages that the plots, exports and reports use are suggested and
 the function that needs one says so if it is missing.
+
+# Session information
+
+```{r sessioninfo}
+sessionInfo()
+```

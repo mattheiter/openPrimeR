@@ -564,3 +564,9 @@ The plot reveals that only the primers from Scheid et al. mostly bind in the tar
 # Want to learn more?
 
 For brevity's sake, we did not provide explanations and examples for all possible uses of the package. If you would like to learn more about how you can use openPrimeR, please see the help pages of its functions.
+
+# Session information
+
+```{r sessioninfo}
+sessionInfo()
+```

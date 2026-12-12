@@ -181,3 +181,9 @@ deprecation notice. They are replaced by the table (`regions =`) for windows, by
 (`regions = c(1, 30)`: the first 30 bases for forward and the last 30 for reverse primers, as before) and by
 `assign_binding_regions(templates)` for expressed regions.
 `optimize.region` is no longer supported. See the vignette "Migrating from openPrimeR 1 to openPrimeR 2".
+
+# Session information
+
+```{r sessioninfo}
+sessionInfo()
+```
