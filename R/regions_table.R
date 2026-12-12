@@ -56,9 +56,12 @@ regions_from_annotation <- function(file, feature = NULL,
         stop("The type of '", basename(file), "' is not supported: use a ",
             "GFF3 (.gff3, .gff) or BED (.bed) file.", call. = FALSE))
     if (nrow(table) == 0) {
-        stop("No region found in '", basename(file), "'",
-            if (!is.null(feature)) paste0(" for the feature '", feature, "'"),
-            ".", call. = FALSE)
+        for_feature <- ""
+        if (!is.null(feature)) {
+            for_feature <- sprintf(" for the feature '%s'", feature)
+        }
+        stop("No region found in '", basename(file), "'", for_feature, ".",
+            call. = FALSE)
     }
     rownames(table) <- NULL
     table

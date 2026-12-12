@@ -514,10 +514,10 @@ my_format_df <- function (x) {
         x[, i] <- as.character(x[, i])
     }
     char.trunc <- function(x, trunc.char = 20) {
-        trunc.char = max(0L, suppressWarnings(as.integer(trunc.char[1L])), na.rm=TRUE)
+        trunc.char <- max(0L, suppressWarnings(as.integer(trunc.char[1L])), na.rm=TRUE)
         if (!is.character(x) || trunc.char <= 0L) return(x)
-        idx = which(nchar(x) > trunc.char)
-        x[idx] = paste(substr(x[idx], 1L, as.integer(trunc.char)), "...", sep="")
+        idx <- which(nchar(x) > trunc.char)
+        x[idx] <- paste(substr(x[idx], 1L, as.integer(trunc.char)), "...", sep="")
         x
     }
     # truncate all strings
@@ -533,12 +533,12 @@ my_show_df <- function(x, topn = 3,
                        nrows = 6) {
     # topn  - print the top topn and bottom topn rows with '---' inbetween 
     # nrows - if x is <= nrows, the whle table is printed
-    if (!is.numeric(nrows)) nrows = 10
-    if (!is.infinite(nrows)) nrows = as.integer(nrows)
+    if (!is.numeric(nrows)) nrows <- 10
+    if (!is.infinite(nrows)) nrows <- as.integer(nrows)
     if (nrows <= 0L) return(invisible())   # ability to turn off printing
-    if (!is.numeric(topn)) topn = 5
-    topnmiss = missing(topn)
-    topn = max(as.integer(topn),1L)
+    if (!is.numeric(topn)) topn <- 5
+    topnmiss <- missing(topn)
+    topn <- max(as.integer(topn),1L)
     if (nrow(x) == 0L) {
         if (length(x)==0L)
            cat(paste0("Empty object of class '", class(x), "'.\n"))
@@ -547,26 +547,26 @@ my_show_df <- function(x, topn = 3,
         return(invisible())
     }
     if (topn*2<nrow(x) && (nrow(x)>nrows || !topnmiss)) {
-        toprint = rbind(head(x, topn), tail(x, topn))
-        rn = c(seq_len(topn), seq.int(to=nrow(x), length.out=topn))
-        printdots = TRUE
+        toprint <- rbind(head(x, topn), tail(x, topn))
+        rn <- c(seq_len(topn), seq.int(to=nrow(x), length.out=topn))
+        printdots <- TRUE
     } else {
-        toprint = x
-        rn = seq_len(nrow(x))
-        printdots = FALSE
+        toprint <- x
+        rn <- seq_len(nrow(x))
+        printdots <- FALSE
     }
-    toprint = my_format_df(x) # modify data frame to have only character classes 
+    toprint <- my_format_df(x) # modify data frame to have only character classes 
     rownames(toprint) <- seq_len(nrow(toprint))
-    if (is.null(names(x)) | all(names(x) == "")) colnames(toprint)=rep("", ncol(toprint))
+    if (is.null(names(x)) | all(names(x) == "")) colnames(toprint) <- rep("", ncol(toprint))
     if (printdots) {
-        toprint = rbind(head(toprint,topn),"---" = "",tail(toprint,topn))
-        rownames(toprint) = format(rownames(toprint),justify="right")
+        toprint <- rbind(head(toprint,topn),"---" = "",tail(toprint,topn))
+        rownames(toprint) <- format(rownames(toprint),justify="right")
         print(toprint,right=TRUE)
         return(invisible())
     }
     if (nrow(toprint)>20L)
         # repeat colnames at the bottom if more than 20 rows are printed
-        toprint=rbind(toprint,matrix(colnames(toprint),nrow=1))
+        toprint <- rbind(toprint,matrix(colnames(toprint),nrow=1))
     print(toprint,right=TRUE)
     invisible()
 }
@@ -891,7 +891,7 @@ create_region_boxes <- function(primers, templates, relation, region.names, ymin
             region.info.t <- data.frame("Region" = region.names[2], "xmin" = rect.x.leader.end + 1, "xmax" = xmax, "ymin" = ymin, "ymax" = ymax)
             region.df <- rbind(region.info.l, region.info.t)
             region.df$Run <- unique(primers[i]$Run)
-            region.df$RelStartPosition = rel.binding.start
+            region.df$RelStartPosition <- rel.binding.start
             regions[[i]] <- region.df 
             #binding.starts[[i]] <- data.frame("Run" = names(primer.data)[i], "RelStartPosition" = rel.binding.start)
         }

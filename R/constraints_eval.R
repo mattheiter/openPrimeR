@@ -158,7 +158,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
         }
         # should already be computed in the input, no computation necessary
         if (!"primer_length_fw" %in% colnames(primer.df)) {
-            stop("WARNING: primer len not computed already")
+            stop("The primer lengths are not computed: column primer_length_fw is missing.")
         }
         constraint.values$primer_length_fw <- primer.df$primer_length_fw
         constraint.values$primer_length_rev <- primer.df$primer_length_rev
@@ -405,8 +405,8 @@ get_constraint_value_idx <- function(active.constraints, constraint.df) {
     CONSTRAINTS.TO.VALUE.MAPPING <- constraint_value_columns
     if (!all(active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING))) {
         msg <- paste(active.constraints[!active.constraints %in% names(CONSTRAINTS.TO.VALUE.MAPPING)], collapse = ",")
-        stop(paste("active.constraints: incorrect values. The following ",
-                "constraints were not available: ", msg, sep = ""))
+        stop("active.constraints: incorrect values. The following ",
+            "constraints were not available: ", msg)
     }
     check.active <- sapply(active.constraints, function(x) any(!CONSTRAINTS.TO.VALUE.MAPPING[[x]] %in% 
         colnames(constraint.df)))

@@ -21,11 +21,13 @@ align_seqs <- function(seqs, names) {
     file.loc <- tempfile("in_ali_templates_", fileext = ".fasta")
     write_fasta(seqs, names, file.loc)
     out.loc <- tempfile("out_ali_templates_", fileext = ".fasta")
-    call <- paste("mafft", " --auto --quiet ", file.loc, " > ", out.loc, sep = "")
+    on.exit(file.remove(file.loc[file.exists(file.loc)],
+        out.loc[file.exists(out.loc)]))
     if (Sys.which("mafft") == "") {
         stop("Cannot align sequences since MAFFT is not installed on your system.")
     }
-    system(call)  #, ignore.stderr = TRUE) # cannot be called with suppressed output ..
+    system2("mafft", c("--auto", "--quiet", shQuote(file.loc)),
+        stdout = out.loc)
     seq.ali <- tryCatch(seqinr::read.alignment(out.loc, format = "fasta"),
         error = function(e) NULL)
     if (is.null(seq.ali)) {
@@ -33,10 +35,6 @@ align_seqs <- function(seqs, names) {
         warning("MAFFT wasn't able to align the templates. Returning.")
         return(NULL)
     }
-	# clean up temporary files
-	on.exit({
-		file.remove(c(file.loc, out.loc))
-	})
     return(seq.ali)
 }
 #' Tree Ancestry
@@ -128,8 +126,8 @@ get_tree_seqs <- function(tree, max.degen, primer.candidates) {
         seq.ids <- stree$tip.label  # seqs of this tree
         m <- match(seq.ids, rownames(primer.candidates))
         if (any(is.na(m))) {
-            stop(paste("Integrity error: tree did not contain expected ID: ", seq.ids[is.na(m)], 
-                " (hashing problem).", sep = ""))
+            stop("Internal inconsistency: the tree did not contain the expected ID: ",
+                seq.ids[is.na(m)], " (hashing problem).", call. = FALSE)
         }
         ali <- primer.candidates[m, ]
         c.seq <- get_consensus_seq(as.character(ali))

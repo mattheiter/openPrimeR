@@ -73,7 +73,7 @@ render_report <- function(params, report_template, out.file) {
         }, error = function(e) conditionMessage(e))
         if (!is.null(rendered)) {
             warning("No PDF file was produced (are the LaTeX dependencies ",
-                "installed?). The error was: ", rendered, call. = FALSE)
+                "installed?). Reason: ", rendered, call. = FALSE)
         } else if (normalizePath(built) != out.file) {
             file.copy(built, out.file, overwrite = TRUE)
             unlink(built)
@@ -97,8 +97,7 @@ render_report <- function(params, report_template, out.file) {
 my_read_fasta <- function(fasta.file, NTs) {
     # NTs: supported NTs
     if (!file.exists(fasta.file)) {
-        stop(paste("The input fasta.file did not exist at: '",
-            fasta.file, "'", sep = ""))
+        stop("The input fasta.file did not exist at: '", fasta.file, "'")
     }
     lines <- sub("\r$", "", readLines(fasta.file, warn = FALSE))
     headers <- which(startsWith(lines, ">"))

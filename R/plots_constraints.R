@@ -44,21 +44,21 @@ get_constraint_deviation_data <- function(constraint.df, constraint.settings) {
     myfun <- function(value, con.name, constraint.settings) {
         con.name <- as.character(con.name)
         setting <- constraint.settings[[unique(con.name)]]
-        newValue = value
+        newValue <- value
         if ("min" %in% names(setting) && !"max" %in% names(setting)) {
             idx <- which(value < setting["min"])
-            newValue[idx] = (value[idx] - setting["min"]) / abs(setting["min"])
-            newValue[which(value >= setting["min"])] = 0
+            newValue[idx] <- (value[idx] - setting["min"]) / abs(setting["min"])
+            newValue[which(value >= setting["min"])] <- 0
         } else if ("max" %in% names(setting) && !"min" %in% names(setting)) {
             idx <- which(value > setting["max"])
-            newValue[idx] = (value[idx] - setting["max"]) / abs(setting["max"])
-            newValue[which(value <= setting["max"])] = 0
+            newValue[idx] <- (value[idx] - setting["max"]) / abs(setting["max"])
+            newValue[which(value <= setting["max"])] <- 0
         } else if ("min" %in% names(setting) && "max" %in% names(setting)) {
             idx <- which(value < setting["min"])
-            newValue[idx] = (value[idx] - setting["min"]) / abs(setting["min"])
+            newValue[idx] <- (value[idx] - setting["min"]) / abs(setting["min"])
             idx <- which(value > setting["max"])
-            newValue[idx] = (value[idx] - setting["max"]) / abs(setting["max"])
-            newValue[which(value >= setting["min"] & value <= setting["max"])] = 0
+            newValue[idx] <- (value[idx] - setting["max"]) / abs(setting["max"])
+            newValue[which(value >= setting["min"] & value <= setting["max"])] <- 0
         } else {
             warning("Could not transform values to deviations because min/max was missing.")
         }
@@ -120,7 +120,7 @@ plot_constraint_histogram <- function(primer.df, con.cols, con.identifier, bound
         con.name <- con.levels[i]
         bound <- boundaries[[con.name]] 
         if (length(bound) == 0) {
-            warning(paste("Bound for ", con.name, " not available."))
+            warning("Bound for ", con.name, " not available.")
             next
         }
         cur.bound <- data.frame(Constraint = rep(con, length(bound)),
@@ -586,7 +586,7 @@ setMethod("plot_constraint_fulfillment",
     ylab <- "Primer"
     nbr.constraints <- length(unique(eval.m$Constraint))
     eval.m$ID <- factor(unique(eval.m$ID))
-    levels(eval.m$ID) = abbreviate(levels(eval.m$ID), getOption("openPrimeR.plot_abbrev"))
+    levels(eval.m$ID) <- abbreviate(levels(eval.m$ID), getOption("openPrimeR.plot_abbrev"))
     p <- ggplot2::ggplot(eval.m, ggplot2::aes(x = .data[["Constraint"]], y = .data[["ID"]])) + ggplot2::geom_tile(ggplot2::aes(fill = .data[["Outcome"]]),
         colour = "black") + ggplot2::scale_fill_manual(values = colors) +
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60,

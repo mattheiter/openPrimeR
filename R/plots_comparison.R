@@ -240,7 +240,7 @@ plot_primer_comparison_box <- function(primer.data,
         con.name <- con.levels[i]
         bound <- boundaries[[con.name]]
         if (length(bound) == 0) {
-            warning(paste("Constraint boundary for ", con.name, " is not available.", sep = ""))
+            warning("Constraint boundary for ", con.name, " is not available.")
             next
         }
         cur.bound <- data.frame(Constraint = rep(con, length(bound)),

@@ -90,10 +90,7 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
                                 adapter.action = c("warn", "rm"), sample.name = NULL,
                                 updateProgress = NULL) {
     if (!file.exists(primer.location)) {
-        stop(paste("No file found at specified location: ",
-            primer.location,
-            sep = ""
-        ))
+        stop("No file found at specified location: ", primer.location)
     }
     # load the primers and at the same time determine whether it's FASTA/CSV input
     primers <- try(my_read_fasta(
@@ -106,11 +103,9 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
         primers <- try(read_primers_csv(primer.location), silent = TRUE)
         if (is(primers, "try-error")) {
             csv.error <- attr(primers, "condition")
-            stop(paste(
-                "Could not read the file as FASTA or CSV.",
-                "The FASTA error was: ",
-                fasta.error, ".\n The CSV error was: ", csv.error
-            ))
+            stop("Could not read the file as FASTA or CSV. ",
+                "The FASTA reader reported: ", conditionMessage(fasta.error),
+                ".\n The CSV reader reported: ", conditionMessage(csv.error))
         } else {
             # it's a CSV:
             ext <- "csv"
@@ -211,7 +206,7 @@ read_primers_csv <- function(file) {
     # (column with a single number will be interpreted as
     # numeric otherwise) ...
     if (!file.exists(file)) {
-        stop(paste("Primer CSV file at '", file, "' could not be found."), sep = "")
+        stop("Primer CSV file at '", file, "' could not be found.")
     }
     # character columns:
     fix.cvg.cols.constrained <- c(

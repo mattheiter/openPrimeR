@@ -528,9 +528,8 @@ read_settings <- function(filename = list.files(
         xml.check <- XML::xmlSchemaValidate(xsd, doc)
         if (xml.check$status != 0) {
             msg <- xml.check$errors
-            stop(paste("The settings XML file ", filename, 
-                 " did not adhere to the required schema. The error was: ",
-                 msg, sep = ""))
+            stop("The settings XML file ", filename,
+                " did not adhere to the required schema. Reason: ", msg)
         }
         data <- XML::xmlParse(filename)
         xml_data <- XML::xmlToList(data)
