@@ -405,17 +405,51 @@ get_cvg_stats_primer <- function(primer.df, template.df,
     out <- list("cvg_per_nbr_mismatches" = mm.stats, "cvg_per_group" = group.df)
     return(out)
 }
+#' Steps of Nested Primer Subsets
+#'
+#' For each subset, the primers it has over the one before, and the
+#' amplification (coverage) it reaches.
+#'
+#' @param primer.subsets A list of \code{Primers} objects of growing size.
+#' @param template.df A \code{Templates} object.
+#' @return A data frame with a row per subset: \code{Step}, \code{Label} (the
+#' added primers), \code{From} and \code{To} (the coverage before and with
+#' the subset) and \code{Total} (as text).
+#' @keywords internal
+subset_steps <- function(primer.subsets, template.df) {
+    cvg <- vapply(primer.subsets, function(x) {
+        as.numeric(get_cvg_ratio(x, template.df))
+    }, numeric(1))
+    ids <- lapply(primer.subsets, function(x) as.character(x$ID))
+    added <- lapply(seq_along(ids), function(i) {
+        if (i == 1) ids[[1]] else setdiff(ids[[i]], ids[[i - 1]])
+    })
+    short <- short_ids(unique(unlist(ids)))
+    names(short) <- unique(unlist(ids))
+    label <- vapply(added, function(x) {
+        if (length(x) == 0) {
+            "(none)"
+        } else if (length(x) == 1) {
+            short[[x]]
+        } else {
+            paste0(length(x), " primers")
+        }
+    }, character(1))
+    # a primer that is swapped out must not hide the gain of the step
+    data.frame(Step = seq_along(ids), Label = label,
+        From = c(0, cvg[-length(cvg)]), To = cvg,
+        Total = paste0(round(cvg * 100), "%"), stringsAsFactors = FALSE)
+}
+
 #' @rdname Plots
 #' @name Plots
 #' @aliases plot_primer_subsets
 #' @details
 #' The \code{primer.subsets} argument for \code{plot_primer_subsets} can be computed using
 #' \code{\link{subset_primer_set}}. 
-#' The line plot indicates the ratio of covered templates when considering
-#' all primers in a primer set of a given size. The bar plots indicate
-#' the coverage ratios of individual primers in a set. The target coverage
-#' ratio is indicated by a horizontal line. Bars exceeding the target ratio
-#' possibly indicate the existence of redundant coverage events.
+#' Each bar is the share of templates that a primer adds to the primers
+#' before it; the top of a bar is the share that the subset up to this primer
+#' amplifies. The target is indicated by a dashed line.
 #' @return \code{plot_primer_subsets} plots the coverages of the primer subsets provided via \code{primer.subsets}.
 #' @export
 plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
@@ -431,66 +465,39 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
-    # create plot.df: need cvg and size of set
-    N <- sapply(primer.subsets, nrow)
-    cvg <- sapply(seq_along(primer.subsets), function(x) get_cvg_ratio(primer.subsets[[x]], 
-        template.df))
-    # retrieve the IDs of the primer(s) that are different in the next subset size
-    IDs <- lapply(primer.subsets, function(x) x$ID)
-    # collect all set members?
-    collect.all <- TRUE
-    if (!collect.all) {
-        # only consider primers that are different from previous ones
-    IDs <- lapply(seq_along(IDs), function(x) {
-        if (x == 1) {
-            out <- IDs[[x]]
-        } else {
-            out <- setdiff(IDs[[x]], IDs[[x-1]])
-        }
-        })
-    }
-    primer.df <- tail(primer.subsets, n = 1)[[1]] # the complete primer set
-    individual.cvg <- lapply(IDs, function(x) sapply(x, function(y) get_cvg_ratio(primer.df[match(y, primer.df$ID),], template.df))) # cvg of added primers for this subset size
-    #IDs <- unlist(lapply(IDs, function(x) paste(x, collapse = "\n")))
-    subset.df <- data.frame(Set_Size = N, Coverage = cvg, Type = "Overall")
-    single.df <- data.frame(Set_Size = unlist(lapply(seq_along(N), function(x) rep(N[x], length(individual.cvg[[x]])))),
-                            Single_Coverage = unlist(individual.cvg),
-                            ID = unlist(IDs), Type = "Individual")
-    set.labels <- seq_along(primer.subsets)
-    max.cvg <- sum(single.df[single.df$Set_Size == tail(N, n = 1), "Single_Coverage"])
-    # order primers by time of addition to set
-    levels <- rev(unique(unlist(lapply(primer.subsets, function(x) x$ID)))) # first primers at the bottom
-    single.df$ID <- factor(single.df$ID, levels = levels, labels = abbreviate(levels, getOption("openPrimeR.plot_abbrev")))
-    pal <- getOption("openPrimeR.plot_colors")["Primer"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(single.df[, "ID"])))
-    indi.color <- ifelse(length(colors) >= 1, colors[1], NA)
-    p <- ggplot2::ggplot() + 
-    # add bars for individual cvg
-        ggplot2::geom_bar(data = single.df, stat = 'identity', 
-                ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Single_Coverage"]], 
-                           fill = .data[["ID"]], colour = .data[["Type"]]), 
-                alpha = 0.80) +
-        ggplot2::scale_color_manual(values=c("Individual"= NA, "Overall" = "grey30"),
-            guide = ggplot2::guide_legend(override.aes = list(linetype = c(0, 1), 
-                                fill = c(indi.color, NA), 
-                                colour = c(NA, "grey20")),
-                                title = "Coverage type")) +
-        ggplot2::scale_fill_manual(values = colors) +
-        ggplot2::geom_point(data = subset.df, size = 1.5, ggplot2::aes(x = .data[["Set_Size"]], y = .data[["Coverage"]], colour = .data[["Type"]]))  +
-        ggplot2::geom_line(data = subset.df, linewidth = 1, ggplot2::aes(x = .data[["Set_Size"]], 
-                  y = .data[["Coverage"]], colour = .data[["Type"]])) +
-        ggplot2::xlab("Subset size") + ggplot2::ylab("Coverage of templates") + 
-        ggplot2::ggtitle("Primer subset coverage") + 
-        ggplot2::scale_y_continuous(labels = percent_labels, 
-                            limits = c(0, max(max.cvg, 1))) + 
-        ggplot2::scale_x_continuous(breaks = seq_along(primer.subsets),
-                           labels = set.labels) +
-        ggplot2::geom_hline(yintercept = required.cvg, linetype = 2, colour = "red") + # indicate the desired cvg
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1))
-    if (length(unique(single.df$ID)) > 30) {
-        # don't show individual primer legend if nbr of primers exceeds 30
-        p <- p + ggplot2::guides(fill = "none")
-    }
+    steps <- subset_steps(primer.subsets, template.df)
+    k <- nrow(steps)
+    state <- plot_state_colors()
+    # the amplification of each subset is the top of its bar
+    p <- ggplot2::ggplot(steps, ggplot2::aes(x = .data[["Step"]])) +
+        ggplot2::geom_rect(ggplot2::aes(xmin = .data[["Step"]] - 0.38,
+            xmax = .data[["Step"]] + 0.38, ymin = .data[["From"]],
+            ymax = .data[["To"]]), fill = state[["covered"]]) +
+        ggplot2::geom_segment(data = steps[-k, ], ggplot2::aes(
+            x = .data[["Step"]] + 0.38, xend = .data[["Step"]] + 1 - 0.38,
+            y = .data[["To"]], yend = .data[["To"]]), colour = "grey40",
+            linewidth = 0.4) +
+        ggplot2::geom_text(ggplot2::aes(y = .data[["To"]],
+            label = .data[["Total"]]), vjust = -0.6, size = 3.3,
+            colour = "grey10") +
+        ggplot2::geom_hline(yintercept = required.cvg, linetype = 2,
+            colour = "grey30") +
+        ggplot2::annotate("text", x = 0.5, y = required.cvg, hjust = 0,
+            vjust = -0.6, size = 3.3, colour = "grey30",
+            label = paste0("Target: ", round(required.cvg * 100), "%")) +
+        ggplot2::scale_x_continuous(breaks = steps$Step, labels = steps$Label,
+            expand = ggplot2::expansion(add = 0.6)) +
+        ggplot2::scale_y_continuous(labels = percent_labels,
+            limits = c(0, max(1, required.cvg, steps$To) * 1.08),
+            expand = ggplot2::expansion(mult = c(0, 0.02))) +
+        ggplot2::labs(title = "Amplification gained by each added primer",
+            subtitle = paste("Each bar is the share of templates a primer",
+                "adds to the primers before it"),
+            x = "Primer added", y = "Templates amplified") +
+        theme_openprimer() +
+        ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(),
+            axis.text.x = ggplot2::element_text(angle = if (k > 6) 45 else 0,
+                hjust = if (k > 6) 1 else 0.5))
     return(p)
 }
 

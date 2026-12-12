@@ -266,11 +266,9 @@ and otherwise, i.e. if \eqn{s <= p <= e}, we output 0.
 
 The \code{primer.subsets} argument for \code{plot_primer_subsets} can be computed using
 \code{\link{subset_primer_set}}. 
-The line plot indicates the ratio of covered templates when considering
-all primers in a primer set of a given size. The bar plots indicate
-the coverage ratios of individual primers in a set. The target coverage
-ratio is indicated by a horizontal line. Bars exceeding the target ratio
-possibly indicate the existence of redundant coverage events.
+Each bar is the share of templates that a primer adds to the primers
+before it; the top of a bar is the share that the subset up to this primer
+amplifies. The target is indicated by a dashed line.
 }
 \note{
 Computing the conservation scores for using \code{plot_conservation} requires

@@ -403,3 +403,26 @@ test_that("plot_constraint shows one panel per property, for one set or many", {
     render(one)
     render(many)
 })
+
+test_that("the subset plot shows the coverage that each primer adds", {
+    data(Ippolito, envir = environment())
+    primer.df <- evaluated(primer.df, template.df, settings)
+    pick <- function() subset_primer_set(primer.df, template.df, k = 1)
+    subsets <- suppressWarnings(suppressMessages(pick()))
+    steps <- subset_steps(subsets, template.df)
+    expect_equal(nrow(steps), length(subsets))
+    # each bar starts where the one before ended, and nothing is lost
+    expect_equal(steps$From[-1], steps$To[-nrow(steps)])
+    expect_equal(steps$From[1], 0)
+    expect_false(is.unsorted(steps$To))
+    expect_equal(steps$To, vapply(subsets, function(x) {
+        as.numeric(get_cvg_ratio(x, template.df))
+    }, numeric(1)))
+    expect_equal(steps$Total, paste0(round(steps$To * 100), "%"))
+    expect_equal(length(unique(steps$Label)), nrow(steps))
+    show <- function() plot_primer_subsets(subsets, template.df)
+    plot <- suppressWarnings(show())
+    expect_equal(plot$data, steps)
+    expect_match(plot$labels$title, "Amplification gained")
+    render(plot)
+})

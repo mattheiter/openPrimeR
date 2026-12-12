@@ -1,4 +1,6 @@
 ## Version 1.99.1
+- plot_primer_subsets() shows a waterfall: each bar is the share of templates that a primer adds to the primers before
+  it, labelled with the primer and the running total, with the target as a dashed line.
 - plot_primer() is deprecated: plot_primer_binding_regions() shows where the primers bind. plot_constraint_deviation()
   stays deprecated, its message now names plot_constraint_fulfillment() and plot_constraint() as the replacements.
 - plot_constraint() shows the values of the primer properties in one design for one set and for several: a panel
