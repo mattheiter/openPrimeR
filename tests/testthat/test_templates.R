@@ -17,3 +17,18 @@ test_that("Template CSV Input", {
     # removed some tests checking for errors when reading since these make problems with testthat environment ..
 })
  
+
+test_that("area 7: a FASTA file with an error is not read as a table", {
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">a", "ACGTXX!!", ">b", "ACGT"), file)
+    expect_error(suppressMessages(read_templates(file)), "TemplateFormat|error|Error|Unsupported")
+    expect_silent(try(suppressWarnings(read_templates(file)), silent = TRUE))
+})
+
+test_that("area 7: limits are compared by name", {
+    check <- openPrimeR:::check_limit_value
+    expect_equal(unname(check(c(min = 1, max = 5), c(max = 9, min = 0))),
+        c(TRUE, TRUE))
+    expect_equal(unname(check(c(min = 1, max = 5), c(min = 2, max = 9))),
+        c(FALSE, TRUE))
+})

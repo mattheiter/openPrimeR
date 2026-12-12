@@ -222,7 +222,11 @@ max_site_mismatches <- function(primer.df) {
     if (has_v1_coverage(primer.df)) {
         values <- unlist(strsplit(c(primer.df$Nbr_of_mismatches_fw,
             primer.df$Nbr_of_mismatches_rev), split = ","))
-        return(max(as.numeric(values)))
+        values <- suppressWarnings(as.numeric(values))
+        if (all(is.na(values))) {
+            return(0)
+        }
+        return(max(values, na.rm = TRUE))
     }
     ev <- evaluation_at(primer.df, Inf)
     binds <- ev$events$mismatches[ev$events$status == "binds"]

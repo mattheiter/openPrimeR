@@ -69,7 +69,7 @@ check_limit_value <- function(setting, limit) {
     }
     ret <- NA
     if (length(setting) == 2) {
-        ret <- c(limit[1] <= setting[1], limit[2] >= setting[2])
+        ret <- c(limit["min"] <= setting["min"], limit["max"] >= setting["max"])
     } else if (length(setting) == 1 && names(setting) == "max") {
         ret <- limit["max"] >= setting["max"]
     } else if (length(setting) == 1 && names(setting) == "min") {

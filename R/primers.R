@@ -18,7 +18,7 @@ validate_primers <-  function(object) {
         return("Input was no data frame.")
     }
     check.fields <- check_setting(possible.fields, object, required.fields)
-    if (check.fields) {
+    if (isTRUE(check.fields)) {
         # Check that "Run" is unique
         if (length(unique(object$Run)) <= 1) {
             return(TRUE)
@@ -63,13 +63,13 @@ check_restriction_sites <- function(primer.df, template.df,
     rev.idx <- which(nchar(primer.df$Reverse) != 0)
     fw.sites <- NULL
     rev.sites <- NULL
+    template.seqs <- template.df$Sequence
+    names(template.seqs) <- template.df$Identifier
+    template.seqs <- DNAStringSet(template.seqs)
     if (length(fw.idx) != 0) {
         seqs <- DNAStringSet(primer.df$Forward[fw.idx])
         names(seqs) <- primer.df$ID[fw.idx]
         primer.seqs <- DNAStringSet(seqs)
-        template.seqs <- template.df$Sequence
-        names(template.seqs) <- template.df$Identifier
-        template.seqs <- DNAStringSet(template.seqs)
         fw.sites <- check_restriction_sites_single(primer.seqs, template.seqs, 
                     adapter.action, 
                     direction = "fw",
@@ -667,7 +667,11 @@ rbind.Primers <- function(...) {
 #' primer.df <- primer.df[1:2,]
 setMethod("[", c("Primers", "ANY", "ANY"),
     function(x, i, j, ..., drop = TRUE) {
-        if (missing(drop)) {
+        # x["col"] selects columns, as for a data frame
+        n.args <- nargs() - !missing(drop) - length(list(...))
+        if (n.args < 3 && missing(j)) {
+            df <- asS3(x)[i]
+        } else if (missing(drop)) {
             df <- asS3(x)[i, j, ...]
         } else {
             df <- asS3(x)[i, j, ..., drop = drop]
@@ -706,7 +710,7 @@ setMethod("[", c("Primers", "ANY", "ANY"),
 setMethod("$<-", "Primers", 
     function(x, name, value) {
         df <- asS3(x)
-        eval(parse(text = paste("df$", name, " <- value", sep = "")))
+        df[[name]] <- value
         df <- Primers(df)
         return(df)
     }
@@ -940,7 +944,7 @@ setMethod("plot_primer_binding_regions",
     }
     if (length(highlight.set) != 0) {
         # check whether highlight set is specified correctly
-        m <- match(highlight.set, plot.df$Run)
+        m <- match(highlight.set, plot.df$Set)
         na.idx <- which(is.na(m))
         if (length(na.idx) != 0) {
             msg <- paste("Highlight set not available in data:",

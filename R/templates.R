@@ -188,7 +188,11 @@ setMethod("rbind2", "Templates",
 #' template.df <- template.df[1:2,]
 setMethod("[", c("Templates", "ANY", "ANY"),
     function(x, i, j, ..., drop = TRUE) {
-        if (missing(drop)) {
+        # x["col"] selects columns, as for a data frame
+        n.args <- nargs() - !missing(drop) - length(list(...))
+        if (n.args < 3 && missing(j)) {
+            df <- asS3(x)[i]
+        } else if (missing(drop)) {
             df <- asS3(x)[i, j, ...]
         } else {
             df <- asS3(x)[i, j, ..., drop = drop]
@@ -223,7 +227,7 @@ setMethod("[", c("Templates", "ANY", "ANY"),
 setMethod("$<-", "Templates", 
     function(x, name, value) {
         df <- asS3(x)
-        eval(parse(text = paste("df$", name, " <- value", sep = "")))
+        df[[name]] <- value
         df <- Templates(df)
         return(df)
     }
@@ -370,7 +374,9 @@ read_templates_csv <- function(fname) {
     if (!file.exists(fname)) {
         stop("Templates CSV file at '", fname, "' could not be found.")
     }
-    templates <- try(read.csv(fname, stringsAsFactors = FALSE, row.names = NULL), silent = TRUE)
+    templates <- try(read.csv(fname, stringsAsFactors = FALSE, row.names = NULL,
+        colClasses = c(ID = "character", Group = "character",
+        Sequence = "character")), silent = TRUE)
     if (is(templates, "try-error")) {
         my_error("TemplateFormatIncorrect", 
             paste0("Could not read the input file: ",
@@ -441,10 +447,18 @@ read_templates_single <- function(template.file, hdr.structure = NULL, delim = N
                        delim, id.column, rm.keywords, remove.duplicates, 
                        fw.region, rev.region, gap.character, run), silent = TRUE)
     if (is(template.df, "try-error")) {
-    message("read_templates_csv since fasta failed")
-        template.df <- try(read_templates_csv(template.file), silent = TRUE)
+        fasta.error <- attr(template.df, "condition")$message
+        first <- readLines(template.file, n = 1, warn = FALSE)
+        is.fasta <- length(first) == 1 && startsWith(first, ">")
+        # a file that starts like a FASTA file is not read as a table
+        template.df <- if (is.fasta) {
+            structure("", class = "try-error",
+                condition = simpleError(fasta.error))
+        } else {
+            try(read_templates_csv(template.file), silent = TRUE)
+        }
         if (is(template.df, "try-error")) {
-        error_message <- attr(template.df, "condition")$message
+            error_message <- attr(template.df, "condition")$message
             my_error("TemplateFormatIncorrect", 
                 paste0("Unsupported template input file type or error reading data for file: '", template.file, "'. Error: ", error_message))
         }    
@@ -548,7 +562,7 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
         if (length(id.column) != 1) {
             stop("Please specify only a single id.column.")
         }
-        id.col.ok <- any(grepl(id.column[1], hdr.structure))
+        id.col.ok <- id.column[1] %in% hdr.structure
         if (!id.col.ok) {
             my_error("ID_Column_Not_Found", paste0("The specified",
                 "ID column  was not part of the header structure."))

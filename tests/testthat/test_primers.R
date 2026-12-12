@@ -48,3 +48,34 @@ test_that("a report of an evaluated pair set can be created", {
     expect_error(create_report(constraint.df, template.df, temp.file, settings),
         NA)
 })
+
+test_that("area 7: column subsetting, column assignment and validation", {
+    data(Ippolito, envir = environment())
+    cols <- primer.df["Forward"]
+    expect_equal(nrow(cols), nrow(primer.df))
+    expect_equal(ncol(cols), 1)
+    tcols <- template.df["ID"]
+    expect_equal(nrow(tcols), nrow(template.df))
+    expect_equal(nrow(primer.df[2:3, ]), 2)
+    expect_equal(nrow(template.df[2:3, ]), 2)
+    # non-syntactic names can be assigned
+    p <- primer.df
+    p[["my col"]] <- 1
+    p$`other col` <- 2
+    expect_true("other col" %in% colnames(p))
+    expect_s4_class(p, "Primers")
+    # an invalid object is reported, not an error in the check
+    bad <- as.data.frame(unclass(primer.df))
+    bad$Run[1] <- "other"
+    expect_true(is.character(openPrimeR:::validate_primers(bad)))
+})
+
+test_that("area 7: the highlighted set is looked up by its name", {
+    data(Ippolito, envir = environment())
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primer.df[1:3, ], template.df, settings)))
+    p <- list(checked)
+    t <- list(template.df)
+    expect_no_warning(plot_primer_binding_regions(p, t,
+        highlight.set = checked$Run[1]))
+})
