@@ -88,6 +88,8 @@ TEST_CASE("conditions that cannot be used are rejected") {
     rejected({.template_dna = -1});
     rejected({.primer = 0});
     rejected({.magnesium = 0, .potassium = 0});
+    // magnesium that the dNTPs bind entirely leaves nothing free
+    rejected({.magnesium = 0.0005, .potassium = 0, .dntp = 0.0008});
     rejected({}, 0);
 }
 

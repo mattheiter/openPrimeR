@@ -82,6 +82,17 @@ TEST_CASE("Linux: cores, memory and container limits") {
     machine = detect_linux(root.path.string(), {0, 1, 2, 3});
     CHECK(machine.available_memory == 2 * gib);
     CHECK(machine.cpu_quota == 2);
+
+    // the file cache is reclaimable: it does not count as used
+    root.write("sys/fs/cgroup/outer/memory.current",
+               std::to_string(3 * gib - 1000));
+    root.write("sys/fs/cgroup/outer/memory.stat",
+               "anon 1000\ninactive_file " + std::to_string(2 * gib));
+    machine = detect_linux(root.path.string(), {0, 1, 2, 3});
+    CHECK(machine.available_memory == 2 * gib + 1000);
+    // a group path without a slash ends the walk instead of throwing
+    root.write("proc/self/cgroup", "0::odd");
+    CHECK_NOTHROW(detect_linux(root.path.string(), {0, 1, 2, 3}));
 }
 
 TEST_CASE("this machine is detected") {

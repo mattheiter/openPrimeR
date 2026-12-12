@@ -33,7 +33,8 @@ struct PcrConditions {
 // temperatures depend on, is that of the primer.
 //
 // Throws std::invalid_argument for negative or infinite concentrations, no
-// primer, or neither monovalent cations nor magnesium.
+// primer, or no monovalent cations and no more magnesium than dNTPs (thal
+// takes the logarithm of the cations that the dNTPs leave free).
 ThermoConditions thermo_conditions(const PcrConditions &pcr,
                                    double temperature = 310.15);
 

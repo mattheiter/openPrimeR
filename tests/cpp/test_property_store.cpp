@@ -132,6 +132,25 @@ TEST_CASE("values that do not exist are stored as missing, once") {
     CHECK(store.computations(Property::hairpin) == 2);
 }
 
+TEST_CASE("a hairpin does not depend on the oligonucleotide concentration") {
+    PropertyStore store(primers());
+    openprimer::ThreadPool pool(1);
+    auto diluted = conditions();
+    diluted.oligo = 20;
+    const auto first = store.values(Property::hairpin, conditions(), pool);
+    const auto second = store.values(Property::hairpin, diluted, pool);
+    CHECK(first.size() == second.size());
+    for (std::size_t i = 0; i < first.size(); ++i) {
+        CHECK((first[i] == second[i] ||
+               (std::isnan(first[i]) && std::isnan(second[i]))));
+    }
+    CHECK(store.columns().size() == 1);
+    // a dimer does depend on it
+    store.values(Property::self_dimer, conditions(), pool);
+    store.values(Property::self_dimer, diluted, pool);
+    CHECK(store.columns().size() == 3);
+}
+
 TEST_CASE("bad input is reported") {
     PropertyStore store({"CAGGTGCAGCTGGTGGAGTC", "CAGXTG"});
     openprimer::ThreadPool pool(1);

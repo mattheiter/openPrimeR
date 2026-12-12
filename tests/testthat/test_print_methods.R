@@ -234,3 +234,19 @@ test_that("a long design is cut and a design without primers says so", {
     out <- capture.output(print(empty))
     expect_match(out[1], "no primers were selected")
 })
+
+test_that("typing the settings shows their sections", {
+    data(Ippolito)
+    out <- capture.output(show(settings))
+    text <- paste(out, collapse = "\n")
+    titles <- c("Constraints", "Coverage Constraints", "PCR conditions",
+        "Options")
+    for (title in titles) {
+        expect_match(text, title, fixed = TRUE)
+    }
+    expect_match(text, "melting_temp_range")
+    expect_match(text, "Mg_concentration")
+    # entries that no calculation uses are left out
+    expect_false(grepl("use_taq_polymerase|cycles|stop_codon", text))
+    expect_s4_class(withVisible(show(settings))$value, "DesignSettings")
+})

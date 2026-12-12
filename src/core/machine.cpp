@@ -68,6 +68,24 @@ std::uint64_t meminfo_available(const std::string &root) {
     return 0;
 }
 
+// the value of a key in a memory.stat file, 0 if it is not there
+std::uint64_t stat_value(const std::string &path, const std::string &name) {
+    std::ifstream in(path);
+    std::string key;
+    std::uint64_t value = 0;
+    while (in >> key >> value) {
+        if (key == name) {
+            return value;
+        }
+    }
+    return 0;
+}
+
+// memory in use without the file cache that the kernel gives back on demand
+std::uint64_t without_cache(std::uint64_t used, std::uint64_t cache) {
+    return used > cache ? used - cache : 0;
+}
+
 void limit_memory(Machine &machine, std::uint64_t limit, std::uint64_t used) {
     // a limit reached leaves one byte: known, and too little for more threads
     const std::uint64_t left = limit > used ? limit - used : 1;
@@ -83,8 +101,11 @@ void apply_cgroup_v2(Machine &machine, const std::string &root,
     for (;;) {
         const std::string directory = base + (group == "/" ? "" : group);
         if (const auto limit = number(directory + "/memory.max")) {
-            limit_memory(machine, *limit,
-                         number(directory + "/memory.current").value_or(0));
+            const std::uint64_t used =
+                number(directory + "/memory.current").value_or(0);
+            const std::uint64_t cache =
+                stat_value(directory + "/memory.stat", "inactive_file");
+            limit_memory(machine, *limit, without_cache(used, cache));
         }
         if (const auto line = first_line(directory + "/cpu.max")) {
             std::istringstream in(*line);
@@ -101,7 +122,11 @@ void apply_cgroup_v2(Machine &machine, const std::string &root,
         if (group.empty() || group == "/") {
             return;
         }
-        group.erase(group.find_last_of('/'));
+        const auto slash = group.find_last_of('/');
+        if (slash == std::string::npos) {
+            return;
+        }
+        group.erase(slash);
     }
 }
 
@@ -115,8 +140,11 @@ void apply_cgroups(Machine &machine, const std::string &root) {
     }
     const std::string v1 = root + "/sys/fs/cgroup/memory";
     if (const auto limit = number(v1 + "/memory.limit_in_bytes")) {
-        limit_memory(machine, *limit,
-                     number(v1 + "/memory.usage_in_bytes").value_or(0));
+        const std::uint64_t used =
+            number(v1 + "/memory.usage_in_bytes").value_or(0);
+        const std::uint64_t cache =
+            stat_value(v1 + "/memory.stat", "total_inactive_file");
+        limit_memory(machine, *limit, without_cache(used, cache));
     }
 }
 

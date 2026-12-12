@@ -45,9 +45,12 @@ std::string key_of(Property property, const ThermoConditions &c) {
     char text[160];
     // the melting temperature does not depend on the temperature
     const double temperature = is_melting(property) ? 0 : c.temperature;
+    // a hairpin is one strand: the oligonucleotide concentration does not
+    // enter, and a change of it must not compute the hairpins again
+    const double oligo = property == Property::hairpin ? 0 : c.oligo;
     std::snprintf(text, sizeof text,
                   "mono=%.9g div=%.9g dntp=%.9g oligo=%.9g T=%.9g",
-                  c.monovalent, c.divalent, c.dntp, c.oligo, temperature);
+                  c.monovalent, c.divalent, c.dntp, oligo, temperature);
     return text;
 }
 
@@ -260,7 +263,10 @@ std::vector<ColumnInfo> PropertyStore::columns() const {
 std::size_t PropertyStore::memory() const noexcept {
     std::size_t bytes = row_.size() * sizeof(std::size_t);
     for (const std::string &s : sequence_) {
-        bytes += sizeof(std::string) + s.capacity();
+        // the string is held twice, as the sequence and as the key of the
+        // index, which also has a node for it
+        constexpr std::size_t node = 4 * sizeof(void *);
+        bytes += 2 * (sizeof(std::string) + s.capacity()) + node;
     }
     for (const auto &entry : columns_) {
         bytes += entry.second.value.size() * sizeof(double) +

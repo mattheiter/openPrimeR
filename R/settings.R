@@ -160,7 +160,36 @@ setMethod("show", "DesignSettings", function(object) {
     opt.result <- list("Active" = opt.tab, "Inactive" = inactive.options)
     out <- list("Constraints" = con.result, "Coverage Constraints" = cvg.con.result,
                 "PCR conditions" = PCR.result, "Options" = opt.result)
+    print_settings_sections(out)
+    invisible(object)
 })
+
+# The sections of a settings print: a heading, the active entries as a table
+# and the names of the inactive ones.
+print_settings_sections <- function(sections) {
+    cat("Design settings\n")
+    for (name in names(sections)) {
+        cat("\n", name, "\n", strrep("-", nchar(name)), "\n", sep = "")
+        active <- sections[[name]]$Active
+        # entries that no calculation uses are not worth showing
+        unused <- c("use_taq_polymerase", "cycles", "stop_codon",
+            "substitution")
+        first <- if (is.null(active)) NULL else active[[1]]
+        active <- active[!first %in% unused, , drop = FALSE]
+        if (is.null(active) || nrow(active) == 0) {
+            cat("none active\n")
+        } else {
+            print.data.frame(active, row.names = FALSE, right = FALSE)
+        }
+        inactive <- sections[[name]]$Inactive
+        if (length(inactive) > 0) {
+            cat("Inactive: ", paste(inactive, collapse = ", "), "\n", sep = "")
+        }
+    }
+    cat("\nChange with constraints(x), constraintLimits(x), PCR(x), ",
+        "conOptions(x), cvg_constraints(x).\n", sep = "")
+    invisible(sections)
+}
 
 setMethod("initialize", "DesignSettings",
     function(.Object, constraint.settings, constraint.limits, cvg.constraints,
