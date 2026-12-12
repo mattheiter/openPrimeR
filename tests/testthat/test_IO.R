@@ -5,7 +5,7 @@ test_that("Settings IO Consistency", {
     filename <- system.file("extdata", "settings", 
                   "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
     settings <- read_settings(filename)
-	settings.file <- tempfile("test_settings", fileext = ".xml")
+    settings.file <- tempfile("test_settings", fileext = ".xml")
     write_settings(settings, settings.file)
     # verify that test_settings agree with settings:
     test.settings <- read_settings(settings.file)

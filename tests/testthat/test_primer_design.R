@@ -138,7 +138,6 @@ test_that("primer_initialization_naive", {
 
 
 test_that("a design with only length and coverage reaches full coverage", {
-    skip_on_bioc() # design tests require a long time even for small sets
     data(Ippolito)
     template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]
@@ -151,7 +150,6 @@ test_that("a design with only length and coverage reaches full coverage", {
 
 test_that("full_design_function", {
     skip_unless_integration()
-    skip_on_bioc() # design tests require a long time even for small sets
     data(Ippolito)
     template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]

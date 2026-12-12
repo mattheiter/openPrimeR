@@ -36,17 +36,17 @@
 #' # Modify the constraint options
 #' conOptions(settings)$allowed_mismatches <- 0
 DesignSettings <- setClass("DesignSettings",
-	slots = c( # constructor arguments:
-			Input_Constraints = "ConstraintSettings",
-			Input_Constraint_Boundaries = "ConstraintSettings",
+    slots = c( # constructor arguments:
+            Input_Constraints = "ConstraintSettings",
+            Input_Constraint_Boundaries = "ConstraintSettings",
             Coverage_Constraints = "CoverageConstraints",
-			PCR_conditions = "PCR_Conditions",
-			constraint_settings = "ConstraintOptions"
-			),
-	validity=function(object)
-	{
-		return(check_settings_validity(object))
-	}
+            PCR_conditions = "PCR_Conditions",
+            constraint_settings = "ConstraintOptions"
+            ),
+    validity=function(object)
+    {
+        return(check_settings_validity(object))
+    }
 )
 #' Check of limit correctness.
 #'
@@ -431,7 +431,7 @@ check_settings_validity <- function(object) {
     # ensure that constraint limits are at least as wide as the constraint settings
     # check_limits shouldn't produce an error, just warn :-)
     check.limits <- check_limits(constraints(object@Input_Constraints), constraints(object@Input_Constraint_Boundaries))
-	return(TRUE)
+    return(TRUE)
 }
 ##########
 # GETTERS
@@ -559,7 +559,7 @@ read_settings <- function(filename = list.files(
         # for backend: convert the settings to non-prefixed notation
         con.setting$PCR_conditions <- convert_PCR_units(con.setting$PCR_conditions, to.mol = TRUE)
     }
-	# construct DesignSettings object
+    # construct DesignSettings object
     settings <- DesignSettings(con.setting$Input_Constraints,
                con.setting$Input_Constraint_Boundaries, 
                con.setting$Coverage_Constraints, 

@@ -11,7 +11,7 @@
 #' @return An \code{AbstractConstraintSettings} object.
 #' @keywords internal
 AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
-	slots = c(status = "vector", settings = "list"),
+    slots = c(status = "vector", settings = "list"),
 )
 
 #' @rdname Settings
@@ -133,10 +133,10 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' constraints(settings)$no_runs["max"] <- 10
 #' constraints(settings) <- constraints(settings)[names(constraints(settings)) != "gc_clamp"]
 ConstraintSettings <- setClass("ConstraintSettings", contains="AbstractConstraintSettings",
-	slots = c( # constructor arguments:
-			status = "vector",
+    slots = c( # constructor arguments:
+            status = "vector",
             settings = "list"
-			),
+            ),
     # define initial values using prototype
     prototype = prototype(status = {
             possible.constraints <- c("primer_coverage", "primer_length", 
@@ -151,9 +151,9 @@ ConstraintSettings <- setClass("ConstraintSettings", contains="AbstractConstrain
         settings = list() # no active constraints initially
    ),
     validity=function(object)
-	{
-		return(check_constraint_settings_validity(object))
-	}
+    {
+        return(check_constraint_settings_validity(object))
+    }
 )
 setMethod("initialize", "ConstraintSettings",
     function(.Object, ...) {
@@ -322,9 +322,9 @@ CoverageConstraints <- setClass("CoverageConstraints", contains="AbstractConstra
         settings = list() # no active constraints initially
    ),
     validity=function(object)
-	{
-		return(check_constraint_settings_validity(object))
-	}
+    {
+        return(check_constraint_settings_validity(object))
+    }
 )
 setMethod("show", "CoverageConstraints", function(object) {
     print(constraints_to_df(object@settings, out.names = "Setting"))
@@ -372,8 +372,8 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
                     "allowed_region_definition" = "within")
    ),
    validity=function(object) {
-		return(check_constraint_settings_validity(object))
-	}
+        return(check_constraint_settings_validity(object))
+    }
 )
 setMethod("show", "ConstraintOptions", function(object) {
     print(create_options_table(object@settings))
@@ -417,8 +417,8 @@ PCR_Conditions <- setClass("PCR_Conditions", contains="AbstractConstraintSetting
                     "template_concentration" = 1.28e-11)
    ),
    validity=function(object) {
-		return(check_constraint_settings_validity(object))
-	}
+        return(check_constraint_settings_validity(object))
+    }
 )
 setMethod("show", "PCR_Conditions", function(object) {
     print(create_PCR_table(object@settings))

@@ -350,9 +350,9 @@ score_degen <- function(seq, gap.char = "-") {
         stop("'seq' should be a list of split characters.")
     }
     gapped.codemap <- IUPAC_CODE_MAP
-	if (length(gap.char) != 0 && nchar(gap.char) == 1) {
-		gapped.codemap[gap.char] <- gap.char
-	}
+    if (length(gap.char) != 0 && nchar(gap.char) == 1) {
+        gapped.codemap[gap.char] <- gap.char
+    }
     degen <- unlist(lapply(seq, function(x) prod(nchar(gapped.codemap[toupper(x)]))))
     return(degen)
 }

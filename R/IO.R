@@ -27,10 +27,10 @@ write_fasta <- function(seqs, labels, fname, width = 60L) {
 #' @return A logical vector giving the dependency availability status.
 #' @keywords internal
 check_report_deps <- function() {
-	pandoc.available <- Sys.which("pandoc") != ""
-	latex.available <- Sys.which("pdflatex") != ""
-	out <- c("Pandoc" = pandoc.available, "LateX" = latex.available)
-	return(out)
+    pandoc.available <- Sys.which("pandoc") != ""
+    latex.available <- Sys.which("pdflatex") != ""
+    out <- c("Pandoc" = pandoc.available, "LateX" = latex.available)
+    return(out)
 }
 #' Renders an rmarkdown file using Pandoc.
 #'
@@ -46,13 +46,13 @@ check_report_deps <- function() {
 #' @keywords internal
 render_report <- function(params, report_template, out.file) {
     deps <- check_report_deps()
-	missing.deps <- names(deps)[which(!deps)]
-	if (length(missing.deps) != 0) {
-		msg <- paste("Cannot create PDF report. Dependencies are missing:\n",
-					paste(missing.deps, collapse = ","))
-		warning(msg)
-		return()
-	}
+    missing.deps <- names(deps)[which(!deps)]
+    if (length(missing.deps) != 0) {
+        msg <- paste("Cannot create PDF report. Dependencies are missing:\n",
+                    paste(missing.deps, collapse = ","))
+        warning(msg)
+        return()
+    }
     report.template.dir <- system.file("extdata", "report", 
                             package = "openPrimeR")
     # copy report file to temporary directory to make sure we can write

@@ -97,11 +97,11 @@ create_initial_primer_set <- function(template.df, primer.lengths, mode.directio
     if (length(init.algo) == 0) {
         stop("Please supply the 'init.algo' arg.")
     }
-	init.algo <- match.arg(init.algo)
+    init.algo <- match.arg(init.algo)
     if (length(mode.directionality) == 0) {
         stop("Please supply the 'mode.directionality' arg.")
     }
-	mode.directionality <- match.arg(mode.directionality)
+    mode.directionality <- match.arg(mode.directionality)
     if (length(allowed.region.definition) == 0) {
         stop("Please supply the 'allowed.region.definition' arg.")
     }
@@ -216,11 +216,11 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
     if (length(init.algo) == 0) {
         stop("Please supply the 'init.algo' arg.")
     }
-	init.algo <- match.arg(init.algo)
+    init.algo <- match.arg(init.algo)
     if (length(mode.directionality) == 0) {
         stop("Please supply the 'mode.directionality' arg.")
     }
-	mode.directionality <- match.arg(mode.directionality)
+    mode.directionality <- match.arg(mode.directionality)
     if (length(allowed.region.definition) == 0) {
         stop("Please supply the 'allowed.region.definition' arg.")
     }
