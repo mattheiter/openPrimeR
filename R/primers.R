@@ -667,11 +667,8 @@ rbind.Primers <- function(...) {
 #' primer.df <- primer.df[1:2,]
 setMethod("[", c("Primers", "ANY", "ANY"),
     function(x, i, j, ..., drop = TRUE) {
-        # x["col"] selects columns, as for a data frame
-        n.args <- nargs() - !missing(drop) - length(list(...))
-        if (n.args < 3 && missing(j)) {
-            df <- asS3(x)[i]
-        } else if (missing(drop)) {
+        # x[i] selects rows (version 1 behaviour; the examples rely on it)
+        if (missing(drop)) {
             df <- asS3(x)[i, j, ...]
         } else {
             df <- asS3(x)[i, j, ..., drop = drop]

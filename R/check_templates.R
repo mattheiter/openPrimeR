@@ -151,7 +151,11 @@ check_regions <- function(template.df, side) {
         "it stands for, and a mismatch in a coding region counts only if no",
         "possible base changes an amino acid. Coverage there is a best case.")
     # a few templates change little; many make the coverage a best case
-    severity <- if (mean(ambiguous) > 0.2) "warning" else "note"
+    severity <- if (length(ambiguous) > 0 && mean(ambiguous) > 0.2) {
+        "warning"
+    } else {
+        "note"
+    }
     more <- set_finding(severity, "ambiguous", ids[inside][ambiguous], what,
         advice)
     rbind(out, more)

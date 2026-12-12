@@ -125,6 +125,16 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         !is.na(resolved$options$max_degen)) {
         max.degen <- resolved$options$max_degen
     }
+    if (missing(max.primers) && !is.null(resolved$options) &&
+        isTRUE(resolved$options$max_primers > 0)) {
+        max.primers <- resolved$options$max_primers
+    }
+    stored.threads <- resolved$options$threads
+    if (isTRUE(stored.threads > 0) &&
+        is.null(getOption("openPrimeR.threads"))) {
+        old <- options(openPrimeR.threads = stored.threads)
+        on.exit(options(old), add = TRUE)
+    }
     if (!given) {
         message("Using ", resolved$source, ".")
     }

@@ -118,3 +118,10 @@ test_that("an interval of a reference is translated to alignment columns", {
     expect_error(reference_columns(templates, "none", c(1, 10)))
     expect_error(reference_columns(templates, templates$ID[1], c(10, 5000)))
 })
+
+test_that("area 8: IDs that start with track or browser are kept", {
+    file <- tempfile(fileext = ".bed")
+    writeLines(c("track name=x", "track_A\t0\t30", "browser_B\t0\t30"), file)
+    fields <- openPrimeR:::read_table_lines(file, 3)
+    expect_length(fields, 2)
+})

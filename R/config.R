@@ -119,7 +119,7 @@ wizard_questions <- function(settings, preset_name) {
             default = value("primer_concentration") * 1e9, type = "number"),
         list(key = "mismatches", text = "Allowed mismatches of a binding event",
             default = conOptions(settings)$allowed_mismatches,
-            type = "integer"),
+            type = "integer", min = 0),
         list(key = "expressed",
             text = "Binding regions are expressed (yes/no)",
             default = "yes", type = "choice", choices = c("yes", "no")),
@@ -143,7 +143,8 @@ wizard_questions <- function(settings, preset_name) {
 # the value of a reply or NULL if it is not valid for the question
 parse_answer <- function(question, reply) {
     if (question$type == "choice") {
-        hit <- match(toupper(reply), toupper(question$choices))
+        # a unique start of a choice is enough ("y" for "yes")
+        hit <- pmatch(toupper(trimws(reply)), toupper(question$choices))
         if (is.na(hit)) {
             return(NULL)
         }
@@ -153,7 +154,13 @@ parse_answer <- function(question, reply) {
         return(reply)
     }
     number <- as_number(reply)
-    lowest <- if (question$type == "integer") 1 else 0
+    lowest <- if (!is.null(question$min)) {
+        question$min
+    } else if (question$type == "integer") {
+        1
+    } else {
+        0
+    }
     if (is.na(number) || number < lowest) {
         return(NULL)
     }
@@ -219,7 +226,8 @@ valid_hint <- function(question) {
     switch(question$type,
         choice = paste0("Please enter one of: ",
             paste(question$choices, collapse = ", "), "."),
-        integer = "Please enter a whole number of 1 or more.",
+        integer = paste0("Please enter a whole number of ",
+            if (is.null(question$min)) 1 else question$min, " or more."),
         number = "Please enter a number of 0 or more.",
         "Please try again.")
 }

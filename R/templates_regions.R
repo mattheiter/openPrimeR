@@ -295,8 +295,8 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #'
 #' @param expressed.fw,expressed.rev Whether the forward or reverse binding
 #' region is expressed.
-#' @param reading.frame The first position of the first complete codon, 1, 2 or
-#' 3.
+#' @param reading.frame The number of bases before the first complete codon
+#' (0, 1 or 2).
 #' @param coding.start The position at which the coding sequence starts.
 #' @param regions A table of binding regions that are windows, with one row
 #' for each template and direction and the columns \code{template} (the ID),
@@ -402,16 +402,38 @@ assign_binding_regions <- function(template.df, fw = NULL, rev = NULL, optimize.
             # no region and no declaration: the whole gene is to be expressed
             return(anchor_regions(template.df, c("fw", "rev"), gap.char))
         }
-        anchor <- c(fw = isTRUE(expressed.fw[1]), rev = isTRUE(expressed.rev[1]))
+        # a direction is anchored for the templates that it is expressed in
+        n <- nrow(template.df)
+        wanted <- function(x) {
+            if (is.null(x)) rep(FALSE, n) else rep_len(x %in% TRUE, n)
+        }
+        rows <- list(fw = wanted(expressed.fw), rev = wanted(expressed.rev))
+        anchor <- vapply(rows, any, logical(1))
         template.df <- set_coding_columns(
             template.df, expressed.fw,
             expressed.rev, reading.frame, coding.start, coding.end
         )
         if (any(anchor)) {
+            before <- template.df
             template.df <- anchor_regions(
                 template.df, names(anchor)[anchor],
                 gap.char, coding.start, coding.end
             )
+            # templates where the direction is not expressed keep their region
+            for (direction in names(anchor)[anchor]) {
+                keep <- !rows[[direction]]
+                columns <- grep(paste0("^Allowed_.*", direction, "|^Anchored_",
+                    direction, "$|^Expressed_", direction, "$"),
+                    names(template.df), value = TRUE)
+                for (column in columns) {
+                    old <- if (column %in% names(before)) {
+                        before[[column]]
+                    } else {
+                        rep(FALSE, n)
+                    }
+                    template.df[[column]][keep] <- old[keep]
+                }
+            }
         }
         return(template.df)
     }

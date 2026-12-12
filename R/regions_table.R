@@ -68,7 +68,8 @@ regions_from_annotation <- function(file, feature = NULL,
 
 read_table_lines <- function(file, columns) {
     lines <- readLines(file, warn = FALSE)
-    skipped <- !nzchar(trimws(lines)) | grepl("^(#|track|browser)", lines)
+    header <- grepl("^(#|track[[:space:]]|browser[[:space:]])", lines)
+    skipped <- !nzchar(trimws(lines)) | header
     lines <- lines[!skipped]
     fields <- strsplit(lines, "\t", fixed = TRUE)
     short <- lengths(fields) < columns

@@ -82,8 +82,8 @@ secondary structures of the templates, and \code{TRUE} is an error.}
 \item{expressed.fw, expressed.rev}{Whether the forward or reverse binding
 region is expressed.}
 
-\item{reading.frame}{The first position of the first complete codon, 1, 2 or
-3.}
+\item{reading.frame}{The number of bases before the first complete codon
+(0, 1 or 2).}
 
 \item{coding.start}{The position at which the coding sequence starts.}
 

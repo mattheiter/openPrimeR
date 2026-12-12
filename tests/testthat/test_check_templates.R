@@ -199,3 +199,12 @@ test_that("a design keeps the findings in its result", {
     }
     expect_error(suppressMessages(strict()), "points to review")
 })
+
+test_that("area 8: no usable region gives the finding, not an error", {
+    data(Ippolito, envir = environment())
+    templates <- template.df[1:6, ]
+    templates$Allowed_Start_fw <- 1000L
+    templates$Allowed_End_fw <- 1100L
+    found <- check_templates(templates)
+    expect_true("regions" %in% found$check)
+})

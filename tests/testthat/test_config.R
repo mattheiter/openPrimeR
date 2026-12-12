@@ -158,3 +158,22 @@ test_that("the wizard points to design_wizard() after storing", {
     expect_message(setup_wizard(answers = c(rep("", 13), "yes")),
         "run design_wizard\\(\\)")
 })
+
+test_that("area 8: zero mismatches and a short yes are accepted", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    answers <- c(rep("", 6), "0", rep("", 6), "y")
+    suppressMessages(path <- setup_wizard(answers = answers))
+    expect_true(file.exists(path))
+    expect_equal(conOptions(read_config()$settings)$allowed_mismatches, 0)
+})
+
+test_that("area 8: the stored maximal number of primers is used", {
+    withr::local_options(openPrimeR.config_dir = tempfile("config"))
+    answers <- c(rep("", 8), "", "2", "", "", "", "yes")
+    suppressMessages(setup_wizard(answers = answers))
+    expect_equal(read_config()$options$max_primers, 2)
+    data(Ippolito, envir = environment())
+    result <- suppressWarnings(suppressMessages(
+        design_primers(template.df[1:30, ], "fw")))
+    expect_lte(nrow(result$opti), 2)
+})

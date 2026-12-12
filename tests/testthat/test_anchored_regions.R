@@ -227,3 +227,17 @@ test_that("a design does not count a site that starts later as coverage", {
     # the design must have found the evaluation's coverage, not more
     expect_true(all(template_coverage(evaluated)$covered))
 })
+
+test_that("area 8: per-template expressed flags anchor only those templates", {
+    data(Ippolito, envir = environment())
+    templates <- template.df[1:3, ]
+    before <- templates$Allowed_End_fw
+    made <- suppressWarnings(suppressMessages(assign_binding_regions(
+        templates, expressed.fw = c(TRUE, FALSE, FALSE))))
+    expect_equal(made$Expressed_fw, c(TRUE, FALSE, FALSE))
+    expect_equal(made$Allowed_End_fw[2:3], before[2:3])
+    flipped <- suppressWarnings(suppressMessages(assign_binding_regions(
+        templates, expressed.fw = c(FALSE, TRUE, TRUE))))
+    expect_equal(flipped$Expressed_fw, c(FALSE, TRUE, TRUE))
+    expect_true(all(flipped$Anchored_fw[2:3]))
+})

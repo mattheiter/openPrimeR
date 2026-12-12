@@ -5,9 +5,11 @@
 
 # a question of the wizard
 make_question <- function(key, text, default = NA, type = "text",
-    choices = NULL, required = FALSE, intro = NULL, unset = NULL) {
+    choices = NULL, required = FALSE, intro = NULL, unset = NULL,
+    min = NULL) {
     list(key = key, text = text, default = default, type = type,
-        choices = choices, required = required, intro = intro, unset = unset)
+        choices = choices, required = required, intro = intro, unset = unset,
+        min = min)
 }
 
 # the questions of one direction's binding region
@@ -37,13 +39,17 @@ region_questions <- function(direction, has_region) {
         end = make_question(key("end"), last, 100, "integer"),
         motif = make_question(key("motif"), motif_text),
         mismatches = make_question(key("motif_mismatches"), again, 2,
-            "integer"),
+            "integer", min = 0),
         leader = make_question(key("leader"), leader))
 }
 
 # the region of the suggestion of the given rank, as an interval of positions
 suggested_interval <- function(templates, direction, suggestion, rank) {
     row <- suggestion[suggestion$rank == rank, , drop = FALSE]
+    if (nrow(row) == 0) {
+        stop("There is no suggestion with rank ", rank, ": the table has ",
+            nrow(suggestion), " rows.", call. = FALSE)
+    }
     width <- nchar(as.character(templates$Sequence))
     if (direction == "fw") {
         from <- stats::median(templates$Allowed_Start_fw, na.rm = TRUE)
@@ -87,9 +93,17 @@ wizard_region <- function(templates, direction, ask, ask_file = ask) {
         region$value <- c(first, max(first, last))
     } else if (mode == "motif") {
         region$value <- ask(questions$motif)
+        if (is.na(region$value) || !nzchar(region$value)) {
+            stop("No motif was given for the ", direction, " binding region.",
+                call. = FALSE)
+        }
         region$mismatches <- ask(questions$mismatches)
     } else if (mode == "leader") {
         region$value <- ask_file(questions$leader)
+        if (is.na(region$value) || !nzchar(region$value)) {
+            stop("No leader file was given for the ", direction,
+                " binding region.", call. = FALSE)
+        }
     } else if (mode == "suggest") {
         region$value <- wizard_suggestion(templates, direction, has, ask)
     }
@@ -112,9 +126,14 @@ region_anchor <- function(templates, region, direction) {
 wizard_apply_regions <- function(templates, regions, expressed) {
     first <- region_anchor(templates, regions$fw, "fw")
     second <- region_anchor(templates, regions$rev, "rev")
-    if (!is.null(first) || !is.null(second)) {
+    # one direction per call: the modes of the directions can differ
+    if (!is.null(first)) {
         templates <- without_deprecation(
-            assign_binding_regions(templates, fw = first, rev = second))
+            assign_binding_regions(templates, fw = first))
+    }
+    if (!is.null(second)) {
+        templates <- without_deprecation(
+            assign_binding_regions(templates, rev = second))
     }
     flag <- function(direction) {
         if (is.null(regions[[direction]])) NULL else expressed
@@ -254,7 +273,7 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
             c("yes", "no"))) == "yes"
     mismatches <- ask(make_question("mismatches",
             "Allowed mismatches of a binding event",
-            conOptions(settings)$allowed_mismatches, "integer"))
+            conOptions(settings)$allowed_mismatches, "integer", min = 0))
     degen <- if (is.null(stored)) 16 else stored$max_degen
     max_degen <- ask(make_question("max_degen", "Maximal degeneracy", degen,
             "integer"))

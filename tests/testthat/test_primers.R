@@ -49,13 +49,8 @@ test_that("a report of an evaluated pair set can be created", {
         NA)
 })
 
-test_that("area 7: column subsetting, column assignment and validation", {
+test_that("area 7: row subsetting, column assignment and validation", {
     data(Ippolito, envir = environment())
-    cols <- primer.df["Forward"]
-    expect_equal(nrow(cols), nrow(primer.df))
-    expect_equal(ncol(cols), 1)
-    tcols <- template.df["ID"]
-    expect_equal(nrow(tcols), nrow(template.df))
     expect_equal(nrow(primer.df[2:3, ]), 2)
     expect_equal(nrow(template.df[2:3, ]), 2)
     # non-syntactic names can be assigned
