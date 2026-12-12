@@ -12,8 +12,11 @@
 // those of binding_energy(), unless there are too many variants or too long
 // strands for it, which this sum does not mind.
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <span>
 #include <string>
 #include <unordered_map>
@@ -41,6 +44,27 @@ double bound_energy(std::span<const BaseMask> primer,
 
 // The gate for the sites of a search. It keeps the energies it had to compute,
 // so that equal pairs of primer and site are computed once by each worker.
+// The energies of thal by the bases of a primer and a site (the key is those
+// of the primer followed by those of the site), shared by the threads and by
+// the gates of one set of conditions. NaN stands for "no energy". Entries are
+// dropped when a part of the cache is full, which only costs time.
+class EnergyCache {
+public:
+    // true if the value was new
+    bool put(const std::string &key, double value);
+    [[nodiscard]] bool find(const std::string &key, double &value) const;
+
+private:
+    static constexpr std::size_t parts = 64;
+    static constexpr std::size_t part_limit = std::size_t{1} << 14U;
+    struct Part {
+        mutable std::mutex lock;
+        std::unordered_map<std::string, double> values;
+    };
+    [[nodiscard]] static std::size_t part_of(const std::string &key);
+    std::array<Part, parts> parts_;
+};
+
 class BindingGate {
 public:
     // `primers` and `templates` are those of the search and must outlive the
@@ -48,7 +72,7 @@ public:
     // conditions is not used.
     BindingGate(std::span<const Primer> primers, const TemplateSet &templates,
                 const ThermoConditions &conditions, const GateRules &rules,
-                unsigned workers);
+                unsigned workers, std::shared_ptr<EnergyCache> cache = nullptr);
 
     // called from the threads of the pool, never two at once with one worker
     bool passes(unsigned worker, const Match &match);
@@ -79,11 +103,9 @@ public:
 
 private:
     struct Worker {
-        std::unordered_map<std::string, bool> known;
         // the energy of the simple structure and thal's, by the bases of the
         // primer and the site: many sites of one primer have the same bases
         std::unordered_map<std::string, double> simple;
-        std::unordered_map<std::string, double> exact;
         std::vector<BaseMask> primer;
         std::vector<BaseMask> site;
         std::string key;
@@ -93,11 +115,14 @@ private:
     // the energy of the simple structure of the bases in `own`, from the
     // cache when they were seen before
     double simple_energy(Worker &own) const;
+    // thal's energy of the bases in `own`, NaN if there is none
+    double thal_energy(Worker &own, bool counted);
 
     std::span<const Primer> primers_;
     const TemplateSet *templates_;
     ThermoConditions conditions_;
     GateRules rules_;
+    std::shared_ptr<EnergyCache> cache_;
     std::vector<Worker> workers_;
 };
 

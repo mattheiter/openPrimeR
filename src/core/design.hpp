@@ -176,6 +176,8 @@ private:
     ThermoConditions conditions_;
     QualityRules quality_;
     std::size_t gate_computed_ = 0;
+    // thal's energies of the sites, found by the gate and used by the qualities
+    std::shared_ptr<EnergyCache> energies_;
     CoverageMatrix coverage_;
     std::unordered_map<std::size_t, QualityRow> rows_;
     // the row asked for last; rows stay where they are when others are added

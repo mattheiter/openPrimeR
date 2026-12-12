@@ -16,10 +16,11 @@ CoverageMatrix gated_coverage(std::span<const Primer> primers,
                               const TemplateSet &templates,
                               const SiteFilter &filter,
                               const DesignOptions &options, ThreadPool &pool,
-                              const Control &control, std::size_t &computed) {
+                              const Control &control, std::size_t &computed,
+                              const std::shared_ptr<EnergyCache> &energies) {
     options.quality.check();
     BindingGate gate(primers, templates, options.conditions, options.gate,
-                     pool.size());
+                     pool.size(), energies);
     const SiteFilter combined = [&](unsigned worker, const Match &match) {
         return (!filter || filter(worker, match)) && gate.passes(worker, match);
     };
@@ -39,8 +40,9 @@ DesignCoverage::DesignCoverage(std::span<const Primer> primers,
     : primers_(primers), templates_(templates), filter_(std::move(filter)),
       rules_(options.rules), gate_(options.gate),
       conditions_(options.conditions), quality_(options.quality),
+      energies_(std::make_shared<EnergyCache>()),
       coverage_(gated_coverage(primers, templates, filter_, options, pool,
-                               control, gate_computed_)) {}
+                               control, gate_computed_, energies_)) {}
 
 DesignCoverage::QualityRow DesignCoverage::make_row(std::size_t primer) const {
     const auto bits = coverage_.row(primer);
@@ -99,7 +101,7 @@ void DesignCoverage::fill_qualities(std::size_t primer, QualityRow &row,
     }
     const Primer &one = primers_[primer];
     BindingGate gate(std::span<const Primer>(&one, 1), templates_, conditions_,
-                     gate_, pool.size());
+                     gate_, pool.size(), energies_);
     // the search numbers its only primer 0; the extra filter knows it by its
     // place among the candidates
     const SiteFilter filter = [&](unsigned worker, const Match &match) {

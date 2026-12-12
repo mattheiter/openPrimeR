@@ -170,9 +170,12 @@ double bound_energy(std::span<const BaseMask> primer,
 BindingGate::BindingGate(std::span<const Primer> primers,
                          const TemplateSet &templates,
                          const ThermoConditions &conditions,
-                         const GateRules &rules, unsigned workers)
+                         const GateRules &rules, unsigned workers,
+                         std::shared_ptr<EnergyCache> cache)
     : primers_(primers), templates_(&templates), conditions_(conditions),
-      rules_(rules), workers_(std::max(workers, 1U)) {
+      rules_(rules),
+      cache_(cache ? std::move(cache) : std::make_shared<EnergyCache>()),
+      workers_(std::max(workers, 1U)) {
     conditions_.temperature = body_temperature;
 }
 
@@ -200,19 +203,8 @@ bool BindingGate::passes(unsigned worker, const Match &match) {
         ++own.counts.bound;
         return true;
     }
-    if (const auto found = own.known.find(own.key); found != own.known.end()) {
-        ++own.counts.reused;
-        return found->second;
-    }
-    const std::optional<double> energy =
-        binding_energy(own.primer, own.site, conditions_);
-    const bool result = energy && *energy <= rules_.max_free_energy;
-    ++own.counts.computed;
-    if (own.known.size() >= max_known) {
-        own.known.clear();
-    }
-    own.known.emplace(own.key, result);
-    return result;
+    const double energy = thal_energy(own, true);
+    return !std::isnan(energy) && energy <= rules_.max_free_energy;
 }
 
 BindingGate::Counts BindingGate::counts() const {
@@ -229,6 +221,50 @@ BindingGate::Counts BindingGate::counts() const {
 } // namespace openprimer
 
 namespace openprimer {
+
+bool EnergyCache::find(const std::string &key, double &value) const {
+    const Part &part = parts_[part_of(key)];
+    const std::lock_guard<std::mutex> guard(part.lock);
+    const auto found = part.values.find(key);
+    if (found == part.values.end()) {
+        return false;
+    }
+    value = found->second;
+    return true;
+}
+
+bool EnergyCache::put(const std::string &key, double value) {
+    Part &part = parts_[part_of(key)];
+    const std::lock_guard<std::mutex> guard(part.lock);
+    if (part.values.size() >= part_limit) {
+        part.values.clear();
+    }
+    return part.values.emplace(key, value).second;
+}
+
+std::size_t EnergyCache::part_of(const std::string &key) {
+    return std::hash<std::string>{}(key) % parts;
+}
+
+double BindingGate::thal_energy(Worker &own, bool counted) {
+    double value = 0;
+    if (cache_->find(own.key, value)) {
+        if (counted) {
+            ++own.counts.reused;
+        }
+        return value;
+    }
+    const std::optional<double> computed =
+        binding_energy(own.primer, own.site, conditions_);
+    value = computed ? *computed : std::numeric_limits<double>::quiet_NaN();
+    // two threads may compute one energy; it is counted once, for the one
+    // whose value is kept, so that the counts do not depend on the threads
+    const bool added = cache_->put(own.key, value);
+    if (counted) {
+        ++(added ? own.counts.computed : own.counts.reused);
+    }
+    return value;
+}
 
 double BindingGate::simple_energy(Worker &own) const {
     if (const auto found = own.simple.find(own.key);
@@ -260,18 +296,7 @@ double BindingGate::energy(unsigned worker, const Match &match, double enough) {
     if (simple <= enough) {
         return simple;
     }
-    if (const auto found = own.exact.find(own.key); found != own.exact.end()) {
-        return found->second;
-    }
-    const std::optional<double> computed =
-        binding_energy(own.primer, own.site, conditions_);
-    const double value =
-        computed ? *computed : std::numeric_limits<double>::quiet_NaN();
-    if (own.exact.size() >= max_known) {
-        own.exact.clear();
-    }
-    own.exact.emplace(own.key, value);
-    return value;
+    return thal_energy(own, false);
 }
 
 } // namespace openprimer
