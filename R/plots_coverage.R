@@ -1022,6 +1022,47 @@ plot_template_cvg_mismatches <- function(primer.df, template.df, groups = NULL,
         labeller = ggplot2::label_bquote("Mismatches"<=.(substitute(Maximal_mismatches))))
     return(p)
 }
+#' Cells of the Comparison of the Template Amplification
+#'
+#' @param primers,templates Lists of primer sets and template sets.
+#' @return A data frame with a row for each set and template group (\code{Run},
+#' \code{Group}, \code{Ratio}, \code{Covered}, \code{Available}, \code{Part},
+#' \code{Text}, \code{Dark}), with the overall row \code{All templates} in its
+#' own part; the sets with the highest overall amplification come first.
+#' \code{NULL} without statistics.
+#' @keywords internal
+template_cvg_cells <- function(primers, templates) {
+    run.names <- get_run_names(primers)
+    cells <- lapply(seq_along(primers), function(i) {
+        stats <- get_cvg_stats(primers[[i]], templates[[i]])
+        if (length(stats) == 0) {
+            return(NULL)
+        }
+        data.frame(Run = run.names[i], Group = as.character(stats$Group),
+            Covered = stats$primer_coverage, Available = stats$N,
+            stringsAsFactors = FALSE)
+    })
+    cells <- do.call(rbind, cells)
+    if (length(cells) == 0 || nrow(cells) == 0) {
+        return(NULL)
+    }
+    cells$Ratio <- cells$Covered / cells$Available
+    all.label <- "All templates"
+    total <- cells$Group == "Total"
+    cells$Group[total] <- all.label
+    cells$Part <- ifelse(total, "Overall", "Groups")
+    by.set <- cells$Ratio[total][match(unique(cells$Run), cells$Run[total])]
+    runs <- unique(cells$Run)[order(-by.set, unique(cells$Run),
+        method = "radix")]
+    groups <- sort(setdiff(unique(cells$Group), all.label), method = "radix")
+    cells$Run <- factor(cells$Run, levels = runs)
+    cells$Group <- factor(cells$Group, levels = rev(c(groups, all.label)))
+    cells$Part <- factor(cells$Part, levels = c("Groups", "Overall"))
+    cells$Text <- paste0(round(100 * cells$Ratio), "%")
+    cells$Dark <- factor(cells$Ratio > 0.6, levels = c(FALSE, TRUE))
+    cells
+}
+
 #' Templates Coverage for Multiple Primer Sets.
 #'
 #' Plots the coverage of multiple primer sets.
@@ -1083,28 +1124,14 @@ plot_template_cvg_comparison_unstratified <- function(primers, templates, highli
     if (length(primers) == 0 || length(templates) == 0) {
         return(NULL)
     }
-    run.names <- get_run_names(primers)
-    cvg <- lapply(seq_along(primers), function(x) {
-        stats <-  openPrimeR::get_cvg_stats(primers[[x]], 
-                    templates[[x]],
-                    total.percentages = TRUE)
-        if (length(stats) != 0) {
-            stats <- cbind("Run" = run.names[x], stats)
-        }
-    })
-    plot.df <- do.call(rbind.fill, cvg)
-    if (length(plot.df) == 0 || nrow(plot.df) == 0) {
+    cells <- template_cvg_cells(primers, templates)
+    if (is.null(cells)) {
         return(NULL)
     }
-    # remove the total group
-    plot.df <- plot.df[plot.df$Group != "Total", ]
-    plot.df$Group <- factor(plot.df$Group, levels = unique(plot.df$Group)[order(unique(plot.df$Group))])
-    title <- "Coverage of the template sequences"
-    plot.df$Run <- abbreviate(plot.df$Run, getOption("openPrimeR.plot_abbrev"))
-    plot.df$Run <- factor(plot.df$Run, levels = unique(plot.df$Run)[order(as.character(unique(plot.df$Run)))])
+    runs <- levels(cells$Run)
     if (length(highlight.set) != 0) {
         # check whether highlight set is specified correctly
-        m <- match(highlight.set, plot.df$Run)
+        m <- match(highlight.set, runs)
         na.idx <- which(is.na(m))
         if (length(na.idx) != 0) {
             msg <- paste("Highlight set not available in data:",
@@ -1113,40 +1140,37 @@ plot_template_cvg_comparison_unstratified <- function(primers, templates, highli
             highlight.set <- highlight.set[!is.na(m)]
         }
     }
-    pal <- getOption("openPrimeR.plot_colors")["Group"] # the RColorBrewer palette to use
-    colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.df$Group)))
-    # add label for top of the bars (the first group) 
-    labels <- rep(NA, nrow(plot.df))
-    for (i in seq_along(levels(plot.df$Run))) {
-        run <- levels(plot.df$Run)[i]
-        idx <- which(plot.df$Run == run)
-        cur.data <- plot.df[idx,]
-        res <- sum(cur.data$Coverage_Ratio) # the coverage to show for this bar
-        out.idx <- which(plot.df$Run == run & plot.df$Group == unique(cur.data$Group)[1]) # row index to show the coverage
-        labels[out.idx] <- res
+    p <- ggplot2::ggplot(cells, ggplot2::aes(x = .data[["Run"]],
+            y = .data[["Group"]])) +
+        ggplot2::geom_tile(ggplot2::aes(fill = .data[["Ratio"]]),
+            colour = "white", linewidth = 0.8) +
+        ggplot2::scale_fill_gradient(low = "#DCEBF7", high = "#08306B",
+            limits = c(0, 1), labels = percent_labels, na.value = "grey95",
+            name = "Templates\namplified",
+            guide = ggplot2::guide_colourbar(barheight = 6, barwidth = 0.7)) +
+        ggplot2::scale_x_discrete(position = "top") +
+        ggplot2::facet_grid(Part ~ ., scales = "free_y", space = "free_y") +
+        ggplot2::labs(title = "Amplification of the templates by set",
+            subtitle = "Share of the templates of each group that a set amplifies",
+            x = NULL, y = NULL) +
+        ggplot2::coord_cartesian(clip = "off") +
+        theme_openprimer() +
+        ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            strip.text = ggplot2::element_blank(),
+            panel.spacing.y = grid::unit(10, "pt"),
+            axis.text.x = ggplot2::element_text(size = 10, angle = 45,
+                hjust = 0, vjust = 0),
+            plot.margin = grid::unit(c(5, 60, 5, 5), "pt"),
+            legend.position = "right")
+    if (length(runs) <= 14) {
+        p <- p + ggplot2::geom_text(ggplot2::aes(label = .data[["Text"]],
+                colour = .data[["Dark"]]), size = 3.2, show.legend = FALSE) +
+            ggplot2::scale_colour_manual(values = c("grey10", "white"))
     }
-    plot.df$Label <- ifelse(is.na(labels), "", paste0(round(labels * 100, 1), "%"))
-
-    p <- ggplot2::ggplot(plot.df, ggplot2::aes(x = .data[["Run"]], y = .data[["Coverage_Ratio"]], fill = .data[["Group"]])) + 
-        ggplot2::geom_bar(stat = "identity") + 
-        ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1)) +
-        ggplot2::scale_y_continuous(labels = percent_labels, limits = c(0, 1)) +
-        ggplot2::ggtitle(title) +
-        ggplot2::ylab("Coverage") +
-        ggplot2::scale_fill_manual(values = colors) + 
-        # add coverage above bars:
-        ggplot2::geom_text(ggplot2::aes(label = .data[["Label"]]),
-                    size = 5, 
-                    position = ggplot2::position_stack(vjust = 0.5),
-                    check_overlap = FALSE)
     if (length(highlight.set) != 0) {
-        # highlight selected sets
-        sel <- levels(plot.df$Run) %in% highlight.set
-        p <- p + ggplot2::theme(
-                axis.text.x = ggplot2::element_text(
-                    face=ifelse(sel, "bold","plain"),
-                    colour = ifelse(sel, 
-                            "grey20", "grey30")))
+        marked <- cells[cells$Run %in% highlight.set, ]
+        p <- p + ggplot2::geom_tile(data = marked, fill = NA, colour = "black",
+            linewidth = 1)
     }
     return(p)
 }

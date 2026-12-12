@@ -1,4 +1,6 @@
 ## Version 1.99.1
+- plot_template_cvg() for several primer sets shows a matrix of template groups and sets with the share of the
+  templates that each set amplifies, instead of stacked bars, with an overall row and the sets sorted by it.
 - plot_cvg_vs_set_size() colours each set by the share of its primers that pass all constraints, on one light-to-dark
   scale, and labels as many sets as fit without overlap (best trade-offs first), with lines to labels away from their
   points. plot_penalty_vs_set_size() stays deprecated; its message names plot_cvg_vs_set_size() and

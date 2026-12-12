@@ -477,3 +477,40 @@ test_that("the set size plot has a point for each set, colored by passing", {
     expect_lt(length(plain$layers), length(plot$layers))
     render(plot)
 })
+
+test_that("the template comparison has a cell for each set and group", {
+    data(Comparison, envir = environment())
+    sel <- c(1, 5, 12)
+    check <- function(i) {
+        check_constraints(primer.data[[i]], template.data[[i]], settings)
+    }
+    sets <- suppressWarnings(suppressMessages(lapply(sel, check)))
+    templates <- template.data[sel]
+    plot <- plot_template_cvg(sets, templates)
+    cells <- plot$data
+    runs <- vapply(sets, function(x) x$Run[1], "")
+    expect_setequal(levels(cells$Run), runs)
+    expect_true(all(cells$Ratio >= 0 & cells$Ratio <= 1))
+    expect_true(all(cells$Covered <= cells$Available))
+    # the overall row of a set is its coverage over all templates
+    overall <- cells[cells$Group == "All templates", ]
+    expect_equal(nrow(overall), length(runs))
+    for (i in seq_along(sets)) {
+        stats <- get_cvg_stats(sets[[i]], templates[[i]])
+        total <- stats[stats$Group == "Total", ]
+        mine <- overall[overall$Run == runs[i], ]
+        expect_equal(mine$Ratio, total$primer_coverage / total$N)
+        # every group of the set is a cell of it
+        groups <- setdiff(as.character(stats$Group), "Total")
+        shown <- as.character(cells$Group[cells$Run == runs[i]])
+        expect_true(all(groups %in% shown))
+    }
+    # the set that amplifies most comes first
+    expect_false(is.unsorted(rev(overall$Ratio[order(overall$Run)])))
+    expect_equal(as.character(overall$Part), rep("Overall", length(runs)))
+    marked <- plot_template_cvg(sets, templates, highlight.set = runs[1])
+    expect_gt(length(marked$layers), length(plot$layers))
+    expect_warning(plot_template_cvg(sets, templates, highlight.set = "x"),
+        "not available")
+    render(plot)
+})
