@@ -192,15 +192,14 @@ bool BindingGate::passes(unsigned worker, const Match &match) {
         own.primer[i] = primer.at(i);
         own.site[i] = target.at(match.start + i);
     }
-    if (bound_energy(own.primer, own.site, conditions_) <=
-        rules_.max_free_energy) {
-        ++own.counts.bound;
-        return true;
-    }
     // the bases of both; the length of the key tells primers of equal bytes
     // apart
     own.key.assign(own.primer.begin(), own.primer.end());
     own.key.append(own.site.begin(), own.site.end());
+    if (simple_energy(own) <= rules_.max_free_energy) {
+        ++own.counts.bound;
+        return true;
+    }
     if (const auto found = own.known.find(own.key); found != own.known.end()) {
         ++own.counts.reused;
         return found->second;
@@ -231,6 +230,19 @@ BindingGate::Counts BindingGate::counts() const {
 
 namespace openprimer {
 
+double BindingGate::simple_energy(Worker &own) const {
+    if (const auto found = own.simple.find(own.key);
+        found != own.simple.end()) {
+        return found->second;
+    }
+    const double value = bound_energy(own.primer, own.site, conditions_);
+    if (own.simple.size() >= max_known) {
+        own.simple.clear();
+    }
+    own.simple.emplace(own.key, value);
+    return value;
+}
+
 double BindingGate::energy(unsigned worker, const Match &match, double enough) {
     Worker &own = workers_.at(worker);
     const Primer &primer = primers_[match.primer];
@@ -242,13 +254,24 @@ double BindingGate::energy(unsigned worker, const Match &match, double enough) {
         own.primer[i] = primer.at(i);
         own.site[i] = target.at(match.start + i);
     }
-    const double simple = bound_energy(own.primer, own.site, conditions_);
+    own.key.assign(own.primer.begin(), own.primer.end());
+    own.key.append(own.site.begin(), own.site.end());
+    const double simple = simple_energy(own);
     if (simple <= enough) {
         return simple;
     }
-    const std::optional<double> exact =
+    if (const auto found = own.exact.find(own.key); found != own.exact.end()) {
+        return found->second;
+    }
+    const std::optional<double> computed =
         binding_energy(own.primer, own.site, conditions_);
-    return exact ? *exact : std::numeric_limits<double>::quiet_NaN();
+    const double value =
+        computed ? *computed : std::numeric_limits<double>::quiet_NaN();
+    if (own.exact.size() >= max_known) {
+        own.exact.clear();
+    }
+    own.exact.emplace(own.key, value);
+    return value;
 }
 
 } // namespace openprimer

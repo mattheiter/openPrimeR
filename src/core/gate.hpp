@@ -80,11 +80,19 @@ public:
 private:
     struct Worker {
         std::unordered_map<std::string, bool> known;
+        // the energy of the simple structure and thal's, by the bases of the
+        // primer and the site: many sites of one primer have the same bases
+        std::unordered_map<std::string, double> simple;
+        std::unordered_map<std::string, double> exact;
         std::vector<BaseMask> primer;
         std::vector<BaseMask> site;
         std::string key;
         Counts counts;
     };
+
+    // the energy of the simple structure of the bases in `own`, from the
+    // cache when they were seen before
+    double simple_energy(Worker &own) const;
 
     std::span<const Primer> primers_;
     const TemplateSet *templates_;

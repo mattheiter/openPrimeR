@@ -186,3 +186,45 @@ TEST_CASE(
         CHECK(counts.reused > 0);
     }
 }
+
+TEST_CASE("the energy of a site is the same when it is asked for again") {
+    std::mt19937_64 random(5); // NOLINT(bugprone-random-generator-seed)
+    std::string text = random_strand(random, 160);
+    std::vector<std::string> texts{text, text}; // equal sites recur
+    texts[1][70] = texts[1][70] == 'A' ? 'C' : 'A';
+    const std::string primer_text = text.substr(50, 20);
+    const std::vector<openprimer::Primer> primers{
+        openprimer::Primer(primer_text, "primer")};
+    std::vector<openprimer::Template> templates;
+    for (const std::string &item : texts) {
+        templates.emplace_back(item, "template",
+                               openprimer::Region{0, item.size()});
+    }
+    const openprimer::TemplateSet set(std::move(templates));
+    openprimer::SearchRules rules;
+    rules.max_mismatches = 3;
+    openprimer::ThreadPool pool(1);
+    const auto all =
+        openprimer::find_sites(primers, set, rules, pool,
+                               openprimer::Sites::all, std::size_t{1} << 20U);
+    CHECK(!all.empty());
+    openprimer::BindingGate gate(primers, set, {}, {}, 1);
+    for (const double enough : {-1000.0, 1000.0, -9.0}) {
+        for (const openprimer::Match &match : all) {
+            const std::string site = texts[match.template_index].substr(
+                match.start, primer_text.size());
+            const double simple = bound(primer_text, site);
+            const double expected =
+                simple <= enough ? simple : full(primer_text, site);
+            const double first = gate.energy(0, match, enough);
+            const double again = gate.energy(0, match, enough);
+            if (std::isnan(expected)) {
+                CHECK(std::isnan(first));
+                CHECK(std::isnan(again));
+            } else {
+                CHECK(first == doctest::Approx(expected));
+                CHECK(again == first);
+            }
+        }
+    }
+}

@@ -187,11 +187,17 @@ void for_each_window(const Template &target, KeyShape shape, Region range,
 std::size_t read_window(const Primer &primer, const SeedLookup &lookup,
                         std::array<BaseMask, max_key_length> &window) {
     const KeyShape shape = lookup.shape;
-    for (std::size_t i = 0; i < shape.first; ++i) {
+    // a shape never has more bases than a key: the limits say so to the
+    // compiler as well
+    const std::size_t first =
+        std::min<std::size_t>(shape.first, max_key_length);
+    const std::size_t second =
+        std::min<std::size_t>(shape.second, max_key_length - first);
+    for (std::size_t i = 0; i < first; ++i) {
         window[i] = primer.at(lookup.offset + i);
     }
-    for (std::size_t i = 0; i < shape.second; ++i) {
-        window[shape.first + i] = primer.at(lookup.offset + shape.gap + i);
+    for (std::size_t i = 0; i < second; ++i) {
+        window[first + i] = primer.at(lookup.offset + shape.gap + i);
     }
     return variants(window.data(), shape.length(), max_primer_variants);
 }
