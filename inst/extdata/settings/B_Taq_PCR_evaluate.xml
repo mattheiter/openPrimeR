@@ -225,5 +225,9 @@
 <name>set_gamma</name>
 <values>0.25</values>
 </constraint>
+<constraint>
+<name>exact_binding_energy</name>
+<values>TRUE</values>
+</constraint>
 </constraint_set>
 </design_settings>

@@ -263,7 +263,14 @@ check_constraint_settings_validity <- function(object) {
             region.ok <- match.arg(constraints(object)$allowed_region_definition, c("within", "any"))
             hexamer.ok <- match.arg(constraints(object)$hexamer_coverage, c("active", "inactive"))
             # other options should be numeric: 
-            sel <- which(!names(constraints(object)) %in% c("allowed_region_definition", "hexamer_coverage"))
+            flag <- constraints(object)$exact_binding_energy
+            if (length(flag) > 0 && !(length(flag) == 1L &&
+                    (is.logical(flag) || flag %in% c(0, 1) ||
+                    toupper(flag) %in% c("TRUE", "FALSE")))) {
+                errors <- c(errors,
+                    "'exact_binding_energy' should be TRUE or FALSE.")
+            }
+            sel <- which(!names(constraints(object)) %in% c("allowed_region_definition", "hexamer_coverage", "exact_binding_energy"))
             classes <- sapply(constraints(object)[sel], class)
             if (!all(classes %in% c("numeric", "integer"))) {
                 msg <- paste0("Incorrect option class: should have been numeric.")
@@ -358,13 +365,13 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
                           "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
                           "amino_acid_rule" = FALSE,
                           # design values (ticket E9-19), optional
-                          structure(rep(FALSE, 16L), names = c("amplicon_min",
+                          structure(rep(FALSE, 17L), names = c("amplicon_min",
                               "amplicon_max", "cross_dimer_cutoff",
                               "cross_dimer_outer_cutoff", "off_target_cutoff",
                               "weak_coverage", "lambda", "beta", "saturation",
                               "mismatch_factor", "merge_delta",
                               "local_iterations", "seed", "set_lambda",
-                              "set_kappa", "set_gamma")))
+                              "set_kappa", "set_gamma", "exact_binding_energy")))
         option.status
     }, 
     # ensure that 'settings' reflects the option status (mandatory should be present in default):

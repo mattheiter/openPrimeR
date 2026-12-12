@@ -170,6 +170,32 @@ TEST_CASE("duplexes with loops and long strands have the values of ntthal") {
         -310.254, -106400, -10174.9, 33.9987);
 }
 
+TEST_CASE("a shorter longest loop raises the energy of long loops only") {
+    // two halves of a GC-rich primer that pair with a site holding 12 more
+    // bases between them: a bulge of 12 bases
+    constexpr std::string_view primer = "GCCGCGGCGCGCGCCGCGGCGCCG";
+    const std::string site =
+        std::string("GCGCGCCGCGGC") + "ATATTATAATTA" + "CGGCGCCGCGGC";
+    const auto energy = [&](int longest) {
+        openprimer::ThermoConditions conditions;
+        conditions.max_loop = longest;
+        const auto found = openprimer::duplex(primer, site, conditions);
+        REQUIRE(found.has_value());
+        return found.value_or(Structure{}).free_energy;
+    };
+    CHECK(energy(30) == doctest::Approx(-25818.667578).epsilon(1e-6));
+    CHECK(energy(8) == doctest::Approx(-20166.903518).epsilon(1e-6));
+    // a loop that fits is unaffected
+    CHECK(energy(16) == doctest::Approx(energy(30)).epsilon(1e-9));
+    openprimer::ThermoConditions bad;
+    bad.max_loop = 1;
+    CHECK_THROWS_AS(openprimer::duplex(primer, site, bad),
+                    std::invalid_argument);
+    bad.max_loop = 31;
+    CHECK_THROWS_AS(openprimer::duplex(primer, site, bad),
+                    std::invalid_argument);
+}
+
 TEST_CASE("salt, concentrations and temperature are passed on") {
     check_values(
         openprimer::duplex(

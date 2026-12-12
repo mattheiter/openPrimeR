@@ -4,7 +4,7 @@
 \alias{with_gate}
 \title{Evaluate with a Free Energy Gate}
 \usage{
-with_gate(cutoff, settings, code)
+with_gate(cutoff, settings, code, max_loop = 30L)
 }
 \arguments{
 \item{cutoff}{The cutoff in kcal/mol at 37 degrees Celsius.}
@@ -12,6 +12,8 @@ with_gate(cutoff, settings, code)
 \item{settings}{A \code{DesignSettings} object, for the concentrations.}
 
 \item{code}{The code to run with the gate.}
+
+\item{max_loop}{The longest loop of a binding structure, in bases.}
 }
 \value{
 The value of \code{code}; the gate is restored afterwards.

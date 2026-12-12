@@ -409,6 +409,16 @@ a degenerate primer may be than the worst primer that it merges (0.5).}
 (100) and the seed of its random choices (1).}
 \item{set_lambda, set_kappa, set_gamma:}{The weights of the components of
 the score of a primer set (0.1, 0.25 and 0.25).}
+\item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
+energy of a binding site as thal finds it, with loops and bulges of up to
+30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage
+calculation of a design about 20\% faster (1,500 templates: 26 s instead of
+21 s), and raises the energy of the few sites whose best structure has a
+longer loop: on sites of 18 to 30 bases with up to 12 mismatches, 0.13\% of
+the sites that pass a gate of -9 kcal/mol no longer do. Set it to
+\code{FALSE} if the run time of a design with many templates is
+prohibitive; designs with and without it differ slightly at the boundary of
+the gate.}
 }}
 }}
 

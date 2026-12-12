@@ -1,4 +1,12 @@
 ## Version 1.99.1
+- The design is faster. The free energy of a binding site is found with a vectorised search of the duplex in thal (same
+  energies and structures, about a quarter less time per energy), the energies are kept for all threads, and binding
+  qualities are only computed for the templates a selection step needs: 1,500 templates on 4 cores took 52 s before and
+  26 s now, with the same primers. The new option 'exact_binding_energy' of the settings (default TRUE) can be set to
+  FALSE to limit loops and bulges of a binding structure to 10 bases instead of 30: a further 20% less time on 1,500
+  templates, with the energy of the few sites whose best structure has a longer loop raised (0.13% of the sites at the
+  boundary of a gate of -9 kcal/mol no longer pass). Use it if the run time of a design with many templates is
+  prohibitive. The changes to the thal code of Primer3 are listed in tools/primer3/README.md.
 - The main vignette starts with a quick start: load a showcase data set, design primers, evaluate them and write the report.
 - Reading templates with "." as the gap character no longer empties the sequences; a binding region that starts on a gap
   starts at the next base; leaders given as a file are matched to their own templates; "rm.keywords" are plain,

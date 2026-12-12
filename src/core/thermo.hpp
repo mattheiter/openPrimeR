@@ -23,6 +23,10 @@ struct ThermoConditions {
     double dntp = 0.6;           // dNTPs, mM
     double oligo = 50;           // oligonucleotide, nM
     double temperature = 310.15; // of the free energy, K
+    // The longest loop or bulge of a duplex, in bases. thal's own limit is 30;
+    // a smaller one makes the search for the best structure faster, and the
+    // energy higher where the best structure has a longer loop.
+    int max_loop = 30;
 };
 
 // which structures of two strands count

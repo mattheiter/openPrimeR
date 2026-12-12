@@ -38,6 +38,10 @@ the longest product considered, \code{repair.off.target} whether primers are
 replaced for it, \code{off.target.candidates} the number of replacements
 tried for one primer, \code{weak} the binding
 quality below which a covered template counts as weakly covered, and
+\code{exact} is whether the free energies of binding sites are those of
+thal without a limit on the loops of a structure (setting
+\code{exact_binding_energy}); if not, loops of up to \code{loop.approximate}
+bases are allowed, and \code{gate.max.loop} is the limit a design uses.
 \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
 score (\code{\link{score_primer_set}}).
 }

@@ -225,7 +225,7 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
                           const Rcpp::IntegerVector &region_end, bool reverse,
                           const std::string &region_definition,
                           int max_mismatches, double required_3prime,
-                          double max_free_energy,
+                          double max_free_energy, int max_loop,
                           const Rcpp::NumericVector &concentrations,
                           double saturation, double mismatch_factor,
                           const Rcpp::IntegerVector &coding_state,
@@ -234,6 +234,9 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
                           double timeout) {
     if (max_mismatches < 0) {
         Rcpp::stop("the number of mismatches must not be negative");
+    }
+    if (max_loop < 2 || max_loop > 30) {
+        Rcpp::stop("the longest loop must be 2 to 30 bases");
     }
     if (region_definition != "within" && region_definition != "any") {
         Rcpp::stop("the region definition must be 'within' or 'any'");
@@ -262,6 +265,7 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
     options.gate.required_3prime = options.rules.required_3prime;
     options.conditions = openprimer::thermo_conditions(
         openprimer::r::pcr_conditions(concentrations), 310.15);
+    options.conditions.max_loop = max_loop;
     options.quality.cutoff = max_free_energy;
     options.quality.saturation = saturation;
     options.quality.mismatch_factor = mismatch_factor;

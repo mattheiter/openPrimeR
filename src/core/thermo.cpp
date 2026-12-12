@@ -47,6 +47,9 @@ void check(const ThermoConditions &conditions) {
             "concentrations must not be negative, the oligonucleotide "
             "concentration and the temperature must be positive");
     }
+    if (conditions.max_loop < 2 || conditions.max_loop > 30) {
+        throw std::invalid_argument("the longest loop must be 2 to 30 bases");
+    }
     // thal takes the logarithm of the cations that are not bound to dNTPs
     if (conditions.monovalent == 0 && conditions.divalent <= conditions.dntp) {
         throw std::invalid_argument(
@@ -70,6 +73,7 @@ std::optional<Structure> run(const std::string &first,
     arguments.dntp = conditions.dntp;
     arguments.dna_conc = conditions.oligo;
     arguments.temp = conditions.temperature;
+    arguments.maxLoop = conditions.max_loop;
     arguments.dimer = type == thal_hairpin ? 0 : 1;
     thal_results result{};
     // thal leaves the energy alone where it finds no structure

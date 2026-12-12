@@ -210,7 +210,9 @@ design_score <- function(opti, template.df, settings, options, binding,
 # of a design and stays out.
 set_score <- function(primer.df, template.df, settings,
     options = design_options(settings)) {
-    gate <- function(code) with_gate(options$gate, settings, code)
+    gate <- function(code) {
+        with_gate(options$gate, settings, code, options$gate.max.loop)
+    }
     binding <- gate(binding_summary(primer.df, template.df, settings, options))
     cutoff <- options$off.target
     longest <- options$off.target.length
@@ -266,7 +268,8 @@ design_explain <- function(prep, uncovered, template.df, options) {
         )$sites
     }
     concentrations <- pcr_concentrations(PCR(prep$settings))
-    on <- list(cutoff = options$gate, concentrations = concentrations)
+    on <- list(cutoff = options$gate, concentrations = concentrations,
+        max_loop = options$gate.max.loop)
     gated <- sites(on)
     free <- sites(list(cutoff = NA_real_, concentrations = numeric(7)))
     in_region <- function(x) x[x$in_region, , drop = FALSE]
@@ -538,7 +541,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     # also on an error or an interrupt
     on.exit(design_release(preps), add = TRUE)
-    gate <- function(code) with_gate(options$gate, settings, code)
+    gate <- function(code) {
+        with_gate(options$gate, settings, code, options$gate.max.loop)
+    }
     run_gated <- function(p, windows, universe,
         iterations = options$local.iterations, prior = 0L) {
         run <- function() {

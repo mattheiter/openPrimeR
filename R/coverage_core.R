@@ -49,12 +49,13 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
         end <- width - begin
         begin <- mirrored
     }
+    loop_limit <- as.integer(if (is.null(gate$max_loop)) 30L else gate$max_loop)
     found <- rcpp_binding_sites(core_sequences(primers, "primer"), templates,
         begin, end, allowed.region.definition,
         as.integer(allowed.mismatches), max.sites, core_threads(),
         direction == "rev", format.positions, as.integer(coding$state),
         as.integer(coding$begin), as.integer(coding$phase),
-        gate$cutoff, gate$concentrations)
+        gate$cutoff, loop_limit, gate$concentrations)
     length.of <- nchar(primers)[found$primer]
     start <- found$start
     if (direction == "rev") {
@@ -236,7 +237,8 @@ basic_coverage_columns <- function(fw, rev, primers, template.df) {
 # cutoff is set: the design switches it on for its own coverage and for the
 # evaluation of its result. The PCR concentrations are those of the settings.
 gate_env <- new.env(parent = emptyenv())
-gate_env$state <- list(cutoff = NA_real_, concentrations = numeric(7))
+gate_env$state <- list(cutoff = NA_real_, concentrations = numeric(7),
+    max_loop = 30L)
 
 #' The Free Energy Gate in Force
 #'
@@ -252,12 +254,14 @@ gate_state <- function() {
 #' @param cutoff The cutoff in kcal/mol at 37 degrees Celsius.
 #' @param settings A \code{DesignSettings} object, for the concentrations.
 #' @param code The code to run with the gate.
+#' @param max_loop The longest loop of a binding structure, in bases.
 #' @return The value of \code{code}; the gate is restored afterwards.
 #' @keywords internal
-with_gate <- function(cutoff, settings, code) {
+with_gate <- function(cutoff, settings, code, max_loop = 30L) {
     before <- gate_env$state
     on.exit(gate_env$state <- before)
     gate_env$state <- list(cutoff = as.numeric(cutoff),
-        concentrations = pcr_concentrations(PCR(settings)))
+        concentrations = pcr_concentrations(PCR(settings)),
+        max_loop = max_loop)
     force(code)
 }

@@ -124,3 +124,48 @@ test_that("check_constraints returns the score of a given set", {
     expect_lte(attr(one, "score")$components[["coverage"]],
         result$components[["coverage"]])
 })
+
+test_that("exact_binding_energy sets the longest loop of a structure", {
+    settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
+    options <- openPrimeR:::design_options(settings)
+    expect_true(options$exact)
+    expect_equal(options$gate.max.loop, 30L)
+    for (value in list(FALSE, "FALSE", "false", 0)) {
+        conOptions(settings)$exact_binding_energy <- value
+        options <- openPrimeR:::design_options(settings)
+        expect_false(options$exact)
+        expect_equal(options$gate.max.loop, 10L)
+    }
+    for (value in list(TRUE, "TRUE", 1)) {
+        conOptions(settings)$exact_binding_energy <- value
+        expect_equal(openPrimeR:::design_options(settings)$gate.max.loop, 30L)
+    }
+    # written, read again
+    conOptions(settings)$exact_binding_energy <- FALSE
+    file <- tempfile(fileext = ".xml")
+    write_settings(settings, file)
+    again <- suppressMessages(read_settings(file))
+    expect_false(openPrimeR:::design_options(again)$exact)
+    expect_error(conOptions(settings)$exact_binding_energy <- "maybe",
+        "invalid class")
+    expect_error(openPrimeR:::as_flag("maybe"), "exact_binding_energy")
+    options <- openPrimeR:::design_options()
+    options$loop.approximate <- 1L
+    expect_error(openPrimeR:::check_design_options(options),
+        "loop.approximate")
+})
+
+test_that("a shorter loop limit reaches the binding sites of the gate", {
+    primer <- "GCCGCGGCGCGCGCCGCGGCGCCG"
+    template <- paste0("TTTTTTTT", primer, "TTTTTTTT")
+    settings <- read_settings(shipped("A_Taq_PCR_design.xml"))
+    sites <- function(loop) {
+        core_binding_sites(primer, template, 1L, nchar(template), "fw", 0,
+            gate = list(cutoff = -9, concentrations = pcr_concentrations(
+                PCR(settings)), max_loop = loop))$sites
+    }
+    # the primer binds its own sequence, with or without long loops
+    expect_equal(nrow(sites(30L)), 1L)
+    expect_equal(nrow(sites(8L)), 1L)
+    expect_error(sites(1L), "longest loop")
+})

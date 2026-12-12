@@ -29,6 +29,10 @@
 #' replaced for it, \code{off.target.candidates} the number of replacements
 #' tried for one primer, \code{weak} the binding
 #' quality below which a covered template counts as weakly covered, and
+#' \code{exact} is whether the free energies of binding sites are those of
+#' thal without a limit on the loops of a structure (setting
+#' \code{exact_binding_energy}); if not, loops of up to \code{loop.approximate}
+#' bases are allowed, and \code{gate.max.loop} is the limit a design uses.
 #' \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
 #' score (\code{\link{score_primer_set}}).
 #'
@@ -43,7 +47,8 @@
 #' @keywords internal
 design_options <- function(settings = NULL) {
     options <- list(lambda = 0.3, beta = 2, alpha = 0.5,
-        gate = default_gate, saturation = -15,
+        gate = default_gate, exact = TRUE, gate.max.loop = 30L,
+        loop.approximate = 10L, saturation = -15,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 5000L),
         weight.from = 30L, weight.to = 50L,
@@ -85,7 +90,36 @@ design_options <- function(settings = NULL) {
     }
     options$amplicon <- amplicon
     options$gate <- gate_cutoff(settings)
+    exact <- as_flag(given$exact_binding_energy)
+    if (!is.na(exact)) {
+        options$exact <- exact
+    }
+    options$gate.max.loop <- if (options$exact) {
+        30L
+    } else {
+        options$loop.approximate
+    }
     check_design_options(options)
+}
+
+# A TRUE or FALSE setting, which a settings file holds as text or as 1 and 0;
+# NA if it is not given.
+as_flag <- function(value) {
+    if (length(value) != 1L || is.na(value)) {
+        return(NA)
+    }
+    if (is.logical(value)) {
+        return(value)
+    }
+    if (is.numeric(value) && value %in% c(0, 1)) {
+        return(value == 1)
+    }
+    text <- toupper(trimws(as.character(value)))
+    if (text %in% c("TRUE", "FALSE")) {
+        return(text == "TRUE")
+    }
+    stop("'exact_binding_energy' must be TRUE or FALSE, not '", value, "'.",
+        call. = FALSE)
 }
 
 # The free energy gate of the coverage (kcal/mol at 37 degrees Celsius) when
@@ -102,7 +136,8 @@ design_setting_names <- c(lambda = "lambda", beta = "beta",
     lambda.set = "set_lambda", kappa = "set_kappa", gamma = "set_gamma")
 
 # the options of the settings that are no design values of their own
-design_setting_extra <- c("amplicon_min", "amplicon_max")
+design_setting_extra <- c("amplicon_min", "amplicon_max",
+    "exact_binding_energy")
 
 #' The Free Energy Gate of the Coverage
 #'
@@ -149,6 +184,17 @@ check_design_options <- function(options) {
             ") must not be above 'cross_dimer_cutoff' (", options$cross.dimer,
             "): the outer cutoff is the one a swap may never introduce.",
             call. = FALSE)
+    }
+    for (name in c("gate.max.loop", "loop.approximate")) {
+        value <- options[[name]]
+        if (length(value) != 1L || !is.finite(value) || value < 2L ||
+                value > 30L) {
+            stop("'", name, "' must be a number from 2 to 30.", call. = FALSE)
+        }
+    }
+    if (length(options$exact) != 1L || !is.logical(options$exact) ||
+            is.na(options$exact)) {
+        stop("'exact_binding_energy' must be TRUE or FALSE.", call. = FALSE)
     }
     if (options$local.iterations < 0L) {
         stop("'local_iterations' must not be negative.", call. = FALSE)
@@ -365,6 +411,7 @@ design_coverage <- function(prep, timeout, options) {
             prep$sequences[prep$allowed], prep$templates$sequences,
             prep$templates$begin, prep$templates$end, prep$direction == "rev",
             prep$region, as.integer(prep$mismatches), 1, options$gate,
+            as.integer(options$gate.max.loop),
             pcr_concentrations(PCR(prep$settings)), options$saturation,
             options$mismatch.factor, as.integer(prep$coding$state),
             as.integer(prep$coding$begin), as.integer(prep$coding$phase),

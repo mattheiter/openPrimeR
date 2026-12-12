@@ -79,10 +79,13 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
                               const Rcpp::IntegerVector &coding_state,
                               const Rcpp::IntegerVector &coding_begin,
                               const Rcpp::IntegerVector &coding_phase,
-                              double gate_cutoff,
+                              double gate_cutoff, int max_loop,
                               const Rcpp::NumericVector &concentrations) {
     if (max_mismatches < 0) {
         Rcpp::stop("the number of mismatches must not be negative");
+    }
+    if (max_loop < 2 || max_loop > 30) {
+        Rcpp::stop("the longest loop must be 2 to 30 bases");
     }
     if (region_definition != "within" && region_definition != "any") {
         Rcpp::stop("the region definition must be 'within' or 'any'");
@@ -110,11 +113,11 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
     if (!std::isnan(gate_cutoff)) {
         openprimer::GateRules gated;
         gated.max_free_energy = gate_cutoff;
+        openprimer::ThermoConditions conditions = openprimer::thermo_conditions(
+            openprimer::r::pcr_conditions(concentrations), 310.15);
+        conditions.max_loop = max_loop;
         gate = std::make_unique<openprimer::BindingGate>(
-            encoded, set,
-            openprimer::thermo_conditions(
-                openprimer::r::pcr_conditions(concentrations), 310.15),
-            gated, pool.size());
+            encoded, set, conditions, gated, pool.size());
         combined = [&](unsigned worker, const openprimer::Match &match) {
             return (!filter || filter(worker, match)) &&
                    gate->passes(worker, match);
