@@ -19,37 +19,54 @@ openPrimeR designs and checks a single multiplex PCR primer set that amplifies m
 
 openPrimeR takes your template sequences and either checks an existing primer set or designs a new one. It scores how well each primer binds each template, allows degenerate bases, keeps the amino acid sequence of the region you want to express, and repairs primer dimers and unwanted products. For every template that a set does not cover, it tells you why. Antibody primer sets designed with openPrimeR v1 were tested experimentally (Kreer et al. 2020); version 2 is a new implementation that handles thousands of templates on a laptop and needs no external programs to evaluate or design. In the following, we introduce typical workflows for three application scenarios, namely designing primers, analyzing primers, and comparing primer sets.
 
-# Overview of the package
-openPrimeR was developed to provide a rational approach for evaluating and designing primers for multiplex PCR such that multiple template sequences are amplified at the same time. The concept of *coverage* is of critical importance for multiplex PCR as it describes the number of templates that can be amplified with a set of primers. This package was specifically developed to enable researchers to evaluate the coverage of existing sets of primers as well as to design novel primer sets that cover the templates with a small number of primers. The *openPrimeR* package enables the computation of the most important PCR-related physicochemical properties of primers to gauge whether a set of primers can provide high yields. The following list provides research questions that may be answered using openPrimeR:
+# Quick start
 
-## Which templates are amplified by the primers? 
-* Where do the primers bind? Do the primers bind specifically to the target region?
-* What is the probability that a primer amplifies a certain template?
-* Which groups of templates are not amplified by the primers? 
-* Do the primers bind with mismatches? If so, do the primers introduce substitutions in the amino acid sequence or even stop codons?
-* If the primers cover templates redundantly, is it possible to reduce the size of the primer set?
+Install the package from Bioconductor and load it. The package ships several template sets as R data sets, with their binding regions assigned, and example settings files. We design forward primers for the 115 mouse IGHV genes, where the primers bind in the leader region:
 
-## How well do the primers fulfill desired physicochemical properties?
-* Which constraints on physicochemical properties are fulfilled and which are broken?
-* To which extent do the primers deviate from the constraints?
-* What is the significance of a primer set with regard to constraint fulfillment?
-* Which primers may be problematic and should be excluded?
+```{r quick_load, message = FALSE, warning = FALSE}
+data(Mus_musculus_IGHV)
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+```
 
-## Among multiple sets of primers, which seems to be the best for a specific task?
-* Which primer set achieves the highest coverage?
-* Which primer set fulfills the constraints best?
-* Which primer set binds in the desired region?
+`example_file()` finds a file that ships with the package by its name; without an argument it lists them all. `Mus_musculus_IGHV` is a `Templates` object, a data frame with a row for each template.
 
-## How small can a primer set be while covering the templates?
-* Is it possible to design a small set of primers for the given template sequences?
+Design the primers with one call. The result shows the primers, the score of the set and what to do next:
 
+```{r quick_design, message = FALSE, warning = FALSE}
+result <- design_primers(Mus_musculus_IGHV, "fw", settings)
+result
+```
+
+`result$opti` holds the designed primers. The design reports the coverage it reached and, for templates it could not cover, why. The same rules evaluate any primer set, so you can check the designed set, or a set from a paper or your freezer, against your templates and settings:
+
+```{r quick_check, message = FALSE, warning = FALSE}
+checked <- check_constraints(result$opti, Mus_musculus_IGHV, settings)
+checked
+```
+
+The evaluation lists the coverage, the templates that are not covered with the reason, and the number of primers that miss a constraint. The tables behind it are available with `constraint_values()`, `primer_coverage()`, `template_coverage()` and `set_summary()`. To keep the primers, write them to a file with `write_primers()`; to share the analysis, write an HTML report (needs the suggested packages rmarkdown and knitr):
+
+```{r quick_report, eval = FALSE}
+write_primers(result$opti, "my_primers.fasta")
+create_report(result$opti, Mus_musculus_IGHV, "report.html", settings,
+              used.settings = result$used_constraints)
+```
+
+The following sections explain the steps. If you know openPrimeR 1, read the vignette "Migrating from openPrimeR 1 to openPrimeR 2" first. For binding regions, see "Where the primers bind".
+
+# What openPrimeR answers
+
+* **Which templates are amplified by the primers?** Where do they bind, with how many mismatches, and do the mismatches change amino acids? Why is a template not covered?
+* **How well do the primers fulfill physicochemical constraints?** Which constraints are met, how far are the others off, and which primers are problematic?
+* **Which of several primer sets is best for a task?** Compare coverage, constraint fulfillment and binding region.
+* **How small can a set be while covering the templates?** Design a small set, or find the best subsets of an existing one.
 
 # Preliminaries
 
-The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing) are computed by openPrimeR itself, and no external program is needed to evaluate or design primers. Two optional tools extend the package. Please make sure they are in your system's path if you need them:
+The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing) are computed by openPrimeR itself, and no external program is needed to evaluate or design primers. Optional tools extend the package. Please make sure they are in your system's path if you need them:
 
 - [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305): For computing multiple sequence alignments of templates, for example to rank binding regions.
-- [Pandoc](http://pandoc.org) (>= 1.19.1): For creating PDF reports.
+- [Pandoc](http://pandoc.org) with the R packages rmarkdown and knitr: For creating HTML reports.
 
 A function that needs one of these tools stops with a message if it is missing. The package is fully functional without them, except for the features named above.
 
@@ -74,8 +91,7 @@ To load a set of template sequences, we simply input the path to a valid [FASTA]
 
 ```{r simple_load_templates, message = FALSE, warning = FALSE}
 # Specify a FASTA file containing the templates:
-fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-                "Homo_sapiens_IGH_functional_exon.fasta", package = "openPrimeR")
+fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
 # Load the template sequences from 'fasta.file'
 seq.df.simple <- read_templates(fasta.file)
 ```
@@ -149,8 +165,7 @@ template.df.uni$Allowed_rev[1]
 Individual binding regions are described by a table with one row for each template and direction (see the vignette "Where the primers bind"). In this example, the packaged leader sequences give the region for each template: the leader is the first part of the template, so the forward binding region runs from the first base to the end of the leader. The leader FASTA file has the same IDs as the templates.
 
 ```{r assign_individual_binding, message = FALSE, warning = FALSE}
-l.fasta.file <- system.file("extdata", "IMGT_data", "templates", 
-                "Homo_sapiens_IGH_functional_leader.fasta", package = "openPrimeR")
+l.fasta.file <- example_file("Homo_sapiens_IGH_functional_leader.fasta")
 leaders <- read_templates(l.fasta.file, hdr.structure, delim = "|", id.column = "GROUP")
 regions <- data.frame(template = leaders$ID, direction = "fw", start = 1L,
                       end = leaders$Sequence_Length, stringsAsFactors = FALSE)
@@ -176,14 +191,13 @@ template.df$Allowed_rev[1]
 Before we can start an analysis, we need to define the analysis settings. openPrimeR supplies predefined XML files specifying default settings for different applications:
 
 ```{r available_settings, message = FALSE, warning = FALSE}
-list.files(system.file("extdata", "settings", package = "openPrimeR"), pattern = "*\\.xml")
+grep("^settings/", example_file(), value = TRUE)
 ```
 
 In our case, we select the high-stringency primer design conditions for Taq polymerase and load the `DesignSettings` object with `read_settings())`:
 
 ```{r load_settings, message = FALSE, warning = FALSE}
-settings.xml <- system.file("extdata", "settings", 
-                    "C_Taq_PCR_high_stringency.xml", package = "openPrimeR")
+settings.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(settings.xml)
 ```
 
@@ -298,8 +312,7 @@ Similarly to templates, primers can also be loaded from a FASTA file. Similarly 
 
 ```{r read_primers, message = FALSE, warning = FALSE}
 # Define the FASTA primer file to load
-primer.location <- system.file("extdata", "IMGT_data", "primers", "IGHV", 
-                               "Ippolito2012.fasta", package = "openPrimeR")
+primer.location <- example_file("IGHV/Ippolito2012.fasta")
 # Load the primers
 primer.df <- read_primers(primer.location, fw.id = "_fw")
 ```
@@ -435,13 +448,6 @@ plot_primer_binding_regions(constraint.df, template.df)
 ```
 
 The x-axis of the plot shows the binding positions of the primers relative to the target binding regions. Position `-1` indicates the end of the target binding region and we can see that all primers bind beyond the target region. Since we have specified the leader of the immunoglobulins as the target region, this just means that all primers bind at the beginning of the exon, which ensures that the full antibody sequence is recovered by the primers. Typical primer sets for amplifying immunoglobulins will target the exon, that is, the region directly following the leader.
-To investigate the individual positions of primer binding for individual templates, we can use `plot_primer()`. In this case, we just provide the first primer and the first ten templates to the plotting function in order to restrict the dimension of the plot:
-
-```{r cvg_primer_view, message = FALSE, warning = FALSE, fig.show='hold', fig.width=8, fig.height=8}
-plot_primer(constraint.df[1,], template.df[1:10,])
-```
-
-The plot shows primers that cover a template as arrows above the corresponding templates. If a template is covered it is shown as a black line and otherwise it is shown in grey.
 
 ### Constraint evaluation
 
@@ -486,17 +492,17 @@ Now, we could perform further analyses on this data set. For example, using `get
 
 ## Report generation
 
-We can create a PDF report that summarizes the analysis of a set of primers by passing an analyzed primer set with its corresponding templates and settings to `create_report()`:
+We can create an HTML report that summarizes the analysis of a set of primers by passing an analyzed primer set with its corresponding templates and settings to `create_report()`:
 
 ```{r eval_report, message = FALSE, warning = FALSE, eval = FALSE}
 # Define the path to the output file
-my.file <- tempfile(fileext = ".pdf")
-# Store a PDF report for 'constraint.df' in 'my.file'
+my.file <- tempfile(fileext = ".html")
+# Store an HTML report for 'constraint.df' in 'my.file'
 create_report(constraint.df, template.df, my.file, 
               settings, sample.name = "My analysis")
 ```
 
-Note that this function requires <code>pandoc</code> as well as <code>LaTeX</code> such that <code>rmarkdown</code> can create the PDF report.
+The report is a single HTML file that opens in any browser and prints to PDF. It needs <code>pandoc</code> and the R packages <code>rmarkdown</code> and <code>knitr</code>.
 
 # Comparing primer sets
 
@@ -515,18 +521,17 @@ For the following example, we will simply load primers and templates that are sh
 # Define the primer sets we want to load
 sel.sets <- c("Glas1999", "Rubinstein1998", "Cardona1995", "Persson1991", "Ippolito2012", "Scheid2011")
 # List all available IGH primer sets
-primer.files <- list.files(path = system.file("extdata", "IMGT_data", "comparison", 
-                           "primer_sets", "IGH", package = "openPrimeR"),
-                pattern = "*\\.csv", full.names = TRUE)
+primer.files <- grep("comparison/primer_sets/IGH/", example_file(),
+                    value = TRUE)
+primer.files <- vapply(primer.files, example_file, character(1), USE.NAMES = FALSE)
 # Load all available primer sets
 primer.data <- read_primers(primer.files)
 # Select only the sets defined via 'sel.sets'
 sel.idx <- which(names(primer.data) %in% sel.sets)
 primer.data <- primer.data[sel.idx]
 # Provide a set of templates for every primer set
-template.files <- rep(system.file("extdata", "IMGT_data", "comparison", "templates", 
-                              "IGH_templates.csv", package = "openPrimeR"), 
-                              length(primer.data))
+template.files <- rep(example_file("comparison/templates/IGH_templates.csv"),
+                     length(primer.data))
 template.data <- read_templates(template.files)
 # The files hold primers and templates only: evaluate every set
 primer.data <- Map(function(primers, templates) {

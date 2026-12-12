@@ -1,4 +1,5 @@
 ## Version 1.99.1
+- The main vignette starts with a quick start: load a showcase data set, design primers, evaluate them and write the report.
 - Reading templates with "." as the gap character no longer empties the sequences; a binding region that starts on a gap
   starts at the next base; leaders given as a file are matched to their own templates; "rm.keywords" are plain,
   case-insensitive words.
