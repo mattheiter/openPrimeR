@@ -470,26 +470,44 @@ design_reweigh <- function(first, select, options, required.cvg, prior) {
     first
 }
 
-# the window whose sets cover most templates, then use fewest primers, then
-# cost least
-design_best_window <- function(explored, n) {
+# The share of a window that lies inside the target range of the melting
+# temperatures (the constraint, not the wider limits): 1 for a window inside
+# it, 0 for one outside.
+window_overlap <- function(windows, target) {
+    if (is.null(target) || !all(c("min", "max") %in% names(target))) {
+        return(rep(1, nrow(windows)))
+    }
+    width <- pmax(windows$to - windows$from, 1e-9)
+    inside <- pmin(windows$to, target[["max"]]) -
+        pmax(windows$from, target[["min"]])
+    pmax(0, inside) / width
+}
+
+# the window whose sets cover most templates; among those the one that lies
+# most inside the target range of the melting temperatures, then the one with
+# the fewest primers, then the one that costs least. The range is what the
+# user wants, so a window below it must not win by saving a primer.
+design_best_window <- function(explored, n, windows = NULL, target = NULL) {
+    overlap <- if (is.null(windows)) rep(1, n) else
+        window_overlap(windows, target)
     score <- vapply(seq_len(n), function(i) {
         covered <- Reduce(`&`, lapply(explored, function(e) e[[i]]$covered))
         sizes <- vapply(explored, function(e) length(e[[i]]$set), numeric(1))
         costs <- vapply(explored, function(e) e[[i]]$cost, numeric(1))
-        size <- sum(sizes)
-        cost <- sum(costs)
-        c(sum(covered), size, cost)
-    }, numeric(3))
+        c(sum(covered), overlap[i], sum(sizes), sum(costs))
+    }, numeric(4))
     best <- 1
     for (i in seq_len(n)[-1]) {
         a <- score[, i]
         b <- score[, best]
-        same <- a[1] == b[1]
-        smaller <- a[2] < b[2]
-        cheaper <- a[2] == b[2] && a[3] < b[3] - 1e-12
-        better <- a[1] > b[1] || (same && (smaller || cheaper))
-        if (better) {
+        later <- function(x, y, smaller = FALSE) {
+            # TRUE if a is better than b on this key, FALSE if worse, NA if tie
+            if (abs(x - y) <= 1e-12) NA else if (smaller) x < y else x > y
+        }
+        keys <- list(later(a[1], b[1]), later(a[2], b[2], FALSE),
+            later(a[3], b[3], TRUE), later(a[4], b[4], TRUE))
+        decided <- Filter(Negate(is.na), keys)
+        if (length(decided) > 0 && isTRUE(decided[[1]])) {
             best <- i
         }
     }

@@ -1,4 +1,12 @@
 ## Version 1.99.1
+- design_primers() picks the melting window of the set by templates covered first, then by how much of the window lies
+  inside the target range 'melting_temp_range', then by the number of primers. A window below the target range no
+  longer wins by saving a primer: on 30 Ippolito templates with the high stringency settings the primers inside the
+  target range go from 0 of 9 to 6 of 9. Settings whose target equals the limits (such as A_Taq_PCR_design) design as
+  before.
+- The print of evaluated primers lists the number of variants of degenerate primers, names the constraints that
+  primers fail most often instead of a column per primer, and describes the templates that are not covered line by
+  line. A melting temperature spread is not counted as a failure of a single primer. Typing the settings prints them.
 - create_report() writes one self-contained HTML file instead of a PDF: no LaTeX is needed, only Pandoc, rmarkdown and
   knitr. A file name that ends in .pdf is changed to .html; print the report to PDF from the browser if you need one.
   The primers table is a short snapshot, the plots are those of the new plot designs, and the tables of settings no

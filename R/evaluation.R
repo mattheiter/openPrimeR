@@ -394,7 +394,8 @@ format_coverage <- function(n, total) {
 #' @export
 print.Evaluation <- function(x, ...) {
     failed <- failed_primer_count(x$constraints)
-    cat(paste0(evaluation_header(x$set, failed), "\n"), sep = "")
+    cat(paste0(evaluation_header(x$set, failed, x$constraints), "\n"),
+        sep = "")
     cat("Tables: binding_events(), template_coverage(), primer_coverage(), ",
         "constraint_values(), set_summary()\n", sep = "")
     invisible(x)

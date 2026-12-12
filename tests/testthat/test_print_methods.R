@@ -19,7 +19,7 @@ test_that("an evaluated primer set shows numbers and failed constraints", {
     expect_match(out, "Not covered:")
     expect_match(out, "Constraints not met: 8 of 8 primers")
     # every primer is listed once, with the constraints it does not meet
-    for (id in substr(as.character(primers$ID), 1, 20)) {
+    for (id in substr(as.character(primers$ID), 1, 18)) {
         expect_match(out, id, fixed = TRUE)
     }
     passed <- ev$constraints$passed
@@ -39,7 +39,7 @@ test_that("a primer without an evaluation prints a short table", {
     expect_match(out, "not evaluated")
     expect_match(out, "check_constraints()", fixed = TRUE)
     expect_false(grepl("Structure_deltaG", out))
-    expect_match(out, "Degeneracy")
+    expect_match(out, "Variants")
 })
 
 test_that("a long primer set is cut with a note and n shows more", {

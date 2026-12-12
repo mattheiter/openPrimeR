@@ -77,30 +77,60 @@ range_text <- function(x, unit = "") {
 
 # The lines that describe an evaluation: shared by the print of the evaluation,
 # of the evaluated primers and of the set summary.
-evaluation_header <- function(set, failed_primers = NULL) {
+evaluation_header <- function(set, failed_primers = NULL,
+    constraints = NULL) {
     covered <- round(set$coverage * set$templates)
     title <- paste0("Evaluation of ", set$primers, " primers on ",
         set$templates, " templates")
     lines <- c(title,
         paste0("Coverage: ", format_coverage(covered, set$templates)))
     if (length(set$uncovered) > 0) {
-        why <- paste0(names(set$uncovered), " (", as.integer(set$uncovered),
-            ")", collapse = ", ")
-        lines <- c(lines, paste0("Not covered: ", why))
+        total <- sum(as.integer(set$uncovered))
+        why <- paste0("  ", as.integer(set$uncovered), ": ",
+            names(set$uncovered))
+        lines <- c(lines, paste0("Not covered: ", total, " templates"), why)
     }
     if (!is.null(failed_primers)) {
         unmet <- paste0("Constraints not met: ", failed_primers, " of ",
             set$primers, " primers")
+        often <- most_often_failed(constraints)
+        if (nzchar(often)) {
+            unmet <- paste0(unmet, " (most often ", often, ")")
+        }
         lines <- c(lines, unmet)
     }
     lines
 }
 
+# the rows of the constraint table that a primer fails; the spread of the
+# melting temperatures belongs to the set and is not counted for a primer
+failed_rows <- function(constraints) {
+    checked <- constraints$passed
+    keep <- !is.na(checked) & !checked &
+        constraints$constraint != "melting_temp_diff"
+    constraints[keep, , drop = FALSE]
+}
+
 # the number of primers that fail at least one constraint
 failed_primer_count <- function(constraints) {
-    checked <- constraints$passed
-    failed <- constraints[!is.na(checked) & !checked, , drop = FALSE]
-    length(unique(failed$primer))
+    length(unique(failed_rows(constraints)$primer))
+}
+
+# the constraints that most primers fail, as "gc_ratio 6, gc_clamp 4"
+most_often_failed <- function(constraints, max = 3L) {
+    if (is.null(constraints)) {
+        return("")
+    }
+    failed <- failed_rows(constraints)
+    if (nrow(failed) == 0) {
+        return("")
+    }
+    per <- tapply(failed$primer, failed$constraint,
+        function(x) length(unique(x)))
+    per <- per[order(-per, names(per), method = "radix")]
+    per <- utils::head(per, max)
+    paste0(constraint_label(names(per)), " ", as.integer(per),
+        collapse = ", ")
 }
 
 # ---- primers
@@ -129,19 +159,6 @@ constraint_text <- function(constraints, name, ids, directions, digits = 1) {
 }
 
 # the constraints that a primer does not meet, as text
-unmet_text <- function(constraints, ids, directions) {
-    failed <- constraints[!is.na(constraints$passed) & !constraints$passed, ,
-        drop = FALSE]
-    names(directions) <- ids
-    vapply(ids, function(id) {
-        keep <- failed$primer == id &
-            applies(failed$direction, directions[[id]])
-        text <- paste(unique(constraint_label(failed$constraint[keep])),
-            collapse = ", ")
-        cut_text(text, 30L)
-    }, "", USE.NAMES = FALSE)
-}
-
 # the constraints with short names for the table
 constraint_label <- function(x) {
     short <- c(primer_length = "length", gc_clamp = "gc_clamp",
@@ -177,10 +194,19 @@ primer_direction <- function(primers) {
     ifelse(fw & rev, "both", ifelse(fw, "fw", "rev"))
 }
 
-# The table of primers with the evaluation: one row per primer.
+# The table of primers with the evaluation: one row per primer. The direction
+# is left out where all primers have the same one.
 primer_overview <- function(primers, ev = NULL) {
+    table <- primer_overview_all(primers, ev)
+    if (length(unique(table$Dir)) == 1) {
+        table$Dir <- NULL
+    }
+    table
+}
+
+primer_overview_all <- function(primers, ev = NULL) {
     ids <- as.character(primers$ID)
-    table <- data.frame(ID = cut_text(ids, 24L),
+    table <- data.frame(ID = cut_text(ids, 22L),
         Dir = primer_direction(primers),
         Sequence = primer_sequence(primers),
         stringsAsFactors = FALSE)
@@ -190,7 +216,7 @@ primer_overview <- function(primers, ev = NULL) {
         table$Length <- ifelse(!is.na(length_fw) & length_fw > 0,
             as.character(length_fw), as.character(length_rev))
         if ("Degeneracy_fw" %in% colnames(primers)) {
-            table$Degeneracy <- as.character(primers$Degeneracy_fw)
+            table$Variants <- as.character(primers$Degeneracy_fw)
         }
         return(table)
     }
@@ -201,7 +227,11 @@ primer_overview <- function(primers, ev = NULL) {
     table$GC <- constraint_text(cons, "gc_ratio", ids, direction, 2)
     covered <- ev$primers$covered[match(ids, ev$primers$primer)]
     table$Covers <- ifelse(is.na(covered), "", as.character(covered))
-    table$`Not met` <- unmet_text(cons, ids, direction)
+    if ("Degeneracy_fw" %in% colnames(primers)) {
+        # the number of sequences that the ambiguous bases stand for
+        table$Variants <- as.character(ifelse(direction == "rev",
+            primers$Degeneracy_rev, primers$Degeneracy_fw))
+    }
     table
 }
 
@@ -238,7 +268,8 @@ print.Primers <- function(x, n = NULL, full = FALSE, ...) {
             "computes coverage and constraints)\n", sep = "")
     } else {
         failed <- failed_primer_count(ev$constraints)
-        cat(paste0(evaluation_header(ev$set, failed), "\n"), sep = "")
+        cat(paste0(evaluation_header(ev$set, failed, ev$constraints), "\n"),
+            sep = "")
     }
     cat("\n")
     print_rows(primer_overview(x, ev), n, "primers")
@@ -484,7 +515,9 @@ print.DesignResult <- function(x, n = NULL, ...) {
     parts <- paste(direction[direction > 0], names(direction)[direction > 0])
     cat("Primer design: ", count, if (count == 1) " primer" else " primers",
         " (", paste(parts, collapse = ", "), ")\n\n", sep = "")
-    print_rows(primer_overview(primers), n, "primers")
+    # the melting temperatures say whether the primers match one another
+    print_rows(primer_overview(primers, evaluation_if_possible(primers)), n,
+        "primers")
     lines <- tryCatch(design_summary(x, quiet = TRUE),
         error = function(e) character(0))
     if (length(lines) > 0) {

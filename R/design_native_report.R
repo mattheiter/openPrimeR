@@ -525,8 +525,8 @@ design_primers_native <- function(
         }
         gate(run())
     }
-    # one melting window for the whole set; the best is the one that covers
-    # most templates, with the fewest primers
+    # one melting window for the whole set; the best covers most templates,
+    # lies most inside the target range, and has the fewest primers
     windows <- design_windows(preps[usable], settings)
     window <- NULL
     if (!is.null(windows)) {
@@ -534,7 +534,8 @@ design_primers_native <- function(
         n_windows <- nrow(windows)
         explore <- function(p) run_gated(p, windows, NULL, 0L)
         explored <- lapply(preps[usable], explore)
-        best <- design_best_window(explored, nrow(windows))
+        best <- design_best_window(explored, nrow(windows), windows,
+            constraints(settings)$melting_temp_range)
         window <- windows[best, ]
         windows <- windows[best, , drop = FALSE]
         message(

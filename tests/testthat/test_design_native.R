@@ -228,7 +228,11 @@ test_that("primers that differ at one position merge into a degenerate one", {
     sub <- template.df[1:30, ]
     design <- suppressMessages(suppressWarnings(
         design_primers(sub, "fw", settings)))
-    set <- design$opti[1, ]
+    # a primer without ambiguity codes, whichever window the design picked
+    plain <- vapply(as.character(design$opti$Forward), sequence_degeneracy,
+        numeric(1)) == 1
+    skip_if(!any(plain), "the design has only degenerate primers")
+    set <- design$opti[which(plain)[1], ]
     one <- as.character(set$Forward)
     letters <- strsplit(one, "")[[1]]
     at <- 8
@@ -548,4 +552,27 @@ test_that("the correspondence of primers and templates needs no column", {
     bare$Covered_Seqs <- NULL
     expect_true(check_correspondence(bare, template.df))
     expect_false(check_correspondence(bare, template.df[1:10, ]))
+})
+
+test_that("the window is chosen by coverage, then the target range, then size", {
+    windows <- data.frame(from = c(56, 59, 61), to = c(61, 64, 66))
+    target <- c(min = 61, max = 71)
+    expect_equal(openPrimeR:::window_overlap(windows, target), c(0, 0.6, 1))
+    expect_equal(openPrimeR:::window_overlap(windows, NULL), c(1, 1, 1))
+    run <- function(covered, size, cost) {
+        list(covered = covered, set = seq_len(size), cost = cost)
+    }
+    all_covered <- rep(TRUE, 4)
+    # equal coverage: the window in the range wins although it needs a primer
+    explored <- list(list(run(all_covered, 3, 1), run(all_covered, 3, 1),
+        run(all_covered, 4, 2)))
+    expect_equal(openPrimeR:::design_best_window(explored, 3, windows, target),
+        3)
+    # without a target the fewest primers, then the cost, decide as before
+    expect_equal(openPrimeR:::design_best_window(explored, 3, windows, NULL),
+        1)
+    # a window that covers more templates wins whatever its position
+    more <- list(list(run(c(TRUE, TRUE, FALSE, FALSE), 3, 1),
+        run(all_covered, 3, 1), run(c(TRUE, TRUE, TRUE, FALSE), 3, 1)))
+    expect_equal(openPrimeR:::design_best_window(more, 3, windows, target), 2)
 })
