@@ -74,3 +74,17 @@ test_that("subset_primer_set returns the subsets by size without an ILP", {
     expect_true(all(is_exact))
     expect_false("lpSolveAPI" %in% loadedNamespaces())
 })
+
+test_that("area 9: subsets are written when only a folder is given", {
+    data(Ippolito)
+    folder <- tempfile("subsets")
+    primers <- suppressWarnings(suppressMessages(
+        check_constraints(primer.df, template.df, settings)))
+    run <- function() {
+        subset_primer_set(primers, template.df, k = 4,
+            cur.results.loc = folder)
+    }
+    subsets <- suppressMessages(run())
+    expect_true(dir.exists(folder))
+    expect_gt(length(list.files(folder)), 0)
+})

@@ -740,7 +740,8 @@ setMethod("plot_constraint_fulfillment",
     }
     if (length(highlight.set) != 0) {
         # check whether highlight set is specified correctly
-        m <- match(highlight.set, new.df$Run)
+        # the names of the sets without the p value that may follow
+        m <- match(highlight.set, sub(" \\(p-val.*$", "", new.df$Run))
         na.idx <- which(is.na(m))
         if (length(na.idx) != 0) {
             msg <- paste("Highlight set not available in data:",
@@ -782,7 +783,8 @@ setMethod("plot_constraint_fulfillment",
             ggplot2::scale_colour_manual(values = c("grey10", "white"))
     }
     if (length(highlight.set) != 0) {
-        marked <- cells[cells$Run %in% highlight.set, ]
+        plain <- sub(" \\(p-val.*$", "", as.character(cells$Run))
+        marked <- cells[plain %in% highlight.set, ]
         p <- p + ggplot2::geom_tile(data = marked, fill = NA,
             colour = "black", linewidth = 1)
     }
@@ -1029,7 +1031,7 @@ setMethod("plot_constraint_deviation",
         }
         # set up colors
         pal <- getOption("openPrimeR.plot_colors")[col.id] # the RColorBrewer palette to use
-        colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(df[, col.id])))
+        colors <- colorRampPalette(brewer_colors(8, pal))(length(unique(plot.data[[col.id]])))
         p <- ggplot2::ggplot(plot.data, ggplot2::aes(x = .data[["Run"]], y = .data[["Mean_Deviation"]], colour = .data[[col.id]])) + 
             ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 60, hjust = 1)) +
             ggplot2::ggtitle(title) +

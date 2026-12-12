@@ -256,7 +256,10 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     cvg.matrix <- get_coverage_matrix(p.df, template.df)
     out.loc <- NULL
     if (length(cur.results.loc) != 0) {
-        out.loc <- file.path(cur.results.loc, identifier)
+        out.loc <- cur.results.loc
+        if (length(identifier) != 0) {
+            out.loc <- file.path(cur.results.loc, identifier)
+        }
         dir.create(out.loc, showWarnings = FALSE, recursive = TRUE)
     }
     sizes <- seq_len(100) * k

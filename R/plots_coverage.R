@@ -31,7 +31,8 @@ share_passing_all <- function(primers) {
     if (length(cols) == 0) {
         return(NA_real_)
     }
-    mean(apply(flags[, cols, drop = FALSE], 1, all, na.rm = TRUE))
+    # a missing flag is not a pass
+    mean(apply(flags[, cols, drop = FALSE], 1, function(x) all(x %in% TRUE)))
 }
 
 #' @rdname Plots
@@ -1212,11 +1213,16 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
         return(NULL)
     }
     title <- "Coverage of the template sequences"
-    plot.df$Run <- abbreviate(plot.df$Run, getOption("openPrimeR.plot_abbrev"))
-    plot.df$Run <- factor(plot.df$Run, levels = unique(plot.df$Run)[order(as.character(unique(plot.df$Run)))])
+    # the full names identify the sets, the abbreviated ones are the labels
+    run.levels <- sort(unique(as.character(plot.df$Run)))
+    labels <- make.unique(as.character(abbreviate(run.levels,
+        getOption("openPrimeR.plot_abbrev"))))
+    full.runs <- plot.df$Run
+    plot.df$Run <- factor(as.character(full.runs), levels = run.levels,
+        labels = labels)
     if (length(highlight.set) != 0) {
         # check whether highlight set is specified correctly
-        m <- match(highlight.set, plot.df$Run)
+        m <- match(highlight.set, full.runs)
         na.idx <- which(is.na(m))
         if (length(na.idx) != 0) {
             msg <- paste("Highlight set not available in data:",
@@ -1239,7 +1245,7 @@ plot_template_cvg_comparison_mismatch <- function(primers, templates,
         ggplot2::scale_fill_manual(values = colors)
     if (length(highlight.set) != 0) {
         # highlight selected sets
-        sel <- levels(plot.df$Run) %in% highlight.set
+        sel <- run.levels %in% highlight.set
         p <- p + ggplot2::theme(
                 axis.text.x = ggplot2::element_text(
                     face=ifelse(sel, "bold","plain"),
@@ -1428,7 +1434,12 @@ setMethod("get_cvg_stats", signature(primers = "list"),
     }
     runs <- get_run_names(primers)
     stats <- lapply(seq_along(primers), function(x)  {
-                df <- get_cvg_stats(primers[[x]], templates[[x]], FALSE, total.percentages) 
+                df <- get_cvg_stats(primers[[x]], templates[[x]], FALSE,
+                    total.percentages, allowed.mismatches = allowed.mismatches,
+                    cvg.definition = cvg.definition)
+                if (length(df) == 0) {
+                    return(NULL)
+                }
                 groups <- as.character(df$Group)
                 if (for.viewing) {
                     # only select the coverage entry
@@ -1447,8 +1458,8 @@ setMethod("get_cvg_stats", signature(primers = "list"),
         # don't change Run & Total columns
         idx <- seq(3, ncol(stat.df))
         group.order <- colnames(stat.df)[idx]
-        group.order <- group.order[order(group.order)]
-        colnames(stat.df)[idx] <- group.order
+        # order the group columns by name (the columns move with their names)
+        stat.df <- stat.df[, c(1, 2, 2 + order(group.order)), drop = FALSE]
     }
     # order rows by 'Run':
     stat.df <- stat.df[order(stat.df$Run), ]

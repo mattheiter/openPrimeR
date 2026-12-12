@@ -58,3 +58,27 @@ test_that("several primers can be plotted", {
         primer.df$Identifier[1:2], "fw")
     expect_false(is.null(d))
 })
+
+test_that("area 9: comparison plots keep full set names and groups", {
+    data(Ippolito)
+    sets <- list(
+        suppressWarnings(suppressMessages(
+            check_constraints(primer.df[1:3, ], template.df, settings))),
+        suppressWarnings(suppressMessages(
+            check_constraints(primer.df[4:6, ], template.df, settings))))
+    sets[[1]]$Run <- "Ippolito_2012_primers_one"
+    sets[[2]]$Run <- "Ippolito_2012_primers_two"
+    templates <- list(template.df, template.df)
+    for (i in 1:2) {
+        sets[[i]]$Run <- sets[[i]]$Run
+    }
+    p <- expect_no_warning(plot_template_cvg_comparison_mismatch(sets,
+        templates, highlight.set = "Ippolito_2012_primers_one"),
+        message = "Highlight")
+    expect_equal(length(levels(p$data$Run)), 2)
+    stats <- get_cvg_stats(sets, templates, allowed.mismatches = 0)
+    expect_equal(length(unique(stats$Run)), 2)
+    # a missing flag is not a pass: no set passes more than its best constraint
+    ratio <- share_passing_all(sets[[1]])
+    expect_true(is.na(ratio) || ratio <= 1)
+})

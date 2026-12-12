@@ -145,7 +145,7 @@ prepare_constraint_plot <- function(primer.data,
                 df <- cbind(Run = unique(primer.df$Run), P_value = p.val, df)
                 if (all.row) {
                     # the primers that fulfill every constraint
-                    every <- apply(eval.df, 1, all, na.rm = TRUE)
+                    every <- apply(eval.df, 1, function(x) all(x %in% TRUE))
                     df$EVAL_all <- mean(every)
                 }
                 m.df <- melt(df, c("Run", "P_value"), variable.name = "Constraint", value.name = "Ratio")

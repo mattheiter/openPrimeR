@@ -175,7 +175,7 @@ create_primer_ranges <- function(end.position, p.lens, start.position,
     }
     for (i in seq_along(p.lens)) {
         # ensure that we only select regions that aren't larger than the allowed binding region:
-        p.len <- min(p.lens[i], end.position[i] - start.position[i])
+        p.len <- min(p.lens[i], end.position[i] - start.position[i] + 1)
         starts <- seq(start.position[i], end.position[i] - p.len + 1, step.size)
         ends <- starts + p.len - 1
         idx <- starts >= 1 & ends <= end.position[i]
@@ -183,11 +183,11 @@ create_primer_ranges <- function(end.position, p.lens, start.position,
                                          Group = rep(groups[i], length(starts[idx])))
     }
     primer.range <- do.call(rbind, primer.ranges)
-    primer.range <- ddply(primer.range, "Group", 
-                        summarize,
-                        Start = unique(substitute(Start)),
-                        End = unique(substitute(End)))
-    return(primer.range)
+    # every range once, the ranges of a group together
+    primer.range <- primer.range[!duplicated(primer.range), , drop = FALSE]
+    primer.range <- primer.range[order(primer.range$Group), , drop = FALSE]
+    rownames(primer.range) <- NULL
+    return(primer.range[, c("Group", "Start", "End")])
 }
 #' Conservation Scores
 #'

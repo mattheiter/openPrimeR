@@ -68,7 +68,7 @@ cut_middle <- function(x, max.length) {
     }
     keep <- max(max.length - 1, 2)
     head <- ceiling(keep * 2 / 3)
-    paste0(substr(x, 1, head), "…",
+    paste0(substr(x, 1, head), "\u2026",
         substring(x, nchar(x) - (keep - head) + 1))
 }
 
@@ -163,11 +163,11 @@ constraint_axis_labels <- function(ids) {
         gc_ratio = "GC content (fraction of bases)",
         no_runs = "Longest run of one base",
         no_repeats = "Longest repeat of a base pair",
-        melting_temp_range = "Melting temperature (°C)",
-        melting_temp_diff = "Melting temperature spread (°C)",
-        self_dimerization = "Self dimer ΔG at 37 °C (kcal/mol)",
-        secondary_structure = "Hairpin ΔG at 37 °C (kcal/mol)",
-        cross_dimerization = "Cross dimer ΔG at 37 °C (kcal/mol)",
+        melting_temp_range = "Melting temperature (\u00b0C)",
+        melting_temp_diff = "Melting temperature spread (\u00b0C)",
+        self_dimerization = "Self dimer \u0394G at 37 \u00b0C (kcal/mol)",
+        secondary_structure = "Hairpin \u0394G at 37 \u00b0C (kcal/mol)",
+        cross_dimerization = "Cross dimer \u0394G at 37 \u00b0C (kcal/mol)",
         primer_coverage = "Templates covered by the primer")
     out <- unname(known[as.character(ids)])
     out[is.na(out)] <- gsub("_", " ", as.character(ids)[is.na(out)])
@@ -271,9 +271,11 @@ constraint_value_plot <- function(long, boundaries, highlight.set = NULL,
             size = .data[["Allowed"]])
         # values inside the range are quiet, the ones outside are loud
         p <- p + ggplot2::geom_point(dots, position = jitter)
-        p <- p + ggplot2::scale_size_manual(values = c(1.4, 2.4),
+        p <- p + ggplot2::scale_size_manual(
+            values = c("Within the allowed range" = 1.4, Outside = 2.4),
             guide = "none")
-        p <- p + ggplot2::scale_alpha_manual(values = c(0.65, 1),
+        p <- p + ggplot2::scale_alpha_manual(
+            values = c("Within the allowed range" = 0.65, Outside = 1),
             guide = "none")
         shown <- if (both) c("Forward", "Reverse") else NULL
         p <- p + ggplot2::scale_shape_manual(values = shapes, name = NULL,
