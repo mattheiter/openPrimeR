@@ -69,6 +69,8 @@ find_package(Threads REQUIRED)
 
 # without our warnings: the code is not ours
 add_library(primer3 STATIC ${PRIMER3_SOURCES})
+# the same flags as the core (the package build sets -pthread for the C files)
+target_link_libraries(primer3 PUBLIC Threads::Threads)
 if(UNIX)
     target_link_libraries(primer3 PUBLIC m)
 endif()

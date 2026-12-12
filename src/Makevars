@@ -2,6 +2,9 @@
 # on its own; dev/check.sh fails if the two source lists differ.
 CXX_STD = CXX20
 PKG_CPPFLAGS = -I.
+# -pthread for the C files of primer3 as well: in WebAssembly it switches on atomics, and the linker
+# refuses objects with and without them (builder log, E10-12)
+PKG_CFLAGS = -pthread
 PKG_CXXFLAGS = -pthread
 PKG_LIBS = -pthread
 
