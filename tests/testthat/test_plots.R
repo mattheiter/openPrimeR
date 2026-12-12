@@ -254,3 +254,40 @@ test_that("the Tm spread of the set is not a column of the primers", {
     expect_true("melting_temp_range" %in% levels(plot$data$Constraint))
     expect_null(plot$labels$caption)
 })
+
+test_that("failed tiles are shaded by the distance past the limit", {
+    outcome <- c("Passed", rep("Failed", 5), "Passed")
+    shade <- deviation_shade(outcome, c(0, 0.05, -0.2, 0.4, -1, NA, 0.9))
+    wanted <- c("Passed", "up to 10%", "10-25%", "25-50%", "over 50%",
+        "up to 10%", "Passed")
+    expect_equal(as.character(shade), wanted)
+    expect_equal(levels(shade), names(deviation_colors()))
+    expect_equal(names(deviation_text_colors()), names(deviation_colors()))
+    expect_equal(format_deviation(c(-0.234, 0.08, 0.001, 25, NA)),
+        c("−23%", "+8%", "<1%", ">+999%", ""))
+})
+
+test_that("the fulfillment plot gives each failed tile its deviation", {
+    data(Ippolito, envir = environment())
+    primer.df <- evaluated(primer.df, template.df, settings)
+    show <- function(deviation) {
+        plot_constraint_fulfillment(primer.df, settings, plot.p.vals = FALSE,
+            deviation = deviation)
+    }
+    data <- suppressWarnings(show(TRUE))$data
+    failed <- data$Outcome == "Failed"
+    expect_true(any(failed))
+    # a tile is shaded as failed exactly if it failed
+    expect_equal(data$Shade != "Passed", failed)
+    # the deviations agree with the deviation plot
+    ref <- get_constraint_deviation_data(primer.df, constraints(settings))
+    ref <- stats::setNames(ref$Deviation,
+        paste(ref$ID, ref$Constraint))
+    some <- data[failed & !is.na(data$Deviation), ][1, ]
+    key <- paste(primer.df$ID[match(some$ID, short_ids(primer.df$ID))],
+        some$Constraint)
+    expect_equal(some$Deviation, unname(ref[key]))
+    expect_true(all(data$Text[!failed] == ""))
+    plain <- suppressWarnings(show(FALSE))$data
+    expect_false("Shade" %in% names(plain))
+})

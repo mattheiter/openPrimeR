@@ -15,7 +15,7 @@ constraint_labels(ids, fallback = ids)
 A character vector of the length of \code{ids}.
 }
 \description{
-Names for the labels of plots, with a line break where a label has to be
-narrow. Constraints that are not known keep their short name.
+Names for the labels of plots. Constraints that are not known keep their
+short name.
 }
 \keyword{internal}

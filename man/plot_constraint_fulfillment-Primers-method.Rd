@@ -8,7 +8,8 @@
   primers,
   settings,
   active.constraints,
-  plot.p.vals = TRUE
+  plot.p.vals = TRUE,
+  deviation = TRUE
 )
 }
 \arguments{
@@ -22,6 +23,9 @@
 for the significance
 of primer constraint fulfillment in comparison to reference
 primer sets.}
+
+\item{deviation}{Whether to shade failed tiles by how far the value is
+outside the limit and to print the deviation in them.}
 }
 \value{
 A data frame with statistics on fulfilled constraints.

@@ -506,6 +506,71 @@ setGeneric("plot_constraint_fulfillment",
         deprecate_v2("'plot_constraint_fulfillment'", "openPrimeR 2 merges this plot into other views.")
         standardGeneric("plot_constraint_fulfillment")
 })
+#' Deviation of Every Primer and Constraint
+#'
+#' @param primers A \code{Primers} object with the constraint values.
+#' @param constraint.settings The constraints.
+#' @param id The identifiers of the primers, one for each tile.
+#' @param constraint The constraints (\code{factor}), one for each tile.
+#' @return The relative deviation from the limit for each tile (negative below
+#' the lower limit, positive above the upper one), \code{NA} if unknown. A
+#' primer with two values (forward and reverse) gets the larger deviation.
+#' @keywords internal
+tile_deviations <- function(primers, constraint.settings, id, constraint) {
+    dev <- tryCatch(get_constraint_deviation_data(primers, constraint.settings),
+        error = function(e) NULL, warning = function(w) NULL)
+    if (is.null(dev) || nrow(dev) == 0) {
+        return(rep(NA_real_, length(id)))
+    }
+    key <- paste(dev$ID, dev$Constraint, sep = "\r")
+    worst <- tapply(dev$Deviation, key, function(x) x[which.max(abs(x))])
+    unname(worst[paste(id, as.character(constraint), sep = "\r")])
+}
+
+#' Steps of the Distance past a Limit
+#'
+#' @param outcome \code{Passed} or \code{Failed} for each tile.
+#' @param deviation The relative deviation of each tile.
+#' @return A factor: \code{Passed} and the four steps of the distance past the
+#' limit. A failed tile with unknown deviation is in the first step.
+#' @keywords internal
+deviation_shade <- function(outcome, deviation) {
+    size <- abs(deviation)
+    size[is.na(size)] <- 0
+    steps <- c("Passed", "up to 10%", "10-25%", "25-50%", "over 50%")
+    shade <- cut(size, c(-Inf, 0.1, 0.25, 0.5, Inf), labels = steps[-1])
+    shade <- as.character(shade)
+    shade[outcome != "Failed"] <- "Passed"
+    factor(shade, levels = steps)
+}
+
+deviation_colors <- function() {
+    c(Passed = "#9DBFDD", "up to 10%" = "#F4C7C0", "10-25%" = "#E58A82",
+        "25-50%" = "#C0433D", "over 50%" = "#7F1626")
+}
+
+deviation_text_colors <- function() {
+    c(Passed = "grey10", "up to 10%" = "grey10", "10-25%" = "grey10",
+        "25-50%" = "white", "over 50%" = "white")
+}
+
+#' Text of a Relative Deviation
+#'
+#' @param x Relative deviations.
+#' @return For example \code{"-23%"} or \code{"+8%"}; \code{"<1%"} for a
+#' tiny deviation and \code{">+999%"} for very large ones.
+#' @keywords internal
+format_deviation <- function(x) {
+    percent <- round(100 * x)
+    sign <- ifelse(percent > 0, "+", "\u2212")
+    out <- paste0(sign, abs(percent), "%")
+    out[!is.na(x) & percent == 0] <- "<1%"
+    huge <- !is.na(x) & abs(percent) > 999
+    out[huge] <- paste0(ifelse(percent[huge] > 0, ">+", "<\u2212"), "999%")
+    out[is.na(x)] <- ""
+    out
+}
+
 #' Overview of Constraint Fulfillment.
 #'
 #' Plots an overview of which primers passed the filtering constraints and which
@@ -518,11 +583,14 @@ setGeneric("plot_constraint_fulfillment",
 #' for the significance
 #' of primer constraint fulfillment in comparison to reference
 #' primer sets.
+#' @param deviation Whether to shade failed tiles by how far the value is
+#' outside the limit and to print the deviation in them.
 #' @return A data frame with statistics on fulfilled constraints.
 #' @keywords internal
 setMethod("plot_constraint_fulfillment", 
     signature(primers = "Primers"),
-    function(primers, settings, active.constraints, plot.p.vals = TRUE) {
+    function(primers, settings, active.constraints, plot.p.vals = TRUE,
+        deviation = TRUE) {
         require_packages("ggplot2", "plotting")
     if (length(primers) == 0 || nrow(primers) == 0) {
         return(NULL)
@@ -598,31 +666,56 @@ setMethod("plot_constraint_fulfillment",
     ylab <- "Primer"
     nbr.constraints <- length(unique(eval.m$Constraint))
     primer.order <- unique(as.character(constraint.df$ID))
-    eval.m$ID <- factor(short_ids(as.character(eval.m$ID)),
+    raw.id <- as.character(eval.m$ID)
+    eval.m$ID <- factor(short_ids(raw.id),
         levels = unique(short_ids(primer.order)))
+    n.primers <- nlevels(eval.m$ID)
+    x.labels <- gsub("\n", " ", constraint_labels(
+        levels(eval.m$Constraint), constraint.names))
     p <- ggplot2::ggplot(eval.m, ggplot2::aes(x = .data[["Constraint"]],
-            y = .data[["ID"]])) +
-        ggplot2::geom_tile(ggplot2::aes(fill = .data[["Outcome"]]),
-            colour = "white",
-            linewidth = if (nlevels(eval.m$ID) > 40) 0.3 else 0.8) +
-        ggplot2::scale_fill_manual(values = colors, name = NULL,
-            breaks = c("Passed", "Failed")) +
+        y = .data[["ID"]]))
+    if (deviation) {
+        eval.m$Deviation <- tile_deviations(primers, constraint.settings,
+            raw.id, eval.m$Constraint)
+        eval.m$Shade <- deviation_shade(eval.m$Outcome, eval.m$Deviation)
+        eval.m$Text <- ifelse(eval.m$Outcome == "Failed" &
+            !is.na(eval.m$Deviation) & eval.m$Deviation != 0,
+            format_deviation(eval.m$Deviation), "")
+        fills <- deviation_colors()
+        p <- ggplot2::ggplot(eval.m, ggplot2::aes(x = .data[["Constraint"]],
+                y = .data[["ID"]])) +
+            ggplot2::geom_tile(ggplot2::aes(fill = .data[["Shade"]]),
+                colour = "white", linewidth = if (n.primers > 40) 0.3 else 0.8) +
+            ggplot2::scale_fill_manual(values = fills, drop = FALSE,
+                name = "Past the limit by",
+                guide = ggplot2::guide_legend(nrow = 1))
+        if (n.primers <= 40) {
+            p <- p + ggplot2::geom_text(ggplot2::aes(label = .data[["Text"]],
+                colour = .data[["Shade"]]), size = 3, show.legend = FALSE) +
+                ggplot2::scale_colour_manual(values = deviation_text_colors())
+        }
+    } else {
+        p <- p + ggplot2::geom_tile(ggplot2::aes(fill = .data[["Outcome"]]),
+                colour = "white", linewidth = if (n.primers > 40) 0.3 else 0.8) +
+            ggplot2::scale_fill_manual(values = colors, name = NULL,
+                breaks = c("Passed", "Failed"))
+    }
+    p <- p +
         ggplot2::labs(title = title, subtitle = subtitle, caption = caption,
             x = NULL, y = NULL) +
-        ggplot2::scale_x_discrete(position = "top",
-            labels = gsub("\n", " ", constraint_labels(
-                levels(eval.m$Constraint), constraint.names))) +
+        ggplot2::scale_x_discrete(position = "top", labels = x.labels) +
         # top primer should be the first entry in the plot
         ggplot2::scale_y_discrete(limits = rev(levels(eval.m$ID))) +
         ggplot2::coord_cartesian(clip = "off") +
         theme_openprimer() +
         ggplot2::theme(panel.grid = ggplot2::element_blank(),
-            axis.text.x = ggplot2::element_text(size = 10, angle = 45, hjust = 0,
-                vjust = 0),
+            axis.text.x = ggplot2::element_text(size = 10, angle = 45,
+                hjust = 0, vjust = 0),
             legend.position = "top", legend.justification = "left",
             plot.margin = grid::unit(c(5, 60, 5, 5), "pt"),
-            legend.text = ggplot2::element_text(size = 11),
-            legend.key.size = grid::unit(0.7, "cm"))
+            legend.text = ggplot2::element_text(size = 10),
+            legend.title = ggplot2::element_text(size = 10, face = "bold"),
+            legend.key.size = grid::unit(0.5, "cm"))
     return(p)
 })
 #' Comparison of Evaluation Results.
