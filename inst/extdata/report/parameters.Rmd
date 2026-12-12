@@ -1,8 +1,6 @@
 # Analysis settings
 
-\begin{center}
-\textbf{\textcolor{blue}{Please verify that the analysis was performed with the desired settings!}}
-\end{center}
+<div class="notice">Please verify that the analysis was performed with the settings you want.</div>
 
 ```{r analysis_settings, results = 'asis'}
 # CONSTRAINTS TABLE
@@ -28,8 +26,8 @@ if (length(params$used_settings) == 0 || params$used_settings[1] == "NA") {
 constraint.tab <- openPrimeR:::create_constraint_table(openPrimeR::constraints(params$settings), 
                             constraints.used.fw = used.settings.fw,
                             constraints.used.rev = used.settings.rev, format.type = "report")
-caption.A <- "Constraints on the physicochemical properties of primers. The column \\textit{Target range} summarizes the user-specified constraints."
-caption.B <- "The \\textit{Used range} columns indicate the actually applied constraints during the optimization procedure for forward (\\textit{fw}) and reverse (\\textit{rev}) primers, respectively."
+caption.A <- "Constraints on the physicochemical properties of primers. The column <i>Target range</i> summarizes the user-specified constraints."
+caption.B <- "The <i>Used range</i> columns indicate the actually applied constraints during the optimization procedure for forward (<i>fw</i>) and reverse (<i>rev</i>) primers, respectively."
 if (length(used.settings.fw) == 0 && length(used.settings.rev) == 0) {
     # no primer design (used) settings available
     caption <- caption.A
@@ -40,11 +38,11 @@ if (length(used.settings.fw) == 0 && length(used.settings.rev) == 0) {
 knitr::kable(constraint.tab, row.names = FALSE, caption = caption, longtable = TRUE)
 # OPTIONS TABLE
 tab <- openPrimeR:::create_options_table(openPrimeR::conOptions(params$settings), "report")
-knitr::kable(tab, row.names = FALSE, caption = "Options for the active constraints. \\textit{Allowed mismatches} refers to the maximal allowed number of mismatches between a primer and a template. \\textit{Binding region definition} defines whether primers shall bind within the target region (\\textit{within}) or are only required to overlap with the target region (\\textit{any}).", longtable = TRUE)
+cat(html_table(tab, "Options for the active constraints. <i>Allowed mismatches</i> refers to the maximal allowed number of mismatches between a primer and a template. <i>Binding region definition</i> defines whether primers shall bind within the target region (<i>within</i>) or are only required to overlap with the target region (<i>any</i>).", escape = FALSE))
 # COVERAGE SETTINGS TABLE 
 tab <- openPrimeR:::create_constraint_table(openPrimeR::cvg_constraints(params$settings), format.type = "report")
-knitr::kable(tab, row.names = FALSE, caption = "The conditions for primer coverage. \\textit{Stop codons} indicates whether mismatch binding events are allowed to induce stop codons (\\textit{1}) or not (\\textit{0}). \\textit{Annealing} gives the required free energy of annealing. \\textit{3\' Mismatch Position} indicates the positions in the primers (from the 3\' end such that \\textit{1} indicates the last position) for which mismatches are allowed.", longtable = TRUE)
+cat(html_table(tab, "The conditions for primer coverage. <i>Stop codons</i> indicates whether mismatch binding events are allowed to induce stop codons (<i>1</i>) or not (<i>0</i>). <i>Annealing</i> gives the required free energy of annealing. <i>3\' Mismatch Position</i> indicates the positions in the primers (from the 3\' end such that <i>1</i> indicates the last position) for which mismatches are allowed.", escape = FALSE))
 # PCR TABLE
 tab <- openPrimeR:::create_PCR_table(openPrimeR::PCR(params$settings), "report")
-knitr::kable(tab, row.names = FALSE, caption = "The experimental conditions that were used to evaluate the primers.", longtable = TRUE)
+cat(html_table(tab, "The experimental conditions that were used to evaluate the primers.", escape = FALSE))
 ```

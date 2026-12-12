@@ -2,7 +2,7 @@
 % Please edit documentation in R/IO.R
 \name{create_report,Primers,Templates-method}
 \alias{create_report,Primers,Templates-method}
-\title{Creation of a PDF report.}
+\title{Creation of an HTML report.}
 \usage{
 \S4method{create_report}{Primers,Templates}(
   primers,
@@ -30,13 +30,12 @@
 \item{required.cvg}{The required coverage ratio.}
 }
 \value{
-Creates a PDF file reporting on the input primers.
+Creates an HTML file reporting on the input primers.
 }
 \description{
-Creates a PDF report for a set of primers.
+Creates an HTML report for a set of primers.
 }
 \note{
-Creating the report requires the external programs Pandoc (http://pandoc.org)
-and LaTeX (http://latex-project.org).
+Creating the report requires Pandoc, rmarkdown and knitr.
 }
 \keyword{internal}

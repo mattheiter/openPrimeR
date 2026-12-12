@@ -1,10 +1,15 @@
 ---
-output:
-  pdf_document:
-    fig_caption: yes
-    includes:
-        in_header: header.tex 
+title: "`r paste0('Report for ', params$sample)`"
 date: "`r format(Sys.time(), '%d %B, %Y')`"
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    highlight: null
+    css: report.css
+    toc: false
+    mathjax: null
+    fig_caption: true
 params:
   sample: NA
   primers: NA
@@ -12,132 +17,79 @@ params:
   direction: NA
   settings: NA
   used_settings: NA
-
-title: "`r paste0('Report for ', params$sample)`"
 ---
 
-<!-- Vignette options and disclaimer-->
+```{r setup, include = FALSE}
+options(knitr.kable.NA = "")
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, echo = FALSE,
+    fig.width = 7.5, fig.height = 5, fig.align = "center", dpi = 110,
+    results = "asis")
+old.theme <- ggplot2::theme_get()
+ggplot2::theme_set(ggplot2::theme_grey(base_size = 11))
+primers <- params$primers
+templates <- params$templates
+settings <- params$settings
+html_table <- openPrimeR:::report_table
+```
 
 ```{r child = 'disclaimer.Rmd'}
-``` 
-
-<!--dont show caption heading, this would clear the first page ... Primer Sets-->
-
-```{r primer_table, results = 'asis'}
-for (i in seq_along(params$primers)) {
-    primer.df <- params$primers[[i]]
-    template.df <- params$templates[[i]]
-    id <- primer.df$Run[1]
-    caption <-  paste0("Overview of the *", id, "* primer set.")
-    out.df <- openPrimeR:::view_primers_report(primer.df, template.df)
-    tab <- knitr::kable(out.df, row.names = FALSE, caption = caption,
-                escape = FALSE, longtable = FALSE)
-    print(tab)
-    # pandoc doesn't support multi-column/row tables
-    #row.idx <- which(colnames(out.df) == "Mismatches")
-    #if (length(row.idx) != 0) {
-        #tab <- kableExtra::add_header_above(tab, c("" = 1, "aa" = 2)
-        #c("Mismatches" = row.idx[1], "" = tail(row.idx, n = 1)+1))
-    #}
-}
 ```
 
-# Primer Set Summary
-
-```{r primer_summary, results = 'asis', echo = FALSE}
-#summary(cars)
-tab <- openPrimeR:::get_comparison_table(params$templates, params$primers, params$sample)
-caption <- paste0("Summary of the primer sets. Brackets indicate inter-quartile ranges.")
-# show fewer columns to remain in the boundary of the page, don't show template (2nd column)
-#knitr::kable(tab[,c(1,seq(3,5))], row.names = FALSE, caption = caption,
-             #escape = TRUE, longtable = FALSE)
-# use pander to split up the table instead:
-pander::pander(tab[,c(1,seq(3,ncol(tab)))], caption = caption,
-                split.table = 120, style = 'rmarkdown')
-
-#########
-# this is how a long table works (still too long ..)
-#cat(paste0(
-#"\\begin{table}[ht]\\centering\\rotatebox{90}{",
-    #paste0(capture.output(
-      #print(xtable(tab), floating=FALSE, comment=FALSE)),
-      #collapse="\n"),
-    #"}\\caption{Landscape table.}\\end{table}"))
-############
-
+```{r summary}
+facts <- openPrimeR:::report_facts(primers, templates)
+cat(openPrimeR:::report_facts_html(facts))
 ```
 
-# Coverage
+# Primer sets
 
-```{r cvg_table, results = 'asis'}
-cvg.stats <- openPrimeR::get_cvg_stats(params$primers, params$templates, for.viewing = TRUE)
-knitr::kable(cvg.stats, row.names = FALSE, caption = "Percentage of covered template sequences per primer set and group of template sequences.", longtable = TRUE)
+```{r primer_summary}
+tab <- openPrimeR:::get_comparison_table(templates, primers, params$sample)
+keep <- intersect(c("Primers", "Template Coverage", "Nbr Primers", "Length",
+    "GC ratio", "Tm range", "Self dimers"), colnames(tab))
+tab <- tab[, keep, drop = FALSE]
+colnames(tab)[colnames(tab) == "Template Coverage"] <- "Templates amplified"
+colnames(tab)[colnames(tab) == "Nbr Primers"] <- "Primers (n)"
+cat(html_table(tab, paste0("The primer sets. Brackets give the interquartile ",
+    "range of the primers of a set.")))
 ```
 
-```{r coverage_plot, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Coverage of each primer set.'}
-openPrimeR:::plot_template_cvg(params$primers, params$templates)
+# Amplification of the templates
+
+```{r template_cvg_matrix, fig.height = 5.5}
+suppressWarnings(openPrimeR::plot_template_cvg(primers, templates))
 ```
 
+```{r cvg_vs_size, fig.height = 6}
+openPrimeR::plot_cvg_vs_set_size(primers, templates)
+```
 
-```{r binding_plot_fw, fig.show='hold', fig.width = 6, fig.height = 6, fig.cap = 'The binding position of the primers relative to the target binding region of forward primers. The rectangles stretching along the x-axis indicate the target binding region of forward primers and the following region, respectively.'}
-idx <- which(sapply(params$direction, function(x) x %in% c("fw", "both")))
+```{r binding_plot_fw, fig.height = 5}
+idx <- which(vapply(params$direction, function(x) x %in% c("fw", "both"), logical(1)))
 if (length(idx) != 0) {
-    openPrimeR::plot_primer_binding_regions(params$primers[idx], 
-                params$templates[idx], relation = "fw")
+    openPrimeR::plot_primer_binding_regions(primers[idx], templates[idx], relation = "fw")
 }
 ```
 
-```{r binding_plot_rev, fig.show='hold', fig.width = 6, fig.height = 6, fig.cap = 'The binding position of the primers relative to the target binding region of reverse primers. The rectangles stretching along the x-axis indicate the target binding region of reverse primers and the following region, respectively.'}
-idx <- which(sapply(params$direction, function(x) x %in% c("rev", "both")))
+```{r binding_plot_rev, fig.height = 5}
+idx <- which(vapply(params$direction, function(x) x %in% c("rev", "both"), logical(1)))
 if (length(idx) != 0) {
-    openPrimeR::plot_primer_binding_regions(params$primers[idx], 
-                    params$templates[idx], relation = "rev")
+    openPrimeR::plot_primer_binding_regions(primers[idx], templates[idx], relation = "rev")
 }
 ```
 
-```{r cvg_vs_size, fig.show='hold', fig.width = 7, fig.height = 7, fig.cap = 'Coverage versus number of primers. Primer sets offering a good trade-off between coverage and set size will appear in the top left corner of the plot. The radius of each dot is correlated with the ratio at which the corresponding primer set fulfills the constraints.'}
-openPrimeR::plot_cvg_vs_set_size(params$primers, params$templates)
+# Quality of the primers
+
+```{r constraints_matrix, fig.height = 6}
+openPrimeR::plot_constraint_fulfillment(primers, settings)
 ```
 
-# Physicochemical properties
-
-```{r plot_constraints_fulfilled_overall, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Percentage of constraints that are fulfilled by each primer set.'}
-# not enough space for p-vals
-#openPrimeR::plot_constraint_signature(params$primers, params$templates,  # TODO: does not work in package yet.
-openPrimeR:::without_deprecation(openPrimeR::plot_constraint_fulfillment(params$primers,
-                                params$settings, 
-                                plot.p.vals = FALSE))
+```{r constraint_values, fig.height = 7}
+openPrimeR::plot_constraint(primers, settings)
 ```
-
-```{r plot_constraints_binding, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Binding properties of the primers. The horizontal dashed lines indicate the desired property value ranges.'}
-constraints <- "primer_coverage"
-constraints <- constraints[constraints %in% names(openPrimeR::constraints(params$settings))]
-openPrimeR::plot_constraint(params$primers, params$settings,
-    active.constraints = constraints)
-```
-
-```{r plot_constraints_structure, fig.show='hold', fig.cap = 'Structural properties of the primers. The horizontal dashed lines indicate the desired property value ranges.'}
-constraints <- c("self_dimerization", "cross_dimerization", "secondary_structure")
-constraints <- constraints[constraints %in% names(openPrimeR::constraints(params$settings))]
-openPrimeR::plot_constraint(params$primers, params$settings,
-      active.constraints = constraints)
-```
-
-```{r plot_constraints_composition, fig.show='hold', fig.cap = 'Properties relating to the nucleotide composition of the primers. The horizontal dashed lines indicate the desired property value ranges.'}
-constraints <- c("primer_length", "no_runs",
-                "no_repeats", "gc_ratio", 
-                "gc_clamp", "melting_temp_range")
-constraints <- constraints[constraints %in% names(openPrimeR::constraints(params$settings))]
-openPrimeR::plot_constraint(params$primers, params$settings, 
-    active.constraints = constraints)
-```
-
-<!-- Input parameters -->
 
 ```{r child = 'parameters.Rmd'}
 ```
 
-```{r vignette_options_end, echo = FALSE}
-# reset theme to default setting
+```{r teardown, include = FALSE}
 ggplot2::theme_set(old.theme)
 ```

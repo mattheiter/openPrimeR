@@ -289,14 +289,15 @@ the
 For \code{PCR_Conditions}, a named list with PCR conditions.
 The following fields are possible:
 \describe{
-\item{\code{use_taq_polymerase}:}{A logical identifying whether you are
-performing PCR with a Taq polymerase (\code{TRUE}) or not (\code{FALSE}).}
+\item{\code{use_taq_polymerase}:}{Deprecated: no calculation uses it. Kept
+as a logical so that settings of version 1 stay valid.}
 \item{\code{annealing_temp}:}{The annealing temperature in Celsius that is to
 be used for evaluating the
 constraints defined in the \code{\link{ConstraintSettings}} object.
 If the annealing temperature field
 is not provided, a suitable annealing temperature is automatically computed
 using a rule of thumb (i.e. subtracting 5 from the melting temperature).}
+\item{\code{cycles} (optional):}{Deprecated: no calculation uses it.}
 \item{\code{Na_concentration}:}{The molar concentration of monovalent sodium
 ions.}
 \item{\code{Mg_concentration}:}{The molar concentration of divalent magnesium
@@ -571,7 +572,7 @@ PCR.conditions <- new("PCR_Conditions")
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 PCR(settings)
 # Modifying the PCR conditions:
-PCR(settings)$use_taq_polymerase <- FALSE
+PCR(settings)$Mg_concentration <- 0.002
 
 # Load a settings object
 filename <- example_file("C_Taq_PCR_high_stringency.xml")

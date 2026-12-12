@@ -859,8 +859,8 @@ constraints_to_df <- function(limit.constraints, out.names, format.type = c("bac
         # introduce interval notation:
         if (format.type == "report") {
             # change NA to infinity symbols
-            s1 <- "$-\\infty$"
-            s2 <- "$\\infty$"
+            s1 <- "&minus;&infin;"
+            s2 <- "&infin;"
             df[,2][is.na(df[,2])] <- s1
             df[,3][is.na(df[,3])] <- s2
         }
@@ -985,6 +985,11 @@ create_PCR_table <- function(other.settings,
             other.settings <- other.settings[which(names(other.settings) != "Tris_concentration")]
         }
     }
+    if (format.type == "report") {
+        # deprecated entries that no calculation uses
+        unused <- c("use_taq_polymerase", "cycles")
+        other.settings <- other.settings[!names(other.settings) %in% unused]
+    }
     df <- create_other_table(other.settings, c("Condition", "Setting"), format.type)
 
     rownames(df) <- NULL
@@ -1002,7 +1007,7 @@ get_static_tool_info <- function() {
     names(blank) <- tools
     purposes <- blank
     purposes["MAFFT"] <- "Multiple sequence alignments"
-    purposes["Pandoc"] <- "PDF reports"
+    purposes["Pandoc"] <- "HTML reports"
     tool.ex <- blank
     tool.ex["MAFFT"] <- "mafft"
     tool.ex["Pandoc"] <- "Pandoc"
@@ -1117,21 +1122,21 @@ constraints_to_unit <- function(constraint, use.unit = TRUE,
         annealing_DeltaG = expression(paste("Annealing ", Delta, " G (37 ", degree * C, ") [kcal/mol]", sep = ""))
         )
     unit.mapping.report <- list(
-        melting_temp_range = "T\\textsubscript{m} range [\\textdegree C]",
-        melting_temp_diff = "T\\textsubscript{m}  deviation [\\textdegree C]",
-        self_dimerization = "Self dimer $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
-        cross_dimerization = "Cross dimer $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
-        secondary_structure = "Structure $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
-        annealing_DeltaG = "Annealing $\\Delta$G (37 \\textdegree C) [$\\frac{\\text{kcal}}{\\text{mol}}$]",
+        melting_temp_range = "T<sub>m</sub> range [&deg;C]",
+        melting_temp_diff = "T<sub>m</sub> deviation [&deg;C]",
+        self_dimerization = "Self dimer &Delta;G (37 &deg;C) [kcal/mol]",
+        cross_dimerization = "Cross dimer &Delta;G (37 &deg;C) [kcal/mol]",
+        secondary_structure = "Structure &Delta;G (37 &deg;C) [kcal/mol]",
+        annealing_DeltaG = "Annealing &Delta;G (37 &deg;C) [kcal/mol]",
         # PCR conditions
-        Na_concentration = "[Na\\textsuperscript{+}] [M]",
-        Mg_concentration = "[Mg\\textsuperscript{2+}] [M]",
-        K_concentration = "[K\\textsuperscript{+}] [M]",
+        Na_concentration = "[Na<sup>+</sup>] [M]",
+        Mg_concentration = "[Mg<sup>2+</sup>] [M]",
+        K_concentration = "[K<sup>+</sup>] [M]",
         Tris_concentration = "[Tris buffer] [M]",
         dNTP_concentration = "[dNTP] [M]",
         primer_concentration = "[Primer] [M]",
         template_concentration = "[Template] [M]",
-        annealing_temp = "Annealing temperature [\\textdegree C]"
+        annealing_temp = "Annealing temperature [&deg;C]"
         )
     if (use.unit) {
         if (format.type == "report") {

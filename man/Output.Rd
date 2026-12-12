@@ -76,7 +76,7 @@ primer of the same row are labelled with the identifier and the suffix
 \code{create_coverage_xls} stores information on the
 primer coverage in a spreadsheet.
 
-\code{create_report} Creates a PDF file summarizing the results
+\code{create_report} Creates an HTML file summarizing the results
 from analyzing one or multiple sets of primers.
 
 \code{write_settings} returns the status from closing the connection to the output file.
@@ -105,8 +105,11 @@ coverage condition is annotated for each cell.}
 }
 }
 \note{
-Creating the report requires the external programs Pandoc (http://pandoc.org)
-and LaTeX (http://latex-project.org).
+Creating the report requires the external program Pandoc
+(\url{https://pandoc.org}) and the R packages rmarkdown and knitr. The
+report is one self-contained HTML file: print it to PDF from the browser if
+you need a PDF. A file name that ends in \code{.pdf} is changed to
+\code{.html}.
 }
 \examples{
 
@@ -133,12 +136,12 @@ create_coverage_xls(my.primers, my.templates, filename, settings)
 
 setting.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(setting.xml)
-# The reports need pandoc and LaTeX, and take long on a builder.
+# The reports need pandoc and take long on a builder.
 \donttest{
 # Creation of a report for a single primer set
 data(Ippolito)
 primer.df <- check_constraints(primer.df, template.df, settings)
-out.file.single <- tempfile("evaluation_report", fileext = ".pdf")
+out.file.single <- tempfile("evaluation_report", fileext = ".html")
 create_report(primer.df, template.df, out.file.single, settings)
 # Creation of a report for multiple primer sets
 data(Comparison)
@@ -147,7 +150,7 @@ sel.sets <- order(set.sizes)[1:2]
 primer.data <- Map(check_constraints, primer.data[sel.sets],
                    template.data[sel.sets], MoreArgs = list(settings = settings))
 template.data <- template.data[sel.sets]
-out.file.comp <- tempfile("comparison_report", fileext = ".pdf")
+out.file.comp <- tempfile("comparison_report", fileext = ".html")
 create_report(primer.data, template.data, out.file.comp, settings)
 }
 

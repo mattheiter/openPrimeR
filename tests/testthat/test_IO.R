@@ -94,9 +94,9 @@ test_that("missing tools are named", {
     data(Ippolito, envir = environment())
     primers <- evaluated(primer.df, template.df, settings)
     local_mocked_bindings(check_report_deps = function() {
-        c(Pandoc = FALSE, LateX = TRUE)
+        c(Pandoc = FALSE, rmarkdown = TRUE, knitr = TRUE)
     }, .package = "openPrimeR")
-    file <- tempfile(fileext = ".pdf")
+    file <- tempfile(fileext = ".html")
     expect_warning(create_report(primers, template.df, file, settings),
         "Pandoc")
     expect_false(file.exists(file))
@@ -104,18 +104,17 @@ test_that("missing tools are named", {
 
 test_that("reports are created for one set and for several", {
     skip_unless_integration()
-    skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc or LaTeX missing")
+    skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc, rmarkdown or knitr missing")
     data(Comparison, envir = environment())
     sets <- Map(evaluated, primer.data[1:2], template.data[1:2],
         MoreArgs = list(settings = settings))
-    # a folder of its own: LaTeX needs the logo, which sits in the temporary
-    # folder where the report is built, not next to the final file
+    # a folder of its own, not the folder where the report is built
     folder <- tempfile("report")
-    file <- file.path(folder, "report.pdf")
+    file <- file.path(folder, "report.html")
     expect_no_warning(create_report(sets[[1]], template.data[[1]], file,
         settings))
     expect_true(file.exists(file))
-    file <- tempfile(fileext = ".pdf")
+    file <- tempfile(fileext = ".html")
     expect_no_warning(create_report(sets, template.data[1:2], file, settings))
     expect_true(file.exists(file))
 })
@@ -126,7 +125,7 @@ test_that("the primer table of the report is built", {
     tab <- openPrimeR:::view_primers_report(primers, template.data[[1]])
     expect_s3_class(tab, "data.frame")
     expect_gt(nrow(tab), 0)
-    expect_true(any(grepl("Coverage", colnames(tab))))
+    expect_true(any(grepl("Amplification", colnames(tab))))
 })
 
 test_that("the spreadsheet counts reverse primers by their own mismatches", {
@@ -142,22 +141,56 @@ test_that("the spreadsheet counts reverse primers by their own mismatches", {
     expect_equal(allowed_mismatch_index(primers, 3)[[2]], 1:3)
 })
 
-test_that("the report table marks ambiguous bases without raw commands", {
-    marked <- openPrimeR:::format.seqs.tex(c("acgtkr", "ACGT"))
-    expect_equal(marked[1], "acgt\\textit{k}\\textit{r}")
+test_that("the report table marks ambiguous bases as HTML", {
+    marked <- openPrimeR:::format_seqs_html(c("acgtkr", "ACGT"))
+    expect_equal(marked[1], "acgt<i>k</i><i>r</i>")
     expect_equal(marked[2], "ACGT")
-    escaped <- openPrimeR:::tex_escape(c("a_b", "63%", "x{y}", "a\\b", "5 & 6"))
-    expect_equal(escaped, c("a\\_b", "63\\%", "x\\{y\\}", "a\\textbackslash{}b",
-        "5 \\& 6"))
+    escaped <- openPrimeR:::html_escape(c("a<b", "5 & 6", "x>y"))
+    expect_equal(escaped, c("a&lt;b", "5 &amp; 6", "x&gt;y"))
     data(Ippolito, envir = environment())
     sub <- template.df[1:30, ]
     primers <- evaluated(primer.df[1:3, ], sub, settings)
     tab <- openPrimeR:::view_primers_report(primers, sub)
-    expect_true(any(grepl("\\textit{", tab$Sequence, fixed = TRUE)))
-    expect_false(any(grepl("\\\\", tab$Sequence, fixed = TRUE)))
-    # made with escape = FALSE, the commands reach LaTeX as commands
-    latex <- as.character(knitr::kable(tab, format = "latex", escape = FALSE,
-        row.names = FALSE))
-    expect_false(grepl("textbackslash", latex, fixed = TRUE))
-    expect_true(grepl("\\textit{", latex, fixed = TRUE))
+    expect_true(any(grepl("<i>", tab$Sequence, fixed = TRUE)))
+    expect_false(any(grepl("\\", tab$Sequence, fixed = TRUE)))
+    html <- openPrimeR:::report_table(tab, "A caption.", escape = FALSE)
+    expect_true(grepl("<i>", html, fixed = TRUE))
+    expect_false(grepl("&lt;i&gt;", html, fixed = TRUE))
+    expect_true(grepl("A caption.", html, fixed = TRUE))
+    # cells that are not HTML are escaped
+    plain <- openPrimeR:::report_table(data.frame(a = "x<y"), NULL)
+    expect_true(grepl("x&lt;y", plain, fixed = TRUE))
+})
+
+test_that("a report file name is an HTML name", {
+    expect_message(fixed <- openPrimeR:::report_file_name("a/b.pdf"), "HTML")
+    expect_equal(fixed, "a/b.html")
+    expect_equal(openPrimeR:::report_file_name("r.html"), "r.html")
+    expect_message(added <- openPrimeR:::report_file_name("r"), "html")
+    expect_equal(added, "r.html")
+})
+
+test_that("the facts of a report are counted", {
+    data(Ippolito, envir = environment())
+    primers <- evaluated(primer.df, template.df, settings)
+    facts <- openPrimeR:::report_facts(primers, template.df)
+    expect_equal(facts$primers, nrow(primer.df))
+    expect_equal(facts$templates, nrow(template.df))
+    expect_equal(facts$groups, 7)
+    expect_match(openPrimeR:::report_facts_html(facts), "templates amplified")
+})
+
+test_that("the report is created without LaTeX", {
+    skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc missing")
+    data(Ippolito, envir = environment())
+    primers <- evaluated(primer.df[1:3, ], template.df[1:30, ], settings)
+    file <- file.path(tempfile("out"), "r.pdf")
+    expect_message(
+        suppressWarnings(create_report(primers, template.df[1:30, ], file,
+            settings)), "HTML")
+    html <- sub("\\.pdf$", ".html", file)
+    expect_true(file.exists(html))
+    text <- paste(readLines(html, warn = FALSE), collapse = "\n")
+    expect_false(grepl("textit|\\\\begin", text))
+    expect_true(grepl("<i>", text, fixed = TRUE))
 })

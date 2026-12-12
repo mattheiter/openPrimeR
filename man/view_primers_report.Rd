@@ -12,10 +12,12 @@ view_primers_report(primer.df, template.df)
 \item{template.df}{A \code{Templates} object.}
 }
 \value{
-A formatted primer table.
+A data frame whose cells are HTML.
 }
 \description{
-Creates a formatted primers table for the report PDF, from the sites of the
-evaluation (primers with several directions are shown as pairs).
+Creates the snapshot table of primers for the HTML report: the sequences,
+the share of the templates that each primer (or pair) amplifies and, for
+single primers, the melting temperature. Primers of both directions are
+shown as pairs.
 }
 \keyword{internal}

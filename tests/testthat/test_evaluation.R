@@ -512,10 +512,10 @@ test_that("a report table of primers of both directions shows the pairs", {
     sets <- reference_sets()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     tab <- openPrimeR:::view_primers_report(sets$both, ref$inputs$templates)
-    expect_equal(colnames(tab), c("ID", "Forward", "Reverse", "Coverage"))
+    expect_equal(colnames(tab), c("ID", "Forward", "Reverse", "Amplification"))
     single <- openPrimeR:::view_primers_report(sets$fw, ref$inputs$templates)
-    expect_equal(colnames(single)[1:5],
-        c("ID", "Sequence", "Coverage", "Mismatches", "Position"))
+    expect_equal(colnames(single)[1:3],
+        c("ID", "Sequence", "Amplification"))
 })
 
 test_that("the documented columns are those of the results", {

@@ -55,7 +55,8 @@ and the removed settings entries.
 
 \section{Settings}{
 
-\code{hexamer_coverage}, \code{stop_codon} and \code{substitution}.
+\code{hexamer_coverage}, \code{stop_codon}, \code{substitution},
+\code{use_taq_polymerase} and \code{cycles}: no calculation uses them.
 \code{read_settings} reports them for files other than the ones shipped with
 the package.
 }

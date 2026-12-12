@@ -123,6 +123,7 @@ Collate:
     'property_store.R'
     'region_ranking.R'
     'regions_table.R'
+    'report_html.R'
     'result_docs.R'
     'results.R'
     'settings_accessors.R'

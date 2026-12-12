@@ -2,115 +2,70 @@
 # Functions for formatted output.
 ###########
 
-#' Format a Sequence for LateX output.
+#' Format Sequences for the HTML Report.
 #'
-#' Formats a sequence for LateX report output.
+#' Marks the ambiguous bases of sequences in italics.
 #'
-#' @param seqs Character vector of sequences.
-#' @return Formatted sequences.
+#' @param seqs Character vector of sequences, as text (not escaped).
+#' @return The sequences as HTML.
 #' @keywords internal
-format.seqs.tex <- function(seqs) {
-    # italicize ambiguous bases: the sequences hold letters only, so the
-    # command needs no escaping; the table must be made with escape = FALSE
+format_seqs_html <- function(seqs) {
     ambig.bases <- tolower(setdiff(names(IUPAC_CODE_MAP), DNA_BASES))
     pattern <- paste0("([", paste(ambig.bases, collapse = ""), "])")
-    gsub(pattern, "\\\\textit{\\1}", seqs)
+    gsub(pattern, "<i>\\1</i>", html_escape(seqs))
 }
 
-#' Escape Text for LateX Output.
+#' Escape Text for the HTML Report.
 #'
 #' Makes text safe for a table that is made without escaping, where some cells
-#' hold LateX commands.
+#' hold HTML tags.
 #'
 #' @param text Character vector.
-#' @return The text with the characters that LateX treats specially replaced.
+#' @return The text with \code{&}, \code{<} and \code{>} replaced.
 #' @keywords internal
-tex_escape <- function(text) {
+html_escape <- function(text) {
     text <- as.character(text)
-    text <- gsub("\\", "\001", text, fixed = TRUE)
-    text <- gsub("([&%$#_{}])", "\\\\\\1", text)
-    text <- gsub("~", "\\textasciitilde{}", text, fixed = TRUE)
-    text <- gsub("^", "\\textasciicircum{}", text, fixed = TRUE)
-    gsub("\001", "\\textbackslash{}", text, fixed = TRUE)
+    text <- gsub("&", "&amp;", text, fixed = TRUE)
+    text <- gsub("<", "&lt;", text, fixed = TRUE)
+    gsub(">", "&gt;", text, fixed = TRUE)
 }
 
 #' View the Evaluated Primers in the Report.
 #'
-#' Creates a formatted primers table for the report PDF, from the sites of the
-#' evaluation (primers with several directions are shown as pairs).
+#' Creates the snapshot table of primers for the HTML report: the sequences,
+#' the share of the templates that each primer (or pair) amplifies and, for
+#' single primers, the melting temperature. Primers of both directions are
+#' shown as pairs.
 #'
 #' @param primer.df A \code{Primers} object.
 #' @param template.df A \code{Templates} object.
-#' @return A formatted primer table.
+#' @return A data frame whose cells are HTML.
 #' @keywords internal
 view_primers_report <- function(primer.df, template.df) {
     mode.directionality <- get_analysis_mode(primer.df)
-    # the sites of single primers; pairs are made below and show the coverage
-    sites <- if (mode.directionality == "both") NULL else {
-        set_sites(primer.df, template.df)
-    }
     out.df <- pair_primers(primer.df, template.df)
     if (is.null(out.df) || nrow(out.df) == 0) {
         return(data.frame())
     }
-    abbreviated <- abbreviate(as.character(out.df$ID),
-        getOption("openPrimeR.plot_abbrev"))
-    coverage <- paste0(round(out.df$Coverage_Ratio, 3) * 100, "%")
+    abbreviated <- cut_text(as.character(out.df$ID), 32L)
+    share <- paste0(round(out.df$Coverage_Ratio * 100, 1), "%")
     if (mode.directionality == "both") {
-        tab <- data.frame(ID = tex_escape(abbreviated),
-            Forward = format.seqs.tex(out.df$Forward),
-            Reverse = format.seqs.tex(out.df$Reverse),
-            Coverage = tex_escape(coverage), stringsAsFactors = FALSE)
+        tab <- data.frame(ID = html_escape(abbreviated),
+            Forward = format_seqs_html(out.df$Forward),
+            Reverse = format_seqs_html(out.df$Reverse),
+            Amplification = share, stringsAsFactors = FALSE)
         rownames(tab) <- NULL
         return(tab)
     }
-    direction <- mode.directionality
-    sequence <- if (direction == "fw") out.df$Forward else out.df$Reverse
-    mismatches <- position <- rep("", nrow(out.df))
-    if (!is.null(sites)) {
-        sites <- sites[sites$Direction == direction, , drop = FALSE]
-        regions <- binding_regions_from_sites(sites, out.df, template.df,
-            direction, direction)
-        for (i in seq_len(nrow(out.df))) {
-            own <- sites$Primer == out.df$ID[i]
-            mismatches[i] <- iqr_text(sites$Number_of_mismatches[own])
-            if (!is.null(regions)) {
-                position[i] <- majority_range_text(
-                    regions[regions$ID == out.df$ID[i], , drop = FALSE])
-            }
-        }
+    sequence <- if (mode.directionality == "fw") {
+        out.df$Forward
+    } else {
+        out.df$Reverse
     }
-    tab <- data.frame(ID = tex_escape(abbreviated),
-        Sequence = format.seqs.tex(sequence), Coverage = tex_escape(coverage),
-        Mismatches = tex_escape(mismatches), Position = tex_escape(position),
+    tab <- data.frame(ID = html_escape(abbreviated),
+        Sequence = format_seqs_html(sequence), Amplification = share,
         stringsAsFactors = FALSE)
-    tab[["$\\text{T}_\\text{m} [^{\\circ}\\text{C}]$"]] <-
-        round(out.df$melting_temp, 2)
+    tab[["T<sub>m</sub> [&deg;C]"]] <- round(out.df$melting_temp, 1)
     rownames(tab) <- NULL
     tab
-}
-
-# The interquartile range of values as text such as "[0,2]"; "" without values.
-iqr_text <- function(values) {
-    values <- values[!is.na(values)]
-    if (length(values) == 0) {
-        return("")
-    }
-    range <- stats::quantile(values)
-    paste0("[", paste0(round(range[c(2, 4)], 2), collapse = ","), "]")
-}
-
-# The binding range that most sites share, with its share, as in
-# "-75 to -53 (100%)"; positions after the end of the region get a plus sign.
-majority_range_text <- function(regions) {
-    if (is.null(regions) || nrow(regions) == 0) {
-        return("")
-    }
-    key <- paste(regions$Start, regions$End)
-    counts <- sort(table(key), decreasing = TRUE)
-    top <- names(counts)[1]
-    bounds <- as.numeric(strsplit(top, " ")[[1]])
-    signed <- ifelse(bounds > 0, paste0("+", bounds), as.character(bounds))
-    paste0(signed[1], " to ", signed[2], " (",
-        round(100 * counts[[1]] / length(key)), "%)")
 }

@@ -1,10 +1,15 @@
 ---
-output:
-  pdf_document:
-    fig_caption: yes
-    includes:
-        in_header: header.tex 
+title: "`r paste0('Report for ', params$sample)`"
 date: "`r format(Sys.time(), '%d %B, %Y')`"
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    highlight: null
+    css: report.css
+    toc: false
+    mathjax: null
+    fig_caption: true
 params:
   sample: NA
   primers: NA
@@ -13,64 +18,76 @@ params:
   settings: NA
   used_settings: NA
   required_cvg: NA
-
-title: "`r paste0('Report for ', params$sample)`"
 ---
 
-<!-- Vignette options and disclaimer-->
+```{r setup, include = FALSE}
+options(knitr.kable.NA = "")
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, echo = FALSE,
+    fig.width = 7.5, fig.height = 5, fig.align = "center", dpi = 110,
+    results = "asis")
+old.theme <- ggplot2::theme_get()
+ggplot2::theme_set(ggplot2::theme_grey(base_size = 11))
+primers <- params$primers
+templates <- params$templates
+html_table <- openPrimeR:::report_table
+```
+
 ```{r child = 'disclaimer.Rmd'}
 ```
-<!-- no title for first section, would create a new page ... -->
+
+```{r summary}
+facts <- openPrimeR:::report_facts(primers, templates)
+cat(openPrimeR:::report_facts_html(facts))
+```
+
+# Primers
 
 ```{r primer_table}
-out.df <- openPrimeR:::view_primers_report(params$primers, params$templates)
-#"$\\Delta \\text{T}_\\text{m}$")
-knitr::kable(out.df, row.names = FALSE, caption = "Overview of the analyzed primers. If forward and reverse primers are present, primers are paired such as to maximize the coverage. Ambiguous bases are shown in italics. The \\textit{Coverage} column indicates the percentage of template sequences that are covered by each primer. \\textit{Mismatches} gives the percentage of coverage events that are subject to a certain number of mismatches. \\textit{Position} indicates the major binding mode of a primer relative to the end of the target binding region. Negative values indicate binding upstream of the specified region, while positive positions indicate binding downstream of the target region.",
-            escape = FALSE, longtable = TRUE)
+out.df <- openPrimeR:::view_primers_report(primers, templates)
+cat(html_table(out.df, paste0("The primers, as a snapshot. ",
+    "Ambiguous bases are in italics. <b>Amplification</b> is the share of ",
+    "the templates that the primer amplifies",
+    if (params$direction == "both") " as a pair of forward and reverse primer" else "",
+    "."), escape = FALSE, class = "primers"))
 ```
 
-# Coverage
+# Amplification of the templates
 
-```{r template_cvg_stats}
-cvg.stats <- openPrimeR::get_cvg_stats(params$primers, params$templates)
+```{r template_coverage_plot, fig.height = 4.5}
+suppressWarnings(openPrimeR::plot_template_cvg(primers, templates))
 ```
 
-```{r cvg_table, results='asis'}
-out.stats <- openPrimeR::get_cvg_stats(params$primers, params$templates, for.viewing = TRUE)
-knitr::kable(out.stats, row.names = FALSE, caption = "Number of covered template sequences per group. In case that primers for both directions are present, the \\textit{Coverage (fw)} and \\textit{Coverage (rev)} columns refer to the individual coverage of forward and reverse primers, respectively. If primers of both directions are present, the total coverage is determined by the intersection of coverage events from primers of both directions. If, however, only primers of a single direction are present, the coverage solely depends on the primers of the given direction.", longtable = TRUE)
+```{r cvg_subsets, fig.height = 5}
+primer.subsets <- openPrimeR::subset_primer_set(primers, templates)
+openPrimeR:::without_deprecation(openPrimeR::plot_primer_subsets(primer.subsets,
+    templates, required.cvg = params$required_cvg))
 ```
 
-```{r template_coverage_plot, fig.width = 4.5, fig.height = 4.5, fig.show='hold', fig.cap="The number of covered and available template sequences per group of templates. \\textit{Identity Coverage} refers to the number of template sequences for which fully complementary primers exist. \\textit{Expected Coverage} indicates the expected number of covered templates, which is determined by applying the coverage constraints to the set of potential coverage events for the specified number of maximal mismatches. \\textit{Available Templates} shows the total number of available template sequences per group."}
-openPrimeR::plot_template_cvg(params$primers, params$templates)
-```
-
-```{r cvg_subsets, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'The coverage of optimal subsets of the input primer set. Here \\textit{optimal} refers to the fact that the subsets were selected such as to maximize the coverage. The line plot indicates the total percentage of covered template sequences, while the bars indicate the percentage of covered templates for individual primers. The cumulative coverage of the bars can exceed 100 percent because different primers may cover the same template redundantly. The target coverage ratio is indicated by the dashed horizontal line.'}
-primer.subsets <- openPrimeR::subset_primer_set(params$primers, params$templates)
-openPrimeR:::without_deprecation(openPrimeR::plot_primer_subsets(primer.subsets, params$templates, 
-                                required.cvg = params$required_cvg))
-```
-
-```{r binding_regions_fw, fig.width = 5, fig.height = 5,fig.show='hold', fig.cap = 'The binding positions of the primers relative to the target binding region of forward primers. Here, \\textit{Binding region} indicates the region where the forward primers should bind, while \\textit{Amplification region} indicates the following region.'}
+```{r binding_regions_fw, fig.height = 5}
 if (params$direction == "fw" || params$direction == "both") {
-    openPrimeR::plot_primer_binding_regions(params$primers, params$templates, relation = "fw")
+    openPrimeR::plot_primer_binding_regions(primers, templates, relation = "fw")
 }
 ```
 
-# Physicochemical properties
-
-```{r plot_constraints_fulfilled_individual, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Failed and passed constraints on physicochemical properties for every primer. Constraints that are failed by a primer are colored in red, while constraints that are fulfilled are shown in blue. The provided p-value is an indicator of the overall quality of the primer set: significant p-values indicate primer sets fulfilling more constraints than reference primer sets from the literature.'}
-openPrimeR:::without_deprecation(openPrimeR::plot_constraint_fulfillment(params$primers, params$settings))
+```{r binding_regions_rev, fig.height = 5}
+if (params$direction == "rev" || params$direction == "both") {
+    openPrimeR::plot_primer_binding_regions(primers, templates, relation = "rev")
+}
 ```
 
-```{r plot_constraints_deviation, fig.show='hold', fig.width = 5, fig.height = 5, fig.cap = 'Deviation of physicochemical properties from the desired value range. Positive deviations indicate that the upper bound of a property was exceeded, while negative deviations indicate values below the lower bound. Each dot corresponds to the deviation of a primer for an individual constraint. The boxes indicate the 1st, 2nd (median), and 3rd quartiles from top to bottom.'}
-openPrimeR:::without_deprecation(openPrimeR::plot_constraint_deviation(params$primers, params$settings))
+# Quality of the primers
+
+```{r plot_constraints_fulfilled, fig.height = 6}
+openPrimeR::plot_constraint_fulfillment(primers, params$settings)
 ```
 
-<!-- Input Parameters -->
+```{r plot_constraint_values, fig.height = 6}
+openPrimeR::plot_constraint(primers, params$settings)
+```
+
 ```{r child = 'parameters.Rmd'}
 ```
 
-```{r vignette_options_end, echo = FALSE}
-# reset theme to previous setting
+```{r teardown, include = FALSE}
 ggplot2::theme_set(old.theme)
 ```

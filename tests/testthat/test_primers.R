@@ -44,7 +44,7 @@ test_that("a report of an evaluated pair set can be created", {
                         "test_both.fasta", package = "openPrimeR")
     primers <- read_primers(primer.location, "_fw", "_rev")
     constraint.df <- check_constraints(primers[1:2,], template.df, settings)
-    temp.file <- tempfile(fileext = ".pdf")
+    temp.file <- tempfile(fileext = ".html")
     expect_error(create_report(constraint.df, template.df, temp.file, settings),
         NA)
 })

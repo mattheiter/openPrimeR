@@ -2,7 +2,7 @@
 % Please edit documentation in R/IO.R
 \name{create_report,list,list-method}
 \alias{create_report,list,list-method}
-\title{Creation of a PDF Report for Primer Comparison.}
+\title{Creation of an HTML Report for Primer Comparison.}
 \usage{
 \S4method{create_report}{list,list}(
   primers,
@@ -27,13 +27,12 @@
 \item{used.settings}{A named list (with fields "fw" and "rev") containing the forward/reverse used design settings.}
 }
 \value{
-Creates a PDF file giving a report on the comparison of the input primers.
+Creates an HTML file giving a report on the comparison of the input primers.
 }
 \description{
-Creates a PDF report for comparing multiple primers.
+Creates an HTML report for comparing multiple primers.
 }
 \note{
-Creating the report requires the external programs Pandoc (http://pandoc.org)
-and LateX (http://latex-project.org).
+Creating the report requires Pandoc, rmarkdown and knitr.
 }
 \keyword{internal}

@@ -22,68 +22,98 @@ write_fasta <- function(seqs, labels, fname, width = 60L) {
 
 #' Check for Report Dependencies.
 #'
-#' Checks whether the dependencies for rmarkdown::render() are fulfilled.
+#' Checks whether the programs and packages that the HTML report needs are
+#' there: Pandoc, and the R packages rmarkdown and knitr.
 #'
 #' @return A logical vector giving the dependency availability status.
 #' @keywords internal
 check_report_deps <- function() {
-    pandoc.available <- Sys.which("pandoc") != ""
-    latex.available <- Sys.which("pdflatex") != ""
-    out <- c("Pandoc" = pandoc.available, "LateX" = latex.available)
+    pandoc.available <- Sys.which("pandoc") != "" ||
+        (requireNamespace("rmarkdown", quietly = TRUE) &&
+            rmarkdown::pandoc_available())
+    out <- c(Pandoc = unname(pandoc.available),
+        rmarkdown = requireNamespace("rmarkdown", quietly = TRUE),
+        knitr = requireNamespace("knitr", quietly = TRUE))
     return(out)
 }
+
+#' The File Name of a Report.
+#'
+#' The report is an HTML file. A name that ends in \code{.pdf} (the file type of
+#' version 1) gets the ending \code{.html} and a message; a name without an
+#' ending of HTML gets \code{.html} added.
+#'
+#' @param fname The file name given by the user.
+#' @return The name of the HTML file.
+#' @keywords internal
+report_file_name <- function(fname) {
+    if (grepl("\\.pdf$", fname, ignore.case = TRUE)) {
+        fixed <- sub("\\.pdf$", ".html", fname, ignore.case = TRUE)
+        message("The report is an HTML file now (print it to PDF from the ",
+            "browser if you need a PDF): writing ", fixed, ".")
+        return(fixed)
+    }
+    if (!grepl("\\.html?$", fname, ignore.case = TRUE)) {
+        fixed <- paste0(fname, ".html")
+        message("Writing the HTML report to ", fixed, ".")
+        return(fixed)
+    }
+    fname
+}
+
 #' Renders an rmarkdown file using Pandoc.
 #'
-#' Creates a PDF report using rmarkdown and Pandoc by passing the specified
-#' \code{params} to the markdown file given by \code{report_template} and 
-#' storing the PDF in \code{out.file}.
+#' Creates a self-contained HTML report using rmarkdown and Pandoc by passing
+#' the specified \code{params} to the markdown file given by
+#' \code{report_template} and storing the HTML in \code{out.file}.
 #'
 #' @param params A list with parameters for the R markdown parser.
 #' @param report_template A character vector giving the basename of the
 #' Rmarkdown template to use for report creation.
-#' @param out.file The filename of the report PDF to be created.
-#' @return Creates a PDF in \code{out.file} if successful.
+#' @param out.file The filename of the report to be created.
+#' @return The path of the report, invisibly; \code{NULL} with a warning if
+#' it could not be created.
 #' @keywords internal
 render_report <- function(params, report_template, out.file) {
     deps <- check_report_deps()
     missing.deps <- names(deps)[which(!deps)]
     if (length(missing.deps) != 0) {
-        msg <- paste("Cannot create PDF report. Dependencies are missing:\n",
-                    paste(missing.deps, collapse = ","))
-        warning(msg)
-        return()
+        warning("Cannot create the report: missing ",
+            paste(missing.deps, collapse = ", "), ". Pandoc is installed ",
+            "from https://pandoc.org, rmarkdown and knitr from CRAN.",
+            call. = FALSE)
+        return(invisible(NULL))
     }
-    report.template.dir <- system.file("extdata", "report", 
-                            package = "openPrimeR")
-    # copy report file to temporary directory to make sure we can write
-    generation.dir <- tempdir() # dir where report is generated
+    out.file <- report_file_name(out.file)
+    report.template.dir <- system.file("extdata", "report",
+        package = "openPrimeR")
+    # build in a folder of its own: the templates are copied next to the
+    # report, and the folder may not be writable or may hold other files
+    generation.dir <- tempfile("openPrimeR_report")
+    dir.create(generation.dir)
+    on.exit(unlink(generation.dir, recursive = TRUE), add = TRUE)
     dir_copy(report.template.dir, generation.dir, overwrite = TRUE)
-    tempReport <- file.path(generation.dir, report_template)
-    if (rmarkdown::pandoc_available()) {
+    template <- file.path(generation.dir, report_template)
+    if (!dir.exists(dirname(out.file))) {
         dir.create(dirname(out.file), showWarnings = FALSE, recursive = TRUE)
-        out.file <- file.path(normalizePath(dirname(out.file)), basename(out.file))
-        # LaTeX runs in the folder of the output file and needs the logo and
-        # the header next to it: render in the generation folder, then copy
-        built <- file.path(generation.dir, basename(out.file))
-        rendered <- tryCatch({
-            rmarkdown::render(tempReport, output_file = built,
-                params = params, envir = new.env(parent = globalenv()),
-                quiet = TRUE)
-            NULL
-        }, error = function(e) conditionMessage(e))
-        if (!is.null(rendered)) {
-            warning("No PDF file was produced (are the LaTeX dependencies ",
-                "installed?). Reason: ", rendered, call. = FALSE)
-        } else if (normalizePath(built) != out.file) {
-            file.copy(built, out.file, overwrite = TRUE)
-            unlink(built)
-        }
-    } else {
-        msg <- paste0("Pandoc for rmarkdown is not available on your system.", 
-                "Please install it first to generate a report.")
-        warning(msg)
-        return()
     }
+    out.file <- file.path(normalizePath(dirname(out.file)), basename(out.file))
+    built <- file.path(generation.dir, basename(out.file))
+    problem <- tryCatch({
+        rmarkdown::render(template, output_file = built,
+            params = params, envir = new.env(parent = globalenv()),
+            quiet = TRUE)
+        NULL
+    }, error = function(e) conditionMessage(e))
+    if (!is.null(problem) || !file.exists(built)) {
+        warning("The report could not be created (step: rendering ",
+            report_template, "). Reason: ",
+            if (is.null(problem)) "no file was produced" else problem,
+            call. = FALSE)
+        return(invisible(NULL))
+    }
+    file.copy(built, out.file, overwrite = TRUE)
+    invisible(out.file)
 }
 
 #' Read FASTA File.
@@ -347,23 +377,26 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
 #' @rdname Output
 #' @name Output
 #' @aliases create_report
-#' @return \code{create_report} Creates a PDF file summarizing the results
+#' @return \code{create_report} Creates an HTML file summarizing the results
 #' from analyzing one or multiple sets of primers.
 #' @export
 #' @include primers.R templates.R
 #' @note
-#' Creating the report requires the external programs Pandoc (http://pandoc.org)
-#' and LaTeX (http://latex-project.org).
+#' Creating the report requires the external program Pandoc
+#' (\url{https://pandoc.org}) and the R packages rmarkdown and knitr. The
+#' report is one self-contained HTML file: print it to PDF from the browser if
+#' you need a PDF. A file name that ends in \code{.pdf} is changed to
+#' \code{.html}.
 #' @examples
 #' 
 #' setting.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(setting.xml)
-#' # The reports need pandoc and LaTeX, and take long on a builder.
+#' # The reports need pandoc and take long on a builder.
 #' \donttest{
 #' # Creation of a report for a single primer set
 #' data(Ippolito)
 #' primer.df <- check_constraints(primer.df, template.df, settings)
-#' out.file.single <- tempfile("evaluation_report", fileext = ".pdf")
+#' out.file.single <- tempfile("evaluation_report", fileext = ".html")
 #' create_report(primer.df, template.df, out.file.single, settings)
 #' # Creation of a report for multiple primer sets
 #' data(Comparison)
@@ -372,7 +405,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
 #' primer.data <- Map(check_constraints, primer.data[sel.sets],
 #'                    template.data[sel.sets], MoreArgs = list(settings = settings))
 #' template.data <- template.data[sel.sets]
-#' out.file.comp <- tempfile("comparison_report", fileext = ".pdf")
+#' out.file.comp <- tempfile("comparison_report", fileext = ".html")
 #' create_report(primer.data, template.data, out.file.comp, settings)
 #' }
 setGeneric("create_report", 
@@ -380,9 +413,9 @@ setGeneric("create_report",
              sample.name = NULL, used.settings = NULL, ...) {
         standardGeneric("create_report")
 })
-#' Creation of a PDF report.
+#' Creation of an HTML report.
 #' 
-#' Creates a PDF report for a set of primers.
+#' Creates an HTML report for a set of primers.
 #'
 #' @param primers An evaluated \code{Primers} object.
 #' @param templates A \code{Templates} object.
@@ -391,11 +424,10 @@ setGeneric("create_report",
 #' @param sample.name An identifier for your analysis.
 #' @param used.settings A named list (with fields "fw" and "rev") containing the forward/reverse used design settings.
 #' @param required.cvg The required coverage ratio.
-#' @return Creates a PDF file reporting on the input primers.
+#' @return Creates an HTML file reporting on the input primers.
 #' @keywords internal
 #' @note
-#' Creating the report requires the external programs Pandoc (http://pandoc.org)
-#' and LaTeX (http://latex-project.org).
+#' Creating the report requires Pandoc, rmarkdown and knitr.
 setMethod("create_report", c("Primers", "Templates"), function(primers, templates, 
              fname, settings, sample.name, used.settings, required.cvg = 1) {
     mode.directionality <- get_analysis_mode(primers)
@@ -422,10 +454,6 @@ setMethod("create_report", c("Primers", "Templates"), function(primers, template
         warning("Please compute primer coverage first.")
         return()
     }
-    if (!requireNamespace("pander")) {
-        warning("Cannot create the report without 'pander'.")
-        return()
-    }
     # create param list for comparison report
     params <- list("primers" = primers, "templates" = templates,
                 "direction" = mode.directionality, "sample" = sample.name,
@@ -436,9 +464,9 @@ setMethod("create_report", c("Primers", "Templates"), function(primers, template
     return()
 })
 #####
-#' Creation of a PDF Report for Primer Comparison.
+#' Creation of an HTML Report for Primer Comparison.
 #' 
-#' Creates a PDF report for comparing multiple primers.
+#' Creates an HTML report for comparing multiple primers.
 #'
 #' @param primers A list with evaluated \code{Primers} objects.
 #' @param templates A list with \code{Templates} objects.
@@ -446,11 +474,10 @@ setMethod("create_report", c("Primers", "Templates"), function(primers, template
 #' @param settings A \code{DesignSettings} object.
 #' @param sample.name An identifier for your analysis.
 #' @param used.settings A named list (with fields "fw" and "rev") containing the forward/reverse used design settings.
-#' @return Creates a PDF file giving a report on the comparison of the input primers.
+#' @return Creates an HTML file giving a report on the comparison of the input primers.
 #' @keywords internal
 #' @note
-#' Creating the report requires the external programs Pandoc (http://pandoc.org)
-#' and LateX (http://latex-project.org).
+#' Creating the report requires Pandoc, rmarkdown and knitr.
 setMethod("create_report", c("list", "list"), function(primers, templates, 
              fname, settings, 
              sample.name = NULL, 

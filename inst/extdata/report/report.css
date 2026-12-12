@@ -1,0 +1,48 @@
+/* Report of openPrimeR: one self-contained HTML file, readable on screen and
+   in the print preview of a browser. */
+:root {
+  --ink: #1f2933; --muted: #5b6770; --line: #d5dbe1; --accent: #08306B;
+  --band: #f3f6f9;
+}
+body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  color: var(--ink); line-height: 1.5; margin: 0; background: #fff; }
+.main-container { max-width: 960px; margin: 0 auto; padding: 24px 28px 48px; }
+h1.title { font-size: 1.9em; margin: 0 0 4px; color: var(--accent); }
+.date, .subtitle { color: var(--muted); font-size: 0.95em; margin: 0; }
+h1, h2 { color: var(--accent); margin-top: 1.8em; }
+h1 { font-size: 1.45em; border-bottom: 2px solid var(--line);
+  padding-bottom: 4px; }
+h2 { font-size: 1.15em; }
+.notice { background: var(--band); border-left: 4px solid var(--accent);
+  padding: 8px 14px; margin: 16px 0; font-size: 0.95em; }
+.facts { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.fact { flex: 1 1 150px; background: var(--band); border-radius: 6px;
+  padding: 10px 14px; }
+.fact .number { font-size: 1.6em; font-weight: 600; color: var(--accent);
+  display: block; line-height: 1.2; }
+.fact .label { color: var(--muted); font-size: 0.85em; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 4px;
+  font-size: 0.9em; }
+th { text-align: left; border-bottom: 2px solid var(--ink);
+  padding: 5px 8px; vertical-align: bottom; }
+td { border-bottom: 1px solid var(--line); padding: 4px 8px;
+  vertical-align: top; }
+tr { break-inside: avoid; }
+td:first-child { overflow-wrap: anywhere; }
+td.seq, .seq { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.92em; word-break: break-all; }
+caption { caption-side: bottom; text-align: left; color: var(--muted);
+  font-size: 0.88em; padding: 6px 0 14px; }
+.figure, div.figure { margin: 18px 0; break-inside: avoid; }
+img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+p.caption { color: var(--muted); font-size: 0.88em; margin-top: 4px; }
+.table-wrap { overflow-x: auto; }
+@media print {
+  .main-container { max-width: none; padding: 0; }
+  h1 { break-before: page; }
+  h1.title { break-before: auto; }
+  h1, h2 { break-after: avoid; }
+  table, img, .figure { break-inside: avoid; }
+  .notice, .fact { -webkit-print-color-adjust: exact;
+    print-color-adjust: exact; }
+}

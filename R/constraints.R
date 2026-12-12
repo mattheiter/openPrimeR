@@ -398,7 +398,7 @@ setMethod("initialize", "ConstraintOptions",
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 #' PCR(settings)
 #' # Modifying the PCR conditions:
-#' PCR(settings)$use_taq_polymerase <- FALSE
+#' PCR(settings)$Mg_concentration <- 0.002
 PCR_Conditions <- setClass("PCR_Conditions", contains="AbstractConstraintSettings",
     prototype = prototype(status = {
         # set mandatory options to TRUE

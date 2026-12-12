@@ -10,6 +10,7 @@ check_report_deps()
 A logical vector giving the dependency availability status.
 }
 \description{
-Checks whether the dependencies for rmarkdown::render() are fulfilled.
+Checks whether the programs and packages that the HTML report needs are
+there: Pandoc, and the R packages rmarkdown and knitr.
 }
 \keyword{internal}

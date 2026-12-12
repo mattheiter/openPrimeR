@@ -12,14 +12,15 @@ render_report(params, report_template, out.file)
 \item{report_template}{A character vector giving the basename of the
 Rmarkdown template to use for report creation.}
 
-\item{out.file}{The filename of the report PDF to be created.}
+\item{out.file}{The filename of the report to be created.}
 }
 \value{
-Creates a PDF in \code{out.file} if successful.
+The path of the report, invisibly; \code{NULL} with a warning if
+it could not be created.
 }
 \description{
-Creates a PDF report using rmarkdown and Pandoc by passing the specified
-\code{params} to the markdown file given by \code{report_template} and 
-storing the PDF in \code{out.file}.
+Creates a self-contained HTML report using rmarkdown and Pandoc by passing
+the specified \code{params} to the markdown file given by
+\code{report_template} and storing the HTML in \code{out.file}.
 }
 \keyword{internal}

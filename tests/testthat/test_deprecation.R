@@ -146,3 +146,16 @@ test_that("the progress callback of the Shiny frontend is deprecated", {
         updateProgress = progress))), 1)
     expect_length(notices(suppressMessages(read_primers(file))), 0)
 })
+
+test_that("PCR entries that no calculation uses are deprecated and not reported", {
+    copy <- tempfile(fileext = ".xml")
+    file.copy(shipped("A_Taq_PCR_design.xml"), copy)
+    found <- notices(read_settings(copy))
+    expect_match(found, "use_taq_polymerase")
+    expect_match(found, "cycles")
+    data(Ippolito, envir = environment())
+    table <- openPrimeR:::create_PCR_table(PCR(settings), "report")
+    expect_false(any(grepl("Taq|cycles", table[[1]])))
+    expect_true(any(grepl("Taq", openPrimeR:::create_PCR_table(PCR(settings),
+        "backend")[[1]], ignore.case = TRUE)))
+})
