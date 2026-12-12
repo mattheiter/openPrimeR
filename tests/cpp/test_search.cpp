@@ -101,6 +101,23 @@ std::vector<Match> found_by(SearchMethod method,
     return all_matches(encoded, set, rules, pool, method);
 }
 
+TEST_CASE("the index refuses a plan it was not built for") {
+    openprimer::SearchRules rules;
+    rules.max_mismatches = 1;
+    std::vector<Template> targets;
+    targets.emplace_back("ACGTACGTACGTACGTACGTAAACCCGGGTTT", "template",
+                         openprimer::Region{0, 32});
+    const TemplateSet set(std::move(targets));
+    const Primer primer("ACGTACGTACGTACGTACGT", "primer");
+    ThreadPool pool(1);
+    const openprimer::SeedPlan unusable{};
+    const openprimer::SeedIndex index(set, std::span(&unusable, 1), 20, rules,
+                                      pool);
+    std::vector<Match> matches;
+    CHECK_THROWS_AS(index.find(primer, unusable, 0, matches),
+                    std::invalid_argument);
+}
+
 // Compares the index asked for two exact blocks with the reference, over the
 // primers that can be looked up that way; returns how many matches there were.
 std::size_t check_paired(const std::vector<std::string> &primers,

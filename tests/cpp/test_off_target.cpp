@@ -273,6 +273,13 @@ TEST_CASE("sites and products are those of the definitions") {
     }
 }
 
+TEST_CASE("reading frames that do not belong to the templates are refused") {
+    const Case data = repetitive();
+    OffTargetRules rules;
+    rules.coding_plus.resize(1);
+    CHECK_THROWS_AS(checked(data, rules, 1), std::invalid_argument);
+}
+
 TEST_CASE("sites that need a primer outside the set are marked") {
     Case data = repetitive();
     OffTargetRules rules;

@@ -92,6 +92,9 @@ std::uint64_t stretch_bits(std::size_t length) noexcept {
                                        : (std::uint64_t{1} << length) - 1;
 }
 
+// how many sites are copied between looks at the control
+constexpr std::size_t poll_every = 1U << 16;
+
 bool has_stretch(const OffTargetRules &rules) noexcept {
     return rules.energy && rules.energy->stretch_3prime > 0;
 }
@@ -116,6 +119,14 @@ std::vector<Match> stretch_sites(std::span<const Primer> primers,
                       more, control, SearchMethod::automatic, false);
 }
 
+// The sites that may still be added: never negative, however many there are.
+std::size_t sites_left(const OffTargetRules &rules,
+                       const OffTargetReport &report) noexcept {
+    return rules.max_sites > report.sites.size()
+               ? rules.max_sites - report.sites.size()
+               : 0;
+}
+
 // All sites of one strand, counted as they are found. Returns false if they do
 // not fit; they are all counted even then.
 bool add_all_sites(std::span<const Primer> primers, const Placement &placement,
@@ -135,7 +146,7 @@ bool add_all_sites(std::span<const Primer> primers, const Placement &placement,
     };
     bool fits = true;
     std::vector<Match> matches;
-    const std::size_t room = rules.max_sites - report.sites.size();
+    const std::size_t room = sites_left(rules, report);
     // both searches count all they find, even if it does not fit
     const auto keep = [&](const auto &search) {
         try {
@@ -173,11 +184,18 @@ bool add_all_sites(std::span<const Primer> primers, const Placement &placement,
             report.counts[i] += part[i];
         }
     }
-    report.sites.reserve(report.sites.size() + matches.size());
-    for (const Match &match : matches) {
-        report.sites.push_back(placement.site(match, one_direction));
+    if (!fits) {
+        // a summary replaces the sites: do not keep what does not fit
+        return false;
     }
-    return fits;
+    report.sites.reserve(report.sites.size() + matches.size());
+    for (std::size_t i = 0; i < matches.size(); ++i) {
+        if (control.poll && (i % poll_every) == 0) {
+            control.poll();
+        }
+        report.sites.push_back(placement.site(matches[i], one_direction));
+    }
+    return true;
 }
 
 // the sites of one strand that a summary keeps
@@ -185,7 +203,7 @@ void add_summary(std::span<const Primer> primers, const Placement &placement,
                  const TemplateSet &templates, const OffTargetRules &rules,
                  ThreadPool &pool, const Control &control, bool one_direction,
                  OffTargetReport &report) {
-    const std::size_t room = rules.max_sites - report.sites.size();
+    const std::size_t room = sites_left(rules, report);
     const std::string too_large =
         "even a summary of the binding sites holds more than the " +
         std::to_string(rules.max_sites) + " that were allowed";
@@ -440,6 +458,13 @@ OffTargetReport check_off_targets(std::span<const Primer> primers,
         if (plus[t].length() != minus[t].length()) {
             throw std::invalid_argument("off-target check: the strands of '" +
                                         plus[t].name() + "' differ in length");
+        }
+    }
+    for (const auto &coding : {rules.coding_plus, rules.coding_minus}) {
+        if (!coding.empty() && coding.size() != plus.size()) {
+            throw std::invalid_argument(
+                "off-target check: the reading frames do not belong to the "
+                "templates");
         }
     }
     if (rules.max_sites > std::numeric_limits<std::uint32_t>::max()) {

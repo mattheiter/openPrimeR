@@ -394,6 +394,7 @@ SeedIndex::SeedIndex(const TemplateSet &templates,
             continue;
         }
         seen.at(plan.exact).at(plan.length) = true;
+        planned_ = seen;
         for_each_lookup(
             plan.length, rules.max_mismatches, plan.exact,
             [&](std::size_t, KeyShape shape) {
@@ -529,6 +530,10 @@ void SeedIndex::find(const Primer &primer, const SeedPlan &plan,
                      std::uint32_t primer_index, std::vector<Match> &matches,
                      bool portable) const {
     matches.clear();
+    if (!plan.usable() || !planned_.at(plan.exact).at(plan.length)) {
+        throw std::invalid_argument(
+            "seed index: the plan was not given to the index");
+    }
     Sought sought{primer,
                   {},
                   ~std::uint64_t{0} >> (word_bits - primer.length()),

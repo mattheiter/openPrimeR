@@ -169,6 +169,8 @@ private:
     std::vector<std::uint32_t> owner_; // template of each word
     std::vector<Table> tables_;
     std::vector<std::uint16_t> numbers_; // of the table of a KeyShape::code()
+    // the length and block count of the plans that the tables were built for
+    std::array<std::array<bool, max_primer_length + 1>, 3> planned_{};
 };
 
 } // namespace openprimer
