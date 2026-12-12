@@ -133,6 +133,13 @@ public:
 
     // the best quality of each template, with that of one more primer
     void raise(std::vector<double> &best, std::size_t p) const {
+        if (options_.prepare) {
+            std::vector<std::uint32_t> all;
+            for_each_bit(p, [&](std::size_t t) {
+                all.push_back(static_cast<std::uint32_t>(t));
+            });
+            options_.prepare(p, all);
+        }
         for_each_bit(p, [&](std::size_t t) {
             best[t] = std::max(best[t], quality_(p, t));
         });

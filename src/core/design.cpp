@@ -42,9 +42,61 @@ DesignCoverage::DesignCoverage(std::span<const Primer> primers,
       coverage_(gated_coverage(primers, templates, filter_, options, pool,
                                control, gate_computed_)) {}
 
-DesignCoverage::QualityRow
-DesignCoverage::compute_qualities(std::size_t primer, ThreadPool &pool,
-                                  const Control &control) {
+DesignCoverage::QualityRow DesignCoverage::make_row(std::size_t primer) const {
+    const auto bits = coverage_.row(primer);
+    QualityRow row;
+    row.before.resize(bits.size());
+    std::uint32_t count = 0;
+    for (std::size_t w = 0; w < bits.size(); ++w) {
+        row.before[w] = count;
+        count += static_cast<std::uint32_t>(std::popcount(bits[w]));
+    }
+    row.values.assign(count, 0.0F);
+    row.done.assign(count, 0);
+    return row;
+}
+
+DesignCoverage::QualityRow &DesignCoverage::row_of(std::size_t primer) {
+    auto found = rows_.find(primer);
+    if (found == rows_.end()) {
+        found = rows_.emplace(primer, make_row(primer)).first;
+    }
+    return found->second;
+}
+
+void DesignCoverage::fill_qualities(std::size_t primer, QualityRow &row,
+                                    std::span<const std::uint32_t> wanted,
+                                    ThreadPool &pool, const Control &control) {
+    const auto bits = coverage_.row(primer);
+    const auto position = [&](std::size_t t) {
+        const std::uint64_t below = (std::uint64_t{1} << (t % 64)) - 1;
+        return row.before[t / 64] +
+               static_cast<std::size_t>(std::popcount(bits[t / 64] & below));
+    };
+    // the templates that are covered and have no value yet, in index order
+    std::vector<std::uint32_t> todo;
+    if (wanted.empty()) {
+        for (std::size_t w = 0; w < bits.size(); ++w) {
+            for (std::uint64_t left = bits[w]; left != 0; left &= left - 1) {
+                const auto t = static_cast<std::uint32_t>(
+                    (w * 64) +
+                    static_cast<std::size_t>(std::countr_zero(left)));
+                if (row.done[position(t)] == 0) {
+                    todo.push_back(t);
+                }
+            }
+        }
+    } else {
+        for (const std::uint32_t t : wanted) {
+            if (((bits[t / 64] >> (t % 64)) & 1U) != 0 &&
+                row.done[position(t)] == 0) {
+                todo.push_back(t);
+            }
+        }
+    }
+    if (todo.empty()) {
+        return;
+    }
     const Primer &one = primers_[primer];
     BindingGate gate(std::span<const Primer>(&one, 1), templates_, conditions_,
                      gate_, pool.size());
@@ -58,21 +110,8 @@ DesignCoverage::compute_qualities(std::size_t primer, ThreadPool &pool,
         among.primer = static_cast<std::uint32_t>(primer);
         return !filter_ || filter_(worker, among);
     };
-    const auto bits = coverage_.row(primer);
-    QualityRow row;
-    row.before.resize(bits.size());
-    // only the templates it covers are searched; the value of each is next
-    std::vector<std::uint32_t> covered;
-    for (std::size_t w = 0; w < bits.size(); ++w) {
-        row.before[w] = static_cast<std::uint32_t>(covered.size());
-        for (std::uint64_t left = bits[w]; left != 0; left &= left - 1) {
-            covered.push_back(static_cast<std::uint32_t>(
-                (w * 64) + static_cast<std::size_t>(std::countr_zero(left))));
-        }
-    }
-    row.values.assign(covered.size(), 0.0F);
     scan_templates(
-        one, covered, templates_, rules_, pool,
+        one, todo, templates_, rules_, pool,
         [&](unsigned worker, std::span<const Match> matches) {
             const Match *best = best_site(worker, matches, filter);
             if (best == nullptr) {
@@ -80,44 +119,54 @@ DesignCoverage::compute_qualities(std::size_t primer, ThreadPool &pool,
             }
             // each template has its own value, so no two threads share one
             const std::size_t t = best->template_index;
-            const std::uint64_t below = (std::uint64_t{1} << (t % 64)) - 1;
             const double energy =
                 gate.energy(worker, *best, quality_.saturation);
-            row.values[row.before[t / 64] +
-                       static_cast<std::size_t>(
-                           std::popcount(bits[t / 64] & below))] =
-                static_cast<float>(binding_quality(
-                    energy,
-                    static_cast<unsigned>(std::popcount(best->mismatches)),
-                    quality_));
+            row.values[position(t)] = static_cast<float>(binding_quality(
+                energy, static_cast<unsigned>(std::popcount(best->mismatches)),
+                quality_));
         },
         control);
-    return row;
+    // a template without a usable site stays 0
+    for (const std::uint32_t t : todo) {
+        row.done[position(t)] = 1;
+    }
 }
 
-// binding quality of a candidate on a template, computed for all its templates
-// when first asked for; 0 for a template it does not cover
+void DesignCoverage::prepare_qualities(std::size_t primer,
+                                       std::span<const std::uint32_t> wanted,
+                                       ThreadPool &pool,
+                                       const Control &control) {
+    if (primer >= primers_.size()) {
+        throw std::invalid_argument("an unknown candidate");
+    }
+    if (wanted.empty()) {
+        return;
+    }
+    fill_qualities(primer, row_of(primer), wanted, pool, control);
+}
+
+// binding quality of a candidate on a template; the values of a candidate that
+// were not prepared are computed for all its templates at once; 0 for a
+// template it does not cover
 double DesignCoverage::quality(std::size_t primer, std::size_t tmpl,
                                ThreadPool &pool, const Control &control) {
     // callers ask for a primer's templates one after another
     if (primer != last_) {
-        auto found = rows_.find(primer);
-        if (found == rows_.end()) {
-            found =
-                rows_.emplace(primer, compute_qualities(primer, pool, control))
-                    .first;
-        }
+        last_row_ = &row_of(primer);
         last_ = primer;
-        last_row_ = &found->second;
     }
     const std::uint64_t word = coverage_.row(primer)[tmpl / 64];
     const std::uint64_t one_bit = std::uint64_t{1} << (tmpl % 64);
     if ((word & one_bit) == 0) {
         return 0;
     }
-    return last_row_
-        ->values[last_row_->before[tmpl / 64] +
-                 static_cast<std::size_t>(std::popcount(word & (one_bit - 1)))];
+    const std::size_t at =
+        last_row_->before[tmpl / 64] +
+        static_cast<std::size_t>(std::popcount(word & (one_bit - 1)));
+    if (last_row_->done[at] == 0) {
+        fill_qualities(primer, *last_row_, {}, pool, control);
+    }
+    return last_row_->values[at];
 }
 
 void DesignCoverage::measure(DesignResult &result,
@@ -295,6 +344,10 @@ DesignCoverage::select(std::span<const double> cost,
     const QualityFn quality_of = [&](std::size_t p, std::size_t t) {
         return quality(p, t, pool, control);
     };
+    const PrepareFn prepare = [&](std::size_t p,
+                                  std::span<const std::uint32_t> wanted) {
+        prepare_qualities(p, wanted, pool, control);
+    };
     const std::size_t words = coverage_.words_per_row();
     // templates that do not count are covered from the start
     std::vector<std::uint64_t> outside(words, 0);
@@ -326,6 +379,7 @@ DesignCoverage::select(std::span<const double> cost,
                       std::span<const std::uint8_t> allowed) {
         LocalSearchOptions local = options.local;
         local.beta = options.beta;
+        local.prepare = prepare;
         result.local = local_search(coverage_, cost, allowed, quality_of,
                                     result.set, local, pool, control);
         result.set = result.local.set;
@@ -342,6 +396,7 @@ DesignCoverage::select(std::span<const double> cost,
         greedy.required = required;
         greedy.max_primers = options.max_primers;
         greedy.already = outside;
+        greedy.prepare = prepare;
         const GreedyResult picked = greedy_select(
             coverage_, factor, allowed, quality_of, greedy, pool, control);
         result.stop = picked.stop;

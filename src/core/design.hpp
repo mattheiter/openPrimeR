@@ -127,6 +127,12 @@ public:
     [[nodiscard]] std::size_t candidates() const noexcept {
         return primers_.size();
     }
+    // Computes the binding qualities of a candidate on the templates in
+    // `wanted`, which it covers, before they are asked for one by one: a gain
+    // needs them only for the templates that are not covered yet.
+    void prepare_qualities(std::size_t primer,
+                           std::span<const std::uint32_t> wanted,
+                           ThreadPool &pool, const Control &control = {});
     // how many candidates have their binding qualities computed
     [[nodiscard]] std::size_t quality_rows() const noexcept {
         return rows_.size();
@@ -139,6 +145,8 @@ private:
     struct QualityRow {
         std::vector<std::uint32_t> before;
         std::vector<float> values;
+        // 1 for the values that are computed; they are computed on demand
+        std::vector<std::uint8_t> done;
     };
 
     // the templates that set[position] covers and no other primer of the set
@@ -151,8 +159,14 @@ private:
                    const Control &control) const;
     double quality(std::size_t primer, std::size_t tmpl, ThreadPool &pool,
                    const Control &control);
-    QualityRow compute_qualities(std::size_t primer, ThreadPool &pool,
-                                 const Control &control);
+    QualityRow make_row(std::size_t primer) const;
+    // computes the values of the templates in `wanted` (all that the candidate
+    // covers if empty) that are not there yet
+    void fill_qualities(std::size_t primer, QualityRow &row,
+                        std::span<const std::uint32_t> wanted, ThreadPool &pool,
+                        const Control &control);
+    // the row of a candidate, made when first asked for
+    QualityRow &row_of(std::size_t primer);
 
     std::span<const Primer> primers_;
     const TemplateSet &templates_;
@@ -166,7 +180,7 @@ private:
     std::unordered_map<std::size_t, QualityRow> rows_;
     // the row asked for last; rows stay where they are when others are added
     std::size_t last_ = static_cast<std::size_t>(-1);
-    const QualityRow *last_row_ = nullptr;
+    QualityRow *last_row_ = nullptr;
 };
 
 // `cost` has one value per candidate (lambda times its penalty, plus any other

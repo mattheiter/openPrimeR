@@ -32,6 +32,7 @@ struct LocalSearchOptions {
     double remove_share = 0.3;        // of the set, at least one primer
     double noise = 0.2;               // random relative weight in a refill
     double beta = 0;                  // as in GreedyOptions
+    PrepareFn prepare;                // as in GreedyOptions
 };
 
 struct LocalSearchResult {

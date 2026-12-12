@@ -69,6 +69,19 @@ public:
             return factor_[primer] * static_cast<double>(count);
         }
         const auto row = coverage_.row(primer);
+        if (options_.prepare) {
+            // the qualities of the templates that are new, together
+            fresh_.clear();
+            for (std::size_t w = 0; w < row.size(); ++w) {
+                for (std::uint64_t bits = row[w] & ~covered_[w]; bits != 0;
+                     bits &= bits - 1) {
+                    fresh_.push_back(static_cast<std::uint32_t>(
+                        (w * 64) +
+                        static_cast<std::size_t>(std::countr_zero(bits))));
+                }
+            }
+            options_.prepare(primer, fresh_);
+        }
         double sum = 0;
         for (std::size_t w = 0; w < row.size(); ++w) {
             for (std::uint64_t bits = row[w] & ~covered_[w]; bits != 0;
@@ -106,6 +119,7 @@ private:
     const CoverageMatrix &coverage_;
     std::span<const double> factor_;
     const QualityFn &quality_;
+    std::vector<std::uint32_t> fresh_;
     const GreedyOptions &options_;
     std::vector<std::uint64_t> covered_;
     std::size_t evaluations_ = 0;

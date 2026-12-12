@@ -229,6 +229,40 @@ TEST_CASE("a kept coverage gives the results of a fresh one") {
     CHECK(kept.quality_rows() <= kept.candidates());
 }
 
+TEST_CASE("qualities computed on demand give the results of whole rows") {
+    const Family f = family(80, 23);
+    const auto set = make_set(f);
+    openprimer::ThreadPool pool(3);
+    const std::vector<double> cost(f.primers.size(), 0.1);
+    DesignOptions o = options(-11);
+    o.beta = 2;
+    o.local.max_iterations = 20;
+    std::vector<openprimer::DesignTarget> targets(1);
+    targets[0].allowed.assign(f.primers.size(), 1);
+    // a candidate with only some of its values prepared, in two parts
+    openprimer::DesignCoverage partial(f.primers, set, {}, o, pool);
+    for (std::size_t p = 0; p < f.primers.size(); p += 3) {
+        const std::vector<std::uint32_t> some{1, 5, 9, 33, 70};
+        partial.prepare_qualities(p, some, pool);
+        const std::vector<std::uint32_t> more{5, 6, 7, 70, 71};
+        partial.prepare_qualities(p, more, pool);
+    }
+    const auto from_partial = partial.select(cost, o, targets, pool);
+    const auto fresh =
+        openprimer::design_targets(f.primers, set, cost, {}, o, targets, pool);
+    REQUIRE(from_partial.size() == fresh.size());
+    CHECK(from_partial[0].set == fresh[0].set);
+    CHECK(from_partial[0].covered == fresh[0].covered);
+    CHECK(from_partial[0].cost == fresh[0].cost);
+    CHECK(from_partial[0].local.quality == fresh[0].local.quality);
+    // the same for another number of threads
+    openprimer::ThreadPool one(1);
+    const auto single =
+        openprimer::design_targets(f.primers, set, cost, {}, o, targets, one);
+    CHECK(single[0].set == fresh[0].set);
+    CHECK(single[0].local.quality == fresh[0].local.quality);
+}
+
 TEST_CASE("the extra filter knows which candidate a quality is for") {
     const std::string site = "GCATGCGTCAGGATCCGTAGCATG";
     std::string mismatched = site;

@@ -29,6 +29,11 @@ namespace openprimer {
 // the binding quality of a candidate on a template it covers, in [0, 1]
 using QualityFn = std::function<double(std::size_t primer, std::size_t tmpl)>;
 
+// Called before the qualities of a candidate on some templates are asked for
+// one by one, so that they can be computed together; may be empty.
+using PrepareFn = std::function<void(std::size_t primer,
+                                     std::span<const std::uint32_t> templates)>;
+
 struct GreedyOptions {
     double beta = 0; // weight of the binding quality; 0 asks for no quality
     // the share of all templates to cover; the selection stops when reached
@@ -39,6 +44,7 @@ struct GreedyOptions {
     // templates that are covered already (one bit each, as in a row of the
     // coverage); empty for none. The selection adds to them.
     std::span<const std::uint64_t> already;
+    PrepareFn prepare;
 };
 
 enum class GreedyStop : std::uint8_t {
