@@ -15,3 +15,5 @@
 ^tests/cpp$
 ^\.gitignore$
 ^src/.*\.(o|so|dll)$
+^\.claude$
+^openPrimeR_design$

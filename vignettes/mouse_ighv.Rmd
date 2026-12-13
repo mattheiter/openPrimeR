@@ -1,0 +1,233 @@
+---
+title: "A forward primer set for the mouse IGHV genes: size against coverage"
+author: "Matthias Heiter"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{A forward primer set for the mouse IGHV genes: size against coverage}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
+    fig.width = 7, fig.height = 4)
+library(openPrimeR)
+quiet <- function(x) suppressWarnings(suppressMessages(x))
+```
+
+This guide designs forward primers for the V genes of the mouse antibody heavy chain (IGHV). The primers bind in the
+leader of the genes. 19 primers cover 114 of the 115 genes of Ensembl. The leaders of the mouse genes are more diverse
+than the human ones, so the set is much larger than one for human IGHV genes, and the trade-off between the size of the
+set and its coverage matters: 12 primers cover 90 percent, 15 cover 95 percent.
+
+# 1. Data and goal
+
+**Who needs these primers.** You work with mouse B cells, for example from immunized mice or hybridomas, and want to
+amplify the variable region of the heavy chain from cDNA, to clone antibodies or to sequence the repertoire. A forward
+primer in the V gene region is needed, and one in the constant region for the reverse side. The constant region is
+shared, so the difficulty is the forward side.
+
+**Why the leader.** In cDNA the V gene is preceded by the leader, the signal peptide that is cut off from the mature
+antibody. The leader is less variable than the V gene itself, and primers in the leader do not touch the V gene: where
+a primer does not match, the product carries the sequence of the primer in the leader, and the V gene is amplified as
+it is. The set can therefore tolerate mismatches, including ones that would change amino acids, without biasing the
+analysis of the V genes.
+
+**Lab validation.** The primers designed here with openPrimeR 2 have **not** been validated experimentally. The design
+is computational, and the coverage is that of the sequences in the database, designed and evaluated on the same
+templates, so it is a best case. The reference genes come from one strain of the mouse; the V genes of other strains
+can differ. The package has no published primer sets for the mouse genes to compare with.
+
+# 2. Templates and region annotation
+
+## Where the sequences come from
+
+The templates are the coding sequences of the mouse IGHV genes of Ensembl (<https://www.ensembl.org>; please cite
+Ensembl if you use them), retrieved with BioMart on 2026-12-08 from the mouse gene set, biotype `IG_V_gene`. One query
+asks for the coding sequence, the gene name and the transcript ID of every gene of this biotype, and a second for the
+exons of each transcript, to find the first coding exon. This gives 270 sequences of the V genes of the heavy and the
+light chains. We keep
+
+* the sequences of the IGHV genes, which are the heavy chain genes,
+* that start with the start codon ATG,
+* of identical sequences one, and
+* those with an annotated first coding exon.
+
+This leaves 115 sequences. The first coding exon of a V gene is the leader, which begins at the start codon, so in each
+template the leader starts at the first base. The files ship with the package:
+
+```{r files}
+grep("Mus_musculus_IGHV", example_file(), value = TRUE)
+```
+
+```{r read}
+templates <- quiet(read_templates(example_file("Mus_musculus_IGHV_templates.fasta")))
+nrow(templates)
+head(templates$ID)
+```
+
+## An annotation file with the regions
+
+The regions are in a GFF3 file: one line for each template with the feature `signal_peptide`, the first and the last
+position of the leader, and the attributes `Direction=fw` and `Expressed=false`. `regions_from_annotation()` reads it
+as the table that `assign_binding_regions()` takes:
+
+```{r regions}
+regions <- regions_from_annotation(example_file("Mus_musculus_IGHV_regions.gff3"),
+    feature = "signal_peptide")
+head(regions)
+table(regions$end - regions$start + 1)
+```
+
+The leaders have a length of `r min(regions$end - regions$start + 1)` to `r max(regions$end - regions$start + 1)`
+bases; most (`r sum(regions$end - regions$start + 1 == 46)` of `r nrow(regions)`) have 46. The leader is not expressed
+in the product, so primers may lie anywhere in the window and a mismatch up to the limit counts, whatever amino acid it
+changes.
+
+```{r assign}
+templates <- quiet(assign_binding_regions(templates, regions = regions))
+table(validate_binding_regions(templates, "fw", min.length = 20)$status)
+check_templates(templates, "fw")
+```
+
+One template starts unlike all others; we keep it, because it is a gene of the mouse like the others. The data are
+also in the package as `data(Mus_musculus_IGHV)`.
+
+## Gene families
+
+The genes fall into families (IGHV1 to IGHV16), which are closely related inside a family and different between
+families, so a set could leave a family out. We take the family from the name of the gene and put it into the `Group`
+column, so that the results are given by family:
+
+```{r family}
+templates$Group <- toupper(sub("-.*", "", templates$ID))
+sort(table(templates$Group), decreasing = TRUE)
+```
+
+The family IGHV1 has about half of the templates.
+
+# 3. Design settings
+
+We use the preset for a design with Taq polymerase, `A_Taq_PCR_design`:
+
+```{r settings}
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+settings
+coverage_rules <- cvg_constraints(settings)
+```
+
+A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches` mismatches and a free
+energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol; the last base of the primer must match. The
+primer lies `r conOptions(settings)$allowed_region_definition` the leader. A primer may contain ambiguous bases and
+stand for up to 16 sequences (`max.degen`), and we ask for every template to be covered (`required.cvg = 1`). We design
+the forward direction only: the reverse primers lie in the constant region, which is not in the templates.
+
+# 4. Design and outcome
+
+```{r design}
+design <- quiet(design_primers(templates, "fw", settings, required.cvg = 1,
+    max.degen = 16))
+design_summary(design)
+```
+
+The design takes a few seconds. The set has `r nrow(design$opti)` primers for the `r nrow(templates)` templates; the
+first covers about a third of them. The plot of the best subsets shows how each added primer brings less, which is the
+point of this data set:
+
+```{r subsets, fig.height = 4}
+checked <- quiet(check_constraints(design$opti, templates, settings))
+subsets <- quiet(subset_primer_set(checked, templates, k = 1))
+quiet(plot_primer_subsets(subsets, templates))
+```
+
+Coverage by family, and the template that is left over:
+
+```{r by_group}
+set_summary(checked)$by_group
+uncovered(checked)
+```
+
+The design summary says why this template is left over: the primers that would cover it are rejected by a limit of the
+settings, the lowest melting temperature ("What could be changed"). Whether to relax it for one template is for the
+expert to judge.
+
+## The primers
+
+```{r primers}
+primer_coverage(checked)[, c("primer", "n_covered", "n_unique", "mean_mismatches")]
+```
+
+`n_covered` is the number of templates that a primer covers and `n_unique` the number that only it covers. Most of the
+templates are covered by one primer only: the primers do not overlap, and each serves its own group of genes. The
+primer with the most templates covers `r max(primer_coverage(checked)$n_covered)`.
+
+Where along the leader do the primers bind?
+
+```{r binding_regions, fig.height = 4}
+plot_primer_binding_regions(checked, templates)
+```
+
+The shaded area is the binding region. The primers bind inside it, as designed.
+
+# 5. Mouse and human: the size of the set
+
+How many primers does a set need to reach a given coverage? The curve of coverage against set size, from the best
+subsets, for the mouse and, as the reference, for the human heavy chain genes of the package (155 functional IGHV
+templates with the leader as binding region, designed with the same settings):
+
+```{r human}
+fields <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
+read_imgt <- function(name) {
+    quiet(read_templates(example_file(name), fields, "|", "GROUP"))
+}
+exons <- read_imgt("Homo_sapiens_IGH_functional_exon.fasta")
+leaders <- read_imgt("Homo_sapiens_IGH_functional_leader.fasta")
+human_regions <- data.frame(template = exons$ID, direction = "fw", start = 1L,
+    end = nchar(leaders$Sequence[match(exons$ID, leaders$ID)]))
+human <- quiet(assign_binding_regions(exons, regions = human_regions,
+    expressed.fw = FALSE))
+```
+
+```{r curves}
+size_curve <- function(subsets) {
+    coverage <- vapply(subsets, function(y) attr(y, "coverage"), numeric(1))
+    data.frame(primers = seq_along(subsets), coverage = coverage)
+}
+human_primers <- quiet(design_primers(human, "fw", settings, required.cvg = 1,
+    max.degen = 16))$opti
+human_checked <- quiet(check_constraints(human_primers, human, settings))
+human_subsets <- quiet(subset_primer_set(human_checked, human, k = 1))
+curves <- list(mouse = size_curve(subsets),
+    human = size_curve(human_subsets))
+```
+
+```{r curves_plot, fig.height = 4}
+plot(NULL, xlim = c(1, max(vapply(curves, nrow, integer(1)))), ylim = c(0, 100),
+    xlab = "primers in the set", ylab = "templates covered (%)")
+for (i in seq_along(curves)) {
+    lines(curves[[i]]$primers, 100 * curves[[i]]$coverage, type = "b", pch = 19,
+        col = c("firebrick", "steelblue")[i])
+}
+legend("bottomright", legend = sprintf("%s (%d templates)", names(curves),
+    c(nrow(templates), nrow(human))), col = c("firebrick", "steelblue"),
+    pch = 19, lty = 1, bty = "n")
+```
+
+```{r curves_table}
+smallest <- function(curve, share) min(curve$primers[curve$coverage >= share])
+data.frame(coverage_of = c("90%", "95%", "all covered by the design"),
+    mouse = c(smallest(curves$mouse, 0.9), smallest(curves$mouse, 0.95),
+        max(curves$mouse$primers)),
+    human = c(smallest(curves$human, 0.9), smallest(curves$human, 0.95),
+        max(curves$human$primers)))
+```
+
+The human set reaches 90 percent with `r smallest(curves$human, 0.9)` primers, the mouse set with
+`r smallest(curves$mouse, 0.9)`. The more the leaders differ, the smaller the group of genes that one primer serves.
+
+**What size to take?** The score of the design asks for full coverage and does not weigh the number of primers: the
+size is for the expert to judge, and the curve is the tool. A laboratory that wants to cover every known gene takes the
+whole set. A smaller set gives up little: for the mouse, the last
+`r nrow(design$opti) - smallest(curves$mouse, 0.95)` primers add only
+`r round(100 * (1 - curves$mouse$coverage[smallest(curves$mouse, 0.95)]))` percent of the templates.

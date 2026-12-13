@@ -1,0 +1,389 @@
+---
+title: "Primers for antibody genes: from IMGT to a designed set"
+author: "Matthias Heiter"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Primers for antibody genes: from IMGT to a designed set}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
+    fig.width = 7, fig.height = 4)
+library(openPrimeR)
+quiet <- function(x) suppressWarnings(suppressMessages(x))
+```
+
+This guide designs forward primers for the human antibody V genes, step by step, from the sequences as they come out
+of the IMGT database to a designed and checked primer set. It shows how to get your own data ready for openPrimeR as
+much as how to design.
+
+# 1. Data and goal
+
+**Who needs these primers.** You have cDNA from B cells and want to amplify the variable (V) regions of the antibody
+heavy chain (IGHV) and of the kappa (IGKV) and lambda (IGLV) light chains, for cloning, for expressing antibodies, or
+for sequencing the repertoire. A PCR needs a forward primer in the V gene region and a reverse primer in the constant
+region. The constant region is shared by the V genes of a chain, so the reverse side is the easier one; the difficulty is
+the forward side: more than 150 different IGHV sequences have to be covered by as few primers as possible. This guide
+designs the forward primers.
+
+**Why the leader.** In cDNA of B cells the V gene is preceded by the *leader*, the signal peptide of about 20 amino
+acids that is cut off from the mature antibody. We bind the forward primers in the leader, for two reasons:
+
+* The leader is less variable than the V gene itself, so fewer primers cover all genes of a family.
+* Primers in the leader do not touch the V gene. Where a primer does not match its template, the product carries the
+  sequence of the primer, and with it a changed leader, but the V gene is amplified as it is. The primer set can
+  therefore tolerate mismatches, including ones that would change amino acids, without biasing the analysis of the
+  V genes. In an expression vector the leader is replaced by the signal peptide of the vector anyway.
+
+**What this guide does not show: lab validation.** Primer sets that openPrimeR 1 designed were tested in the lab, and
+the set of openPrimeR 2017 (section 5) worked. The primers designed here with openPrimeR 2 have **not** been validated
+experimentally: the design is computational. The coverage is the coverage of the sequences in the database, not a
+prediction of what a PCR amplifies.
+
+# 2. Templates and region annotation
+
+## Where the sequences come from
+
+The sequences are those of IMGT, the international ImMunoGeneTics information system (<https://www.imgt.org>), which
+keeps the reference sequences of the immunoglobulin genes. They were retrieved from IMGT in 2016, so they are the genes
+and alleles of that year; IMGT has been updated since, and a new download may differ. For each locus there are two kinds of sequence in a FASTA
+file of IMGT, and we need both:
+
+* the *exon file*: the leader joined to the V exon (IMGT calls this `L-PART1+V-EXON`), starting at the start codon.
+  These are the templates, because the whole cDNA of the V gene is what the primers are designed against and
+  evaluated on;
+* the *leader file*: the leader alone (`L-PART1+L-PART2`). We only use its length: it tells where the leader ends in
+  the template.
+
+The files hold the nucleotide sequences of the functional genes (the field `F` in the header, the IMGT classification
+of functional genes) of *Homo sapiens*, one file pair for each of the loci IGH, IGK and IGL. Alleles are separate
+sequences, as in IMGT. The files ship with the package; `example_file()` finds them by name. To make such files
+yourself, download the sequences of the genes you need from IMGT (the nucleotide sequences of the V genes, the V exon
+with its leader and the leader alone, in FASTA format), keep only the functional ones, and check them as shown below.
+
+```{r files}
+grep("Homo_sapiens_IG._functional", example_file(), value = TRUE)
+```
+
+An IMGT FASTA header describes each sequence in fields separated by `|`:
+
+```{r header}
+first <- readLines(example_file("Homo_sapiens_IGH_functional_exon.fasta"), 1)
+header <- strsplit(sub("^>", "", first), "|", fixed = TRUE)[[1]]
+data.frame(field = 1:5, value = header[1:5])
+```
+
+## Reading the templates
+
+`read_templates()` is told what the fields are: the accession, the group (here the gene and allele, such as
+`IGHV1-18*01`), the species and the functionality. The field named as `id.column` becomes the ID of the template, so
+that the templates are called by the gene and allele.
+
+```{r read}
+fields <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
+read_imgt <- function(name) {
+    quiet(read_templates(example_file(name), fields, "|", "GROUP"))
+}
+exons <- read_imgt("Homo_sapiens_IGH_functional_exon.fasta")
+leaders <- read_imgt("Homo_sapiens_IGH_functional_leader.fasta")
+c(templates = nrow(exons), leaders = nrow(leaders))
+head(exons$ID)
+```
+
+## Setting the binding region
+
+The binding region of the forward primers is the leader: positions 1 to the length of the leader in each template. We
+make a table with a row for each template and direction and give it to `assign_binding_regions()`. The leader is not
+expressed in the product (it is replaced), so we say `expressed.fw = FALSE`: primers may lie anywhere in the window,
+and any mismatch up to the limit of the settings counts.
+
+```{r regions}
+leader_length <- nchar(leaders$Sequence[match(exons$ID, leaders$ID)])
+regions <- data.frame(template = exons$ID, direction = "fw", start = 1L,
+    end = leader_length)
+heavy <- assign_binding_regions(exons, regions = regions, expressed.fw = FALSE)
+summary(regions$end - regions$start + 1)
+```
+
+`validate_binding_regions()` shows whether every template got a region and whether regions are short or far from the
+others:
+
+```{r validate}
+table(validate_binding_regions(heavy, "fw", min.length = 20)$status)
+```
+
+Then check the templates with their regions. `check_templates()` looks for what is wrong before a design: duplicated
+IDs, characters that are no bases, identical sequences, lengths far from the others. It reports what it finds and
+changes nothing; `design_primers()` calls it too and warns.
+
+```{r check_templates}
+check_templates(heavy, "fw")
+```
+
+None of the findings stops the design. One allele has an ambiguous base (its coverage is a best case), one allele has
+the same sequence as another and so counts twice in the coverage, and one leader starts unlike the others. We keep the
+alleles as IMGT lists them: a primer set has to amplify every allele, and one repeat hardly changes the result. Remove
+the copy (`remove.duplicates = TRUE` in `read_templates()`) if you prefer.
+
+The same steps work for the light chains. A function makes the three loci alike:
+
+```{r loci}
+load_locus <- function(locus) {
+    name <- function(kind) {
+        sprintf("Homo_sapiens_%s_functional_%s.fasta", locus, kind)
+    }
+    exons <- read_imgt(name("exon"))
+    leaders <- read_imgt(name("leader"))
+    regions <- data.frame(template = exons$ID, direction = "fw", start = 1L,
+        end = nchar(leaders$Sequence[match(exons$ID, leaders$ID)]))
+    quiet(assign_binding_regions(exons, regions = regions,
+        expressed.fw = FALSE))
+}
+loci <- c(IGHV = "IGH", IGKV = "IGK", IGLV = "IGL")
+templates <- lapply(loci, load_locus)
+vapply(templates, nrow, integer(1))
+```
+
+## With your own sequences
+
+If you do not use IMGT, the same table is what you need: the ID of each template, and where its leader (or any other
+window) starts and ends. Take the positions from the annotation of your sequences, from a GFF3 file
+(`regions_from_annotation()`), or let openPrimeR find a known motif of the leader or a primer you already have with
+`locate_anchor()`. "Where the primers bind" explains these ways.
+
+# 3. Design settings
+
+We use the preset for a design with Taq polymerase, `A_Taq_PCR_design`. Its values for the rules that matter here are:
+
+```{r settings}
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+coverage_rules <- cvg_constraints(settings)
+limits <- constraints(settings)
+data.frame(
+    setting = c("mismatches allowed", "binding free energy at most (kcal/mol)",
+        "mismatches count from this position at the 3' end",
+        "primer must lie", "primer length", "GC ratio",
+        "melting temperature (C)"),
+    value = c(conOptions(settings)$allowed_mismatches,
+        coverage_rules$annealing_DeltaG[["max"]],
+        coverage_rules$terminal_mismatch_pos[["min"]],
+        conOptions(settings)$allowed_region_definition,
+        paste(limits$primer_length, collapse = " to "),
+        paste(limits$gc_ratio, collapse = " to "),
+        paste(limits$melting_temp_range, collapse = " to ")))
+```
+
+* **Mismatches.** A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches`
+  mismatches. Because the leader is not expressed, no rule about amino acids applies: any mismatch up to the limit
+  counts, except at the last base of the primer, which must match.
+* **Binding strength.** Only binding with a free energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol
+  counts as coverage, which keeps weak, accidental binding out.
+* **Region.** `within`: the primer lies inside the leader, the binding region of each template.
+* **Degeneracy and coverage** are arguments of the design, not settings: a primer may contain ambiguous bases and stand
+  for up to `max_degen` sequences, so that one primer covers a group of similar leaders, and `required_cvg` is the
+  share of templates that the set has to cover.
+
+```{r design_arguments}
+max_degen <- 16
+required_cvg <- 1
+```
+
+We design the forward direction only (`"fw"`): the leader is the target, and the reverse primers in the constant region
+are not part of the templates.
+
+# 4. Design and outcome
+
+`design_primers()` designs the set for one locus. The loci have few templates, and the design takes seconds.
+
+```{r design}
+designs <- lapply(templates, function(locus_templates) {
+    quiet(design_primers(locus_templates, "fw", settings,
+        required.cvg = required_cvg, max.degen = max_degen))
+})
+```
+
+## The result at a glance
+
+```{r summary_table}
+overview <- do.call(rbind, lapply(names(designs), function(locus) {
+    checked <- quiet(check_constraints(designs[[locus]]$opti,
+        templates[[locus]], settings))
+    data.frame(locus = locus, templates = nrow(templates[[locus]]),
+        primers = nrow(designs[[locus]]$opti),
+        coverage = round(set_summary(checked)$coverage, 3),
+        score = round(designs[[locus]]$score$score, 1))
+}))
+overview
+```
+
+`design_summary()` tells more about one design: the score and what it is relative to, how the coverage grows with each
+primer, and what is left over.
+
+```{r design_summary}
+design_summary(designs$IGHV)
+```
+
+The line "Covered by the best subsets" is the curve of coverage against set size: the first primers cover most
+templates, and the last ones only one or two each. If you can live with a little less than full coverage, you need
+fewer primers; `subset_primer_set()` finds the best subset of a given size.
+
+## Coverage by gene family
+
+The V genes fall into families (IGHV1 to IGHV7, and so on), whose sequences are closely related within a family and
+different between families. A set that covers all templates on average could still leave a family out, so we look at the
+families:
+
+```{r by_group}
+checked <- quiet(check_constraints(designs$IGHV$opti, templates$IGHV, settings))
+set_summary(checked)$by_group
+```
+
+## The primers
+
+```{r primers}
+primer_coverage(checked)[, c("primer", "n_covered", "n_unique", "mean_mismatches")]
+```
+
+`n_covered` is the number of templates that a primer covers and `n_unique` the number that only it covers. A primer with
+many templates serves a family; a primer with few is there for outliers. Removing a primer with a positive `n_unique`
+costs coverage.
+
+Where along the leader do the primers bind? Every binding event of the set, counted per position of the template:
+
+```{r binding_regions, fig.height = 4}
+plot_primer_binding_regions(checked, templates$IGHV)
+```
+
+The shaded area is the binding region, the leader. The primers of the designed set bind inside it, as designed. The
+physicochemical properties of the primers (length, melting temperature, GC content, secondary structure), with the
+limits of the settings, are in `constraint_values()`.
+
+The coverage of each template, and why a template is not covered, is in `template_coverage()`:
+
+```{r templates_cvg}
+table(template_coverage(checked)$covered)
+uncovered(checked)
+```
+
+# 5. Comparing with published primer sets
+
+How does the designed set compare with sets that others use? The package ships the primer sets of IMGT/PrimerDB
+(<https://www.imgt.org/IMGTPrimerDB/>) for IGHV, IGKV and IGLV, and the set of openPrimeR 2017, which was designed with
+openPrimeR 1 and worked in the lab. We take it as the version 1 set. As sets of others we take the first set of Tiller
+et al. 2008, the first set of Murugan et al. 2015 and the set of Scheid et al. 2011. The same rules and the same
+templates evaluate them all, with the leader as the binding region, as in the design.
+
+```{r strict, echo = FALSE}
+tiller <- quiet(read_primers(example_file("IMGT_data/primers/IGHV/Tiller2008_1st.fasta")))
+tiller <- tiller[tiller$Forward != "", ]
+strict_tiller <- set_summary(quiet(check_constraints(tiller, heavy, settings)))$coverage
+```
+
+One rule differs from the design. The primers of Tiller et al. start in the leader and extend into the first framework
+region, so none of them lies within the leader. For the comparison a primer therefore counts if it overlaps the binding
+region (`allowed_region_definition = "any"`). The designed set lies within the leader and is not affected. With the
+strict rule of the design, the set of Tiller et al. would cover `r round(100 * strict_tiller)` percent of the templates, which says
+that it binds elsewhere, not that it binds badly.
+
+```{r compare_data}
+compare_settings <- settings
+conOptions(compare_settings)$allowed_region_definition <- "any"
+literature <- c(openPrimeR2017 = "openPrimeR2017", Tiller2008 = "Tiller2008_1st",
+    Murugan2015 = "Murugan2015_1st", Scheid2011 = "Scheid2011")
+read_set <- function(name) {
+    set <- quiet(read_primers(example_file(
+        sprintf("IMGT_data/primers/IGHV/%s.fasta", name))))
+    set[set$Forward != "", ]
+}
+sets <- c(list(designs$IGHV$opti), lapply(literature, read_set))
+names(sets) <- c("openPrimeR_2026 (v2)", "openPrimeR_2017 (v1)", names(literature)[-1])
+# the plots label a set by the run of its primers
+sets <- Map(function(set, name) {
+    set$Run <- name
+    set
+}, sets, names(sets))
+checked_sets <- lapply(sets, function(set) {
+    quiet(check_constraints(set, heavy, compare_settings))
+})
+# the plots name a template set by its run
+templates_of_sets <- lapply(names(sets), function(name) {
+    heavy$Run <- name
+    heavy
+})
+names(templates_of_sets) <- names(sets)
+data.frame(set = names(sets), primers = vapply(sets, nrow, integer(1)),
+    coverage = vapply(checked_sets, function(x) round(set_summary(x)$coverage, 3),
+        numeric(1)), row.names = NULL)
+```
+
+Coverage against the size of the set shows what each set achieves for how many primers; the circle marks the set we
+designed, and the shade of a set shows the share of its primers that meet all constraints of the settings:
+
+```{r compare_size, fig.height = 4}
+plot_cvg_vs_set_size(checked_sets, templates_of_sets,
+    highlight.set = "openPrimeR_2026 (v2)")
+```
+
+Where the primers bind along the template shows how the sets differ in what they target:
+
+```{r compare_binding, fig.height = 7}
+plot_primer_binding_regions(checked_sets, templates_of_sets)
+```
+
+The designed set and the set of openPrimeR 2017 bind in the leader, the shaded region. The primers of Tiller et al.
+bind at its end and beyond it.
+
+```{r murugan, echo = FALSE}
+sites <- as.data.frame(binding_events(checked_sets$Murugan2015))
+sites <- sites[sites$status == "binds", ]
+primer_sequence <- setNames(toupper(sets$Murugan2015$Forward),
+    sets$Murugan2015$ID)
+template_sequence <- setNames(toupper(heavy$Sequence), heavy$ID)
+leader_end <- setNames(leader_length, exons$ID)
+genetic_code <- Biostrings::GENETIC_CODE
+# the mismatches of a site that lie behind the leader, and those among them that
+# change an amino acid of the V gene (the reading frame starts at the first base)
+in_gene <- function(primer, template, start, positions) {
+    where <- as.integer(strsplit(gsub("[()]", "", positions), ",")[[1]])
+    where <- where[!is.na(where)]
+    bases <- strsplit(template_sequence[[template]], "")[[1]]
+    changed <- 0L
+    amino_acid <- 0L
+    for (position in where[start + where - 1 > leader_end[[template]]]) {
+        at <- start + position - 1
+        first <- 3 * ((at - 1) %/% 3) + 1
+        old <- bases[first:(first + 2)]
+        new <- old
+        new[at - first + 1] <- strsplit(primer_sequence[[primer]], "")[[1]][position]
+        changed <- changed + 1L
+        amino_acid <- amino_acid + (genetic_code[[paste(old, collapse = "")]] !=
+            genetic_code[[paste(new, collapse = "")]])
+    }
+    c(changed = changed, amino_acid = amino_acid)
+}
+effects <- t(mapply(in_gene, as.character(sites$primer), sites$template,
+    sites$start, sites$positions))
+reach <- tapply(pmax(0, sites$end - leader_end[sites$template]), sites$primer,
+    max)
+changed <- unique(sites$template[effects[, "changed"] > 0])
+amino_acid <- unique(sites$template[effects[, "amino_acid"] > 0])
+```
+
+The set of Murugan et al. is the closest to ours: `r nrow(sets$Murugan2015)` primers against
+`r nrow(sets[["openPrimeR_2026 (v2)"]])`, and a coverage of `r round(set_summary(checked_sets$Murugan2015)$coverage, 3)` against
+`r round(set_summary(checked_sets[["openPrimeR_2026 (v2)"]])$coverage, 3)`. They differ in where the primers end: `r sum(reach > 0)`
+primers of Murugan et al. reach up to `r max(reach)` bases into the V gene behind the leader. Where such a primer does
+not match its template, the product carries the primer sequence and not that of the gene, so the primer changes the V
+gene. Counting the mismatches of the binding sites of the evaluation that lie behind the leader, `r length(changed)` of
+the `r length(unique(sites$template))` templates that the set covers have at least one binding site at which a primer
+changes the V gene, and in `r length(amino_acid)` of them the change alters an amino acid. The primers of the designed
+set lie in the leader, so they leave the V gene as it is.
+
+**Read this comparison with care.** The designed set was optimized on exactly these templates, whereas the published
+sets were made for other purposes and other collections of sequences, so the comparison favors it. The coverage says
+how many of the `r nrow(heavy)` sequences a primer set matches with at most
+`r conOptions(settings)$allowed_mismatches` mismatches, with the binding strength required; it does not say how a PCR
+works in the lab. The published sets were used in the lab by their authors. The primers of openPrimeR_2026 (v2) were not.

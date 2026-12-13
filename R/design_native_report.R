@@ -84,7 +84,7 @@ design_consolidate <- function(set, direction, template.df, settings,
 # Off-target binding of the final set: sites outside the allowed region that
 # bind at the cutoff, per primer, and the number of likely products.
 off_target_report <- function(opti, template.df, settings, cutoff,
-    max.length = 3000) {
+    max.length = 3000, margin = 3) {
     rules <- coverage_rules(settings)
     found <- core_off_targets(opti, template.df, rules$allowed.mismatches,
         rules$region,
@@ -110,8 +110,8 @@ off_target_report <- function(opti, template.df, settings, cutoff,
     single <- !both
     counted <- off_target_by_primer(off_target_rows(
         off_target_table(sites),
-        single, max.length
-    ), nrow(template.df), cutoff)
+        single, max.length, cutoff
+    ), nrow(template.df), margin)
     column <- function(name, empty) {
         values <- rep(empty, length(ids))
         values[counted$slot] <- counted[[name]]
@@ -124,6 +124,8 @@ off_target_report <- function(opti, template.df, settings, cutoff,
             strongest = strongest, templates = affected,
             product.templates = column("templates", 0L),
             product.strongest = column("strongest", NA_real_),
+            competing.templates = column("competing", 0L),
+            gap = column("gap", NA_real_),
             penalty = column("penalty", 0), stringsAsFactors = FALSE
         )
     )
@@ -143,16 +145,18 @@ binding_summary <- function(opti, template.df, settings, options) {
     # a template counts as covered if the set amplifies it: in both
     # directions, with an amplicon of an allowed length
     cover <- covering_matrix(events, opti, template.df, options$amplicon)
-    covered <- colSums(attr(cover, "amplifying")) > 0
+    covered <- colSums(cover) > 0
     names(covered) <- template.df$ID
     per_template <- rep(NA_real_, length(covered))
     per_template[match(names(best), names(covered))] <- as.numeric(best)
     per_template[!covered] <- NA_real_
     list(
         annealing = annealing_classes(
-            binds, attr(cover, "amplifying"), opti, template.df, settings
+            binds, cover, opti, template.df, settings
         ),
         covered = covered, quality = per_template,
+        # the templates that the set would lose without each primer
+        unique = unique_coverage(cover, opti),
         mean_quality = if (any(covered)) {
             mean(per_template[covered],
                 na.rm = TRUE
@@ -246,6 +250,60 @@ annealing_classes <- function(events, amplifying, primer.df, template.df,
     )
 }
 
+# The cross dimers that stay in the final set, strongest first: the two primers
+# and their free energy, the free energy of the strongest dimer in which the 3'
+# end of each is paired (0 if none forms), and the templates that the set would
+# lose without each. `pairs` are those of dimer_pairs(sequences), whose numbers
+# are the rows of the set.
+dimer_leftovers <- function(pairs, sequences, ids, unique, pcr, cutoff) {
+    bad <- pairs[which(pairs$energy < cutoff), , drop = FALSE]
+    bad <- bad[order(bad$energy), , drop = FALSE]
+    sequences <- as.character(unlist(sequences))
+    ids <- as.character(ids)
+    paired <- function(first, second) {
+        if (length(first) == 0) {
+            return(numeric(0))
+        }
+        rcpp_dimer_energies(sequences[first], sequences[second],
+            pcr_concentrations(pcr), 310.15, FALSE, core_threads(),
+            TRUE)$free_energy
+    }
+    data.frame(primer_a = ids[bad$a], primer_b = ids[bad$b],
+        energy = bad$energy, end_a = paired(bad$a, bad$b),
+        end_b = paired(bad$b, bad$a), lost_a = unname(unique[bad$a]),
+        lost_b = unname(unique[bad$b]), stringsAsFactors = FALSE)
+}
+
+# Lines of the design summary for the dimers that stay, so that a user can
+# weigh each against the templates that dropping one of its primers would lose.
+# A primer is warned about where the dimer with its 3' end paired is itself
+# below the cutoff of the cross dimers.
+dimer_lines <- function(left, cutoff, shown = 5) {
+    if (is.null(left) || nrow(left) == 0) {
+        return(character(0))
+    }
+    some <- utils::head(left, shown)
+    lines <- unlist(lapply(seq_len(nrow(some)), function(i) {
+        x <- some[i, ]
+        energies <- c(x$end_a, x$end_b)
+        extended <- which(energies < cutoff)
+        warned <- sprintf(
+            "    WARNING: the polymerase can extend %s in it (%.1f kcal/mol)",
+            c(x$primer_a, x$primer_b)[extended], energies[extended])
+        c(sprintf("  %s with %s: %.1f kcal/mol", x$primer_a, x$primer_b,
+                x$energy),
+            warned,
+            sprintf(
+                "    templates lost if dropped: first primer %d, second %d",
+                as.integer(x$lost_a), as.integer(x$lost_b)))
+    }))
+    if (nrow(left) > shown) {
+        lines <- c(lines, paste0("  and ", nrow(left) - shown,
+                " more in result$report$dimers$left"))
+    }
+    lines
+}
+
 # The score of the final set with its components (E7-09, roadmap section 4.2).
 design_score <- function(opti, template.df, settings, options, binding,
     reports, dimers, off_target) {
@@ -264,6 +322,7 @@ design_score <- function(opti, template.df, settings, options, binding,
     if (is.finite(worst)) {
         extra[["dimer"]] <- max(0, options$cross.dimer - worst) / 2
     }
+    # without an off-target evaluation (off.target = FALSE) there is no term
     off <- off_target$primers$penalty
     # the worst primer counts most, the mean of all primers a little
     extra[["off_target"]] <- if (length(off) > 0) {
@@ -271,16 +330,10 @@ design_score <- function(opti, template.df, settings, options, binding,
     } else {
         0
     }
-    bound <- vapply(
-        reports[intersect(names(reports), c("fw", "rev"))],
-        function(r) r$lower_bound, numeric(1)
-    )
-    # without reports (a given set) the lower bound of the size is not known
-    n.lb <- if (length(bound) == 0L) NA_real_ else sum(bound)
     scored <- score_primer_set(
         mean(binding$covered), penalties,
-        binding$mean_quality, n.lb, extra, options$alpha,
-        options$lambda.set, options$kappa, options$gamma
+        binding$mean_quality, extra, options$alpha,
+        options$lambda.set, options$kappa
     )
     scored$primer_penalties <- penalties
     scored$extra <- extra
@@ -288,8 +341,7 @@ design_score <- function(opti, template.df, settings, options, binding,
 }
 
 # The score of a given set of primers (E9-19): the components of the score of
-# a design, with what a set shows by itself. The size term needs the lower bound
-# of a design and stays out.
+# a design, with what a set shows by itself.
 set_score <- function(primer.df, template.df, settings,
     options = design_options(settings)) {
     gate <- function(code) {
@@ -299,7 +351,8 @@ set_score <- function(primer.df, template.df, settings,
     cutoff <- options$off.target
     longest <- options$off.target.length
     report <- function() {
-        off_target_report(primer.df, template.df, settings, cutoff, longest)
+        off_target_report(primer.df, template.df, settings, cutoff, longest,
+            options$off.target.margin)
     }
     off_target <- gate(report())
     ordered <- list()
@@ -404,8 +457,9 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' candidates needs at least, or by the note that no smaller set covers the
 #' same templates.
 #'
-#' The binding is reported once: the first line counts the covered templates by how much of their binding
-#' sites is bound at the annealing temperature of the set: \code{strong} at
+#' The binding is reported once: the first line counts the covered templates
+#' by how much of their binding sites is bound at the annealing temperature of
+#' the set: \code{strong} at
 #' 90\% or more, \code{weak} below 50\%, \code{medium} in between. The
 #' annealing temperature is \code{annealing_temp} of the PCR settings, or else
 #' 5 degrees Celsius below the lowest melting temperature of the primers. A
@@ -414,6 +468,16 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' can fall in different classes. The second line gives the share of perfect
 #' matches and the median and range of the free energy of the binding sites;
 #' everything else, coverage included, is judged at 37 degrees Celsius.
+#'
+#' A cross dimer that the design could not repair is listed with its two
+#' primers, its free energy and the templates that the set would lose without
+#' each of them; whether to drop one is for the user to decide. A polymerase
+#' adds bases only to the last (3') base of a primer. Where that base can pair
+#' with the other primer in a structure below \code{cross_dimer_cutoff}, a
+#' warning names the primer: such a dimer can be extended into a short product,
+#' which is amplified and uses up primer. A weaker structure with a paired 3'
+#' end raises no warning; its free energy is in
+#' \code{result$report$dimers$left} (\code{end_a}, \code{end_b}).
 #'
 #' @param result The result of \code{\link{design_primers}}.
 #' @param quiet Whether the text is only returned.
@@ -485,6 +549,10 @@ design_summary <- function(result, quiet = FALSE) {
             report$dimers$before, " before repair, ", report$dimers$final,
             " in the final set"
         )
+        for (line in dimer_lines(report$dimers$left,
+                report$dimers$cutoff)) {
+            add(line)
+        }
     }
     if (!is.null(report$off_target)) {
         add(
@@ -495,7 +563,7 @@ design_summary <- function(result, quiet = FALSE) {
         repair <- report$off_target$repair
         if (!is.null(repair) && repair$flagged.before > 0) {
             add(
-                "Primers that can give unintended products: ",
+                "Primers that unintended products compete for: ",
                 repair$flagged.after, " (", repair$flagged.before,
                 " before repair)"
             )
@@ -756,21 +824,22 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         state, windows, options, PCR(settings),
         left
     )
-    design_progress(progress, 0.05, "Off-target binding")
-    state <- design_repair_off_target(
-        state, template.df, settings, window,
-        options, left
-    )
-    if (state$off.target$flagged.before > 0) {
-        changes <- if (options$repair.off.target) {
-            paste0(state$off.target$flagged.after, " left after repair")
-        } else {
-            "not repaired"
-        }
-        message(
-            "Off-target binding: ", state$off.target$flagged.before,
-            " primers can give unintended products (", changes, ")."
+    if (options$check.off.target) {
+        design_progress(progress, 0.05, "Off-target binding")
+        state <- design_repair_off_target(
+            state, template.df, settings, window,
+            options, left
         )
+        if (state$off.target$flagged.before > 0) {
+            message(
+                "Off-target binding: ", state$off.target$flagged.before,
+                " primers have competing off-target sites (",
+                state$off.target$flagged.after, " left after repair)."
+            )
+        }
+    } else {
+        # the repair takes the pairs out of the state: do the same
+        state$pairs <- NULL
     }
     # no more selections: free the coverage before the final checks
     design_release(preps)
@@ -848,17 +917,19 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     off_target <- function() {
         off_target_report(
             opti, template.df, settings, options$off.target,
-            options$off.target.length
+            options$off.target.length, options$off.target.margin
         )
     }
-    reports$off_target <- gate(off_target())
-    reports$off_target$repair <- state$off.target
-    if (reports$off_target$sites > 0) {
-        message(
-            "Off-target sites in the final set (binding at ",
-            options$off.target, " kcal/mol or stronger): ",
-            reports$off_target$sites, "."
-        )
+    if (options$check.off.target) {
+        reports$off_target <- gate(off_target())
+        reports$off_target$repair <- state$off.target
+        if (reports$off_target$sites > 0) {
+            message(
+                "Off-target sites in the final set (binding at ",
+                options$off.target, " kcal/mol or stronger): ",
+                reports$off_target$sites, "."
+            )
+        }
     }
     ordered <- lapply(names(chosen), function(d) {
         as.character(chosen[[d]][[if (d == "fw") "Forward" else "Reverse"]])
@@ -875,6 +946,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     shown <- c("mean_quality", "perfect", "median_energy", "energy_range",
         "saturated", "weak", "annealing")
     reports$binding <- binding[shown]
+    reports$dimers$left <- dimer_leftovers(final, ordered, opti$ID,
+        binding$unique, PCR(settings), options$cross.dimer)
     scored <- design_score(
         opti, template.df, settings, options, binding,
         reports, final, reports$off_target

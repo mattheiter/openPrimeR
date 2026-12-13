@@ -39,10 +39,17 @@
 #' are replaced where the coverage can be kept (default \code{TRUE}). The
 #' repair can take minutes for sets of hundreds of primers; \code{FALSE} skips
 #' it, and the pairs are reported either way.
-#' @param repair.off.target Whether primers whose binding outside the allowed
-#' regions of the templates can give unintended products are replaced where
-#' the coverage can be kept (default \code{TRUE}). Only the provided templates
-#' are checked; \code{FALSE} reports the binding without acting on it.
+#' @param off.target Whether the binding of primers outside the allowed
+#' regions of the templates is evaluated (default \code{TRUE}). Primers that
+#' can give unintended products, at sites that bind less than 3 kcal/mol more
+#' weakly than the primer does on target, are then replaced where the coverage
+#' can be kept; the binding is reported, and it counts in the score. Only the
+#' provided
+#' templates are checked. \code{FALSE} switches it off: nothing is computed,
+#' reported or scored for it, which also saves time. Use it if only the
+#' detection of the templates counts.
+#' @param repair.off.target Deprecated, use \code{off.target}; \code{FALSE} is
+#' taken as \code{off.target = FALSE}.
 #' @param check What to do about findings of \code{\link{check_templates}}:
 #' \code{"warn"} (the default, and the option \code{openPrimeR.check} sets it
 #' for a session) warns once, \code{"error"} stops, \code{"none"} does not
@@ -111,8 +118,9 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      required.cvg = 1.0, timeout = Inf, max.degen = 16, conservation = 1.0,
      sample.name = NULL, cur.results.loc = NULL, 
      primer.df = NULL, updateProgress = NULL, max.primers = 0,
-     repair.dimers = TRUE, repair.off.target = TRUE,
-     check = getOption("openPrimeR.check", "warn")) {
+     repair.dimers = TRUE, off.target = TRUE,
+     check = getOption("openPrimeR.check", "warn"),
+     repair.off.target = NULL) {
     deprecate_progress(updateProgress)
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
@@ -165,8 +173,18 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (!isTRUE(repair.dimers) && !isFALSE(repair.dimers)) {
         stop("'repair.dimers' should be TRUE or FALSE.")
     }
-    if (!isTRUE(repair.off.target) && !isFALSE(repair.off.target)) {
-        stop("'repair.off.target' should be TRUE or FALSE.")
+    if (!is.null(repair.off.target)) {
+        deprecate_v2("The argument 'repair.off.target'",
+            "Use 'off.target': FALSE switches the off-target binding off.")
+        if (!isTRUE(repair.off.target) && !isFALSE(repair.off.target)) {
+            stop("'repair.off.target' should be TRUE or FALSE.")
+        }
+        if (!repair.off.target) {
+            off.target <- FALSE
+        }
+    }
+    if (!isTRUE(off.target) && !isFALSE(off.target)) {
+        stop("'off.target' should be TRUE or FALSE.")
     }
     # check whether all required constraints are provided
     required.constraints <- c("primer_length", "primer_coverage")
@@ -202,7 +220,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     # search; no relaxation of constraints
     options <- design_options(settings)
     options$repair.dimers <- repair.dimers
-    options$repair.off.target <- repair.off.target
+    options$check.off.target <- off.target
     result <- design_primers_native(template.df, mode.directionality,
         settings, required.cvg, timeout, max.degen, primer.df, sample.name,
         max.primers, options = options, progress = updateProgress)
@@ -214,7 +232,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
 }
 #' Augmentation of Optimized Primer Data.
 #'
-#' Adds melting_temp_diff and cross_dimerization info to optimized sets.
+#' Adds the evaluation of melting_temp_diff and cross_dimerization info to
+#' optimized sets.
 #'
 #' @param primer.df A primer data frame.
 #' @param settings A \code{DesignSettings} object.
@@ -232,10 +251,11 @@ update.opti.results <- function(primer.df, settings, template.df) {
                                 PCR(settings)$Tris_concentration, 
                                 PCR(settings)$primer_concentration,
                                 pcr_concentrations(PCR(settings))[5])
-    if ("melting_temp_diff" %in% colnames(primer.df)) {
-        temp.diff <- get_melting_temp_diff(primer.df$Tm_C_fw, primer.df$Tm_C_rev)
-        primer.df[, "melting_temp_diff"] <- temp.diff
-        primer.df[, "EVAL_melting_temp_diff"] <- temp.diff <= opti(settings)$melting_temp_diff["max"]
+    # the differences are those of the evaluation of the set
+    limit <- opti(settings)$melting_temp_diff
+    if ("melting_temp_diff" %in% colnames(primer.df) && !is.null(limit)) {
+        primer.df$EVAL_melting_temp_diff <- primer.df$melting_temp_diff <=
+            limit["max"]
     }
     cross.dimer.df <- NULL
     if ("cross_dimerization" %in% names(constraints(settings))) {

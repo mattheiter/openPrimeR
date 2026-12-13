@@ -1,6 +1,6 @@
 ---
 title: "Where the primers bind"
-author: "openPrimeR authors"
+author: "Matthias Heiter"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
@@ -153,6 +153,15 @@ table(sites$status)
 
 `suggest_binding_regions()` ranks candidate regions by conservation inside what your expression goal allows. Use it to
 choose among windows, never to move a region that biology has fixed.
+
+**Tip: many templates and a wide region.** The time of a design grows with the number of templates and with the width of
+the allowed region, because every position of the region offers candidate primers. If you have thousands of templates
+and primers may sit anywhere in a wide region (for example the whole of a framework region), rank the region first:
+`suggest_binding_regions()` is much cheaper than a design. Give it the wide region, take the best-ranked intervals and
+design in them: pass the interval to `assign_binding_regions()` (a `fw` range or a table of regions). The ranking is a proxy: it counts how
+few single windows cover the templates, and it ignores melting temperatures, dimers and the other constraints. Compare
+the best interval with the whole region in a design on a random subset of the templates before you rely on it, and
+keep the whole region when you need the best set that the allowed region can give.
 
 # 5. Checking what you set
 

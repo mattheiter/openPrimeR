@@ -8,12 +8,10 @@ score_primer_set(
   coverage,
   penalties,
   quality = NA_real_,
-  n.lb = NA_real_,
   extra = numeric(0),
   alpha = 0.5,
   lambda = 0.1,
-  kappa = 0.25,
-  gamma = 0.25
+  kappa = 0.25
 )
 }
 \arguments{
@@ -24,15 +22,12 @@ score_primer_set(
 \item{quality}{Mean binding quality of the covered templates, in [0, 1], or
 \code{NA} to leave the term out.}
 
-\item{n.lb}{Lower bound of the number of primers, or \code{NA} to leave the
-size term out.}
-
 \item{extra}{Further set penalties in units of the tolerance, a named
 numeric: melting temperature spread, worst cross dimer, off-target.}
 
 \item{alpha}{Weight of the worst primer in \code{Q}.}
 
-\item{lambda, kappa, gamma}{Weights of the penalty, quality and size terms.}
+\item{lambda, kappa}{Weights of the penalty and quality terms.}
 }
 \value{
 A list with the \code{score}, its \code{components} (value of each
@@ -40,12 +35,11 @@ factor) and \code{lost}, the points lost to each component, which add up to
 100 minus the score.
 }
 \description{
-\deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa} \cdot
-(n_{lb}/n)^{\gamma}}
-with the coverage \eqn{c}, the set penalty \eqn{Q}, the mean binding quality
-\eqn{\bar q} of the covered templates, the number of primers \eqn{n} and the
-lower bound \eqn{n_{lb}} of the number needed. The number is relative to
-the settings used and not a prediction of lab results. The weights are
-provisional until E7-11.
+\deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa}}
+with the coverage \eqn{c}, the set penalty \eqn{Q} and the mean binding
+quality \eqn{\bar q} of the covered templates. The number of primers is not
+part of the score: it is reported next to the lower bound, for the user to
+judge. The number is relative to the settings used and not a prediction of
+lab results. The weights are provisional until E7-11.
 }
 \keyword{internal}

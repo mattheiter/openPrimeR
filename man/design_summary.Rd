@@ -26,8 +26,9 @@ The number of primers of a direction is followed by what any set of the
 candidates needs at least, or by the note that no smaller set covers the
 same templates.
 
-The binding is reported once: the first line counts the covered templates by how much of their binding
-sites is bound at the annealing temperature of the set: \code{strong} at
+The binding is reported once: the first line counts the covered templates
+by how much of their binding sites is bound at the annealing temperature of
+the set: \code{strong} at
 90\% or more, \code{weak} below 50\%, \code{medium} in between. The
 annealing temperature is \code{annealing_temp} of the PCR settings, or else
 5 degrees Celsius below the lowest melting temperature of the primers. A
@@ -36,6 +37,16 @@ direction. Since sets differ in annealing temperature, the same free energy
 can fall in different classes. The second line gives the share of perfect
 matches and the median and range of the free energy of the binding sites;
 everything else, coverage included, is judged at 37 degrees Celsius.
+
+A cross dimer that the design could not repair is listed with its two
+primers, its free energy and the templates that the set would lose without
+each of them; whether to drop one is for the user to decide. A polymerase
+adds bases only to the last (3') base of a primer. Where that base can pair
+with the other primer in a structure below \code{cross_dimer_cutoff}, a
+warning names the primer: such a dimer can be extended into a short product,
+which is amplified and uses up primer. A weaker structure with a paired 3'
+end raises no warning; its free energy is in
+\code{result$report$dimers$left} (\code{end_a}, \code{end_b}).
 }
 \examples{
 data(Ippolito)

@@ -1,6 +1,6 @@
 ---
 title: "Migrating from openPrimeR 1 to openPrimeR 2"
-author: "openPrimeR authors"
+author: "Matthias Heiter"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
@@ -64,7 +64,7 @@ conOptions(settings)$amino_acid_rule <- 0
   takes the place of the specificity.
 * **New.** `design_wizard()` and `setup_wizard()` (with `show_config()` and `reset_config()`),
   `suggest_binding_regions()`, `design_summary()`, `validate_binding_regions()`, `result_tables()` and the arguments
-  `max.primers`, `repair.dimers` and `repair.off.target` of `design_primers()`.
+  `max.primers`, `repair.dimers` and `off.target` of `design_primers()`.
 
 # Reading the results
 

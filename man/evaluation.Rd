@@ -49,8 +49,12 @@ template: \code{primer}, \code{template}, \code{direction}, \code{start},
 \item{\code{template_coverage}}{One row per template: \code{covered},
 \code{n_primers}, the \code{primers} that cover it, \code{amplicon_length}
 and the \code{reason} why it is not covered.}
-\item{\code{primer_coverage}}{One row per primer: \code{n_covered},
-\code{coverage} (ratio from 0 to 1), \code{n_unique}, \code{n_off_target},
+\item{\code{primer_coverage}}{One row per primer: \code{n_covered} (the
+templates it helps to amplify; with primers of both directions this needs a
+partner giving an amplicon of an allowed length, and binding alone is in
+\code{binding_events}), \code{n_unique} (the templates that the set loses
+without the primer), \code{coverage} (ratio from 0 to 1),
+\code{n_off_target},
 \code{mean_mismatches} and whether the primer \code{passed} all constraints.}
 \item{\code{constraint_values}}{One row per primer and property:
 \code{value}, the limits \code{min} and \code{max} and whether it

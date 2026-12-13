@@ -6,7 +6,9 @@
 // least 64 start positions at once, counting their mismatches in bit-sliced
 // counters, and more where the processor can.
 
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
 
 #include "core/execution.hpp"
@@ -48,6 +50,26 @@ void scan_templates(const Primer &primer,
                     ThreadPool &pool, const MatchSink &sink,
                     const Control &control = {},
                     ScanKernel kernel = ScanKernel::automatic);
+
+// a primer and a template
+struct PrimerTemplate {
+    std::uint32_t primer;
+    std::uint32_t tmpl;
+};
+
+// called with the matches of the pair at `item`, if it has any; from the
+// threads of the pool
+using PairSink = std::function<void(unsigned worker, std::size_t item,
+                                    std::span<const Match> matches)>;
+
+// The same for single pairs of a primer and a template; a match names the
+// primer by its position in `primers`. Every pair is handed to one worker.
+void scan_pairs(std::span<const Primer> primers,
+                std::span<const PrimerTemplate> pairs,
+                const TemplateSet &templates, const SearchRules &rules,
+                ThreadPool &pool, const PairSink &sink,
+                const Control &control = {},
+                ScanKernel kernel = ScanKernel::automatic);
 
 } // namespace openprimer
 

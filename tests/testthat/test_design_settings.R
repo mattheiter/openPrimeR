@@ -116,7 +116,7 @@ test_that("check_constraints returns the score of a given set", {
     expect_named(result, wanted, ignore.order = TRUE)
     expect_gte(result$score, 0)
     expect_lte(result$score, 100)
-    expect_equal(unname(result$components["size"]), 1)
+    expect_false("size" %in% names(result$components))
     # the points lost and the score add up
     expect_equal(sum(result$lost) + result$score, 100)
     # a better covering set does not score less on coverage

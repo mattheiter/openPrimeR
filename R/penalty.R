@@ -172,66 +172,67 @@ binding_quality <- function(free.energy, mismatches = 0L, cutoff = -11,
 
 #' Penalty for Off-Target Binding of a Primer
 #'
-#' Grows with how far the free energy of the strongest off-target site is
-#' below the cutoff, in units of the tolerance, and with the share of templates
-#' the primer binds off target.
+#' An off-target site competes with the binding of the primer on target. The
+#' gap is the free energy of the site less the on-target free energy of the
+#' primer: the median, over the templates that it binds on target, of its
+#' strongest site there. The penalty grows from 0 at a gap of \code{margin}
+#' with the smallest gap of the primer, in units of the tolerance, and with the
+#' share of templates that have a competing site (a gap below the margin). The
+#' margin is a judgement that no lab data calibrates: by the free energies, a
+#' site that is 3 kcal/mol weaker is bound about 130 times less at 37 degrees
+#' Celsius and equal concentrations.
 #'
-#' @param free.energy The free energy of the strongest off-target site of each
-#' primer in kcal/mol at 37 degrees Celsius, \code{NA} or \code{Inf} for none.
-#' @param affected Number of templates with an off-target site of the primer.
+#' @param gap The smallest gap of each primer in kcal/mol, \code{NA} or
+#' \code{Inf} for no site.
+#' @param affected Number of templates with a competing site of the primer.
 #' @param templates Number of templates.
-#' @param cutoff The off-target cutoff.
+#' @param margin The gap from which a site does not count.
 #' @param tolerance Tolerance in kcal/mol.
 #' @return The deviation in units of the tolerance, 0 for a primer without a
-#' site beyond the cutoff. It enters the set score and the local search, not
-#' the greedy selection.
+#' competing site. It enters the set score and the off-target repair, not the
+#' greedy selection.
 #' @keywords internal
-off_target_penalty <- function(free.energy, affected, templates, cutoff = -9,
+off_target_penalty <- function(gap, affected, templates, margin = 3,
     tolerance = 2) {
-    free.energy[is.na(free.energy)] <- Inf
-    beyond <- pmax(0, cutoff - free.energy) / tolerance
+    gap[is.na(gap)] <- Inf
+    beyond <- pmax(0, margin - gap) / tolerance
     share <- pmin(1, affected / max(templates, 1))
     beyond * (1 + share)
 }
 
 #' Score of a Primer Set
 #'
-#' \deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa} \cdot
-#' (n_{lb}/n)^{\gamma}}
-#' with the coverage \eqn{c}, the set penalty \eqn{Q}, the mean binding quality
-#' \eqn{\bar q} of the covered templates, the number of primers \eqn{n} and the
-#' lower bound \eqn{n_{lb}} of the number needed. The number is relative to
-#' the settings used and not a prediction of lab results. The weights are
-#' provisional until E7-11.
+#' \deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa}}
+#' with the coverage \eqn{c}, the set penalty \eqn{Q} and the mean binding
+#' quality \eqn{\bar q} of the covered templates. The number of primers is not
+#' part of the score: it is reported next to the lower bound, for the user to
+#' judge. The number is relative to the settings used and not a prediction of
+#' lab results. The weights are provisional until E7-11.
 #'
 #' @param coverage Share of the templates covered, in [0, 1].
 #' @param penalties The penalties of the primers of the set.
 #' @param quality Mean binding quality of the covered templates, in [0, 1], or
 #' \code{NA} to leave the term out.
-#' @param n.lb Lower bound of the number of primers, or \code{NA} to leave the
-#' size term out.
 #' @param extra Further set penalties in units of the tolerance, a named
 #' numeric: melting temperature spread, worst cross dimer, off-target.
 #' @param alpha Weight of the worst primer in \code{Q}.
-#' @param lambda,kappa,gamma Weights of the penalty, quality and size terms.
+#' @param lambda,kappa Weights of the penalty and quality terms.
 #' @return A list with the \code{score}, its \code{components} (value of each
 #' factor) and \code{lost}, the points lost to each component, which add up to
 #' 100 minus the score.
 #' @keywords internal
 score_primer_set <- function(coverage, penalties, quality = NA_real_,
-    n.lb = NA_real_, extra = numeric(0), alpha = 0.5, lambda = 0.1,
-    kappa = 0.25, gamma = 0.25) {
+    extra = numeric(0), alpha = 0.5, lambda = 0.1, kappa = 0.25) {
     n <- length(penalties)
     q.set <- if (n == 0) 0 else alpha * max(penalties) +
         (1 - alpha) * mean(penalties)
     q.set <- q.set + sum(extra)
     parts <- c(coverage = -log(max(coverage, 1e-12)), penalty = lambda * q.set,
-        quality = if (is.na(quality)) 0 else -kappa * log(max(quality, 1e-12)),
-        size = if (is.na(n.lb) || n == 0) 0 else -gamma * log(min(1, n.lb / n)))
+        quality = if (is.na(quality)) 0 else -kappa * log(max(quality, 1e-12)))
     score <- 100 * exp(-sum(parts))
     total <- sum(parts)
     lost <- if (total > 0) (100 - score) * parts / total else parts
     components <- c(coverage = coverage, penalty = exp(-parts[["penalty"]]),
-        quality = exp(-parts[["quality"]]), size = exp(-parts[["size"]]))
+        quality = exp(-parts[["quality"]]))
     list(score = score, components = components, lost = lost, penalty = q.set)
 }

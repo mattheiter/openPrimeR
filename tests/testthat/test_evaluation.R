@@ -324,7 +324,10 @@ test_that("the covered templates come from the evaluation without the column", {
         bare <- primers
         bare$Covered_Seqs <- NULL
         by_events <- covered_indices(bare, templates)
-        tidy <- function(x) lapply(x, function(i) sort(unique(i[!is.na(i)])))
+        # a primer that covers nothing has NULL or an empty vector
+        tidy <- function(x) {
+            lapply(x, function(i) sort(unique(as.integer(i[!is.na(i)]))))
+        }
         expect_equal(tidy(by_events), tidy(by_column), info = name)
     }
     # the coverage matrix and the redundant primers follow
@@ -412,7 +415,10 @@ test_that("the coverage columns follow from the binding events", {
             primers <- suppressWarnings(suppressMessages(
                 check_constraints(ref$inputs$primers[[name]], templates,
                     used, v1.columns = TRUE)))
-            events <- find_binding_events(primers, templates, used)
+            # the columns describe the sites of covered templates
+            events <- openPrimeR:::covering_events(
+                find_binding_events(primers, templates, used), primers,
+                templates, openPrimeR:::design_options(used)$amplicon)
             for (mode in names(prefixes)) {
                 new <- event_coverage_columns(events, primers, templates, mode)
                 for (column in colnames(new)) {
@@ -432,7 +438,9 @@ test_that("the value columns of coverage follow from the binding events", {
         primers <- suppressWarnings(suppressMessages(
             check_constraints(ref$inputs$primers[[name]], templates,
                 settings, v1.columns = TRUE)))
-        events <- find_binding_events(primers, templates, settings)
+        events <- openPrimeR:::covering_events(
+            find_binding_events(primers, templates, settings), primers,
+            templates, openPrimeR:::design_options(settings)$amplicon)
         new <- event_value_columns(events, primers, templates)
         for (column in colnames(new)) {
             if (column == "mean_annealing_DeltaG") {
@@ -590,4 +598,34 @@ test_that("a pair covers what it amplifies, a single primer what it binds", {
             expect_true(all(p$covered >= p$unique))
         }
     }
+})
+
+test_that("a primer covers what it helps to amplify, and is unique if lost", {
+    # three templates; forward primers f1 and f2, reverse primer r1
+    primers <- data.frame(ID = c("f1", "f2", "r1"),
+        Forward = c("a", "c", ""), Reverse = c("", "", "g"),
+        stringsAsFactors = FALSE)
+    templates <- data.frame(ID = c("t1", "t2", "t3"), stringsAsFactors = FALSE)
+    event <- function(primer, template, direction, start) {
+        data.frame(primer = primer, template = template, status = "binds",
+            direction = direction, start = start, end = start + 19L,
+            stringsAsFactors = FALSE)
+    }
+    # t1: all three; t2: f1 without a partner; t3: f1 too far from r1
+    events <- rbind(event("f1", "t1", "fw", 1L), event("f2", "t1", "fw", 5L),
+        event("r1", "t1", "rev", 100L), event("f1", "t2", "fw", 1L),
+        event("f1", "t3", "fw", 1L), event("r1", "t3", "rev", 900L))
+    cover <- openPrimeR:::covering_matrix(events, primers, templates,
+        c(70L, 500L))
+    expect_equal(unname(rowSums(cover)), c(1, 1, 1))
+    expect_equal(openPrimeR:::unique_coverage(cover, primers), c(0, 0, 1))
+    kept <- openPrimeR:::covering_events(events, primers, templates,
+        c(70L, 500L))
+    expect_equal(sum(kept$status == "binds"), 3)
+    # one direction: binding is all that is known
+    forward <- primers[1:2, ]
+    alone <- openPrimeR:::covering_matrix(events[events$direction == "fw", ],
+        forward, templates, c(70L, 500L))
+    expect_equal(unname(rowSums(alone)), c(3, 1))
+    expect_equal(openPrimeR:::unique_coverage(alone, forward), c(2, 0))
 })

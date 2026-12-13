@@ -4,11 +4,70 @@
   the free energy at 37 C. The mean binding quality and the count of weakly covered templates (and the message about
   it during a design) are gone from the summary; the report still holds them. The primer count no longer shows the
   greedy size: it says that any set needs at least n primers, or that no smaller set covers the templates.
+- The off-target penalty of a primer follows the competition with its binding on target, not the free energy of the
+  off-target site alone: a site counts if it binds less than 3 kcal/mol weaker than the primer does on target (the
+  median over the templates it binds), the more the smaller that gap. Before, every site that binds at
+  off_target_cutoff and can give a product counted. Fewer primers are flagged, so the off-target repair swaps fewer
+  of them and the score of a set changes. The 3 kcal/mol are a judgement that no lab data calibrates.
+- design_summary() lists the cross dimers that a design could not repair: the two primers, the free energy and the
+  templates that the set would lose without each, with a warning where the 3' end of a primer can pair below
+  cross_dimer_cutoff, so that the polymerase can extend it (result$report$dimers$left).
+- The column melting_temp_diff of a designed set was NA; it holds the differences of the melting temperatures again.
+- "Covered" has one meaning for a primer: the templates that it helps to amplify. In a set with forward and reverse
+  primers, n_covered of primer_coverage() and the columns primer_coverage, Coverage_Ratio and Covered_Seqs of
+  check_constraints() count a template only if the primer binds it and the set has an amplicon of an allowed length on
+  it; before, binding alone counted. n_unique is now the number of templates that the set loses without the primer (it
+  was 0 for every primer of such a set). Sets of one direction are unchanged, and binding_events() has all binding.
+- Designs are faster for many templates: the free energy of a binding site is computed only when the selection of
+  primers depends on it, not for every candidate on every template beforehand. The designed primers and their coverage
+  are the same. Only the lower bound of the number of primers that the report states can be lower than before; it stays
+  a valid bound.
 - read_templates() without a header structure uses the header without its '>' as the identifier (it was '>A1'), so the
   showcase data sets have identifiers such as 'TRBV5-6' and 'Ighv14-2'. A FASTA file with an empty sequence is refused
   and names it. The batch functions for dimers, hairpins and melting temperatures name the query with an invalid
   symbol. The binding qualities a design asks for take at most 512 MB (more are dropped and computed again, with the
   same result). A report that could not be written to its file now says so.
+- The dimer limits of the shipped settings follow the cutoffs that the design repairs with: A_Taq_PCR_design and
+  B_Taq_PCR_evaluate now have -11 kcal/mol for self and cross dimers (limit -13), they had -9 (limit -11), so that a pair
+  that the design leaves alone is no longer reported as a failed constraint. C_Taq_PCR_high_stringency is stricter than
+  both: -9 (limit -11) for self and cross dimers. Hairpins stay at -3. Settings files that you wrote yourself are not
+  changed.
+- A design of many templates no longer stops with "even a summary of the binding sites holds more than the 1000000 that
+  were allowed" after it has done its work: the limit of binding sites in the off-target check grows with the number of
+  primers times the number of templates (twice that product, at most 25 million; a million as before for small
+  designs).
+- New data set Lassa_virus (data(Lassa_virus)): 1,436 near-complete sequences of the S and L segments of the Lassa
+  virus genome as templates, one sequence per template, with 200-base binding windows for a detection design, and the
+  genes of the templates in the file Lassa_virus_genes.gff3 of the showcase folder. The scripts that made it are in
+  data-raw/lassa/.
+- New vignette "Detecting Lassa virus: one primer set for two diverse segments" (vignettes/lassa_virus.Rmd). It does not
+  run the design (ten minutes); the designed primers and the settings ship as Lassa_virus_primers.fasta and
+  Lassa_virus_settings.xml in the showcase folder.
+- New data set OAS_human_IGHV (data(OAS_human_IGHV)): 19,464 V segments of human antibody heavy chains from 5' RACE
+  libraries of the Observed Antibody Space, with FR1 as the binding region of forward primers (a design for detecting
+  rearrangements), and the designed primer set (26 primers, covering every template) and a record of the design in the
+  files OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt of the showcase folder. The scripts that made it are
+  in data-raw/oas_ighv/ and data-raw/OAS_human_IGHV.R. Please cite OAS and the studies when you use it.
+- New vignette "A forward primer set for the human T cell receptor beta V genes" (vignettes/tcr_genes.Rmd): a
+  design for the human TRBV genes with the leader read from the GFF3 file of the showcase data.
+- New vignette "Primer sets for whole viral genes: VP1 of two enteroviruses and pol of HIV-1" (vignettes/viral_genes.Rmd): designs for
+  the VP1 gene of coxsackievirus A10 and enterovirus A71 and the pol gene of HIV-1 subtype B.
+- New vignette "A forward primer set for the mouse IGHV genes: size against coverage" (vignettes/mouse_ighv.Rmd): a
+  leader design for the mouse IGHV genes, compared by the coverage against the size of the set with the human IGHV genes.
+- New vignette "Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV
+  sequences" (vignettes/oas_ighv.Rmd): evaluates the designed set of the OAS_human_IGHV data set (a design takes about 20
+  minutes on 4 cores).
+- The main vignette lists the guides for the use cases (antibody, mouse, T cell receptor, viral genes, Lassa virus, OAS) with
+  links to them, in the section "Want to learn more?".
+- design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
+  the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
+  nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves
+  the time). repair.off.target is deprecated; FALSE is taken as off.target = FALSE, so it no longer reports the
+  binding without repairing it.
+- The score of a design no longer contains the size term (number of primers against the lower bound), because the
+  lower bound is rarely reachable and punished every hard problem. The number of primers and the lower bound are still
+  reported in design_summary() for the user to judge. The score is 100 times coverage, the penalty term and the
+  binding quality; design scores are higher than in earlier 1.99 builds. The setting set_gamma is read and ignored.
 - The design is faster. The free energy of a binding site is found with a vectorised search of the duplex in thal (same
   energies and structures, about a quarter less time per energy), the energies are kept for all threads, and binding
   qualities are only computed for the templates a selection step needs: 1,500 templates on 4 cores took 52 s before and
@@ -54,6 +113,8 @@
   plot_constraint_fulfillment() instead.
 - plot_primer_subsets() shows a waterfall: each bar is the share of templates that a primer adds to the primers before
   it, labelled with the primer and the running total, with the target as a dashed line.
+  For the subsets of a set with both directions (pairs of a forward and a reverse primer) the bars are labelled by the
+  number of pairs, because the best subsets need not contain one another.
 - plot_primer() is deprecated: plot_primer_binding_regions() shows where the primers bind. plot_constraint_deviation()
   stays deprecated, its message now names plot_constraint_fulfillment() and plot_constraint() as the replacements.
 - plot_constraint() shows the values of the primer properties in one design for one set and for several: a panel
@@ -135,6 +196,9 @@
   result_tables()) now apply the amino acid rule of expressed regions like the coverage of check_constraints(): a site
   with mismatches that change an amino acid is `rejected` with the reason "changes an amino acid"; it still counts as
   a binding site for off-target and product checks. In a set with both directions only pairs cover a template.
+- uncovered() names "changes an amino acid" as the reason for a template whose sites in the region are all rejected by the
+  amino acid rule of an expressed region. It said "binds outside the allowed region only" if any primer also had a site
+  outside the region.
 - New example data: inst/extdata/showcase/HIV1_subtype_B_pol_templates.fasta, 901 unique complete HIV-1 subtype B pol coding
   sequences from complete GenBank genomes (annotated pol CDS; only unambiguous bases, in frame, one terminal stop codon).
   Use the first and last 40 bases as binding regions to design primers at the ends of the gene.
@@ -264,8 +328,8 @@
   Redundant primers are removed with a greedy cover that keeps the coverage.
 - design_primers() is faster for thousands of templates and for reverse primers on long templates.
 - design_primers() replaces primers whose binding outside the allowed regions of the provided templates can give
-  unintended products, where coverage, set size and cross dimers allow it; repair.off.target = FALSE only reports the
-  binding. The set score counts only such binding.
+  unintended products, where coverage, set size and cross dimers allow it; off.target = FALSE leaves the binding out of
+  the design altogether (see below). The set score counts only such binding.
 - New design_wizard() asks what a design run needs and writes the settings, the templates and a script that repeats
   the run. Like design_primers() it designs both directions unless asked otherwise.
 - New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding

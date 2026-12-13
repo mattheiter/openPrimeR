@@ -8,6 +8,8 @@
 \alias{Coxsackievirus_A10_VP1}
 \alias{Enterovirus_A71_VP1}
 \alias{HIV1_subtype_B_pol}
+\alias{Lassa_virus}
+\alias{OAS_human_IGHV}
 \title{Showcase Template Sets.}
 \format{
 Each data set is a \code{Templates} object named like the data set.
@@ -19,6 +21,32 @@ binding regions are anchored at the first base for forward primers and at the
 last base for reverse primers (\code{assign_binding_regions(templates)}).
 Design both directions of the viral sets with an amplicon limit above the
 length of the gene (\code{amplicon_max}).
+
+\code{Lassa_virus} is a set for detection: every template is a whole segment
+(one sequence, one template), brought to the orientation of the RefSeq
+sequences (NC_004296 for S, NC_004297 for L), without identical sequences.
+The binding regions are not expressed and cover 200 bases per direction and
+segment: the genes GPC for both directions on S, and L on L, were searched
+with \code{\link{suggest_binding_regions}} for the intervals that need the
+fewest primers. A primer set that detects any template has to contain
+primers for both segments, which have no sequence in common. The genes of
+the templates (GPC, NP, Z and the polymerase L, found as open reading frames)
+are in the file \code{Lassa_virus_genes.gff3} of the \code{showcase}
+folder, to interpret where primers bind; they are not binding regions.
+Design with \code{off.target = FALSE} if only the detection counts.
+
+\code{OAS_human_IGHV} is a large set for the detection of rearrangements of
+the heavy chain locus by amplification from framework region 1 (FR1). The
+binding region of forward primers is FR1 of each template, from the first
+base to the end of FR1 (annotation of the OAS), and is not expressed. A
+primer may sit anywhere in FR1 but may not extend beyond it, so the region
+is a limit and not an anchor. The sequences come from libraries made by 5'
+RACE (template switch), so the 5' ends of the V segments are not biased by
+V gene primers. The files \code{OAS_human_IGHV_primers.fasta} (26 forward
+primers that cover every template) and \code{OAS_human_IGHV_design.txt}
+(how the design was called and what it found) are in the \code{showcase}
+folder; the design of all templates takes about 20 minutes on 4 cores, so
+design on a sample of the templates to try it.
 }
 \source{
 The sequences of TRBV and IGHV are the coding sequences of the
@@ -27,8 +55,21 @@ IG_V_gene), retrieved on 2026-12-08; only sequences that start with ATG, have
 unambiguous bases and an annotated first coding exon are included, without
 duplicate sequences. The viral sequences are the annotated coding sequences
 of complete genomes in NCBI Nucleotide (GenBank), retrieved on 2026-12-08;
-the IDs are the GenBank accessions. The scripts that made the data sets are
-in \code{data-raw/showcase_datasets.R} of the source package.
+the IDs are the GenBank accessions. The \code{OAS_human_IGHV} sequences are
+the V segments of the unpaired human heavy chain data of the Observed
+Antibody Space (OAS, \url{https://opig.stats.ox.ac.uk/webapps/oas/}) from 17
+data units of 16 studies that used 5' RACE or template switching (listed in
+\code{data-raw/oas_ighv/study_decisions.tsv}), retrieved on 2026-12-12; the
+IDs name the study. Only productive, in-frame sequences without a stop codon
+are kept, that start at the first base of FR1 (no leader), end with the
+cysteine that ends FR3, and have an FR1 of 60 to 90 nt. The Lassa virus sequences are all
+sequences of the species \emph{Mammarenavirus lassaense} in NCBI Virus
+(NCBI Nucleotide, file of 2026-12-12) of at least 90 percent of the RefSeq
+length of their segment. The scripts that made the data sets are in
+\code{data-raw/showcase_datasets.R} and, for Lassa virus,
+\code{data-raw/Lassa_virus.R} and \code{data-raw/lassa/}, and for
+\code{OAS_human_IGHV} \code{data-raw/OAS_human_IGHV.R} and
+\code{data-raw/oas_ighv/} of the source package.
 }
 \usage{
 data(Homo_sapiens_TRBV)
@@ -36,6 +77,8 @@ data(Mus_musculus_IGHV)
 data(Coxsackievirus_A10_VP1)
 data(Enterovirus_A71_VP1)
 data(HIV1_subtype_B_pol)
+data(Lassa_virus)
+data(OAS_human_IGHV)
 }
 \description{
 \describe{
@@ -49,10 +92,17 @@ of coxsackievirus A10 (894 nt).}
 enterovirus A71 (888 to 894 nt).}
 \item{\code{HIV1_subtype_B_pol}}{901 sequences of the pol gene of HIV-1
 subtype B (2991 to 3039 nt, with the stop codon).}
+\item{\code{Lassa_virus}}{1,436 near-complete sequences of the two segments of
+the Lassa virus genome, 768 of the S segment (about 3.4 kb) and 668 of the
+L segment (about 7.3 kb). The \code{Group} of a template is its segment.}
+\item{\code{OAS_human_IGHV}}{19,464 sequences of human immunoglobulin heavy
+chain V segments (258 to 318 nt, framework regions 1 to 3, without leader),
+from 5' RACE libraries of the Observed Antibody Space. The \code{Group} of a
+template is its IGHV family.}
 }
 }
 \details{
-Five sets of template sequences with their binding regions assigned, ready
+Six sets of template sequences with their binding regions assigned, ready
 for \code{\link{design_primers}} and \code{\link{check_constraints}}. They
 are the content of the files in the \code{showcase} folder of the package
 (see \code{\link{example_file}}), which show how to read such files with
@@ -68,7 +118,14 @@ head(as.data.frame(Homo_sapiens_TRBV)[, c("ID", "Allowed_Start_fw",
 \references{
 Ensembl, \url{https://www.ensembl.org}; please cite Ensembl when
 you use the TRBV and IGHV sets. NCBI Nucleotide (GenBank),
-\url{https://www.ncbi.nlm.nih.gov/nucleotide/}.
+\url{https://www.ncbi.nlm.nih.gov/nucleotide/}. Kovaltsuk A, et al. (2018)
+Observed Antibody Space: a resource for data mining next-generation
+sequencing of antibody repertoires. J Immunol 201:2502-2509; Olsen TH,
+Boyles F, Deane CM (2022) Observed Antibody Space: a diverse database of
+cleaned, annotated, and translated unpaired and paired antibody sequences.
+Protein Sci 31:141-146. Please cite OAS and the studies of the sequences
+when you use \code{OAS_human_IGHV}; the study is part of the ID of a
+template.
 }
 \seealso{
 \code{\link{Data}} for the data sets with primers,

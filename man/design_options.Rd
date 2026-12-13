@@ -33,17 +33,20 @@ which it weighs coverage only (see \code{design_run}).
 \code{merge.delta} how much worse (in tolerance units of the penalty) a
 degenerate merge of primers may be than the worst of them. \code{off.target}
 is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
-the allowed region counts as off-target binding, \code{off.target.length}
-the longest product considered, \code{repair.off.target} whether primers are
-replaced for it, \code{off.target.candidates} the number of replacements
-tried for one primer, \code{weak} the binding
+the allowed region counts as off-target binding, \code{off.target.margin}
+how much weaker than on target such a site may bind and still count against
+its primer (\code{\link{off_target_penalty}}), \code{off.target.length}
+the longest product considered, \code{check.off.target} whether the
+off-target binding is evaluated, repaired and scored at all (argument
+\code{off.target} of \code{design_primers}), \code{off.target.candidates}
+the number of replacements tried for one primer, \code{weak} the binding
 quality below which a covered template counts as weakly covered, and
 \code{exact} is whether the free energies of binding sites are those of
 thal without a limit on the loops of a structure (setting
 \code{exact_binding_energy}); if not, loops of up to \code{loop.approximate}
 bases are allowed, and \code{gate.max.loop} is the limit a design uses.
-\code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
-score (\code{\link{score_primer_set}}).
+\code{lambda.set} and \code{kappa} are the weights of the set score
+(\code{\link{score_primer_set}}).
 }
 \details{
 These values are settings (ticket E9-19). The gate is the maximum of the

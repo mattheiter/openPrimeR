@@ -21,8 +21,6 @@ namespace openprimer {
 namespace {
 
 constexpr double body_temperature = 310.15;
-// energies of a worker that are kept at most
-constexpr std::size_t max_known = std::size_t{1} << 18U;
 
 struct Parameters {
     double enthalpy; // kcal/mol
@@ -189,20 +187,12 @@ bool BindingGate::passes(unsigned worker, const Match &match) {
         return false;
     }
     const Template &target = (*templates_)[match.template_index];
-    own.primer.resize(length);
-    own.site.resize(length);
-    for (std::size_t i = 0; i < length; ++i) {
-        own.primer[i] = primer.at(i);
-        own.site[i] = target.at(match.start + i);
-    }
-    // the bases of both; the length of the key tells primers of equal bytes
-    // apart
-    own.key.assign(own.primer.begin(), own.primer.end());
-    own.key.append(own.site.begin(), own.site.end());
-    if (simple_energy(own) <= rules_.max_free_energy) {
+    if (simple_energy(own, primer, target, match) <=
+        rules_.max_free_energy) {
         ++own.counts.bound;
         return true;
     }
+    fill_bases(own, primer, target, match);
     const double energy = thal_energy(own, true);
     return !std::isnan(energy) && energy <= rules_.max_free_energy;
 }
@@ -266,36 +256,116 @@ double BindingGate::thal_energy(Worker &own, bool counted) {
     return value;
 }
 
-double BindingGate::simple_energy(Worker &own) const {
-    if (const auto found = own.simple.find(own.key);
-        found != own.simple.end()) {
-        return found->second;
+const double *BindingGate::SimpleCache::find(const Key &key) const {
+    if (table_.empty()) {
+        return nullptr;
     }
-    const double value = bound_energy(own.primer, own.site, conditions_);
-    if (own.simple.size() >= max_known) {
-        own.simple.clear();
+    const std::size_t mask = table_.size() - 1;
+    for (std::size_t at = hash(key) & mask; table_[at].used;
+         at = (at + 1) & mask) {
+        if (table_[at].key == key) {
+            return &table_[at].value;
+        }
     }
-    own.simple.emplace(own.key, value);
-    return value;
+    return nullptr;
 }
 
-double BindingGate::energy(unsigned worker, const Match &match, double enough) {
-    Worker &own = workers_.at(worker);
-    const Primer &primer = primers_[match.primer];
+void BindingGate::SimpleCache::grow() {
+    std::vector<Slot> old;
+    old.swap(table_);
+    table_.assign(old.empty() ? first_slots : old.size() * 2, Slot{});
+    const std::size_t mask = table_.size() - 1;
+    for (const Slot &slot : old) {
+        if (slot.used) {
+            std::size_t at = hash(slot.key) & mask;
+            while (table_[at].used) {
+                at = (at + 1) & mask;
+            }
+            table_[at] = slot;
+        }
+    }
+}
+
+void BindingGate::SimpleCache::put(const Key &key, double value) {
+    if (count_ >= limit) {
+        table_.clear();
+        count_ = 0;
+    }
+    if (table_.empty() || (count_ + 1) * 2 > table_.size()) {
+        grow();
+    }
+    const std::size_t mask = table_.size() - 1;
+    std::size_t at = hash(key) & mask;
+    while (table_[at].used) {
+        if (table_[at].key == key) {
+            table_[at].value = value;
+            return;
+        }
+        at = (at + 1) & mask;
+    }
+    table_[at] = Slot{key, value, true};
+    ++count_;
+}
+
+std::size_t BindingGate::SimpleCache::hash(const Key &key) noexcept {
+    std::uint64_t h = key.length;
+    for (const std::uint32_t word : key.planes) {
+        h = (h ^ word) * 0x9E3779B97F4A7C15ULL;
+        h ^= h >> 29U;
+    }
+    return static_cast<std::size_t>(h);
+}
+
+void BindingGate::fill_bases(Worker &own, const Primer &primer,
+                             const Template &target,
+                             const Match &match) const {
     const std::size_t length = primer.length();
-    const Template &target = (*templates_)[match.template_index];
     own.primer.resize(length);
     own.site.resize(length);
     for (std::size_t i = 0; i < length; ++i) {
         own.primer[i] = primer.at(i);
         own.site[i] = target.at(match.start + i);
     }
+    // the bases of both; the length of the key tells primers of equal bytes
+    // apart
     own.key.assign(own.primer.begin(), own.primer.end());
     own.key.append(own.site.begin(), own.site.end());
-    const double simple = simple_energy(own);
+}
+
+double BindingGate::simple_energy(Worker &own, const Primer &primer,
+                                  const Template &target,
+                                  const Match &match) const {
+    const std::size_t length = primer.length();
+    if (length > SimpleCache::longest) {
+        fill_bases(own, primer, target, match);
+        return bound_energy(own.primer, own.site, conditions_);
+    }
+    const std::uint64_t within = (std::uint64_t{1} << length) - 1;
+    SimpleCache::Key key;
+    key.length = static_cast<std::uint32_t>(length);
+    for (std::size_t base = 0; base < base_count; ++base) {
+        key.planes[base] = static_cast<std::uint32_t>(primer.plane(base) & within);
+        key.planes[base_count + base] = static_cast<std::uint32_t>(
+            target.window(base, match.start) & within);
+    }
+    if (const double *found = own.simple.find(key); found != nullptr) {
+        return *found;
+    }
+    fill_bases(own, primer, target, match);
+    const double value = bound_energy(own.primer, own.site, conditions_);
+    own.simple.put(key, value);
+    return value;
+}
+
+double BindingGate::energy(unsigned worker, const Match &match, double enough) {
+    Worker &own = workers_.at(worker);
+    const Primer &primer = primers_[match.primer];
+    const Template &target = (*templates_)[match.template_index];
+    const double simple = simple_energy(own, primer, target, match);
     if (simple <= enough) {
         return simple;
     }
+    fill_bases(own, primer, target, match);
     return thal_energy(own, false);
 }
 

@@ -20,11 +20,11 @@ shared_templates <- function(behind = "", count = 6) {
     templates
 }
 
-design <- function(templates, repair) {
+design <- function(templates, off.target) {
     data(Ippolito, envir = environment())
     run <- function() {
         design_primers(templates, "fw", settings, max.degen = 1,
-            repair.off.target = repair)
+            off.target = off.target)
     }
     suppressMessages(suppressWarnings(run()))
 }
@@ -36,11 +36,6 @@ test_that("a primer that can amplify off target is replaced", {
     expect_length(chosen, 1)
     # the other strand of the chosen primer's site, further along
     templates <- shared_templates(openPrimeR:::core_reverse_complement(chosen))
-    kept <- design(templates, FALSE)
-    expect_equal(tolower(as.character(kept$opti$Forward)), chosen)
-    expect_equal(kept$report$off_target$repair$swaps, 0)
-    expect_equal(kept$report$off_target$repair$flagged.after, 1)
-    expect_gt(kept$report$off_target$primers$penalty, 0)
     swapped <- design(templates, TRUE)
     repair <- swapped$report$off_target$repair
     expect_equal(repair$flagged.before, 1)
@@ -51,7 +46,39 @@ test_that("a primer that can amplify off target is replaced", {
     # coverage and size are kept
     expect_equal(nrow(swapped$opti), 1)
     expect_length(swapped$report$fw$uncovered, 0)
-    expect_gt(swapped$report$score$score, kept$report$score$score)
+    # the penalty of the primer that was kept is what the set would score
+    data(Ippolito)
+    kept <- openPrimeR:::set_score(plain$opti, templates, settings)
+    expect_gt(kept$extra[["off_target"]], 0)
+    expect_gt(swapped$report$score$score, kept$score)
+})
+
+test_that("off.target = FALSE leaves off-target binding out entirely", {
+    plain <- design(shared_templates(), TRUE)
+    chosen <- tolower(as.character(plain$opti$Forward))
+    templates <- shared_templates(openPrimeR:::core_reverse_complement(chosen))
+    off <- design(templates, FALSE)
+    # no repair: the primer with the off-target site stays
+    expect_equal(tolower(as.character(off$opti$Forward)), chosen)
+    expect_null(off$report$off_target)
+    expect_equal(off$report$score$extra[["off_target"]], 0)
+    expect_false(any(grepl("Off-target", design_summary(off, quiet = TRUE))))
+    # the score is that of the set without the term
+    expect_equal(off$score$score, plain$score$score)
+    expect_error(design(templates, NA), "off.target")
+})
+
+test_that("repair.off.target is deprecated; FALSE switches it off", {
+    data(Ippolito)
+    old <- suppressMessages(suppressWarnings(design_primers(
+        shared_templates(), "fw", settings, max.degen = 1,
+        repair.off.target = FALSE)))
+    expect_null(old$report$off_target)
+    run <- function() {
+        design_primers(shared_templates(), "fw", settings, max.degen = 1,
+            repair.off.target = FALSE)
+    }
+    expect_warning(suppressMessages(run()), "deprecated")
 })
 
 test_that("the sites that count are those of the products of the core", {
@@ -91,15 +118,15 @@ test_that("a trial gives the penalty of the set with the candidate in place", {
     }
     total <- function(sequences) {
         rows <- openPrimeR:::off_target_rows(search(sequences), TRUE,
-            options$off.target.length)
+            options$off.target.length, options$off.target)
         sum(openPrimeR:::off_target_by_primer(rows, 25,
-                options$off.target)$penalty)
+                options$off.target.margin)$penalty)
     }
     new <- search(others)
     new$candidate <- new$slot
     sites <- search(set)
     rows <- openPrimeR:::off_target_rows(sites, TRUE,
-        options$off.target.length)
+        options$off.target.length, options$off.target)
     trials <- openPrimeR:::off_target_trials(sites, rows, 2L, new, 2, TRUE,
         25, options)
     expect_equal(trials$totals, c(total(replace(set, 2, others[1])),
@@ -125,11 +152,12 @@ test_that("the trials of many candidates agree with sets built anew", {
     }
     reverse <- c(FALSE, FALSE, TRUE, TRUE)
     rows_of <- function(sites) {
-        openPrimeR:::off_target_rows(sites, FALSE, options$off.target.length)
+        openPrimeR:::off_target_rows(sites, FALSE, options$off.target.length,
+            options$off.target)
     }
     total <- function(rows) {
         sum(openPrimeR:::off_target_by_primer(rows, 40,
-                options$off.target)$penalty)
+                options$off.target.margin)$penalty)
     }
     sites <- search(set, reverse)
     new <- search(others, rep(FALSE, length(others)))
@@ -144,7 +172,9 @@ test_that("the trials of many candidates agree with sets built anew", {
         # the rows kept after a swap are those of the new set
         kept <- rbind(trials$fixed,
             trials$added[trials$added$candidate == 2, names(trials$fixed)])
-        key <- function(x) sort(paste(x$slot, x$partner, x$template, x$energy))
+        key <- function(x) {
+            sort(paste(x$slot, x$partner, x$template, x$energy, x$gap))
+        }
         expect_equal(key(kept), key(anew[[2]]))
     }
     expect_gt(total(rows_of(sites)), 0)
@@ -162,4 +192,29 @@ test_that("the pairs after a dropped primer are those of the smaller set", {
         got <- openPrimeR:::drop_dimer_pairs(pairs, drop[[1]], drop[[2]])
         expect_equal(got, openPrimeR:::dimer_pairs(smaller, pcr))
     }
+})
+
+test_that("a site counts against its primer only if it competes", {
+    # two sites of one primer: forward and, 100 bases on, the other strand
+    sites <- function(on, off) {
+        data.frame(slot = 1L, template = 1L, plus = c(TRUE, FALSE),
+            start = c(1L, 200L), end = c(18L, 217L),
+            on_target = c(TRUE, FALSE), own = c(TRUE, FALSE),
+            energy = c(on, off))
+    }
+    penalty <- function(on, off) {
+        rows <- openPrimeR:::off_target_rows(sites(on, off), FALSE, 3000L, -9)
+        openPrimeR:::off_target_by_primer(rows, 10)
+    }
+    # the same off-target free energy against a weak and a strong primer
+    expect_equal(penalty(-12, -10)$gap, 2)
+    expect_gt(penalty(-11, -10)$penalty, penalty(-12, -10)$penalty)
+    none <- penalty(-15, -10)
+    expect_equal(none$penalty, 0)
+    expect_equal(c(none$templates, none$competing), c(1, 0))
+    # without a site on target below the cutoff the cutoff stands for it
+    lone <- sites(-14, -10)
+    lone$on_target[1] <- FALSE
+    rows <- openPrimeR:::off_target_rows(lone, FALSE, 3000L, -9)
+    expect_true(all(rows$gap == rows$energy + 9))
 })

@@ -24,6 +24,23 @@ core_prepare_templates <- function(template.df) {
         class = "openPrimeR_strands")
 }
 
+#' Largest Number of Binding Sites of an Off-Target Search
+#'
+#' A primer binds a good share of the templates at the mismatches allowed, so
+#' the sites of a search grow with the number of primers times the number of
+#' templates; a fixed limit stops a design of many templates after it has done
+#' the work. The limit is a million sites or, for large searches, twice that
+#' product, but never more than 25 million (about 1.5 GB of sites).
+#'
+#' @param primers The number of sequences searched.
+#' @param templates The number of templates.
+#'
+#' @return The limit, a number.
+#' @keywords internal
+off_target_site_limit <- function(primers, templates) {
+    min(max(1e6, 2 * primers * templates), 2.5e7)
+}
+
 #' Binding of a Primer Set on Both Strands of the Templates
 #'
 #' Searches every sequence of a primer set on both strands of the templates.
@@ -64,7 +81,9 @@ core_prepare_templates <- function(template.df) {
 #' allowed region entirely (\code{within}) or in part (\code{any}).
 #' @param max.product.length The longest product that is reported.
 #' @param product.mismatches Only sites with so few mismatches make products.
-#' @param max.sites The largest number of sites to report.
+#' @param max.sites The largest number of sites to report. \code{NULL} (the
+#' default) lets it grow with the search, see
+#' \code{\link{off_target_site_limit}}.
 #' @param max.products So many products are listed, those whose weaker site
 #' binds most strongly, then with the fewest mismatches and the shortest; all
 #' are counted.
@@ -102,7 +121,7 @@ core_prepare_templates <- function(template.df) {
 #' @keywords internal
 core_off_targets <- function(primer.df, template.df, allowed.mismatches = 3,
     allowed.region.definition = c("within", "any"), max.product.length = 3000,
-    product.mismatches = 3, max.sites = 1e6, max.products = 1e4,
+    product.mismatches = 3, max.sites = NULL, max.products = 1e4,
     summarize = TRUE, max.free.energy = -9, stretch.3prime = 10,
     pcr = NULL, coding = NULL) {
     allowed.region.definition <- match.arg(allowed.region.definition)
@@ -119,6 +138,9 @@ core_off_targets <- function(primer.df, template.df, allowed.mismatches = 3,
     }))
     primers <- stats::setNames(entries$sequence,
         primer.df$ID[entries$primer])
+    if (is.null(max.sites)) {
+        max.sites <- off_target_site_limit(length(primers), template.df$count)
+    }
     # where a site on target has mismatches, whether it keeps the amino acids
     # of an expressed region (as for coverage)
     code <- function(direction) {

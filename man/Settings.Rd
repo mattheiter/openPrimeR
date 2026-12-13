@@ -396,7 +396,9 @@ the set is repaired (-11).}
 \item{cross_dimer_outer_cutoff:}{The free energy that a replacement of a
 primer may never introduce for another primer of the set (-13).}
 \item{off_target_cutoff:}{The free energy from which a site outside the
-allowed region counts as off-target binding (-9).}
+allowed region counts as off-target binding (-9). Such a site counts against
+its primer only if it can give a product and binds less than 3 kcal/mol
+more weakly than the primer does on target.}
 \item{weak_coverage:}{The binding quality below which a covered template
 counts as weakly covered (0.25).}
 \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
@@ -407,8 +409,10 @@ lowers it (0.5).}
 a degenerate primer may be than the worst primer that it merges (0.5).}
 \item{local_iterations, seed:}{The number of rounds of the local search
 (100) and the seed of its random choices (1).}
-\item{set_lambda, set_kappa, set_gamma:}{The weights of the components of
-the score of a primer set (0.1, 0.25 and 0.25).}
+\item{set_lambda, set_kappa:}{The weights of the penalty and the binding
+quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
+still read but no longer used: the number of primers is not part of the
+score.}
 \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
 energy of a binding site as thal finds it, with loops and bulges of up to
 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage

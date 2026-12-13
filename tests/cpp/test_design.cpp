@@ -359,8 +359,8 @@ TEST_CASE("replacements keep what only the replaced primer covers") {
     };
     std::size_t tried = 0;
     for (std::size_t k = 0; k < design.set.size(); ++k) {
-        const auto found =
-            coverage.replacements(design.set, k, cost, {}, f.primers.size());
+        const auto found = coverage.replacements(design.set, k, cost, {},
+                                                 f.primers.size(), pool);
         CHECK(found.needed);
         for (std::size_t i = 0; i < found.candidates.size(); ++i) {
             const std::size_t p = found.candidates[i];
@@ -382,14 +382,14 @@ TEST_CASE("replacements keep what only the replaced primer covers") {
         for (const double sum : sums) {
             CHECK(sum > 0);
         }
-        CHECK(coverage.replacements(design.set, k, cost, {}, 1)
+        CHECK(coverage.replacements(design.set, k, cost, {}, 1, pool)
                   .candidates.size() <= 1);
     }
     CHECK(tried > 0);
     // a second copy of a primer covers nothing alone
     std::vector<std::size_t> twice = design.set;
     twice.push_back(design.set.front());
-    const auto none = coverage.replacements(twice, 0, cost, {}, 10);
+    const auto none = coverage.replacements(twice, 0, cost, {}, 10, pool);
     CHECK_FALSE(none.needed);
     CHECK(none.candidates.empty());
     // an unchanged set is assessed as it was selected
@@ -398,4 +398,71 @@ TEST_CASE("replacements keep what only the replaced primer covers") {
     CHECK(again.covered == design.covered);
     CHECK(again.cost == design.cost);
     CHECK(again.subsets.size() == design.subsets.size());
+}
+
+TEST_CASE("a gate on demand selects what a gate of every pair selects") {
+    // strict cutoffs, so that the gate removes many pairs
+    std::size_t saved = 0;
+    for (const unsigned seed : {31U, 37U, 41U}) {
+        const Family f = family(90, seed);
+        const auto set = make_set(f);
+        std::vector<double> cost(f.primers.size());
+        for (std::size_t p = 0; p < cost.size(); ++p) {
+            cost[p] = 0.01 * static_cast<double>(p % 7);
+        }
+        std::vector<openprimer::DesignTarget> targets(2);
+        targets[1].allowed.assign(f.primers.size(), 0);
+        for (std::size_t p = 0; p < f.primers.size(); p += 3) {
+            targets[1].allowed[p] = 1;
+        }
+        for (const double cutoff : {-11.0, -14.0, -16.0}) {
+            for (const double beta : {0.0, 2.0}) {
+                for (const std::size_t limit :
+                     {std::size_t{0}, std::size_t{2}}) {
+                    for (const double required : {1.0, 0.7}) {
+                        DesignOptions o = options(cutoff);
+                        o.beta = beta;
+                        o.max_primers = limit;
+                        o.required = required;
+                        o.local.max_iterations = 10;
+                        openprimer::ThreadPool one(1);
+                        openprimer::ThreadPool four(4);
+                        openprimer::DesignCoverage eager(f.primers, set, {}, o,
+                                                         four);
+                        eager.decide_all(four);
+                        const auto all = eager.select(cost, o, targets, four);
+                        openprimer::DesignCoverage lazy(f.primers, set, {}, o,
+                                                        one);
+                        const auto some = lazy.select(cost, o, targets, one);
+                        REQUIRE(some.size() == all.size());
+                        for (std::size_t k = 0; k < all.size(); ++k) {
+                            CHECK(some[k].set == all[k].set);
+                            CHECK(some[k].curve == all[k].curve);
+                            CHECK(some[k].covered == all[k].covered);
+                            CHECK(some[k].coverable == all[k].coverable);
+                            CHECK(some[k].stop == all[k].stop);
+                            CHECK(some[k].cost == all[k].cost);
+                            CHECK(some[k].local.quality ==
+                                  all[k].local.quality);
+                        }
+                        saved +=
+                            all.back().gate_computed > some.back().gate_computed
+                                ? all.back().gate_computed -
+                                      some.back().gate_computed
+                                : 0;
+                        const auto &members = some.front().set;
+                        for (std::size_t m = 0; m < members.size(); ++m) {
+                            const auto a = eager.replacements(
+                                members, m, cost, {}, f.primers.size(), four);
+                            const auto b = lazy.replacements(
+                                members, m, cost, {}, f.primers.size(), one);
+                            CHECK(a.needed == b.needed);
+                            CHECK(a.candidates == b.candidates);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    CHECK(saved > 0);
 }

@@ -1,0 +1,163 @@
+---
+title: "A forward primer set for the human T cell receptor beta V genes"
+author: "Matthias Heiter"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{A forward primer set for the human T cell receptor beta V genes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
+    fig.width = 7, fig.height = 4)
+library(openPrimeR)
+quiet <- function(x) suppressWarnings(suppressMessages(x))
+```
+
+This guide designs forward primers for the human T cell receptor beta V genes (TRBV). Nine primers in the leader of the
+genes cover all 73 TRBV genes of Ensembl; the best five of them cover 90 percent (66 genes). The binding regions come
+from an **annotation file** (GFF3) that gives the position of the leader of each gene and that openPrimeR reads.
+
+# 1. Data and goal
+
+**Who needs these primers.** You have cDNA from T cells and want to amplify the beta chain of the T cell receptor, to
+sequence the repertoire or to clone receptors. The variable part of the beta chain is encoded by one of many TRBV
+genes (73 in the Ensembl gene set), joined to a J and a constant gene. A PCR needs a forward primer in the V gene and a reverse primer in the constant region; the constant region is
+shared, so the difficulty is the forward side: many different V genes have to be covered by few primers.
+
+**Why the leader.** The V gene is preceded by the leader, the signal peptide of the receptor chain, which is not part
+of the mature protein. Forward primers in the leader are less variable than the V gene itself, so fewer primers cover
+all genes of a family. They do not touch the V gene, so the set can tolerate mismatches, including ones that change
+amino acids, without biasing the analysis of the V genes. And when receptors are cloned, the leader is replaced by the
+signal peptide of an expression vector.
+
+**Lab validation.** The primers designed here with openPrimeR 2 have **not** been validated experimentally. The
+design is computational, and the coverage is the coverage of the sequences in the database. The package has no
+published primer sets for the TRBV genes to compare with.
+
+# 2. Templates and region annotation
+
+## Where the sequences come from
+
+The templates are the coding sequences of the human TRBV genes of Ensembl (<https://www.ensembl.org>; please cite
+Ensembl if you use them), retrieved with BioMart on 2026-12-08 from the human gene set, biotype `TR_V_gene` (the V gene
+segments of the T cell receptor). One query asks BioMart for the coding sequence, the gene name and the transcript ID
+of every gene of this biotype, and a second for the exons of each transcript, to find the first coding exon. Of the
+genes, the TRBV genes are kept, and of those only sequences that
+
+* start with the start codon ATG,
+* have unambiguous bases, and
+* have an annotated first coding exon,
+
+and of identical sequences one. The first coding exon of a V gene is the leader (the part that codes for the signal
+peptide), and it begins at the start codon, so in each template the leader starts at the first base. This is the
+binding region. The sequences are in a FASTA file, named by the gene:
+
+```{r files}
+grep("Homo_sapiens_TRBV", example_file(), value = TRUE)
+```
+
+```{r read}
+templates <- quiet(read_templates(example_file("Homo_sapiens_TRBV_templates.fasta")))
+nrow(templates)
+head(templates$ID)
+```
+
+## An annotation file with the regions
+
+The annotation file is a GFF3 file with one line for each template. A line holds the name of the template (the
+sequence ID, here the gene), the type of the feature (`signal_peptide`), the first and the last position of the region
+and attributes. The attributes `Direction` and `Expressed` are the ones openPrimeR reads:
+
+```{r gff}
+readLines(example_file("Homo_sapiens_TRBV_regions.gff3"), 4)
+```
+
+`regions_from_annotation()` reads the file as the table that `assign_binding_regions()` takes: one row for each
+template and direction with the first and last position of the region. Take the feature type that holds the region
+(`feature`); a file may have several kinds of feature. **Look at the table before you use it.**
+
+```{r regions}
+regions <- regions_from_annotation(example_file("Homo_sapiens_TRBV_regions.gff3"),
+    feature = "signal_peptide")
+head(regions)
+table(regions$end - regions$start + 1)
+```
+
+The leaders have a length of `r min(regions$end - regions$start + 1)` to `r max(regions$end - regions$start + 1)`
+bases; most (`r sum(regions$end - regions$start + 1 == 49)` of `r nrow(regions)`) have 49. The table has the column
+`expressed`, taken from the attribute `Expressed=false` of the file: the leader is not expressed in the product, so
+primers may lie anywhere in the window and a mismatch up to the limit counts, whatever amino acid it changes.
+
+```{r assign}
+templates <- quiet(assign_binding_regions(templates, regions = regions))
+table(validate_binding_regions(templates, "fw", min.length = 20)$status)
+check_templates(templates, "fw")
+```
+
+No findings: every template has a region of the length that a primer needs, and the templates look alike.
+
+# 3. Design settings
+
+We use the preset for a design with Taq polymerase, `A_Taq_PCR_design`:
+
+```{r settings}
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+settings
+coverage_rules <- cvg_constraints(settings)
+```
+
+A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches` mismatches and a free
+energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol; the last base of the primer must match. The
+primer lies `r conOptions(settings)$allowed_region_definition` the leader. A primer may contain ambiguous bases and
+stand for up to `max.degen` sequences, and `required.cvg` is the share of templates that the set has to cover; we ask
+for all, with 16 sequences per primer at most. We design the forward direction (`"fw"`), because the reverse primers
+lie in the constant region, which is not in the templates.
+
+# 4. Design and outcome
+
+```{r design}
+design <- quiet(design_primers(templates, "fw", settings, required.cvg = 1,
+    max.degen = 16))
+design_summary(design)
+```
+
+The design takes a few seconds: `r nrow(design$opti)` primers cover all `r nrow(templates)` templates. How many primers
+does a set need if full coverage is not required? `subset_primer_set()` finds the best subset of each size, and
+the plot shows what each added primer brings:
+
+```{r subsets, fig.height = 4}
+checked <- quiet(check_constraints(design$opti, templates, settings))
+subsets <- quiet(subset_primer_set(checked, templates, k = 1))
+quiet(plot_primer_subsets(subsets, templates))
+```
+
+## The primers
+
+```{r primers}
+primer_coverage(checked)[, c("primer", "n_covered", "n_unique", "mean_mismatches")]
+```
+
+`n_covered` is the number of templates that a primer covers and `n_unique` the number that only it covers. A primer
+with many templates serves a family; a primer with few is there for outliers, genes with a leader unlike the others.
+`r if (all(primer_coverage(checked)$n_unique > 0)) "Every primer here has" else "Some primers have"` templates that
+only it covers, so a primer cannot be dropped without losing coverage.
+
+Where along the leader do the primers bind?
+
+```{r binding_regions, fig.height = 4}
+plot_primer_binding_regions(checked, templates)
+```
+
+The shaded area is the binding region, the leader. The primers of the set bind inside it, as designed.
+
+```{r mismatches}
+pc <- primer_coverage(checked)
+mean_mismatches <- weighted.mean(pc$mean_mismatches, pc$n_covered)
+```
+
+All `r sum(template_coverage(checked)$covered)` templates are covered. A primer binds a template with
+`r round(mean_mismatches, 1)` mismatches on average. That is the price of few primers; in the leader it does not change
+the V gene.

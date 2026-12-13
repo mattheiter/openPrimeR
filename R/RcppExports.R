@@ -53,8 +53,8 @@ rcpp_design_select <- function(pointer, cost, beta, required, max_primers, local
     .Call(`_openPrimeR_rcpp_design_select`, pointer, cost, beta, required, max_primers, local_iterations, seed, exact_limit, targets, universe, search_best_only, threads, timeout)
 }
 
-rcpp_design_replacements <- function(pointer, set, position, cost, allowed, limit) {
-    .Call(`_openPrimeR_rcpp_design_replacements`, pointer, set, position, cost, allowed, limit)
+rcpp_design_replacements <- function(pointer, set, position, cost, allowed, limit, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_replacements`, pointer, set, position, cost, allowed, limit, threads, timeout)
 }
 
 rcpp_design_replacement_quality <- function(pointer, set, position, candidates, threads, timeout) {
@@ -113,8 +113,8 @@ rcpp_primer_hairpins <- function(primers, temperatures, concentrations, structur
     .Call(`_openPrimeR_rcpp_primer_hairpins`, primers, temperatures, concentrations, structures, threads)
 }
 
-rcpp_dimer_energies <- function(first, second, concentrations, temperature, structures, threads) {
-    .Call(`_openPrimeR_rcpp_dimer_energies`, first, second, concentrations, temperature, structures, threads)
+rcpp_dimer_energies <- function(first, second, concentrations, temperature, structures, threads, first_end = FALSE) {
+    .Call(`_openPrimeR_rcpp_dimer_energies`, first, second, concentrations, temperature, structures, threads, first_end)
 }
 
 rcpp_binding_quality <- function(free_energy, mismatches, cutoff, saturation, mismatch_factor) {

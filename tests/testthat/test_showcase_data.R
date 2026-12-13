@@ -73,3 +73,78 @@ test_that("a paired design for the enterovirus A71 VP1 covers every template", {
     expect_true(any(result$opti$Forward != ""))
     expect_true(any(result$opti$Reverse != ""))
 })
+
+test_that("the Lassa virus data set is a set of whole segments with regions", {
+    data(Lassa_virus, envir = environment())
+    expect_true(methods::is(Lassa_virus, "Templates"))
+    expect_true(methods::validObject(Lassa_virus))
+    expect_equal(nrow(Lassa_virus), 1436)
+    expect_equal(as.vector(table(Lassa_virus$Group)[c("L", "S")]),
+        c(668L, 768L))
+    expect_false(any(duplicated(Lassa_virus$ID)))
+    expect_false(any(duplicated(as.character(Lassa_virus$Sequence))))
+    # whole segments, one orientation: each is near the length of its RefSeq
+    length_of <- nchar(as.character(Lassa_virus$Sequence))
+    expect_true(all(length_of[Lassa_virus$Group == "S"] > 0.9 * 3402))
+    expect_true(all(length_of[Lassa_virus$Group == "L"] > 0.9 * 7279))
+    # one window of 200 bases per direction, inside the template, not expressed
+    fw_start <- Lassa_virus$Allowed_Start_fw
+    fw_end <- Lassa_virus$Allowed_End_fw
+    rev_start <- Lassa_virus$Allowed_Start_rev
+    rev_end <- Lassa_virus$Allowed_End_rev
+    expect_true(all(fw_end - fw_start < 200))
+    expect_true(all(fw_start >= 1 & rev_end <= length_of))
+    expect_true(all(fw_end < rev_start))
+    expect_false(any(Lassa_virus$Expressed_fw | Lassa_virus$Expressed_rev))
+    # the genes of the templates are listed for the same IDs
+    file <- system.file("extdata", "showcase", "Lassa_virus_genes.gff3",
+        package = "openPrimeR")
+    expect_true(nzchar(file))
+    genes <- utils::read.table(file, sep = "\t", comment.char = "#",
+        quote = "", stringsAsFactors = FALSE)
+    expect_true(all(genes$V1 %in% Lassa_virus$ID))
+    expect_true(all(genes$V5 > genes$V4))
+})
+
+test_that("the OAS IGHV data set has an FR1 region for every template", {
+    data(OAS_human_IGHV, envir = environment())
+    expect_true(methods::is(OAS_human_IGHV, "Templates"))
+    expect_true(methods::validObject(OAS_human_IGHV))
+    expect_equal(nrow(OAS_human_IGHV), 19464)
+    expect_false(any(duplicated(OAS_human_IGHV$ID)))
+    expect_setequal(unique(OAS_human_IGHV$Group),
+        c(paste0("IGHV", 1:7), "unassigned"))
+    # FR1 is the binding window: from the first base to its end, a limit, not
+    # an anchor, and not expressed
+    expect_true(all(OAS_human_IGHV$Allowed_Start_fw == 1))
+    fr1_end <- OAS_human_IGHV$Allowed_End_fw
+    expect_true(all(fr1_end >= 60 & fr1_end <= 90))
+    expect_true(all(fr1_end <= OAS_human_IGHV$Sequence_Length))
+    expect_false(any(OAS_human_IGHV$Expressed_fw))
+    # the end of FR1 is the annotation of the header
+    header <- OAS_human_IGHV$Header
+    end <- as.integer(sub(".*fr1_end=([0-9]+).*", "\\1", header))
+    expect_equal(fr1_end, end)
+})
+
+test_that("the OAS IGHV primers cover a sample of the templates", {
+    data(OAS_human_IGHV, envir = environment())
+    file <- system.file("extdata", "showcase", "OAS_human_IGHV_primers.fasta",
+        package = "openPrimeR")
+    primers <- suppressWarnings(suppressMessages(read_primers(file)))
+    expect_equal(nrow(primers), 26)
+    expect_true(all(primers$Direction == "fw"))
+    record <- system.file("extdata", "showcase", "OAS_human_IGHV_design.txt",
+        package = "openPrimeR")
+    expect_true(file.exists(record))
+    # the set covered all 19,464 templates in the design (data-raw/
+    # OAS_human_IGHV.R checks it); here, a sample of them
+    path <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
+        package = "openPrimeR")
+    settings <- suppressMessages(read_settings(path))
+    set.seed(1)
+    sample <- OAS_human_IGHV[sample(nrow(OAS_human_IGHV), 300), ]
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primers, sample, settings)))
+    expect_equal(set_summary(checked)$coverage, 1)
+})

@@ -355,6 +355,46 @@ void scan_templates(const Primer &primer,
         control);
 }
 
+void scan_pairs(std::span<const Primer> primers,
+                std::span<const PrimerTemplate> pairs,
+                const TemplateSet &templates, const SearchRules &rules,
+                ThreadPool &pool, const PairSink &sink, const Control &control,
+                ScanKernel kernel) {
+    kernel = resolve(kernel);
+    std::vector<std::vector<Match>> scratch(pool.size());
+    // the pattern of the primer a worker looked at last: the pairs of one
+    // primer come one after another
+    struct Last {
+        std::size_t primer = static_cast<std::size_t>(-1);
+        Pattern pattern;
+    };
+    std::vector<Last> last(pool.size());
+    pool.parallel_for(
+        pairs.size(), 16,
+        [&](const Chunk &part) {
+            std::vector<Match> &matches = scratch[part.worker];
+            Last &own = last[part.worker];
+            for (std::size_t item = part.begin; item < part.end; ++item) {
+                if (part.stop.requested()) {
+                    return;
+                }
+                const auto [p, t] = pairs[item];
+                if (own.primer != p) {
+                    own.primer = p;
+                    own.pattern = prepare(primers[p], rules);
+                }
+                matches.clear();
+                pair_scan(kernel, own.pattern.limit)(
+                    primers[p], own.pattern, templates, t, rules,
+                    Match{p, t, 0, 0}, matches);
+                if (!matches.empty()) {
+                    sink(part.worker, item, matches);
+                }
+            }
+        },
+        control);
+}
+
 void scan_selected(std::span<const Primer> primers,
                    std::span<const std::uint32_t> selected,
                    const TemplateSet &templates, const SearchRules &rules,
