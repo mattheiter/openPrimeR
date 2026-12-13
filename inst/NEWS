@@ -4,6 +4,9 @@
   median over the templates it binds), the more the smaller that gap. Before, every site that binds at
   off_target_cutoff and can give a product counted. Fewer primers are flagged, so the off-target repair swaps fewer
   of them and the score of a set changes. The 3 kcal/mol are a judgement that no lab data calibrates.
+- design_summary() lists the cross dimers that a design could not repair: the two primers, the free energy and the
+  templates that the set would lose without each, with a warning where the 3' end of a primer can pair below
+  cross_dimer_cutoff, so that the polymerase can extend it (result$report$dimers$left).
 - The column melting_temp_diff of a designed set was NA; it holds the differences of the melting temperatures again.
 - "Covered" has one meaning for a primer: the templates that it helps to amplify. In a set with forward and reverse
   primers, n_covered of primer_coverage() and the columns primer_coverage, Coverage_Ratio and Covered_Seqs of

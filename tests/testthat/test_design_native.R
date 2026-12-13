@@ -595,3 +595,31 @@ test_that("scoring with no penalised property works", {
     forward <- as.character(primer.df$Forward)[1:3]
     expect_no_error(primer_deviations(forward, minimal))
 })
+
+test_that("the dimers that stay are listed with what dropping would lose", {
+    data(Ippolito)
+    pcr <- openPrimeR:::PCR(settings)
+    # the second primer pairs with the 5' part of the first
+    sequences <- list(fw = c("gcggcagcgcaaaaaaaa", "gcgctgccgc",
+            "atatatatatatatatat"))
+    pairs <- openPrimeR:::dimer_pairs(sequences, pcr)
+    left <- openPrimeR:::dimer_leftovers(pairs, sequences,
+        c("p1", "p2", "p3"), c(7, 0, 2), pcr, -11)
+    expect_equal(left$primer_a, "p1")
+    expect_equal(left$primer_b, "p2")
+    expect_equal(c(left$lost_a, left$lost_b), c(7, 0))
+    # only the second primer's 3' end is paired in the strongest structure
+    expect_equal(left$end_b, left$energy, tolerance = 1e-6)
+    expect_gt(left$end_a, left$energy + 5)
+    # a warning for the primer whose 3' end is paired below the cutoff only
+    lines <- openPrimeR:::dimer_lines(left, -11)
+    expect_length(lines, 3)
+    expect_match(lines[1], "p1 with p2")
+    expect_match(lines[2], "WARNING: the polymerase can extend p2")
+    expect_match(lines[3], "first primer 7, second 0")
+    expect_length(openPrimeR:::dimer_lines(left, left$energy - 1), 2)
+    none <- openPrimeR:::dimer_leftovers(pairs, sequences,
+        c("p1", "p2", "p3"), c(7, 0, 2), pcr, -100)
+    expect_equal(nrow(none), 0)
+    expect_length(openPrimeR:::dimer_lines(none, -100), 0)
+})

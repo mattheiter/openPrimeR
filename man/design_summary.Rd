@@ -21,6 +21,17 @@ bound, the coverage by set size, the templates that stay uncovered and why,
 melting window, merges, amplicons, cross dimers, off-target sites and
 binding strength.
 }
+\details{
+A cross dimer that the design could not repair is listed with its two
+primers, its free energy and the templates that the set would lose without
+each of them; whether to drop one is for the user to decide. A polymerase
+adds bases only to the last (3') base of a primer. Where that base can pair
+with the other primer in a structure below \code{cross_dimer_cutoff}, a
+warning names the primer: such a dimer can be extended into a short product,
+which is amplified and uses up primer. A weaker structure with a paired 3'
+end raises no warning; its free energy is in
+\code{result$report$dimers$left} (\code{end_a}, \code{end_b}).
+}
 \examples{
 data(Ippolito)
 result <- design_primers(template.df[1:20, ], "fw", settings)

@@ -142,13 +142,14 @@ Rcpp::DataFrame rcpp_primer_hairpins(const Rcpp::CharacterVector &primers,
 // (0 where nothing pairs),
 // with the structure as three lines of text if `structures`. NA for empty
 // primers, primers with more than 60 bases and pairs with too many variants.
-// The concentrations are those of rcpp_binding_energies.
+// The concentrations are those of rcpp_binding_energies. With `first_end`, only
+// structures with a paired 3' end of the first primer count, without text.
 // [[Rcpp::export(rng = false)]]
 Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector &first,
                                     const Rcpp::CharacterVector &second,
                                     const Rcpp::NumericVector &concentrations,
                                     double temperature, bool structures,
-                                    int threads) {
+                                    int threads, bool first_end = false) {
     if (first.size() != second.size()) {
         Rcpp::stop("every primer needs a partner");
     }
@@ -166,7 +167,8 @@ Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector &first,
     openprimer::ThreadPool pool(
         static_cast<unsigned>(threads > 0 ? threads : 1));
     const auto found = openprimer::dimers(queries, conditions, structures, pool,
-                                          openprimer::r::control(R_PosInf));
+                                          openprimer::r::control(R_PosInf),
+                                          first_end);
     const R_xlen_t size = static_cast<R_xlen_t>(found.size());
     Rcpp::NumericVector energy(size, NA_REAL);
     Rcpp::CharacterVector structure(size, NA_STRING);

@@ -113,8 +113,8 @@ rcpp_primer_hairpins <- function(primers, temperatures, concentrations, structur
     .Call(`_openPrimeR_rcpp_primer_hairpins`, primers, temperatures, concentrations, structures, threads)
 }
 
-rcpp_dimer_energies <- function(first, second, concentrations, temperature, structures, threads) {
-    .Call(`_openPrimeR_rcpp_dimer_energies`, first, second, concentrations, temperature, structures, threads)
+rcpp_dimer_energies <- function(first, second, concentrations, temperature, structures, threads, first_end = FALSE) {
+    .Call(`_openPrimeR_rcpp_dimer_energies`, first, second, concentrations, temperature, structures, threads, first_end)
 }
 
 rcpp_binding_quality <- function(free_energy, mismatches, cutoff, saturation, mismatch_factor) {

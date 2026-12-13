@@ -152,6 +152,8 @@ binding_summary <- function(opti, template.df, settings, options) {
     per_template[!covered] <- NA_real_
     list(
         covered = covered, quality = per_template,
+        # the templates that the set would lose without each primer
+        unique = unique_coverage(cover, opti),
         mean_quality = if (any(covered)) {
             mean(per_template[covered],
                 na.rm = TRUE
@@ -164,6 +166,60 @@ binding_summary <- function(opti, template.df, settings, options) {
         saturated = mean(quality >= 1),
         weak = sum(covered & per_template < options$weak, na.rm = TRUE)
     )
+}
+
+# The cross dimers that stay in the final set, strongest first: the two primers
+# and their free energy, the free energy of the strongest dimer in which the 3'
+# end of each is paired (0 if none forms), and the templates that the set would
+# lose without each. `pairs` are those of dimer_pairs(sequences), whose numbers
+# are the rows of the set.
+dimer_leftovers <- function(pairs, sequences, ids, unique, pcr, cutoff) {
+    bad <- pairs[which(pairs$energy < cutoff), , drop = FALSE]
+    bad <- bad[order(bad$energy), , drop = FALSE]
+    sequences <- as.character(unlist(sequences))
+    ids <- as.character(ids)
+    paired <- function(first, second) {
+        if (length(first) == 0) {
+            return(numeric(0))
+        }
+        rcpp_dimer_energies(sequences[first], sequences[second],
+            pcr_concentrations(pcr), 310.15, FALSE, core_threads(),
+            TRUE)$free_energy
+    }
+    data.frame(primer_a = ids[bad$a], primer_b = ids[bad$b],
+        energy = bad$energy, end_a = paired(bad$a, bad$b),
+        end_b = paired(bad$b, bad$a), lost_a = unname(unique[bad$a]),
+        lost_b = unname(unique[bad$b]), stringsAsFactors = FALSE)
+}
+
+# Lines of the design summary for the dimers that stay, so that a user can
+# weigh each against the templates that dropping one of its primers would lose.
+# A primer is warned about where the dimer with its 3' end paired is itself
+# below the cutoff of the cross dimers.
+dimer_lines <- function(left, cutoff, shown = 5) {
+    if (is.null(left) || nrow(left) == 0) {
+        return(character(0))
+    }
+    some <- utils::head(left, shown)
+    lines <- unlist(lapply(seq_len(nrow(some)), function(i) {
+        x <- some[i, ]
+        energies <- c(x$end_a, x$end_b)
+        extended <- which(energies < cutoff)
+        warned <- sprintf(
+            "    WARNING: the polymerase can extend %s in it (%.1f kcal/mol)",
+            c(x$primer_a, x$primer_b)[extended], energies[extended])
+        c(sprintf("  %s with %s: %.1f kcal/mol", x$primer_a, x$primer_b,
+                x$energy),
+            warned,
+            sprintf(
+                "    templates lost if dropped: first primer %d, second %d",
+                as.integer(x$lost_a), as.integer(x$lost_b)))
+    }))
+    if (nrow(left) > shown) {
+        lines <- c(lines, paste0("  and ", nrow(left) - shown,
+                " more in result$report$dimers$left"))
+    }
+    lines
 }
 
 # The score of the final set with its components (E7-09, roadmap section 4.2).
@@ -315,6 +371,16 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' melting window, merges, amplicons, cross dimers, off-target sites and
 #' binding strength.
 #'
+#' A cross dimer that the design could not repair is listed with its two
+#' primers, its free energy and the templates that the set would lose without
+#' each of them; whether to drop one is for the user to decide. A polymerase
+#' adds bases only to the last (3') base of a primer. Where that base can pair
+#' with the other primer in a structure below \code{cross_dimer_cutoff}, a
+#' warning names the primer: such a dimer can be extended into a short product,
+#' which is amplified and uses up primer. A weaker structure with a paired 3'
+#' end raises no warning; its free energy is in
+#' \code{result$report$dimers$left} (\code{end_a}, \code{end_b}).
+#'
 #' @param result The result of \code{\link{design_primers}}.
 #' @param quiet Whether the text is only returned.
 #' @return The lines of text, invisibly if printed.
@@ -382,6 +448,10 @@ design_summary <- function(result, quiet = FALSE) {
             report$dimers$before, " before repair, ", report$dimers$final,
             " in the final set"
         )
+        for (line in dimer_lines(report$dimers$left,
+                report$dimers$cutoff)) {
+            add(line)
+        }
     }
     if (!is.null(report$off_target)) {
         add(
@@ -762,6 +832,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     binding <- gate(summary_of())
     shown <- c("mean_quality", "perfect", "median_energy", "saturated", "weak")
     reports$binding <- binding[shown]
+    reports$dimers$left <- dimer_leftovers(final, ordered, opti$ID,
+        binding$unique, PCR(settings), options$cross.dimer)
     if (binding$weak > 0) {
         message(
             binding$weak, " templates are covered only by weak binding ",
