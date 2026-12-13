@@ -34,3 +34,9 @@ Lassa_virus (data set Lassa_virus; the genes as Lassa_virus_genes.gff3)
   Lassa_virus_genes.gff3: the CDS of GPC and NP (S) and Z and L (L) of each template, as open reading frames of the
   size of the gene (Z is the open reading frame of its size nearest to the 5' end and approximate). It is for
   interpreting where primers bind and is not a table of binding regions. Source: NCBI Nucleotide (GenBank).
+
+Lassa_virus_primers.fasta, Lassa_virus_settings.xml
+  The primer set that design_primers() made for Lassa_virus (10 forward and 11 reverse primers, design of
+  2026-12-13 on 1,443 sequences, before 7 were left out) and the settings of that design (the preset
+  A_Taq_PCR_design with amplicon_max 1000 and the limits of self and cross dimers at -9 kcal/mol, boundary -11).
+  Used by the vignette on Lassa virus, which does not run the design (about 10 minutes).

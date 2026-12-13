@@ -3,8 +3,10 @@
 #
 # Usage: Rscript design.R [templates dir]
 # Environment variables (defaults in brackets):
-#   SETTINGS   settings XML [settings.xml here: A_Taq_PCR_design.xml with
-#              amplicon_max 1000]
+#   SETTINGS   settings XML [settings.xml here, shipped as
+#              inst/extdata/showcase/Lassa_virus_settings.xml: the preset
+#              A_Taq_PCR_design with amplicon_max 1000 and the limits of
+#              self and cross dimers at -9 kcal/mol (boundary -11)]
 #   MAX_DEGEN  largest degeneracy of a primer                       [16]
 #   TIMEOUT    seconds after which the design stops with what it has [3600]
 #

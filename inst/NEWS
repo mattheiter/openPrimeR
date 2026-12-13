@@ -17,6 +17,9 @@
   virus genome as templates, one sequence per template, with 200-base binding windows for a detection design, and the
   genes of the templates in the file Lassa_virus_genes.gff3 of the showcase folder. The scripts that made it are in
   data-raw/lassa/.
+- New vignette "Detecting Lassa virus: one primer set for two diverse segments" (vignettes/lassa_virus.Rmd). It does not
+  run the design (ten minutes); the designed primers and the settings ship as Lassa_virus_primers.fasta and
+  Lassa_virus_settings.xml in the showcase folder.
 - design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
   the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
   nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves
