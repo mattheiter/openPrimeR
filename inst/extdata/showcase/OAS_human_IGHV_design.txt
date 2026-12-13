@@ -1,0 +1,16 @@
+Design of primers for OAS_human_IGHV (design_oas_ighv.R of data-raw/oas_ighv)
+Date: 2026-12-13
+Templates: 19464 (binding window: position 1 to the end of FR1 of each template)
+Call: design_primers(templates, 'fw', settings, required.cvg = 1,
+    max.degen = 16, max.primers = 0, timeout = 10800)
+Settings: A_Taq_PCR_design.xml; Expressed_fw = FALSE (detection assay)
+Design time: 1250.8 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-13, log design_20k_final.log)
+
+Score 55.9 of 100, relative to the settings used
+Forward primers: 26 (greedy 31, at least 10 needed); 19464 templates can be covered, 0 are not.
+  Melting temperatures within 58 to 63 C
+  Covered by the best subsets: 1: 15347*, 2: 18406*, 3: 18757*, 4: 19030*, 5: 19238*, 6: 19292*, 7: 19329*, 8: 19351*, 9: 19373*, 10: 19386*, 11: 19397*, 12: 19408*, 13: 19416*, 14: 19423*, 15: 19429*, 16: 19435*, 17: 19441*, 18: 19445*, 19: 19449*, 20: 19452*, 21: 19455*, 22: 19457*, 23: 19459*, 24: 19461*, 25: 19463*, 26: 19464*  (* best found, not proven)
+Cross dimers below -11 kcal/mol: 1 before repair, 1 in the final set
+Off-target sites that bind at -9 kcal/mol: 325; likely products: 495
+Primers that can give unintended products: 16 (23 before repair)
+Binding: mean quality 0.88, perfect matches 21%, median -17.2 kcal/mol, 41 templates covered only weakly

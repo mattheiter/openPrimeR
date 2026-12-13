@@ -20,12 +20,19 @@
 - New vignette "Detecting Lassa virus: one primer set for two diverse segments" (vignettes/lassa_virus.Rmd). It does not
   run the design (ten minutes); the designed primers and the settings ship as Lassa_virus_primers.fasta and
   Lassa_virus_settings.xml in the showcase folder.
+- New data set OAS_human_IGHV (data(OAS_human_IGHV)): 19,464 V segments of human antibody heavy chains from 5' RACE
+  libraries of the Observed Antibody Space, with FR1 as the binding region of forward primers (a design for detecting
+  rearrangements), and the designed primer set (26 primers, covering every template) and a record of the design in the
+  files OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt of the showcase folder. The scripts that made it are
+  in data-raw/oas_ighv/ and data-raw/OAS_human_IGHV.R. Please cite OAS and the studies when you use it.
 - New vignette "Primers for T cell receptor genes: binding regions from an annotation file" (vignettes/tcr_genes.Rmd): a
   design for the human TRBV genes with the leader read from the GFF3 file of the showcase data.
 - New vignette "Primers to amplify a viral gene: regions anchored at both ends" (vignettes/viral_genes.Rmd): designs for
   the VP1 gene of coxsackievirus A10 and enterovirus A71 and the pol gene of HIV-1 subtype B.
 - New vignette "Primers for mouse antibody genes: a harder leader than the human one" (vignettes/mouse_ighv.Rmd): a
   leader design for the mouse Ighv genes, compared by the coverage against the size of the set with the human IGHV genes.
+- New vignette "A large template set: primers in framework region 1 for 19,464 antibody sequences" (vignettes/oas_ighv.Rmd):
+  evaluates the designed set of the OAS_human_IGHV data set (the design takes 21 minutes and is not run).
 - design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
   the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
   nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves

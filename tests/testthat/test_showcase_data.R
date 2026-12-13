@@ -105,3 +105,46 @@ test_that("the Lassa virus data set is a set of whole segments with regions", {
     expect_true(all(genes$V1 %in% Lassa_virus$ID))
     expect_true(all(genes$V5 > genes$V4))
 })
+
+test_that("the OAS IGHV data set has an FR1 region for every template", {
+    data(OAS_human_IGHV, envir = environment())
+    expect_true(methods::is(OAS_human_IGHV, "Templates"))
+    expect_true(methods::validObject(OAS_human_IGHV))
+    expect_equal(nrow(OAS_human_IGHV), 19464)
+    expect_false(any(duplicated(OAS_human_IGHV$ID)))
+    expect_setequal(unique(OAS_human_IGHV$Group),
+        c(paste0("IGHV", 1:7), "unassigned"))
+    # FR1 is the binding window: from the first base to its end, a limit, not
+    # an anchor, and not expressed
+    expect_true(all(OAS_human_IGHV$Allowed_Start_fw == 1))
+    fr1_end <- OAS_human_IGHV$Allowed_End_fw
+    expect_true(all(fr1_end >= 60 & fr1_end <= 90))
+    expect_true(all(fr1_end <= OAS_human_IGHV$Sequence_Length))
+    expect_false(any(OAS_human_IGHV$Expressed_fw))
+    # the end of FR1 is the annotation of the header
+    header <- OAS_human_IGHV$Header
+    end <- as.integer(sub(".*fr1_end=([0-9]+).*", "\\1", header))
+    expect_equal(fr1_end, end)
+})
+
+test_that("the OAS IGHV primers cover a sample of the templates", {
+    data(OAS_human_IGHV, envir = environment())
+    file <- system.file("extdata", "showcase", "OAS_human_IGHV_primers.fasta",
+        package = "openPrimeR")
+    primers <- suppressWarnings(suppressMessages(read_primers(file)))
+    expect_equal(nrow(primers), 26)
+    expect_true(all(primers$Direction == "fw"))
+    record <- system.file("extdata", "showcase", "OAS_human_IGHV_design.txt",
+        package = "openPrimeR")
+    expect_true(file.exists(record))
+    # the set covered all 19,464 templates in the design (data-raw/
+    # OAS_human_IGHV.R checks it); here, a sample of them
+    path <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
+        package = "openPrimeR")
+    settings <- suppressMessages(read_settings(path))
+    set.seed(1)
+    sample <- OAS_human_IGHV[sample(nrow(OAS_human_IGHV), 300), ]
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primers, sample, settings)))
+    expect_equal(set_summary(checked)$coverage, 1)
+})

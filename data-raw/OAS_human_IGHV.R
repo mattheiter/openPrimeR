@@ -1,0 +1,73 @@
+# The OAS human IGHV showcase data set (ticket P01-03): 19,464 V segments of
+# human heavy chains from 5' RACE (template switch) libraries of the Observed
+# Antibody Space, as templates for forward primers in framework region 1 (FR1)
+# for the detection of IGH rearrangements, and the primer set that
+# design_primers() made for them. Run from the package root, after the scripts
+# of data-raw/oas_ighv (see the README there) have made the FASTA file and the
+# design has run (design_oas_ighv.R):
+#   Rscript data-raw/OAS_human_IGHV.R [work dir, default dev/oas_ighv]
+# It writes data/OAS_human_IGHV.rda, inst/extdata/showcase/
+# OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt.
+#
+# The binding region of every template is its FR1: position 1 to the last base
+# of FR1 (fr1_end in the FASTA header, the annotation of OAS), not expressed
+# (a detection assay). The same columns design_oas_ighv.R set.
+args <- commandArgs(TRUE)
+work <- if (length(args) > 0) args[1] else file.path("dev", "oas_ighv")
+suppressMessages(devtools::load_all(quiet = TRUE))
+quiet <- function(x) suppressWarnings(suppressMessages(x))
+
+templates <- quiet(read_templates(
+    file.path(work, "oas_human_ighv_openprimer.fasta")))
+fr1_end <- as.integer(sub(".*fr1_end=([0-9]+).*", "\\1", templates$Header))
+stopifnot(!anyNA(fr1_end), all(fr1_end <= templates$Sequence_Length))
+templates$Expressed_fw <- FALSE
+templates$Allowed_Start_fw <- 1L
+templates$Allowed_End_fw <- fr1_end
+# the IGHV family (OAS annotation, family= of the header) is the group
+templates$Group <- sub(".*family=([^ ]+).*", "\\1", templates$Header)
+OAS_human_IGHV <- templates # nolint: object_name_linter.
+stopifnot(validObject(OAS_human_IGHV), !anyDuplicated(OAS_human_IGHV$ID))
+save(OAS_human_IGHV, file = file.path("data", "OAS_human_IGHV.rda"),
+    compress = "xz", compression_level = 9)
+
+# the primer set of the design on all templates and a record of that design
+result <- readRDS(file.path(work, "work", "design_19464.rds"))
+primers <- result$opti
+primer_file <- file.path("inst", "extdata", "showcase",
+    "OAS_human_IGHV_primers.fasta")
+write_primers(primers, primer_file, "FASTA")
+back <- quiet(read_primers(primer_file))
+stopifnot(nrow(back) == nrow(primers))
+# the set covers every template of the data set, with the settings of the design
+settings_file <- system.file("extdata", "settings", "A_Taq_PCR_design.xml",
+    package = "openPrimeR")
+settings <- quiet(read_settings(settings_file))
+checked <- quiet(check_constraints(back, OAS_human_IGHV, settings))
+coverage <- set_summary(checked)$coverage
+cat("coverage of the shipped primers:", coverage, "\n")
+stopifnot(coverage == 1)
+
+# the record of the design: how it was called, what it found
+log_lines <- readLines(file.path(work, "work", "design_20k_final.log"))
+seconds <- sub("design time ([0-9.]+) s", "\\1",
+    grep("^design time", log_lines, value = TRUE))
+header <- paste("Design of primers for OAS_human_IGHV",
+    "(design_oas_ighv.R of data-raw/oas_ighv)")
+window <- "(binding window: position 1 to the end of FR1 of each template)"
+machine <- paste0("Design time: ", seconds, " s (Intel Core i7-10510U, ",
+    "4 cores, 16 GB; the design of 2026-12-13, log design_20k_final.log)")
+record <- c(
+    header,
+    paste("Date:", format(Sys.Date())),
+    paste("Templates:", nrow(OAS_human_IGHV), window),
+    "Call: design_primers(templates, 'fw', settings, required.cvg = 1,",
+    "    max.degen = 16, max.primers = 0, timeout = 10800)",
+    "Settings: A_Taq_PCR_design.xml; Expressed_fw = FALSE (detection assay)",
+    machine,
+    "",
+    capture.output(invisible(design_summary(result)))
+)
+record_file <- file.path("inst", "extdata", "showcase",
+    "OAS_human_IGHV_design.txt")
+writeLines(record, record_file)
