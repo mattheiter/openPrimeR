@@ -210,6 +210,32 @@ a dimer of -11.1 kcal/mol, a little below the limit of -11, which the repair of 
 primers bind at sites outside their regions (off-target); and some templates are covered only by weak binding. These
 are the reasons the score is not higher; they are in the lines above.
 
+## Where are the off-target sites?
+
+The record counts the off-target sites that bind with a free energy of -9 kcal/mol or lower. A site is off target if it
+lies outside the binding region of its template, or on the other strand. `binding_events()` lists every site, so we can
+see where they are:
+
+```{r off_target}
+events <- as.data.frame(binding_events(checked))
+off <- events[events$status == "off target" & !is.na(events$free_energy) &
+    events$free_energy <= -9, ]
+fr1_end <- setNames(templates$Allowed_End_fw, templates$ID)[off$template]
+off$where <- ifelse(off$strand == "-", "other strand",
+    ifelse(off$start > fr1_end, "same strand, behind FR1",
+        "same strand, across the end of FR1"))
+table(off$where)
+```
+
+The sites make sense. Those on the same strand lie behind FR1, in the rest of the V segment of the template, or start in
+FR1 and reach past its end; a forward primer that binds there would start a shorter product. The sites on the other
+strand are positions where the primer could anneal in the opposite orientation, which matters once a reverse primer is
+part of the PCR. The primers with most of them:
+
+```{r off_target_primers}
+head(sort(table(off$primer), decreasing = TRUE), 4)
+```
+
 ## How many primers do we need?
 
 The design asks for every template, and the last primers cover a few. The line "Covered by the best subsets" of the
