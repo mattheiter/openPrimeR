@@ -431,8 +431,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_dimer_energies
-Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector& first, const Rcpp::CharacterVector& second, const Rcpp::NumericVector& concentrations, double temperature, bool structures, int threads);
-RcppExport SEXP _openPrimeR_rcpp_dimer_energies(SEXP firstSEXP, SEXP secondSEXP, SEXP concentrationsSEXP, SEXP temperatureSEXP, SEXP structuresSEXP, SEXP threadsSEXP) {
+Rcpp::DataFrame rcpp_dimer_energies(const Rcpp::CharacterVector& first, const Rcpp::CharacterVector& second, const Rcpp::NumericVector& concentrations, double temperature, bool structures, int threads, bool first_end);
+RcppExport SEXP _openPrimeR_rcpp_dimer_energies(SEXP firstSEXP, SEXP secondSEXP, SEXP concentrationsSEXP, SEXP temperatureSEXP, SEXP structuresSEXP, SEXP threadsSEXP, SEXP first_endSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< const Rcpp::CharacterVector& >::type first(firstSEXP);
@@ -441,7 +441,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type temperature(temperatureSEXP);
     Rcpp::traits::input_parameter< bool >::type structures(structuresSEXP);
     Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_dimer_energies(first, second, concentrations, temperature, structures, threads));
+    Rcpp::traits::input_parameter< bool >::type first_end(first_endSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_dimer_energies(first, second, concentrations, temperature, structures, threads, first_end));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -488,7 +489,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_binding_energies", (DL_FUNC) &_openPrimeR_rcpp_binding_energies, 5},
     {"_openPrimeR_rcpp_melting_temperatures", (DL_FUNC) &_openPrimeR_rcpp_melting_temperatures, 3},
     {"_openPrimeR_rcpp_primer_hairpins", (DL_FUNC) &_openPrimeR_rcpp_primer_hairpins, 5},
-    {"_openPrimeR_rcpp_dimer_energies", (DL_FUNC) &_openPrimeR_rcpp_dimer_energies, 6},
+    {"_openPrimeR_rcpp_dimer_energies", (DL_FUNC) &_openPrimeR_rcpp_dimer_energies, 7},
     {"_openPrimeR_rcpp_binding_quality", (DL_FUNC) &_openPrimeR_rcpp_binding_quality, 5},
     {NULL, NULL, 0}
 };

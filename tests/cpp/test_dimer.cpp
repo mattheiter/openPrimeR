@@ -218,3 +218,19 @@ TEST_CASE("distinct pairs are computed once and results keep order") {
     const Dimer reversed = must(drawn[2]);
     CHECK(first.text != reversed.text);
 }
+
+TEST_CASE("a dimer with a paired 3' end is one that could be extended") {
+    const auto c = conditions();
+    // the second primer is the complement of the 5' part of the first
+    const std::string first = "GCGGCAGCGCAAAAAAAA";
+    const std::string second = "GCGCTGCCGC";
+    const double any = must(openprimer::dimer(first, second, c)).free_energy;
+    const double ours =
+        must(openprimer::dimer(first, second, c, false, nullptr, true))
+            .free_energy;
+    const double theirs =
+        must(openprimer::dimer(second, first, c, false, nullptr, true))
+            .free_energy;
+    CHECK(theirs == doctest::Approx(any).epsilon(1e-6));
+    CHECK(ours > any + 5);
+}

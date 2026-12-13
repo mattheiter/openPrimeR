@@ -32,7 +32,7 @@ struct QueryEqual {
 
 std::optional<Dimer> dimer(std::string_view first, std::string_view second,
                            const ThermoConditions &conditions, bool structure,
-                           const StopSignal *stop) {
+                           const StopSignal *stop, bool first_end) {
     if (first.empty() || second.empty()) {
         return std::nullopt;
     }
@@ -43,7 +43,12 @@ std::optional<Dimer> dimer(std::string_view first, std::string_view second,
         left->size() * right->size() > max_dimer_variant_pairs) {
         return std::nullopt;
     }
-    const bool same = first == second;
+    if (structure && first_end) {
+        throw std::invalid_argument("no drawing of a structure with a fixed end");
+    }
+    const bool same = first == second && !first_end;
+    const Alignment alignment =
+        first_end ? Alignment::first_end : Alignment::any;
     constexpr double calories = 1000;
     Dimer result;
     for (std::size_t i = 0; i < left->size(); ++i) {
@@ -60,8 +65,8 @@ std::optional<Dimer> dimer(std::string_view first, std::string_view second,
                     energy = found->structure.free_energy / calories;
                     text = found->text;
                 }
-            } else if (const auto plain =
-                           duplex((*left)[i], (*right)[j], conditions)) {
+            } else if (const auto plain = duplex((*left)[i], (*right)[j],
+                                                 conditions, alignment)) {
                 energy = plain->free_energy / calories;
             }
             if (energy < result.free_energy) {
@@ -76,14 +81,15 @@ std::optional<Dimer> dimer(std::string_view first, std::string_view second,
 std::vector<std::optional<Dimer>> dimers(std::span<const DimerQuery> queries,
                                          const ThermoConditions &conditions,
                                          bool structure, ThreadPool &pool,
-                                         const Control &control) {
+                                         const Control &control,
+                                         bool first_end) {
     std::unordered_map<DimerQuery, std::size_t, QueryHash, QueryEqual> known;
     std::vector<DimerQuery> distinct_queries;
     std::vector<std::size_t> first_query; // of every distinct query
     std::vector<std::size_t> which(queries.size());
     for (std::size_t i = 0; i < queries.size(); ++i) {
         DimerQuery key = queries[i];
-        if (!structure && key.second < key.first) {
+        if (!structure && !first_end && key.second < key.first) {
             std::swap(key.first, key.second);
         }
         const auto added = known.emplace(key, distinct_queries.size());
@@ -103,7 +109,7 @@ std::vector<std::optional<Dimer>> dimers(std::span<const DimerQuery> queries,
                 try {
                     distinct[i] = dimer(distinct_queries[i].first,
                                         distinct_queries[i].second, conditions,
-                                        structure, &chunk.stop);
+                                        structure, &chunk.stop, first_end);
                 } catch (const std::invalid_argument &problem) {
                     throw std::invalid_argument(
                         "query " + std::to_string(first_query[i] + 1) + ": " +
