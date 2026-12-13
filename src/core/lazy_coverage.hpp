@@ -59,6 +59,11 @@ private:
     CoverageMatrix rows_;
     // the pairs that are decided
     CoverageMatrix decided_;
+    // One gate for all calls, so that the simple energies that its workers
+    // keep are reused: a design asks about a few hundred pairs at a time,
+    // thousands of times (ticket P01-04).
+    std::unique_ptr<BindingGate> gate_object_;
+    unsigned gate_workers_ = 0;
     std::size_t computed_ = 0;
 };
 
