@@ -757,7 +757,8 @@ design_swap <- function(state, direction, position, pairs, window, options,
     set <- state$founds[[direction]]$set
     coverage <- design_coverage(prep, timeout, options)
     found <- rcpp_design_replacements(coverage, set, position, prep$cost,
-        design_in_window(prep, window), options$repair.candidates)
+        design_in_window(prep, window), options$repair.candidates,
+        core_threads(), timeout)
     if (!found$needed) {
         return(list(set = set[-position], energy = NULL))
     }

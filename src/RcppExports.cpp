@@ -209,8 +209,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rcpp_design_replacements
-Rcpp::List rcpp_design_replacements(SEXP pointer, const Rcpp::IntegerVector& set, int position, const Rcpp::NumericVector& cost, const Rcpp::LogicalVector& allowed, int limit);
-RcppExport SEXP _openPrimeR_rcpp_design_replacements(SEXP pointerSEXP, SEXP setSEXP, SEXP positionSEXP, SEXP costSEXP, SEXP allowedSEXP, SEXP limitSEXP) {
+Rcpp::List rcpp_design_replacements(SEXP pointer, const Rcpp::IntegerVector& set, int position, const Rcpp::NumericVector& cost, const Rcpp::LogicalVector& allowed, int limit, int threads, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_design_replacements(SEXP pointerSEXP, SEXP setSEXP, SEXP positionSEXP, SEXP costSEXP, SEXP allowedSEXP, SEXP limitSEXP, SEXP threadsSEXP, SEXP timeoutSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type pointer(pointerSEXP);
@@ -219,7 +219,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type cost(costSEXP);
     Rcpp::traits::input_parameter< const Rcpp::LogicalVector& >::type allowed(allowedSEXP);
     Rcpp::traits::input_parameter< int >::type limit(limitSEXP);
-    rcpp_result_gen = Rcpp::wrap(rcpp_design_replacements(pointer, set, position, cost, allowed, limit));
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_design_replacements(pointer, set, position, cost, allowed, limit, threads, timeout));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -471,7 +473,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_design_coverage", (DL_FUNC) &_openPrimeR_rcpp_design_coverage, 18},
     {"_openPrimeR_rcpp_design_release", (DL_FUNC) &_openPrimeR_rcpp_design_release, 1},
     {"_openPrimeR_rcpp_design_select", (DL_FUNC) &_openPrimeR_rcpp_design_select, 13},
-    {"_openPrimeR_rcpp_design_replacements", (DL_FUNC) &_openPrimeR_rcpp_design_replacements, 6},
+    {"_openPrimeR_rcpp_design_replacements", (DL_FUNC) &_openPrimeR_rcpp_design_replacements, 8},
     {"_openPrimeR_rcpp_design_replacement_quality", (DL_FUNC) &_openPrimeR_rcpp_design_replacement_quality, 6},
     {"_openPrimeR_rcpp_design_assess", (DL_FUNC) &_openPrimeR_rcpp_design_assess, 7},
     {"_openPrimeR_rcpp_best_subsets", (DL_FUNC) &_openPrimeR_rcpp_best_subsets, 5},

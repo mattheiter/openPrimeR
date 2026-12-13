@@ -32,6 +32,7 @@ set(CORE_SOURCES
     src/core/greedy.cpp
     src/core/local_search.cpp
     src/core/hairpin.cpp
+    src/core/lazy_coverage.cpp
     src/core/machine.cpp
     src/core/merging.cpp
     src/core/matching.cpp
