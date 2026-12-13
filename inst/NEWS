@@ -29,7 +29,7 @@
   rearrangements), and the designed primer set (26 primers, covering every template) and a record of the design in the
   files OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt of the showcase folder. The scripts that made it are
   in data-raw/oas_ighv/ and data-raw/OAS_human_IGHV.R. Please cite OAS and the studies when you use it.
-- New vignette "Primers for T cell receptor genes: binding regions from an annotation file" (vignettes/tcr_genes.Rmd): a
+- New vignette "A forward primer set for the human T cell receptor beta V genes" (vignettes/tcr_genes.Rmd): a
   design for the human TRBV genes with the leader read from the GFF3 file of the showcase data.
 - New vignette "Primers to amplify a viral gene: regions anchored at both ends" (vignettes/viral_genes.Rmd): designs for
   the VP1 gene of coxsackievirus A10 and enterovirus A71 and the pol gene of HIV-1 subtype B.
