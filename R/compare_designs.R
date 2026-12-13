@@ -30,9 +30,10 @@
 #'     list(settings, strict))
 #' comparison$overview
 compare_designs <- function(designs, templates, settings) {
-    if (!is.list(designs) || length(designs) == 0 ||
-        is.null(names(designs)) || any(!nzchar(names(designs))) ||
-        anyDuplicated(names(designs))) {
+    named <- is.list(designs) && length(designs) > 0 &&
+        !is.null(names(designs)) && all(nzchar(names(designs))) &&
+        !anyDuplicated(names(designs))
+    if (!named) {
         stop("'designs' must be a named list of results of design_primers(), ",
             "with a different name for each.", call. = FALSE)
     }
@@ -53,8 +54,11 @@ compare_designs <- function(designs, templates, settings) {
         }
         set <- design$opti
         set$Run <- name
-        suppressMessages(suppressWarnings(check_constraints(set, templates,
-            one, active.constraints = names(constraints(one)))))
+        active <- names(constraints(one))
+        checked <- suppressMessages(suppressWarnings(check_constraints(
+            set, templates, one,
+            active.constraints = active)))
+        checked
     }, designs, names(designs), settings)
     names(primers) <- names(designs)
     sets <- rep(list(templates), length(designs))

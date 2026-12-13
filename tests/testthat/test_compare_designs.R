@@ -9,7 +9,8 @@ test_that("designs made under different conditions are compared (P01-06)", {
         strict = suppressMessages(suppressWarnings(
             design_primers(templates, "fw", strict))))
     # the two have the same run name before: they cannot be told apart
-    expect_equal(unique(designs$default$opti$Run), unique(designs$strict$opti$Run))
+    expect_equal(unique(designs$default$opti$Run),
+        unique(designs$strict$opti$Run))
     comparison <- compare_designs(designs, templates, list(settings, strict))
     expect_s3_class(comparison, "design_comparison")
     expect_equal(comparison$overview$design, c("default", "strict"))
@@ -17,8 +18,8 @@ test_that("designs made under different conditions are compared (P01-06)", {
         unname(vapply(designs, function(d) nrow(d$opti), numeric(1))))
     expect_equal(comparison$table$Primers, c("default", "strict"))
     expect_true(all(comparison$overview$covered <= 20))
-    expect_s3_class(plot_cvg_vs_set_size(comparison$primers,
-        comparison$templates), "ggplot")
+    cvg_plot <- plot_cvg_vs_set_size(comparison$primers, comparison$templates)
+    expect_s3_class(cvg_plot, "ggplot")
     expect_output(print(comparison), "Comparison of 2 designs")
     # one settings object for all
     same <- compare_designs(designs, templates, settings)
