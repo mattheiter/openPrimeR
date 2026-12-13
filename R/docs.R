@@ -1177,10 +1177,10 @@ NULL
 #' primer may sit anywhere in FR1 but may not extend beyond it, so the region
 #' is a limit and not an anchor. The sequences come from libraries made by 5'
 #' RACE (template switch), so the 5' ends of the V segments are not biased by
-#' V gene primers. The files \code{OAS_human_IGHV_primers.fasta} (26 forward
+#' V gene primers. The files \code{OAS_human_IGHV_primers.fasta} (49 forward
 #' primers that cover every template) and \code{OAS_human_IGHV_design.txt}
 #' (how the design was called and what it found) are in the \code{showcase}
-#' folder; the design of all templates takes about 20 minutes on 4 cores, so
+#' folder; the design of all templates takes about 30 minutes on 4 cores, so
 #' design on a sample of the templates to try it.
 #'
 #' @source The sequences of TRBV and IGHV are the coding sequences of the

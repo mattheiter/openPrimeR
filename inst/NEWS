@@ -76,7 +76,7 @@
   Lassa_virus_settings.xml in the showcase folder.
 - New data set OAS_human_IGHV (data(OAS_human_IGHV)): 19,464 V segments of human antibody heavy chains from 5' RACE
   libraries of the Observed Antibody Space, with FR1 as the binding region of forward primers (a design for detecting
-  rearrangements), and the designed primer set (26 primers, covering every template) and a record of the design in the
+  rearrangements), and the designed primer set (49 primers, covering every template) and a record of the design in the
   files OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt of the showcase folder. The scripts that made it are
   in data-raw/oas_ighv/ and data-raw/OAS_human_IGHV.R. Please cite OAS and the studies when you use it.
 - New vignette "A forward primer set for the human T cell receptor beta V genes" (vignettes/tcr_genes.Rmd): a

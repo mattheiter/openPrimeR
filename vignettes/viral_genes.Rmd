@@ -18,8 +18,8 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 
 This guide designs primer sets that amplify a whole viral gene, from its first to its last base, for three genes that
 researchers amplify and sequence: the VP1 gene of two enteroviruses (coxsackievirus A10 and enterovirus A71) and the
-pol gene of HIV-1 subtype B. Nine primers cover all 144 sequences of enterovirus A71, five cover 104 of 106 of
-coxsackievirus A10, and 13 cover 880 of the 901 sequences of HIV-1 pol (97.7 percent). The primers must start at the
+pol gene of HIV-1 subtype B. Sixteen primers (five forward and eleven reverse) cover all 144 sequences of enterovirus A71, twenty cover 100 of 106
+of coxsackievirus A10, and 17 cover 865 of the 901 sequences of HIV-1 pol (96 percent). The primers must start at the
 first base of the gene and end at the last one, because the product is the gene, so the primers have no choice of
 position.
 
@@ -151,7 +151,7 @@ overview
 
 The designs of the two enteroviruses take a few seconds each, that of HIV-1 pol (901 templates) under half a minute. The
 coverage is the share of templates that the set covers. The design summary counts the primers before they are merged
-into degenerate primers, so its numbers are larger than those of the table (13 and 14 against 5 and 8 for HIV-1 pol).
+into degenerate primers, so its numbers can be larger than those of the table (15 and 15 against 8 and 9 for HIV-1 pol).
 
 ```{r helpers}
 show_primers <- function(name) {
@@ -186,9 +186,10 @@ The design does not cover all templates:
 uncovered(checked$CVA10)
 ```
 
-The primers bind one template only with a mismatch that changes an amino acid, and the other too weakly. The design
-names the limit of the melting temperature as what stopped it: the candidates that would cover them were rejected by
-that limit ("What could be changed: relax the limit melting_lowest"). This is the cost of anchoring: a primer at the end
+Two templates have a mismatch at the 3' end of the primers, which the rule does not accept, and the others bind too
+weakly at the annealing temperature (the column `reason`). The design names the limit of the melting temperature as
+what stopped it: the candidates that would cover them were rejected by that limit ("What could be changed: relax the
+limit melting_lowest"). This is the cost of anchoring: a primer at the end
 of a gene has no choice of position. The choices are to relax the limit or to leave the templates out, which is for the
 expert to judge.
 
@@ -206,7 +207,7 @@ show_primers("EV_A71")
 plot_primer_binding_regions(checked$EV_A71, templates$EV_A71)
 ```
 
-The set is small, a handful of primers on each side, and covers every template. Because a primer has no choice of
+The set has five forward and eleven reverse primers and covers every template. Because a primer has no choice of
 position, a template with a sequence unlike the others at the ends needs a primer of its own.
 
 ## HIV-1 pol: a hard case
@@ -232,14 +233,14 @@ table(uncovered(checked$HIV_1_pol)$reason)
 ```
 
 For these templates the primers do bind at the ends of the gene, but with a mismatch that changes an amino acid, which
-the rule for expressed regions does not accept. The design looks further: for 6 templates of the forward and 17 of the
-reverse side, candidate primers that would cover them were rejected by a limit of the settings (the melting temperature,
-and for the forward side the GC ratio).
+the rule for expressed regions does not accept, or too weakly at the annealing temperature. The Details of the design
+summary look further: for most of them, candidate primers that would cover them were rejected by a limit of the settings
+(the melting temperature, and for the forward side the GC ratio).
 
 The design also reports the off-target sites of the primers, which the viral designs evaluate by default. These are
 sites outside the binding regions, which the plot does not show:
 
 ```{r offtarget_hiv}
 report <- design_summary(designs$HIV_1_pol, quiet = TRUE)
-report[grep("Off-target|Primers that", report)]
+report[grep("Off-target sites|Primers that", report)]
 ```

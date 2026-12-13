@@ -17,9 +17,9 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 ```
 
 This guide designs primers that detect the Lassa virus: one set that amplifies any of 1,436 sequences of the virus,
-whichever segment of the genome and whichever strain. The design gives 21 primers (10 forward, 11 reverse) that detect
-every template. From the curve of coverage against set size we choose a subset of 5 forward-reverse pairs, 7 primers in
-all, that detects 97.3 percent of the templates.
+whichever segment of the genome and whichever strain. The design gives 36 primers (16 forward, 20 reverse) that detect
+every template. From the curve of coverage against set size we choose a subset of 11 forward-reverse pairs, 16 primers in
+all, that detects 93.5 percent of the templates.
 
 # 1. Data and goal
 
@@ -202,7 +202,7 @@ The list gives the settings that matter for detection, whether changed or kept:
 
 ## The design
 
-The design with up to 16 degenerate sequences per primer takes about ten minutes on four cores. The call is:
+The design with up to 16 degenerate sequences per primer takes about three minutes on four cores. The call is:
 
 ```{r design_call, eval = FALSE}
 design <- design_primers(Lassa_virus, "both", settings, required.cvg = 1,
@@ -218,7 +218,7 @@ checked <- quiet(check_constraints(primers, Lassa_virus, settings))
 table(primers$Direction)
 ```
 
-The design stopped at 10 forward and 11 reverse primers, which together cover the templates. Coverage by direction and
+The design stopped at 16 forward and 20 reverse primers, which together cover the templates. Coverage by direction and
 segment:
 
 ```{r coverage}
@@ -252,17 +252,17 @@ expert to judge. The plot shows what each added pair brings. The first pair cove
 the other, and a second pair brings the second segment; after that each added pair brings a few templates.
 
 ```{r curve_plot, fig.height = 4}
-quiet(plot_primer_subsets(subsets[1:10], Lassa_virus))
+quiet(plot_primer_subsets(subsets[1:15], Lassa_virus))
 ```
 
-**The size of the final set** is a decision, which the numbers inform, and no rule decides it. We take **5 pairs**: they
-detect `r sprintf("%.1f", curve$detected[5])` percent of the templates, against `r sprintf("%.1f", curve$detected[6])` for 6 pairs and
+**The size of the final set** is a decision, which the numbers inform, and no rule decides it. We take **11 pairs**: they
+detect `r sprintf("%.1f", curve$detected[11])` percent of the templates, against `r sprintf("%.1f", curve$detected[12])` for 12 pairs and
 `r sprintf("%.1f", curve$detected[length(subsets)])` for the `r length(subsets)` pairs that cover every template. Fewer pairs lose much
 more. A laboratory that wants to detect every known strain takes the full set, one that wants a small panel takes fewer.
-The primers of the 5 pairs:
+The primers of the 11 pairs:
 
 ```{r final}
-final <- subsets[[5]]
+final <- subsets[[11]]
 final_set <- primers[primers$Forward %in% final$Forward |
     primers$Reverse %in% final$Reverse, ]
 final_set <- final_set[final_set$Direction != "both", ]
@@ -271,7 +271,7 @@ data.frame(direction = final_set$Direction, ID = final_set$ID,
         final_set$Reverse), row.names = NULL)
 ```
 
-The pairs share primers, so the 5 pairs use only `r nrow(final_set)` primers.
+The pairs share primers, so the 11 pairs use only `r nrow(final_set)` primers.
 
 ## Checking the final set
 
