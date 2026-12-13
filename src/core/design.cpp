@@ -107,6 +107,9 @@ void DesignCoverage::fill_qualities(std::size_t primer, QualityRow &row,
     const Primer &one = primers_[primer];
     BindingGate gate(std::span<const Primer>(&one, 1), templates_, conditions_,
                      gate_, pool.size(), energies_);
+    // a degenerate candidate has a lower cutoff, and its ramp moves with it
+    const QualityRules ramp =
+        quality_.shifted(gate.cutoff(0) - gate_.max_free_energy);
     // the search numbers its only primer 0; the extra filter knows it by its
     // place among the candidates
     const SiteFilter filter = [&](unsigned worker, const Match &match) {
@@ -127,10 +130,10 @@ void DesignCoverage::fill_qualities(std::size_t primer, QualityRow &row,
             // each template has its own value, so no two threads share one
             const std::size_t t = best->template_index;
             const double energy =
-                gate.energy(worker, *best, quality_.saturation);
+                gate.energy(worker, *best, ramp.saturation);
             row.values[position(t)] = static_cast<float>(binding_quality(
                 energy, static_cast<unsigned>(std::popcount(best->mismatches)),
-                quality_));
+                ramp));
         },
         control);
     // a template without a usable site stays 0

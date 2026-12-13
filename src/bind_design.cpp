@@ -228,6 +228,7 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
                           double max_free_energy, int max_loop,
                           const Rcpp::NumericVector &concentrations,
                           double saturation, double mismatch_factor,
+                          double gate_temperature, double per_variant,
                           const Rcpp::IntegerVector &coding_state,
                           const Rcpp::IntegerVector &coding_begin,
                           const Rcpp::IntegerVector &coding_phase, int threads,
@@ -262,9 +263,10 @@ SEXP rcpp_design_coverage(const Rcpp::CharacterVector &primers,
         openprimer::r::count_argument(required_3prime, "required_3prime");
     options.rules.region = definition;
     options.gate.max_free_energy = max_free_energy;
+    options.gate.per_variant = per_variant;
     options.gate.required_3prime = options.rules.required_3prime;
     options.conditions = openprimer::thermo_conditions(
-        openprimer::r::pcr_conditions(concentrations), 310.15);
+        openprimer::r::pcr_conditions(concentrations), gate_temperature);
     options.conditions.max_loop = max_loop;
     options.quality.cutoff = max_free_energy;
     options.quality.saturation = saturation;

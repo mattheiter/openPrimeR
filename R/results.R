@@ -3,8 +3,10 @@
 
 # The rules that decide whether a binding event counts as coverage. Taken from
 # the coverage constraints of the settings when they are active; without them
-# there is no rule on the 3' end, and the free energy (kcal/mol at 37 C) is
-# limited by the gate of the design (E9-19).
+# there is no rule on the 3' end, and the binding is limited by the gate of the
+# design (E9-19): the free energy at the annealing temperature (`temperature`,
+# Celsius) must be at most the cutoff `max.free.energy` (kcal/mol) of a primer
+# of one variant, lower by `per.variant` for each factor e of its variants.
 coverage_rules <- function(settings) {
     cvg <- cvg_constraints(settings)
     # a mismatch at the last base of the primer never counts, as in design
@@ -21,6 +23,8 @@ coverage_rules <- function(settings) {
     list(allowed.mismatches = options$allowed_mismatches,
         region = options$allowed_region_definition,
         min.mismatch.3prime = min_3prime, max.free.energy = cutoff,
+        temperature = gate_temperature(settings),
+        per.variant = gate_per_variant(settings),
         amino.acid.rule = !isFALSE(as.logical(options$amino_acid_rule)))
 }
 
@@ -39,7 +43,10 @@ coverage_rules <- function(settings) {
 #' (IDs), \code{direction}, \code{strand}, \code{start} and \code{end} (on the
 #' forward strand), \code{mismatches}, \code{mismatch_3prime} (the mismatch
 #' closest to the 3' end, 1 for the last position), \code{free_energy} (kcal/mol
-#' at 37 C, \code{NA} if not computed), \code{on_target}, \code{status}
+#' at 37 C, \code{NA} if not computed), \code{annealing_margin} (by how many
+#' kcal/mol the free energy at the annealing temperature is below the cutoff of
+#' the primer, negative for a site that binds too weakly; \code{NA} where it is
+#' not computed), \code{on_target}, \code{status}
 #' (\code{binds}, \code{rejected} or \code{off target}), \code{reason} and
 #' \code{positions} (the mismatched primer positions as \code{(3,17)}). The
 #' rules that were applied are in the attribute \code{rules}.
@@ -60,8 +67,7 @@ find_binding_events <- function(primer.df, template.df, settings,
     found <- core_off_targets(primer.df, template.df,
         rules$allowed.mismatches, rules$region, max.sites = max.sites,
         product.mismatches = rules$allowed.mismatches,
-        max.free.energy = rules$max.free.energy,
-        pcr = PCR(settings), coding = coding)
+        max.free.energy = 0, pcr = PCR(settings), coding = coding)
     sites <- found$sites
     sites$positions <- mismatch_strings(sites$mismatches,
         found$mismatch_position)
@@ -80,8 +86,9 @@ find_binding_events <- function(primer.df, template.df, settings,
     sites$on_target[shifted] <- FALSE
     clear <- is.na(sites$mismatch_3prime) |
         sites$mismatch_3prime >= rules$min.mismatch.3prime
-    weak <- !is.na(sites$free_energy) & !is.na(rules$max.free.energy) &
-        sites$free_energy > rules$max.free.energy
+    sites$margin <- annealing_margins(sites, primer.df, template.df, rules,
+        settings)
+    weak <- !is.na(sites$margin) & sites$margin < 0
     keeps <- is.null(sites$keeps_amino_acids) | sites$keeps_amino_acids
     status <- ifelse(!sites$on_target, "off target",
         ifelse(!clear | weak | !keeps, "rejected", "binds"))
@@ -96,13 +103,44 @@ find_binding_events <- function(primer.df, template.df, settings,
         direction = sites$direction, strand = sites$strand,
         start = sites$start, end = sites$end, mismatches = sites$mismatches,
         mismatch_3prime = sites$mismatch_3prime,
-        free_energy = sites$free_energy, on_target = sites$on_target,
+        free_energy = sites$free_energy, annealing_margin = sites$margin,
+        on_target = sites$on_target,
         status = status, reason = reason, positions = sites$positions,
         stringsAsFactors = FALSE)
     attr(events, "rules") <- rules
     attr(events, "summarized") <- found$summarized
     attr(events, "n_sites") <- nrow(found$sites)
     events
+}
+
+# By how many kcal/mol the free energy of each site at the annealing
+# temperature is below the cutoff of its primer; negative where the site binds
+# too weakly. NA where there is no energy, and for sites with more mismatches
+# than allowed, which do not count. The free energy at 37 C stays what is
+# reported.
+annealing_margins <- function(sites, primer.df, template.df, rules, settings) {
+    margin <- rep(NA_real_, nrow(sites))
+    use <- which(!is.na(sites$free_energy) &
+        sites$mismatches <= rules$allowed.mismatches)
+    if (length(use) == 0) {
+        return(margin)
+    }
+    forward <- sites$direction[use] == "fw"
+    own <- ifelse(forward, as.character(primer.df$Forward)[sites$primer[use]],
+        as.character(primer.df$Reverse)[sites$primer[use]])
+    own <- toupper(own)
+    read <- toupper(substr(as.character(template.df$Sequence)[sites$template[use]],
+        sites$start[use], sites$end[use]))
+    minus <- sites$strand[use] == "-"
+    read[minus] <- core_reverse_complement(read[minus])
+    energy <- rcpp_gate_energies(own, read, pcr_concentrations(PCR(settings)),
+        convert_temperature(rules$temperature, "K"), core_threads())
+    distinct <- unique(own)
+    variants <- vapply(distinct, sequence_degeneracy, numeric(1))
+    cutoff <- rules$max.free.energy -
+        rules$per.variant * log(variants[match(own, distinct)])
+    margin[use] <- cutoff - energy
+    margin
 }
 
 # The mismatched primer positions of each site as "(3,17)", from the flat vector
@@ -489,8 +527,12 @@ event_sites <- function(
     # binds strongly enough
     last_base_matches <- is.na(events$mismatch_3prime) |
         events$mismatch_3prime >= 2
-    too_weak <- !is.na(events$free_energy) & !is.na(rules$max.free.energy) &
-        events$free_energy > rules$max.free.energy
+    margin <- events$annealing_margin
+    too_weak <- if (is.null(margin)) {
+        rep(FALSE, nrow(events))
+    } else {
+        !is.na(margin) & margin < 0
+    }
     counts_with_gate <- last_base_matches & !too_weak
     keep <- keep & switch(mode,
         on_target = events$status == "binds",

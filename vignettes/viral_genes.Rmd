@@ -117,8 +117,8 @@ coverage_rules <- cvg_constraints(settings)
 
 * **Mismatches and amino acids.** The gene is expressed, so a site with up to
   `r conOptions(settings)$allowed_mismatches` mismatches counts only if no mismatch changes an amino acid (the
-  `amino_acid_rule`), and the primer must bind with a free energy of at most
-  `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol.
+  `amino_acid_rule`), and the primer must be bound to half of the site or more at the annealing temperature
+  (`r constraints(settings)$melting_temp_range[["min"]] - 5` °C, 5 °C below the lowest melting temperature allowed).
 * **Amplicon.** A product from the first to the last base is as long as the gene, so `amplicon_max` must be above the
   longest template: `r max(vapply(templates, function(x) max(nchar(x$Sequence)), integer(1)))` bases for HIV-1 pol. The
   preset allows `r conOptions(settings)$amplicon_max`, which is enough; with a lower limit no template could give an

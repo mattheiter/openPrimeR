@@ -40,7 +40,8 @@ test_that("the settings of version 1 are updated", {
     expect_s4_class(new, "DesignSettings")
     expect_false("allowed_other_binding_ratio" %in% names(conOptions(new)))
     expect_equal(names(cvg_constraints(new)), names(cvg_constraints(settings)))
-    expect_equal(openPrimeR:::design_options(new)$gate, -11)
+    expect_equal(openPrimeR:::design_options(new)$gate,
+        openPrimeR:::design_options(settings)$gate)
 })
 
 test_that("the templates and the bundled sets of version 1 are usable", {

@@ -118,7 +118,7 @@ coverage_rules <- cvg_constraints(settings)
 ```
 
 A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches` mismatches and a free
-energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol; the last base of the primer must match. The
+energy that binds the primer to half of the site or more at the annealing temperature (`r constraints(settings)$melting_temp_range[["min"]] - 5` °C, 5 °C below the lowest melting temperature allowed); the last base of the primer must match. The
 primer lies `r conOptions(settings)$allowed_region_definition` the leader. A primer may contain ambiguous bases and
 stand for up to 16 sequences (`max.degen`), and we ask for every template to be covered (`required.cvg = 1`). We design
 the forward direction only: the reverse primers lie in the constant region, which is not in the templates.

@@ -56,8 +56,6 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' of different constraints are not interchangeable:
 #' \tabular{llll}{
 #' Constraint \tab Temperature \tab Strongly negative (problematic) \tab Typical\cr
-#' \code{annealing_DeltaG} \tab 37 degrees Celsius \tab \eqn{\le}{<=} -9 kcal/mol is binding \tab
-#' perfect 20-mer: -17 to -26\cr
 #' \code{self_dimerization}, \code{cross_dimerization} \tab 37 degrees Celsius \tab
 #' \eqn{\le}{<=} -9 kcal/mol \tab 1 in 400 random pairs of 20-mers is below -9\cr
 #' \code{secondary_structure} \tab 37 degrees Celsius \tab \eqn{\le}{<=} -3 kcal/mol \tab
@@ -317,7 +315,7 @@ check_constraint_settings_validity <- function(object) {
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 #' cvg_constraints(settings)
 #' # Modifying the coverage constraints
-#' cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
+#' cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
 CoverageConstraints <- setClass("CoverageConstraints", contains="AbstractConstraintSettings",
     prototype = prototype(status = {
             possible.constraints <- c("stop_codon", "substitution", 
@@ -365,7 +363,8 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
                           "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
                           "amino_acid_rule" = FALSE,
                           # design values (ticket E9-19), optional
-                          structure(rep(FALSE, 17L), names = c("amplicon_min",
+                          structure(rep(FALSE, 18L), names = c("min_bound",
+                              "amplicon_min",
                               "amplicon_max", "cross_dimer_cutoff",
                               "cross_dimer_outer_cutoff", "off_target_cutoff",
                               "weak_coverage", "lambda", "beta", "saturation",

@@ -2,7 +2,8 @@
 #define OPENPRIMER_CORE_GATE_HPP
 
 // Whether a primer binds a site: the positions required at its 3' end match,
-// and its free energy at 37 C is at most the cutoff.
+// and its free energy at the temperature of the conditions is at most the
+// cutoff of the primer.
 //
 // Most sites that pass do so by a wide margin. For them the energy of a simple
 // structure is summed from thal's parameters: runs of two or more paired
@@ -23,21 +24,29 @@
 #include <vector>
 
 #include "core/coverage.hpp"
+#include "core/duplex_energy.hpp"
+#include "core/execution.hpp"
 #include "core/search.hpp"
 #include "core/thermo.hpp"
 
 namespace openprimer {
 
 struct GateRules {
-    double max_free_energy = -9; // kcal/mol at 37 C
+    // kcal/mol at the temperature of the conditions, for a primer of one
+    // variant
+    double max_free_energy = -9;
+    // A degenerate primer is a mixture, so each of its variants has a share of
+    // the primer: the cutoff of a primer with v variants is lower by
+    // per_variant * ln(v) kcal/mol. 0 leaves the cutoff the same for all.
+    double per_variant = 0;
     // bit j: the position j bases from the 3' end must match, as in SearchRules
     std::uint64_t required_3prime = 1;
 };
 
-// The free energy at 37 C, in kcal/mol, of the strongest such structure of a
-// primer on a site of the same length (as in BindingPair), with the parameters
-// and salt correction of thal and without the stabilization of unpaired ends;
-// infinity if there is none. The temperature of the conditions is not used.
+// The free energy at the temperature of the conditions, in kcal/mol, of the
+// strongest such structure of a primer on a site of the same length (as in
+// BindingPair), with the parameters and salt correction of thal and without
+// the stabilization of unpaired ends; infinity if there is none.
 double bound_energy(std::span<const BaseMask> primer,
                     std::span<const BaseMask> site,
                     const ThermoConditions &conditions);
@@ -65,11 +74,22 @@ private:
     std::array<Part, parts> parts_;
 };
 
+// The free energy of a primer on a site at the temperature of the conditions:
+// the stronger of the structure that thal chooses (at 37 C) and the strongest
+// simple structure (see above), which the gate also uses. NaN where thal has
+// none. Equal pairs are computed once.
+std::vector<double> gate_energies(std::span<const BindingPair> pairs,
+                                  const ThermoConditions &conditions,
+                                  ThreadPool &pool, const Control &control = {});
+
+// The number of variants of a primer (its degeneracy).
+[[nodiscard]] double variant_count(const Primer &primer);
+
 class BindingGate {
 public:
     // `primers` and `templates` are those of the search and must outlive the
-    // gate; `workers` is the size of its pool. The temperature of the
-    // conditions is not used.
+    // gate; `workers` is the size of its pool. The energies are those at the
+    // temperature of the conditions.
     BindingGate(std::span<const Primer> primers, const TemplateSet &templates,
                 const ThermoConditions &conditions, const GateRules &rules,
                 unsigned workers, std::shared_ptr<EnergyCache> cache = nullptr);
@@ -77,10 +97,15 @@ public:
     // called from the threads of the pool, never two at once with one worker
     bool passes(unsigned worker, const Match &match);
 
-    // The free energy at 37 C of the site, for a quality weight: the energy of
-    // the simple structure if that is at or below `enough` (it is never below
-    // thal's, so thal is no stronger either), otherwise thal's. NaN if there is
-    // none. Same threads and rules as passes().
+    // The cutoff of a primer of the search, in kcal/mol.
+    [[nodiscard]] double cutoff(std::size_t primer) const {
+        return cutoffs_.at(primer);
+    }
+
+    // The free energy of the site, for a quality weight: the energy of the
+    // simple structure if that is at or below `enough`, otherwise the stronger
+    // of that and thal's. NaN if there is none. Same threads and rules as
+    // passes().
     double energy(unsigned worker, const Match &match, double enough);
 
     // a filter that refers to this gate
@@ -159,6 +184,7 @@ private:
     const TemplateSet *templates_;
     ThermoConditions conditions_;
     GateRules rules_;
+    std::vector<double> cutoffs_; // of the primers
     std::shared_ptr<EnergyCache> cache_;
     std::vector<Worker> workers_;
 };

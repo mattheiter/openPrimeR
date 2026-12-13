@@ -5,8 +5,8 @@ rcpp_reading_frames <- function(sequences, threads) {
     .Call(`_openPrimeR_rcpp_reading_frames`, sequences, threads)
 }
 
-rcpp_binding_sites <- function(primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase, gate_cutoff, max_loop, concentrations) {
-    .Call(`_openPrimeR_rcpp_binding_sites`, primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase, gate_cutoff, max_loop, concentrations)
+rcpp_binding_sites <- function(primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase, gate_cutoff, max_loop, concentrations, gate_temperature, per_variant) {
+    .Call(`_openPrimeR_rcpp_binding_sites`, primers, templates, region_begin, region_end, region_definition, max_mismatches, max_sites, threads, reverse, format_positions, coding_state, coding_begin, coding_phase, gate_cutoff, max_loop, concentrations, gate_temperature, per_variant)
 }
 
 #' How the native core was compiled
@@ -41,8 +41,8 @@ rcpp_greedy_select <- function(covered, quality, templates, factor, allowed, bet
     .Call(`_openPrimeR_rcpp_greedy_select`, covered, quality, templates, factor, allowed, beta, required, max_primers, exhaustive, threads, timeout)
 }
 
-rcpp_design_coverage <- function(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, max_loop, concentrations, saturation, mismatch_factor, coding_state, coding_begin, coding_phase, threads, timeout) {
-    .Call(`_openPrimeR_rcpp_design_coverage`, primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, max_loop, concentrations, saturation, mismatch_factor, coding_state, coding_begin, coding_phase, threads, timeout)
+rcpp_design_coverage <- function(primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, max_loop, concentrations, saturation, mismatch_factor, gate_temperature, per_variant, coding_state, coding_begin, coding_phase, threads, timeout) {
+    .Call(`_openPrimeR_rcpp_design_coverage`, primers, templates, region_begin, region_end, reverse, region_definition, max_mismatches, required_3prime, max_free_energy, max_loop, concentrations, saturation, mismatch_factor, gate_temperature, per_variant, coding_state, coding_begin, coding_phase, threads, timeout)
 }
 
 rcpp_design_release <- function(pointer) {
@@ -103,6 +103,10 @@ rcpp_string_properties <- function(sequences, threads) {
 
 rcpp_binding_energies <- function(primers, sites, concentrations, temperature, threads) {
     .Call(`_openPrimeR_rcpp_binding_energies`, primers, sites, concentrations, temperature, threads)
+}
+
+rcpp_gate_energies <- function(primers, sites, concentrations, temperature, threads) {
+    .Call(`_openPrimeR_rcpp_gate_energies`, primers, sites, concentrations, temperature, threads)
 }
 
 rcpp_melting_temperatures <- function(primers, concentrations, threads) {

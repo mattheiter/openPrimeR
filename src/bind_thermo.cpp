@@ -14,6 +14,7 @@
 #include "core/conditions.hpp"
 #include "core/dimer.hpp"
 #include "core/duplex_energy.hpp"
+#include "core/gate.hpp"
 #include "core/execution.hpp"
 #include "core/hairpin.hpp"
 #include "core/melting.hpp"
@@ -44,6 +45,42 @@ rcpp_binding_energies(const Rcpp::CharacterVector &primers,
     openprimer::ThreadPool pool(
         static_cast<unsigned>(threads > 0 ? threads : 1));
     const std::vector<double> energies = openprimer::binding_energies(
+        pairs, conditions, pool, openprimer::r::control(R_PosInf));
+    Rcpp::NumericVector result(primers.size());
+    for (std::size_t i = 0; i < energies.size(); ++i) {
+        result[static_cast<R_xlen_t>(i)] =
+            std::isnan(energies[i]) ? NA_REAL : energies[i];
+    }
+    return result;
+}
+
+// The free energy of primers on binding sites at the annealing temperature, as
+// the coverage gate judges it (core/gate.hpp): the stronger of the structure of
+// thal and the simple structure, in kcal/mol at `temperature` (K). `sites` is the template as each primer reads it. The concentrations are
+// those of the PCR conditions in mol/l, in the order sodium, magnesium,
+// potassium, Tris, dNTPs, primer and template. NA where there is no energy.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericVector
+rcpp_gate_energies(const Rcpp::CharacterVector &primers,
+                      const Rcpp::CharacterVector &sites,
+                      const Rcpp::NumericVector &concentrations,
+                      double temperature, int threads) {
+    if (primers.size() != sites.size()) {
+        Rcpp::stop("every primer needs a site");
+    }
+    const std::vector<std::string> primer =
+        openprimer::r::strings(primers, "primer");
+    const std::vector<std::string> site = openprimer::r::strings(sites, "site");
+    std::vector<openprimer::BindingPair> pairs(primer.size());
+    for (std::size_t i = 0; i < pairs.size(); ++i) {
+        pairs[i] = {primer[i], site[i]};
+    }
+    const openprimer::ThermoConditions conditions =
+        openprimer::thermo_conditions(
+            openprimer::r::pcr_conditions(concentrations), temperature);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
+    const std::vector<double> energies = openprimer::gate_energies(
         pairs, conditions, pool, openprimer::r::control(R_PosInf));
     Rcpp::NumericVector result(primers.size());
     for (std::size_t i = 0; i < energies.size(); ++i) {

@@ -4,6 +4,13 @@ shipped <- function(name) {
     system.file("extdata", "settings", name, package = "openPrimeR")
 }
 
+# the gate follows the melting temperature range of the settings, so it is
+# compared by itself
+without_gate <- function(options) {
+    options[setdiff(names(options),
+        c("gate", "gate.temperature", "gate.per.variant"))]
+}
+
 defaults <- function() openPrimeR:::design_options()
 
 # coverage only, without warnings
@@ -20,15 +27,17 @@ test_that("the shipped settings carry every design value", {
             pattern = "xml$")) {
         settings <- suppressMessages(read_settings(shipped(name)))
         options <- openPrimeR:::design_options(settings)
-        expect_equal(options, defaults(), info = name)
+        expect_equal(without_gate(options), without_gate(defaults()),
+            info = name)
         given <- names(conOptions(settings))
         mapped <- openPrimeR:::design_setting_names
         keys <- c(unname(mapped), openPrimeR:::design_setting_extra)
         for (key in keys) {
             expect_true(key %in% given, info = paste(name, key))
         }
-        expect_equal(unname(cvg_constraints(settings)$annealing_DeltaG["max"]),
-            -11, info = name)
+        # the cutoff of version 1 is no setting any more
+        expect_false("annealing_DeltaG" %in% names(cvg_constraints(settings)),
+            info = name)
     }
 })
 
@@ -40,7 +49,7 @@ test_that("design values are read, written and read again", {
     conOptions(settings)$local_iterations <- 7
     conOptions(settings)$seed <- 42
     conOptions(settings)$off_target_cutoff <- -10
-    cvg_constraints(settings)$annealing_DeltaG <- c(max = -12)
+    conOptions(settings)$min_bound <- 0.8
     file <- tempfile(fileext = ".xml")
     write_settings(settings, file)
     again <- suppressMessages(read_settings(file))
@@ -50,7 +59,9 @@ test_that("design values are read, written and read again", {
     expect_identical(options$local.iterations, 7L)
     expect_identical(options$seed, 42L)
     expect_equal(options$off.target, -10)
-    expect_equal(options$gate, -12)
+    expect_equal(options$gate, openPrimeR:::annealing_gate(51, 2e-7, 0.8))
+    # a larger share bound is a lower (stricter) cutoff
+    expect_lt(options$gate, defaults()$gate)
     # what was not changed stays
     expect_equal(options$beta, defaults()$beta)
     expect_equal(options$kappa, defaults()$kappa)
@@ -58,11 +69,14 @@ test_that("design values are read, written and read again", {
 
 test_that("old settings without the values take the defaults", {
     data(Ippolito, envir = environment())
-    expect_equal(openPrimeR:::design_options(settings), defaults())
+    expect_equal(without_gate(openPrimeR:::design_options(settings)),
+        without_gate(defaults()))
     old <- file.path("reference", "v1_settings", "A_Taq_PCR_design.xml")
     from_v1 <- suppressWarnings(suppressMessages(read_settings(old)))
-    expect_equal(openPrimeR:::design_options(from_v1), defaults())
-    expect_equal(openPrimeR:::gate_cutoff(from_v1), -11)
+    expect_equal(without_gate(openPrimeR:::design_options(from_v1)),
+        without_gate(defaults()))
+    expect_equal(openPrimeR:::gate_cutoff(from_v1),
+        openPrimeR:::design_options(from_v1)$gate)
 })
 
 test_that("values that do not fit are refused", {
@@ -83,19 +97,38 @@ test_that("design and evaluation use the gate of the settings", {
     templates$Allowed_Start_rev <- 1L
     templates$Allowed_End_rev <- templates$Sequence_Length
     conOptions(settings)$allowed_mismatches <- 3
-    covered <- function(gate) {
-        cvg_constraints(settings) <- list(annealing_DeltaG = c(max = gate))
-        expect_equal(openPrimeR:::design_options(settings)$gate, gate)
+    covered <- function(bound) {
+        conOptions(settings)$min_bound <- bound
+        expect_equal(openPrimeR:::design_options(settings)$gate,
+            openPrimeR:::gate_cutoff(settings))
         evaluated <- coverage_of(primers, templates, settings)
         sum(evaluated$primer_coverage)
     }
-    open <- covered(100)
+    open <- covered(0)
     expect_gt(open, 0)
-    # a gate that no binding event passes leaves no coverage
-    expect_equal(covered(-1000), 0)
-    # the gate at the default is not stricter than none, and not looser
-    default <- covered(-11)
+    # a share bound that no binding event reaches leaves no coverage
+    expect_equal(covered(0.999999), 0)
+    # the default (half bound) is not stricter than none
+    default <- covered(0.5)
     expect_lte(default, open)
+})
+
+test_that("the annealing temperature of the gate follows the settings", {
+    settings <- suppressMessages(read_settings(shipped("A_Taq_PCR_design.xml")))
+    # 5 degrees Celsius below the lower end of the melting temperature range
+    expect_equal(openPrimeR:::gate_temperature(settings), 51)
+    constraints(settings)$melting_temp_range <- c(min = 60, max = 70)
+    expect_equal(openPrimeR:::gate_temperature(settings), 55)
+    # a given annealing temperature decides
+    PCR(settings)$annealing_temp <- 58
+    expect_equal(openPrimeR:::gate_temperature(settings), 58)
+    # half is bound where the free energy equals RT ln(c / 4)
+    expect_equal(openPrimeR:::gate_cutoff(settings),
+        0.0019872 * (58 + 273.15) * log(2e-7 / 4))
+    # a warmer annealing temperature needs a stronger site
+    warm <- openPrimeR:::gate_cutoff(settings)
+    PCR(settings)$annealing_temp <- 50
+    expect_lt(warm, openPrimeR:::gate_cutoff(settings))
 })
 
 test_that("check_constraints returns the score of a given set", {

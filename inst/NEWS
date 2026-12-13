@@ -1,4 +1,16 @@
 ## Version 1.99.1
+- A binding site counts as coverage if the primer is bound to half of it or more at the annealing temperature. The
+  cutoff `annealing_DeltaG` (-11 kcal/mol at 37 C) is gone: settings files that name it load without it and say so. The
+  annealing temperature is `annealing_temp` of the PCR conditions, or else 5 C below the lower end of
+  `melting_temp_range` (51 C with the shipped settings). The free energy that a site needs follows from it and from the
+  primer concentration (as in the melting temperature, with the variants of a degenerate primer sharing the
+  concentration), so a higher melting range asks for stronger binding and no cutoff has to be recalibrated. Design,
+  evaluation and the binding strength classes of design_summary() use the same rule; all free energies that are reported
+  stay at 37 C. The option `min_bound` of the settings (default 0.5; 0 lets every site count) sets the share that has to
+  be bound. A site is judged by the stronger of the structure of thal (chosen at 37 C) and the simplest structure, both
+  at the annealing temperature. The setting `saturation` is now the number of kcal/mol below the cutoff from which the
+  binding quality is 1 (4); a value such as -15 of earlier settings is read as that distance. The events table has the
+  column `annealing_margin`.
 - design_summary() reports the binding strength once: the covered templates as strong (90% bound or more), medium or
   weak (below 50%) at the annealing temperature of the set, then the share of perfect matches and the median and range of
   the free energy at 37 C. The mean binding quality and the count of weakly covered templates (and the message about

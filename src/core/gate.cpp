@@ -6,6 +6,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <string>
 
 #include "core/duplex_energy.hpp"
 #include "core/matching.hpp"
@@ -19,8 +20,6 @@ extern double stackint2Enthalpies[5][5][5][5];
 namespace openprimer {
 
 namespace {
-
-constexpr double body_temperature = 310.15;
 
 struct Parameters {
     double enthalpy; // kcal/mol
@@ -99,8 +98,9 @@ double bound_energy(std::span<const BaseMask> primer,
     const double start_entropy =
         initiation.entropy +
         (may_be_symmetric(primer) ? symmetry_entropy : 0.0);
-    const auto free_energy = [](double enthalpy, double entropy) {
-        return enthalpy - (body_temperature * entropy / 1000);
+    const double temperature = conditions.temperature;
+    const auto free_energy = [temperature](double enthalpy, double entropy) {
+        return enthalpy - (temperature * entropy / 1000);
     };
     const double at_end =
         free_energy(terminal_at.enthalpy, terminal_at.entropy);
@@ -174,7 +174,19 @@ BindingGate::BindingGate(std::span<const Primer> primers,
       rules_(rules),
       cache_(cache ? std::move(cache) : std::make_shared<EnergyCache>()),
       workers_(std::max(workers, 1U)) {
-    conditions_.temperature = body_temperature;
+    cutoffs_.reserve(primers.size());
+    for (const Primer &primer : primers) {
+        cutoffs_.push_back(rules.max_free_energy -
+                           (rules.per_variant * std::log(variant_count(primer))));
+    }
+}
+
+double variant_count(const Primer &primer) {
+    double count = 1;
+    for (std::size_t i = 0; i < primer.length(); ++i) {
+        count *= std::popcount(static_cast<unsigned>(primer.at(i)));
+    }
+    return count;
 }
 
 bool BindingGate::passes(unsigned worker, const Match &match) {
@@ -187,14 +199,14 @@ bool BindingGate::passes(unsigned worker, const Match &match) {
         return false;
     }
     const Template &target = (*templates_)[match.template_index];
-    if (simple_energy(own, primer, target, match) <=
-        rules_.max_free_energy) {
+    const double limit = cutoffs_[match.primer];
+    if (simple_energy(own, primer, target, match) <= limit) {
         ++own.counts.bound;
         return true;
     }
     fill_bases(own, primer, target, match);
     const double energy = thal_energy(own, true);
-    return !std::isnan(energy) && energy <= rules_.max_free_energy;
+    return !std::isnan(energy) && energy <= limit;
 }
 
 BindingGate::Counts BindingGate::counts() const {
@@ -366,7 +378,33 @@ double BindingGate::energy(unsigned worker, const Match &match, double enough) {
         return simple;
     }
     fill_bases(own, primer, target, match);
-    return thal_energy(own, false);
+    const double thal = thal_energy(own, false);
+    // without an energy of thal's (too many variants), the simple structure
+    // still decides, as in passes()
+    return std::isnan(thal) ? (std::isfinite(simple) ? simple : thal)
+                            : std::min(thal, simple);
+}
+
+std::vector<double> gate_energies(std::span<const BindingPair> pairs,
+                                  const ThermoConditions &conditions,
+                                  ThreadPool &pool, const Control &control) {
+    std::vector<double> energies =
+        binding_energies(pairs, conditions, pool, control);
+    for (std::size_t i = 0; i < pairs.size(); ++i) {
+        const std::string number = std::to_string(i + 1);
+        const double simple =
+            bound_energy(base_masks(pairs[i].primer, "primer " + number),
+                         base_masks(pairs[i].site, "site " + number),
+                         conditions);
+        if (std::isnan(energies[i])) {
+            if (std::isfinite(simple)) {
+                energies[i] = simple;
+            }
+        } else {
+            energies[i] = std::min(energies[i], simple);
+        }
+    }
+    return energies;
 }
 
 } // namespace openprimer

@@ -29,7 +29,7 @@
 #' # Modify the constraint limits for designing primers
 #' constraintLimits(settings)$gc_clamp["max"] <- 6
 #' # Modify the coverage constraints
-#' cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
+#' cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
 #' # Modify the PCR conditions
 #' PCR(settings)$Na_concentration <- 0.0001
 #' # Modify the constraint options

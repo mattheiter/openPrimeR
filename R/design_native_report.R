@@ -137,9 +137,11 @@ off_target_report <- function(opti, template.df, settings, cutoff,
 binding_summary <- function(opti, template.df, settings, options) {
     events <- find_binding_events(opti, template.df, settings)
     binds <- events[events$status == "binds", , drop = FALSE]
+    # the quality counts the free energy at the annealing temperature, from
+    # the cutoff of the primer (0) to `saturation` kcal/mol below it (1)
     quality <- binding_quality(
-        binds$free_energy, binds$mismatches,
-        options$gate, options$saturation, options$mismatch.factor
+        -binds$annealing_margin, binds$mismatches,
+        0, -options$saturation, options$mismatch.factor
     )
     best <- tapply(quality, binds$template, max)
     # a template counts as covered if the set amplifies it: in both
@@ -176,22 +178,6 @@ binding_summary <- function(opti, template.df, settings, options) {
     )
 }
 
-# The annealing temperature of a finished set in C: that of the settings if
-# they name one, otherwise the rule of thumb on the lowest melting temperature
-# of its primers, since the PCR runs at one temperature. NA without any.
-set_annealing_temperature <- function(primer.df, settings) {
-    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
-    given <- given[!is.na(given)]
-    if (length(given) > 0) {
-        return(min(given))
-    }
-    sequences <- c(as.character(primer.df$Forward),
-        as.character(primer.df$Reverse))
-    sequences <- sequences[!is.na(sequences) & sequences != ""]
-    lowest <- native_melting_temperatures(sequences, PCR(settings))$lowest
-    annealing_temp_rule_of_thumb(smallest(lowest))
-}
-
 # The fraction of a site that is bound at `temperature` (C), from the free
 # energy at that temperature (kcal/mol). The concentration enters as in the
 # melting temperature (thal): a quarter of that of the primer, shared by the
@@ -204,37 +190,33 @@ fraction_bound <- function(free_energy, temperature, concentration) {
     stats::plogis(log(constant * concentration / 4))
 }
 
-# How strongly a finished set binds the templates it amplifies, at its
-# annealing temperature: the numbers of strong (90% bound or more), medium and
-# weak (below 50%) templates. A template takes its best primer, and with forward
-# and reverse primers the weaker direction. This only counts: coverage, quality
-# and all reported free energies stay at 37 C. `events` are those that bind.
+# How strongly a finished set binds the templates it amplifies, at the
+# annealing temperature of the gate: the numbers of strong (90% bound or more)
+# and medium templates (a site that binds at all is half bound or more, so
+# none is weak unless the energy at 37 C counts a site that the gate rejects).
+# A template takes its best primer, and with forward and reverse primers the
+# weaker direction. This only counts: all reported free energies stay at
+# 37 C. `events` are those that bind; `amplifying` the covering matrix.
 annealing_classes <- function(events, amplifying, primer.df, template.df,
     settings) {
-    temperature <- set_annealing_temperature(primer.df, settings)
-    if (!is.finite(temperature)) {
+    temperature <- gate_temperature(settings)
+    if (gate_min_bound(settings) == 0) {
         return(NULL)
     }
     row <- match(events$primer, primer.df$ID)
     column <- match(events$template, template.df$ID)
-    keep <- amplifying[cbind(row, column)]
-    events <- events[keep, , drop = FALSE]
-    row <- row[keep]
+    keep <- amplifying[cbind(row, column)] & !is.na(events$annealing_margin)
+    keep[is.na(keep)] <- FALSE
+    # the margin below the cutoff of the primer is RT ln(K c / (4 v)), so the
+    # fraction bound follows from it
+    bound <- stats::plogis(events$annealing_margin[keep] /
+        (gas_constant * convert_temperature(temperature, "K")) +
+        stats::qlogis(gate_min_bound(settings)))
     column <- column[keep]
-    forward <- events$direction == "fw"
-    primers <- ifelse(forward, as.character(primer.df$Forward)[row],
-        as.character(primer.df$Reverse)[row])
-    sites <- substr(as.character(template.df$Sequence)[column], events$start,
-        events$end)
-    sites[!forward] <- core_reverse_complement(sites[!forward])
-    pcr <- PCR(settings)
-    energy <- native_duplex_energies(primers, sites, pcr, temperature)
-    variants <- vapply(primers, sequence_degeneracy, numeric(1))
-    bound <- fraction_bound(energy, temperature,
-        pcr_concentrations(pcr)[6] / variants)
+    direction <- events$direction[keep]
     best <- function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
     # templates in rows, directions in columns; NA for a missing direction
-    per_direction <- tapply(bound, list(column, events$direction), best)
+    per_direction <- tapply(bound, list(column, direction), best)
     per_template <- if (length(bound) == 0) {
         numeric(0)
     } else {
@@ -246,7 +228,7 @@ annealing_classes <- function(events, amplifying, primer.df, template.df,
         strong = sum(known >= 0.9),
         medium = sum(known >= 0.5 & known < 0.9),
         weak = sum(known < 0.5),
-        unknown = sum(is.na(per_template))
+        unknown = sum(colSums(amplifying) > 0) - length(known)
     )
 }
 
@@ -404,9 +386,12 @@ design_explain <- function(prep, uncovered, template.df, options) {
     }
     concentrations <- pcr_concentrations(PCR(prep$settings))
     on <- list(cutoff = options$gate, concentrations = concentrations,
-        max_loop = options$gate.max.loop)
+        max_loop = options$gate.max.loop,
+        temperature = convert_temperature(options$gate.temperature, "K"),
+        per_variant = options$gate.per.variant)
     gated <- sites(on)
-    free <- sites(list(cutoff = NA_real_, concentrations = numeric(7)))
+    free <- sites(list(cutoff = NA_real_, concentrations = numeric(7),
+        temperature = 310.15, per_variant = 0))
     in_region <- function(x) x[x$in_region, , drop = FALSE]
     gated <- in_region(gated)
     free <- in_region(free)
@@ -577,8 +562,10 @@ design_summary <- function(result, quiet = FALSE) {
                 "Binding at the annealing temperature (",
                 round(classes$temperature, 1), " \u00b0C): ", classes$strong,
                 if (classes$strong == 1) " template" else " templates",
-                " strong, ", classes$medium, " medium, ", classes$weak,
-                " weak", if (classes$unknown > 0) {
+                " strong, ", classes$medium, " medium",
+                if (classes$weak > 0) {
+                    paste0(", ", classes$weak, " weak")
+                }, if (classes$unknown > 0) {
                     paste0(", ", classes$unknown, " not computed")
                 }
             )

@@ -163,12 +163,12 @@ settings <- read_settings(example_file("A_Taq_PCR_design"))
 coverage_rules <- cvg_constraints(settings)
 limits <- constraints(settings)
 data.frame(
-    setting = c("mismatches allowed", "binding free energy at most (kcal/mol)",
+    setting = c("mismatches allowed", "annealing temperature of the binding rule (C)",
         "mismatches count from this position at the 3' end",
         "primer must lie", "primer length", "GC ratio",
         "melting temperature (C)"),
     value = c(conOptions(settings)$allowed_mismatches,
-        coverage_rules$annealing_DeltaG[["max"]],
+        constraints(settings)$melting_temp_range[["min"]] - 5,
         coverage_rules$terminal_mismatch_pos[["min"]],
         conOptions(settings)$allowed_region_definition,
         paste(limits$primer_length, collapse = " to "),
@@ -179,8 +179,9 @@ data.frame(
 * **Mismatches.** A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches`
   mismatches. Because the leader is not expressed, no rule about amino acids applies: any mismatch up to the limit
   counts, except at the last base of the primer, which must match.
-* **Binding strength.** Only binding with a free energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol
-  counts as coverage, which keeps weak, accidental binding out.
+* **Binding strength.** Only binding that has the primer bound to half of the site or more at the annealing temperature
+  (`r constraints(settings)$melting_temp_range[["min"]] - 5` °C, 5 °C below the lowest melting temperature allowed) counts as coverage, which keeps weak, accidental
+  binding out. The free energies that the package reports stay at 37 °C.
 * **Region.** `within`: the primer lies inside the leader, the binding region of each template.
 * **Degeneracy and coverage** are arguments of the design, not settings: a primer may contain ambiguous bases and stand
   for up to `max_degen` sequences, so that one primer covers a group of similar leaders, and `required_cvg` is the

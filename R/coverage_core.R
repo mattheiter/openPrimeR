@@ -24,8 +24,9 @@
 #' \code{\link{template_coding}}: a mismatched site in the allowed region then
 #' only counts if it keeps the amino acids.
 #' @param gate The free energy gate of \code{\link{gate_state}}: a site counts
-#' only if its free energy at 37 degrees Celsius is at most the cutoff, and its
-#' last base matches. No gate if the cutoff is \code{NA}.
+#' only if its free energy at the temperature of the gate is at most the cutoff
+#' of the primer, and its last base matches. No gate if the cutoff is
+#' \code{NA}.
 #'
 #' @return A list with a data frame \code{sites} (primer and template indices,
 #' \code{start} and \code{end} on the forward strand, \code{in_region} and
@@ -55,7 +56,9 @@ core_binding_sites <- function(primers, templates, allowed.start, allowed.end,
         as.integer(allowed.mismatches), max.sites, core_threads(),
         direction == "rev", format.positions, as.integer(coding$state),
         as.integer(coding$begin), as.integer(coding$phase),
-        gate$cutoff, loop_limit, gate$concentrations)
+        gate$cutoff, loop_limit, gate$concentrations,
+        if (is.null(gate$temperature)) 310.15 else gate$temperature,
+        if (is.null(gate$per_variant)) 0 else gate$per_variant)
     length.of <- nchar(primers)[found$primer]
     start <- found$start
     if (direction == "rev") {
@@ -238,12 +241,13 @@ basic_coverage_columns <- function(fw, rev, primers, template.df) {
 # evaluation of its result. The PCR concentrations are those of the settings.
 gate_env <- new.env(parent = emptyenv())
 gate_env$state <- list(cutoff = NA_real_, concentrations = numeric(7),
-    max_loop = 30L)
+    max_loop = 30L, temperature = 310.15, per_variant = 0)
 
 #' The Free Energy Gate in Force
 #'
-#' @return A list with the \code{cutoff} in kcal/mol at 37 degrees Celsius
-#' (\code{NA} for none) and the PCR \code{concentrations}.
+#' @return A list with the \code{cutoff} in kcal/mol at the \code{temperature}
+#' of the gate in K (\code{NA} for none), \code{per_variant} (see
+#' \code{\link{gate_cutoff}}) and the PCR \code{concentrations}.
 #' @keywords internal
 gate_state <- function() {
     gate_env$state
@@ -251,7 +255,8 @@ gate_state <- function() {
 
 #' Evaluate with a Free Energy Gate
 #'
-#' @param cutoff The cutoff in kcal/mol at 37 degrees Celsius.
+#' @param cutoff The cutoff in kcal/mol at the annealing temperature of the
+#' settings.
 #' @param settings A \code{DesignSettings} object, for the concentrations.
 #' @param code The code to run with the gate.
 #' @param max_loop The longest loop of a binding structure, in bases.
@@ -262,6 +267,8 @@ with_gate <- function(cutoff, settings, code, max_loop = 30L) {
     on.exit(gate_env$state <- before)
     gate_env$state <- list(cutoff = as.numeric(cutoff),
         concentrations = pcr_concentrations(PCR(settings)),
-        max_loop = max_loop)
+        max_loop = max_loop,
+        temperature = convert_temperature(gate_temperature(settings), "K"),
+        per_variant = gate_per_variant(settings))
     force(code)
 }

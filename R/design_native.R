@@ -7,9 +7,11 @@
 #'
 #' \code{lambda} is the strictness of the penalty, \code{beta} the weight of the
 #' binding quality, \code{alpha} the weight of the worst deviation of a primer,
-#' \code{gate} the free energy cutoff of the coverage in kcal/mol at 37 degrees
-#' Celsius, \code{saturation} the free energy from which the binding quality is
-#' 1. \code{amplicon} is the allowed length of the amplicon (bp; \code{Inf}
+#' \code{gate} the free energy cutoff of the coverage in kcal/mol at the
+#' annealing temperature \code{gate.temperature} (see \code{gate_cutoff}),
+#' \code{gate.per.variant} how much lower it is for each factor e of variants
+#' of a degenerate primer, \code{saturation} the number of kcal/mol below the
+#' cutoff from which the binding quality is 1. \code{amplicon} is the allowed length of the amplicon (bp; \code{Inf}
 #' as the longest one when \code{amplicon_max} is empty). \code{beta}
 #' (2) and \code{lambda} (0.3) are set from designs on antibody leaders, and
 #' checked on other template sets; there is no lab data, so all are
@@ -39,10 +41,10 @@
 #' \code{lambda.set} and \code{kappa} are the weights of the set score
 #' (\code{\link{score_primer_set}}).
 #'
-#' These values are settings (ticket E9-19). The gate is the maximum of the
-#' coverage constraint \code{annealing_DeltaG}, and the others are options of
-#' the settings (see \code{\link{ConstraintOptions}}); what a settings object
-#' does not name takes the default.
+#' These values are settings (ticket E9-19). The gate follows from the
+#' annealing temperature and the primer concentration, and the others are
+#' options of the settings (see \code{\link{ConstraintOptions}}); what a
+#' settings object does not name takes the default.
 #'
 #' @param settings A \code{DesignSettings} object, or \code{NULL} for the
 #' defaults.
@@ -50,8 +52,11 @@
 #' @keywords internal
 design_options <- function(settings = NULL) {
     options <- list(lambda = 0.3, beta = 2, alpha = 0.5,
-        gate = default_gate, exact = TRUE, gate.max.loop = 30L,
-        loop.approximate = 10L, saturation = -15,
+        gate = annealing_gate(),
+        gate.temperature = default_annealing,
+        gate.per.variant = gas_constant * (default_annealing + 273.15),
+        exact = TRUE, gate.max.loop = 30L,
+        loop.approximate = 10L, saturation = 4,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 5000L),
         weight.from = 30L, weight.to = 50L,
@@ -75,6 +80,11 @@ design_options <- function(settings = NULL) {
             }
         }
     }
+    # Earlier settings gave the free energy from which the quality is 1 (-15,
+    # below a cutoff of -11): read such a value as the distance to that cutoff.
+    if (is.finite(options$saturation) && options$saturation < 0) {
+        options$saturation <- -11 - options$saturation
+    }
     amplicon <- options$amplicon
     ends <- c(min = 1L, max = 2L)
     for (name in names(ends)) {
@@ -94,6 +104,8 @@ design_options <- function(settings = NULL) {
     }
     options$amplicon <- amplicon
     options$gate <- gate_cutoff(settings)
+    options$gate.temperature <- gate_temperature(settings)
+    options$gate.per.variant <- gate_per_variant(settings)
     exact <- as_flag(given$exact_binding_energy)
     if (!is.na(exact)) {
         options$exact <- exact
@@ -126,9 +138,16 @@ as_flag <- function(value) {
         call. = FALSE)
 }
 
-# The free energy gate of the coverage (kcal/mol at 37 degrees Celsius) when
-# a settings object does not name one.
-default_gate <- -11
+# The annealing temperature (Celsius) of the gate when the settings name no
+# melting temperature range: the lower end of the range of the shipped settings
+# (56) less 5.
+default_annealing <- 51
+
+# The primer concentration (mol/l) of the gate when the settings name none.
+default_primer_concentration <- 2e-7
+
+# R in kcal/(mol K)
+gas_constant <- 0.0019872
 
 # The names of the design values among the options of the settings.
 design_setting_names <- c(lambda = "lambda", beta = "beta",
@@ -145,23 +164,91 @@ design_setting_extra <- c("amplicon_min", "amplicon_max",
 
 #' The Free Energy Gate of the Coverage
 #'
-#' The cutoff in kcal/mol at 37 degrees Celsius that a binding event may have
-#' at most to count as coverage: the maximum of the coverage constraint
-#' \code{annealing_DeltaG}. Design and evaluation use the same value.
+#' A binding site counts as coverage if the primer is bound to at least a
+#' share \eqn{f} of it at the annealing temperature (\code{min_bound}, by
+#' default 0.5: half is bound at the melting temperature, as the package
+#' defines it). The free energy of the site at that temperature then is at most
+#' \eqn{RT \ln(c (1 - f) / (4 f))} (kcal/mol), with the primer concentration
+#' \eqn{c} as in the melting temperature of the package; the variants of a
+#' degenerate primer share the concentration, so each one has \eqn{RT \ln v}
+#' less. With \code{min_bound} 0 every site counts. The
+#' annealing temperature is \code{annealing_temp} of the PCR conditions, or
+#' else 5 degrees Celsius below the lower end of the melting temperature range
+#' of the settings. Free energies that are reported stay at 37 degrees Celsius.
 #'
 #' @param settings A \code{DesignSettings} object.
-#' @return The cutoff.
+#' @return \code{gate_temperature}: the annealing temperature in Celsius;
+#' \code{gate_cutoff}: the cutoff in kcal/mol for a primer of one variant;
+#' \code{gate_per_variant}: kcal/mol per natural logarithm of the number of
+#' variants. \code{gate_min_bound}: the share of the site that has to be bound
+#' (\code{min_bound} of the options of the settings, 0.5 if not given; 0 for
+#' no gate at all).
+#' @keywords internal
+gate_temperature <- function(settings) {
+    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
+    given <- given[!is.na(given)]
+    if (length(given) > 0) {
+        return(min(given))
+    }
+    range <- tryCatch(constraints(settings)$melting_temp_range,
+        error = function(e) NULL)
+    lower <- suppressWarnings(as.numeric(range["min"]))
+    if (length(lower) == 1L && is.finite(lower)) {
+        return(lower - 5)
+    }
+    default_annealing
+}
+
+# the primer concentration of the settings in mol/l
+gate_concentration <- function(settings) {
+    value <- as.numeric(pcr_concentrations(PCR(settings))[6])
+    if (length(value) == 1L && is.finite(value) && value > 0) {
+        return(value)
+    }
+    default_primer_concentration
+}
+
+#' @rdname gate_temperature
+#' @keywords internal
+gate_min_bound <- function(settings) {
+    value <- suppressWarnings(as.numeric(conOptions(settings)$min_bound))
+    if (length(value) != 1L || is.na(value)) {
+        return(0.5)
+    }
+    if (value < 0 || value >= 1) {
+        stop("'min_bound' must be from 0 (no limit) to below 1, not ", value,
+            ".", call. = FALSE)
+    }
+    value
+}
+
+#' @rdname gate_temperature
 #' @keywords internal
 gate_cutoff <- function(settings) {
-    cvg <- cvg_constraints(settings)
-    if ("annealing_DeltaG" %in% names(cvg)) {
-        value <- as.numeric(cvg$annealing_DeltaG["max"])
-        if (length(value) == 1L && !is.na(value)) {
-            return(value)
-        }
+    bound <- gate_min_bound(settings)
+    if (bound == 0) {
+        return(no_gate)
     }
-    default_gate
+    annealing_gate(gate_temperature(settings), gate_concentration(settings),
+        bound)
 }
+
+#' @rdname gate_temperature
+#' @keywords internal
+gate_per_variant <- function(settings) {
+    gas_constant * convert_temperature(gate_temperature(settings), "K")
+}
+
+# The cutoff in kcal/mol of a primer of one variant at `temperature` (Celsius)
+# and the primer concentration (mol/l), for a share `bound` of the site bound.
+annealing_gate <- function(temperature = default_annealing,
+    concentration = default_primer_concentration, bound = 0.5) {
+    gas_constant * convert_temperature(temperature, "K") *
+        (log(concentration / 4) - stats::qlogis(bound))
+}
+
+# the cutoff that lets every site pass (min_bound 0)
+no_gate <- 1000
 
 # the allowed amplicon lengths as text; no longest amplicon is no upper limit
 amplicon_text <- function(amplicon) {
@@ -199,6 +286,13 @@ check_design_options <- function(options) {
     if (length(options$exact) != 1L || !is.logical(options$exact) ||
             is.na(options$exact)) {
         stop("'exact_binding_energy' must be TRUE or FALSE.", call. = FALSE)
+    }
+    if (length(options$saturation) != 1L || !is.finite(options$saturation) ||
+            options$saturation <= 0) {
+        stop("'saturation' is the number of kcal/mol below the cutoff of the ",
+            "coverage gate from which binding counts fully; it must be ",
+            "positive (a free energy such as -15 was the value of version 1).",
+            call. = FALSE)
     }
     if (options$local.iterations < 0L) {
         stop("'local_iterations' must not be negative.", call. = FALSE)
@@ -416,8 +510,10 @@ design_coverage <- function(prep, timeout, options) {
             prep$templates$begin, prep$templates$end, prep$direction == "rev",
             prep$region, as.integer(prep$mismatches), 1, options$gate,
             as.integer(options$gate.max.loop),
-            pcr_concentrations(PCR(prep$settings)), options$saturation,
-            options$mismatch.factor, as.integer(prep$coding$state),
+            pcr_concentrations(PCR(prep$settings)),
+            options$gate - options$saturation, options$mismatch.factor,
+            convert_temperature(options$gate.temperature, "K"),
+            options$gate.per.variant, as.integer(prep$coding$state),
             as.integer(prep$coding$begin), as.integer(prep$coding$phase),
             core_threads(), timeout)
     }

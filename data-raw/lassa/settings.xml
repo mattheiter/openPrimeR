@@ -96,10 +96,6 @@
 <constraint_set>
 <name>Coverage_Constraints</name>
 <constraint>
-<name>annealing_DeltaG</name>
-<values>max=-11</values>
-</constraint>
-<constraint>
 <name>terminal_mismatch_pos</name>
 <values>min=2</values>
 </constraint>
@@ -195,7 +191,7 @@
 </constraint>
 <constraint>
 <name>saturation</name>
-<values>-15</values>
+<values>4</values>
 </constraint>
 <constraint>
 <name>mismatch_factor</name>

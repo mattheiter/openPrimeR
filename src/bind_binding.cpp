@@ -80,7 +80,8 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
                               const Rcpp::IntegerVector &coding_begin,
                               const Rcpp::IntegerVector &coding_phase,
                               double gate_cutoff, int max_loop,
-                              const Rcpp::NumericVector &concentrations) {
+                              const Rcpp::NumericVector &concentrations,
+                              double gate_temperature, double per_variant) {
     if (max_mismatches < 0) {
         Rcpp::stop("the number of mismatches must not be negative");
     }
@@ -113,8 +114,9 @@ Rcpp::List rcpp_binding_sites(const Rcpp::CharacterVector &primers,
     if (!std::isnan(gate_cutoff)) {
         openprimer::GateRules gated;
         gated.max_free_energy = gate_cutoff;
+        gated.per_variant = per_variant;
         openprimer::ThermoConditions conditions = openprimer::thermo_conditions(
-            openprimer::r::pcr_conditions(concentrations), 310.15);
+            openprimer::r::pcr_conditions(concentrations), gate_temperature);
         conditions.max_loop = max_loop;
         gate = std::make_unique<openprimer::BindingGate>(
             encoded, set, conditions, gated, pool.size());

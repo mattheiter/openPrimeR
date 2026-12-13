@@ -135,7 +135,7 @@ coverage_rules <- cvg_constraints(settings)
 ```
 
 * **Mismatches.** A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches`
-  mismatches and a free energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol; the last base of the
+  mismatches and is bound to half of the site or more at the annealing temperature (`r constraints(settings)$melting_temp_range[["min"]] - 5` °C, 5 °C below the lowest melting temperature allowed); the last base of the
   primer must match. The region is not expressed, so the mismatches may change amino acids; had we declared FR1 as
   expressed, a mismatch would count only if it changed no amino acid, and the set would need many more primers.
 * **Region.** `r conOptions(settings)$allowed_region_definition`: the primer lies inside the FR1 of each template.

@@ -17,9 +17,19 @@
 namespace openprimer {
 
 struct QualityRules {
-    double cutoff = -11;          // kcal/mol at 37 C, the coverage gate
-    double saturation = -15;      // kcal/mol at 37 C, at which the ramp ends
+    // kcal/mol at the temperature of the gate: the coverage gate, and the
+    // level at which the ramp ends
+    double cutoff = -11;
+    double saturation = -15;
     double mismatch_factor = 0.5; // for a site with any mismatch
+
+    // the same ramp with both ends moved by `by` kcal/mol
+    [[nodiscard]] QualityRules shifted(double by) const {
+        QualityRules moved = *this;
+        moved.cutoff += by;
+        moved.saturation += by;
+        return moved;
+    }
 
     void check() const {
         if (!(saturation < cutoff)) {
