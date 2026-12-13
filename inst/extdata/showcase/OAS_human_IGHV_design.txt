@@ -1,16 +1,38 @@
 Design of primers for OAS_human_IGHV (design_oas_ighv.R of data-raw/oas_ighv)
-Date: 2026-12-13
+Date: 2026-12-14
 Templates: 19464 (binding window: position 1 to the end of FR1 of each template)
 Call: design_primers(templates, 'fw', settings, required.cvg = 1,
     max.degen = 16, max.primers = 0, timeout = 10800)
 Settings: A_Taq_PCR_design.xml; Expressed_fw = FALSE (detection assay)
-Design time: 1250.8 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-13, log design_20k_final.log)
+Design time: 1650.9 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-14, log design_20k_final.log)
 
-Score 55.9 of 100, relative to the settings used
-Forward primers: 26 (greedy 31, at least 10 needed); 19464 templates can be covered, 0 are not.
-  Melting temperatures within 58 to 63 C
-  Covered by the best subsets: 1: 15347*, 2: 18406*, 3: 18757*, 4: 19030*, 5: 19238*, 6: 19292*, 7: 19329*, 8: 19351*, 9: 19373*, 10: 19386*, 11: 19397*, 12: 19408*, 13: 19416*, 14: 19423*, 15: 19429*, 16: 19435*, 17: 19441*, 18: 19445*, 19: 19449*, 20: 19452*, 21: 19455*, 22: 19457*, 23: 19459*, 24: 19461*, 25: 19463*, 26: 19464*  (* best found, not proven)
-Cross dimers below -11 kcal/mol: 1 before repair, 1 in the final set
-Off-target sites that bind at -9 kcal/mol: 325; likely products: 495
-Primers that can give unintended products: 16 (23 before repair)
-Binding: mean quality 0.88, perfect matches 21%, median -17.2 kcal/mol, 41 templates covered only weakly
+Design summary
+  Score                     81.4 of 100
+
+Coverage
+  Templates covered         19464 of 19464
+  Not covered               0
+  Binding at 51 °C          19323 strong, 141 medium
+
+Primer set
+  Forward primers           49   (no set can have fewer than 23)
+  Reverse primers           -
+  Melting temperature       63 to 68 °C
+
+Quality
+  Perfect matches           14%
+  Free energy at 37 °C      median -19.7, range -26.8 to -14.2 kcal/mol
+  Cross dimers              1 below -11 kcal/mol (3 before repair)
+  Off-target sites          994 binding at -9 kcal/mol, 5994 likely products
+
+Details
+  Cross dimers that stay
+    82-1|02_83|55:74|_fw with 15-2|2_15-|37:58|_fw: -12.9 kcal/mol
+      templates lost if dropped: first primer 6, second 15
+  Primers that unintended products compete for: 3 (5 before repair)
+  Off-target primers that stay (the repair found no swap that
+    keeps the coverage and lowers the penalty)
+    4361-1|31_60|7:25|_fw: 5 sites down to -13.4 kcal/mol on 5 templates; 5 could give a product, 5 where it competes with the intended binding; templates lost if dropped: 4
+    375-1|7_108|33:52|_fw: 6 sites down to -18.0 kcal/mol on 6 templates; 6 could give a product, 2 where it competes with the intended binding; templates lost if dropped: 8
+    14205-1|7_207|17:36|_fw: 1 sites down to -12.1 kcal/mol on 1 templates; 1 could give a product, 1 where it competes with the intended binding; templates lost if dropped: 2
+    A competing site lowers the yield of the intended amplicon; a product of another length can appear. Accept them, relax the off-target limit, or drop the primer.

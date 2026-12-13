@@ -319,7 +319,7 @@ check_constraint_settings_validity <- function(object) {
 CoverageConstraints <- setClass("CoverageConstraints", contains="AbstractConstraintSettings",
     prototype = prototype(status = {
             possible.constraints <- c("stop_codon", "substitution", 
-                "terminal_mismatch_pos", "annealing_DeltaG")
+                "terminal_mismatch_pos")
             cons <- rep(FALSE, length(possible.constraints))
             names(cons) <- possible.constraints
             cons

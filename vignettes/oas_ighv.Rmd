@@ -18,8 +18,8 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 
 This guide designs forward primers for the human antibody heavy chain V genes (IGHV) of the expressed repertoire. The
 templates are 19,464 *observed* V segments from sequencing studies of B cells, and the primers bind in framework region
-1 (FR1) of the V gene, where the primers of a PCR on the rearranged gene lie. 26 primers cover every template, and five
-of them cover 98.8 percent. The guide shows what changes when the set is large.
+1 (FR1) of the V gene, where the primers of a PCR on the rearranged gene lie. 49 primers cover every template, and ten
+of them cover 98.7 percent. The guide shows what changes when the set is large.
 
 # 1. Data and goal
 
@@ -35,7 +35,7 @@ design.
   applies: mismatches count only against the limit of the settings.
 * **The templates are observed sequences.** They carry somatic mutations and differ from the germline genes, so a primer
   set has to cover the sequences that occur, not only the genes of the database.
-* **The set is large.** A design of 19,464 templates takes about 20 minutes on 4 cores with 16 GB RAM. The designed set
+* **The set is large.** A design of 19,464 templates takes about 30 minutes on 4 cores with 16 GB RAM. The designed set
   ships with the package, with a record of the design, and the guide evaluates it.
 
 **Lab validation.** The primers have **not** been validated experimentally. The design is computational, and the
@@ -149,7 +149,7 @@ coverage_rules <- cvg_constraints(settings)
 
 ## The design
 
-The design of 19,464 templates takes about 20 minutes on 4 cores with 16 GB RAM. The call is:
+The design of 19,464 templates takes about 30 minutes on 4 cores with 16 GB RAM. The call is:
 
 ```{r design_call, eval = FALSE}
 design <- design_primers(templates, "fw", settings, required.cvg = 1,
@@ -161,8 +161,7 @@ The set that this design makes, and the record of the design, ship with the pack
 ```{r record}
 record <- readLines(system.file("extdata", "showcase",
     "OAS_human_IGHV_design.txt", package = "openPrimeR"))
-cat(grep("^(Score|Forward primers|  Melting|Cross dimers|Off-target|Primers that|Binding)",
-    record, value = TRUE), sep = "\n")
+cat(record[-(1:8)], sep = "\n")
 ```
 
 ```{r primers}
@@ -170,7 +169,7 @@ primers <- quiet(read_primers(example_file("OAS_human_IGHV_primers.fasta")))
 nrow(primers)
 ```
 
-`check_constraints()` evaluates the 26 primers on all templates, which takes a few seconds:
+`check_constraints()` evaluates the 49 primers on all templates, which takes a few seconds:
 
 ```{r check}
 checked <- quiet(check_constraints(primers, templates, settings))
@@ -179,8 +178,10 @@ set_summary(checked)$by_group
 ```
 
 Every template is covered, in every family. The record says what the design left, and why the score is not higher: one
-pair of primers forms a cross dimer of -11.1 kcal/mol, a little below the limit of -11, which the repair did not
-remove; primers bind at sites outside their regions (off-target); and 41 templates are covered only by weak binding.
+pair of primers forms a cross dimer of -12.9 kcal/mol, below the limit of -11, which the repair did not remove (the
+record says that dropping one of the two would lose 6 or 15 templates); three primers bind at sites outside their regions
+(off-target) that the repair could not move; and 141 templates are bound only by half to 90 percent at the annealing
+temperature (medium), the others strongly.
 
 ## Where are the off-target sites?
 

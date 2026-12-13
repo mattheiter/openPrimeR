@@ -35,11 +35,12 @@ Lassa_virus (data set Lassa_virus; the genes as Lassa_virus_genes.gff3)
   size of the gene (Z is the open reading frame of its size nearest to the 5' end and approximate). It is for
   interpreting where primers bind and is not a table of binding regions. Source: NCBI Nucleotide (GenBank).
 
-Lassa_virus_primers.fasta, Lassa_virus_settings.xml
-  The primer set that design_primers() made for Lassa_virus (10 forward and 11 reverse primers, design of
-  2026-12-13 on 1,443 sequences, before 7 were left out) and the settings of that design (the preset
-  A_Taq_PCR_design with amplicon_max 1000 and the limits of self and cross dimers at -9 kcal/mol, boundary -11).
-  Used by the vignette on Lassa virus, which does not run the design (about 10 minutes).
+Lassa_virus_primers.fasta, Lassa_virus_settings.xml, Lassa_virus_design.txt
+  The primer set that design_primers() made for Lassa_virus (16 forward and 20 reverse primers, design of
+  2026-12-14 on the 1,436 sequences of the data set, rule at the annealing temperature), the settings of that design
+  (the preset A_Taq_PCR_design with amplicon_max 1000 and the limits of self and cross dimers at -9 kcal/mol, boundary
+  -11) and a record of the call and the summary of the design. Used by the vignette on Lassa virus, which does not
+  run the design (about 3 minutes). data-raw/lassa/write_showcase_files.R writes them.
 
 OAS_human_IGHV (data set OAS_human_IGHV), OAS_human_IGHV_primers.fasta, OAS_human_IGHV_design.txt
   19,464 V segments of human immunoglobulin heavy chains (258-318 nt, framework regions 1 to 3, no leader) from the
@@ -50,8 +51,9 @@ OAS_human_IGHV (data set OAS_human_IGHV), OAS_human_IGHV_primers.fasta, OAS_huma
   header has the IGHV family, the gene and the end of FR1 (fr1_end, OAS annotation). The binding region of a template is
   FR1 (position 1 to fr1_end), not expressed; the Group is the IGHV family. The FASTA file is not shipped (the data set
   holds the sequences); data-raw/oas_ighv/ has the scripts that make it from OAS.
-  OAS_human_IGHV_primers.fasta is the set of 26 forward primers of the design of 2026-12-13 on all templates (all are
-  covered; 21 minutes on 4 cores), OAS_human_IGHV_design.txt records the call and the summary of that design.
-  The set has one cross dimer at -11.1 kcal/mol (cutoff -11) that the repair of the design did not remove.
+  OAS_human_IGHV_primers.fasta is the set of 49 forward primers of the design of 2026-12-14 on all templates (all are
+  covered; 28 minutes on 4 cores, rule at the annealing temperature), OAS_human_IGHV_design.txt records the call and the summary of that design.
+  The set has one cross dimer at -12.9 kcal/mol (cutoff -11) that the repair of the design did not remove, and
+  three primers with off-target sites that the repair could not move (both are listed in the record).
   Source: OAS (Kovaltsuk et al. 2018, J Immunol 201:2502; Olsen et al. 2022, Protein Sci 31:141) and the studies of the
   sequences (the study is part of the ID). Please cite OAS and the studies when you use the data.

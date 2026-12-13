@@ -1,0 +1,26 @@
+Design of primers for Lassa_virus (data-raw/lassa/design.R)
+Date: 2026-12-14
+Templates: 1436 (the data set)
+Call: design_primers(templates, 'both', settings, required.cvg = 1,
+    max.degen = 16, timeout = 3600, off.target = FALSE)
+Settings: Lassa_virus_settings.xml
+Design time: 160 s (Intel Core i7-10510U, 4 cores, 16 GB)
+
+Design summary
+  Score                     96.9 of 100
+
+Coverage
+  Templates covered         1436 of 1436
+  Not covered               0
+  Binding at 51 °C          1291 strong, 145 medium
+
+Primer set
+  Forward primers           16   (no set can have fewer than 6)
+  Reverse primers           20   (no set can have fewer than 5)
+  Melting temperature       59 to 64 °C
+
+Quality
+  Perfect matches           35%
+  Free energy at 37 °C      median -19.7, range -24.9 to -15.2 kcal/mol
+  Cross dimers              0 below -11 kcal/mol (1 before repair)
+  Off-target sites          not checked

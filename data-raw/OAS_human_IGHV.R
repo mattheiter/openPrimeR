@@ -14,7 +14,11 @@
 # (a detection assay). The same columns design_oas_ighv.R set.
 args <- commandArgs(TRUE)
 work <- if (length(args) > 0) args[1] else file.path("dev", "oas_ighv")
-suppressMessages(devtools::load_all(quiet = TRUE))
+suppressMessages(if (requireNamespace("pkgload", quietly = TRUE)) {
+    pkgload::load_all(quiet = TRUE)
+} else {
+    library(openPrimeR)
+})
 quiet <- function(x) suppressWarnings(suppressMessages(x))
 
 templates <- quiet(read_templates(
@@ -56,7 +60,8 @@ header <- paste("Design of primers for OAS_human_IGHV",
     "(design_oas_ighv.R of data-raw/oas_ighv)")
 window <- "(binding window: position 1 to the end of FR1 of each template)"
 machine <- paste0("Design time: ", seconds, " s (Intel Core i7-10510U, ",
-    "4 cores, 16 GB; the design of 2026-12-13, log design_20k_final.log)")
+    "4 cores, 16 GB; the design of ", format(Sys.Date()),
+    ", log design_20k_final.log)")
 record <- c(
     header,
     paste("Date:", format(Sys.Date())),

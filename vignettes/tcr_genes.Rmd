@@ -16,8 +16,8 @@ library(openPrimeR)
 quiet <- function(x) suppressWarnings(suppressMessages(x))
 ```
 
-This guide designs forward primers for the human T cell receptor beta V genes (TRBV). Nine primers in the leader of the
-genes cover all 73 TRBV genes of Ensembl; the best five of them cover 90 percent (66 genes). The binding regions come
+This guide designs forward primers for the human T cell receptor beta V genes (TRBV). Fourteen primers in the leader of the
+genes cover all 73 TRBV genes of Ensembl; the best nine of them cover 90 percent (67 genes). The binding regions come
 from an **annotation file** (GFF3) that gives the position of the leader of each gene and that openPrimeR reads.
 
 # 1. Data and goal

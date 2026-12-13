@@ -17,9 +17,9 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 ```
 
 This guide designs forward primers for the V genes of the mouse antibody heavy chain (IGHV). The primers bind in the
-leader of the genes. 19 primers cover 114 of the 115 genes of Ensembl. The leaders of the mouse genes are more diverse
+leader of the genes. 28 primers cover 114 of the 115 genes of Ensembl. The leaders of the mouse genes are more diverse
 than the human ones, so the set is much larger than one for human IGHV genes, and the trade-off between the size of the
-set and its coverage matters: 12 primers cover 90 percent, 15 cover 95 percent.
+set and its coverage matters: 18 primers cover 90 percent, 24 cover 95 percent.
 
 # 1. Data and goal
 
@@ -132,7 +132,7 @@ design_summary(design)
 ```
 
 The design takes a few seconds. The set has `r nrow(design$opti)` primers for the `r nrow(templates)` templates; the
-first covers about a third of them. The plot of the best subsets shows how each added primer brings less, which is the
+first covers about a quarter of them. The plot of the best subsets shows how each added primer brings less, which is the
 point of this data set:
 
 ```{r subsets, fig.height = 4}
