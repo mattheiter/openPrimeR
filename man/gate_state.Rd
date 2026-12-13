@@ -7,8 +7,9 @@
 gate_state()
 }
 \value{
-A list with the \code{cutoff} in kcal/mol at 37 degrees Celsius
-(\code{NA} for none) and the PCR \code{concentrations}.
+A list with the \code{cutoff} in kcal/mol at the \code{temperature}
+of the gate in K (\code{NA} for none), \code{per_variant} (see
+\code{\link{gate_cutoff}}) and the PCR \code{concentrations}.
 }
 \description{
 The Free Energy Gate in Force

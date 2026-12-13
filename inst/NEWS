@@ -1,4 +1,10 @@
 ## Version 1.99.1
+- design_summary() is written in sections with one value per line, the same lines for every design: Score, Coverage
+  (templates covered, not covered, binding strength at the annealing temperature), Primer set (primers per direction,
+  melting temperature) and Quality (perfect matches, free energy, cross dimers, off-target sites); what was not evaluated
+  reads "not checked". Details (cross dimers that stay, uncovered templates and why, merges) follow only where present.
+  The line on the coverage by set size is gone (plot_primer_subsets() shows it). The printed value is an object of
+  class design_summary with the numbers of the sections; design_summary(quiet = TRUE) still returns the lines.
 - A binding site counts as coverage if the primer is bound to half of it or more at the annealing temperature. The
   cutoff `annealing_DeltaG` (-11 kcal/mol at 37 C) is gone: settings files that name it load without it and say so. The
   annealing temperature is `annealing_temp` of the PCR conditions, or else 5 C below the lower end of

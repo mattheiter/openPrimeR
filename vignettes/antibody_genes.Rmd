@@ -220,16 +220,17 @@ overview <- do.call(rbind, lapply(names(designs), function(locus) {
 overview
 ```
 
-`design_summary()` tells more about one design: the score and what it is relative to, how the coverage grows with each
-primer, and what is left over.
+`design_summary()` tells more about one design in four sections: the score, the coverage (templates covered and how
+strongly they bind), the primer set (number of primers and melting temperatures) and the quality (perfect matches, free
+energy, cross dimers, off-target sites). Details follow only where there is something to say, such as templates that stay
+uncovered.
 
 ```{r design_summary}
 design_summary(designs$IGHV)
 ```
 
-The line "Covered by the best subsets" is the curve of coverage against set size: the first primers cover most
-templates, and the last ones only one or two each. If you can live with a little less than full coverage, you need
-fewer primers; `subset_primer_set()` finds the best subset of a given size.
+`plot_primer_subsets()` shows the curve of coverage against set size: the first primers cover most templates, and the
+last ones only one or two each. If you can live with a little less than full coverage, you need fewer primers; `subset_primer_set()` finds the best subset of a given size.
 
 ## Coverage by gene family
 

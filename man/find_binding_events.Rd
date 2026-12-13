@@ -20,7 +20,10 @@ A data frame with the columns \code{primer} and \code{template}
 (IDs), \code{direction}, \code{strand}, \code{start} and \code{end} (on the
 forward strand), \code{mismatches}, \code{mismatch_3prime} (the mismatch
 closest to the 3' end, 1 for the last position), \code{free_energy} (kcal/mol
-at 37 C, \code{NA} if not computed), \code{on_target}, \code{status}
+at 37 C, \code{NA} if not computed), \code{annealing_margin} (by how many
+kcal/mol the free energy at the annealing temperature is below the cutoff of
+the primer, negative for a site that binds too weakly; \code{NA} where it is
+not computed), \code{on_target}, \code{status}
 (\code{binds}, \code{rejected} or \code{off target}), \code{reason} and
 \code{positions} (the mismatched primer positions as \code{(3,17)}). The
 rules that were applied are in the attribute \code{rules}.

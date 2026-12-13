@@ -16,9 +16,11 @@ A named list.
 \description{
 \code{lambda} is the strictness of the penalty, \code{beta} the weight of the
 binding quality, \code{alpha} the weight of the worst deviation of a primer,
-\code{gate} the free energy cutoff of the coverage in kcal/mol at 37 degrees
-Celsius, \code{saturation} the free energy from which the binding quality is
-1. \code{amplicon} is the allowed length of the amplicon (bp; \code{Inf}
+\code{gate} the free energy cutoff of the coverage in kcal/mol at the
+annealing temperature \code{gate.temperature} (see \code{gate_cutoff}),
+\code{gate.per.variant} how much lower it is for each factor e of variants
+of a degenerate primer, \code{saturation} the number of kcal/mol below the
+cutoff from which the binding quality is 1. \code{amplicon} is the allowed length of the amplicon (bp; \code{Inf}
 as the longest one when \code{amplicon_max} is empty). \code{beta}
 (2) and \code{lambda} (0.3) are set from designs on antibody leaders, and
 checked on other template sets; there is no lab data, so all are
@@ -49,9 +51,9 @@ bases are allowed, and \code{gate.max.loop} is the limit a design uses.
 (\code{\link{score_primer_set}}).
 }
 \details{
-These values are settings (ticket E9-19). The gate is the maximum of the
-coverage constraint \code{annealing_DeltaG}, and the others are options of
-the settings (see \code{\link{ConstraintOptions}}); what a settings object
-does not name takes the default.
+These values are settings (ticket E9-19). The gate follows from the
+annealing temperature and the primer concentration, and the others are
+options of the settings (see \code{\link{ConstraintOptions}}); what a
+settings object does not name takes the default.
 }
 \keyword{internal}

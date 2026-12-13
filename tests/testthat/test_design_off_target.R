@@ -62,7 +62,8 @@ test_that("off.target = FALSE leaves off-target binding out entirely", {
     expect_equal(tolower(as.character(off$opti$Forward)), chosen)
     expect_null(off$report$off_target)
     expect_equal(off$report$score$extra[["off_target"]], 0)
-    expect_false(any(grepl("Off-target", design_summary(off, quiet = TRUE))))
+    expect_true(any(grepl("Off-target sites +not checked",
+        design_summary(off, quiet = TRUE))))
     # the score is that of the set without the term
     expect_equal(off$score$score, plain$score$score)
     expect_error(design(templates, NA), "off.target")

@@ -322,12 +322,11 @@ in order to indicate the minimal and maximal allowed values,
 respectively.
 The following identifiers can be used as coverage constraints:
 \describe{
-\item{\code{annealing_DeltaG}:}{The desired free energies of annealing for
-putative
-coverage events between primers and templates, in kcal/mol at 37 degrees
-Celsius, computed with the thermodynamics code of Primer3 for the primer and
-its binding site. Typically, one would limit the maximally allowed free
-energy.}
+\item{\code{annealing_DeltaG}:}{No longer a setting: a binding site counts
+as coverage if the primer is bound to half of it or more at the annealing
+temperature (\code{annealing_temp}, else 5 degrees Celsius below the lower
+end of \code{melting_temp_range}). Settings files that name it are read
+without it.}
 \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
 Where a binding region is expressed, which is the default, a binding event
 with mismatches counts only if it changes no amino acid. A mismatch that
@@ -380,10 +379,9 @@ hexamer complementarity does not guarantee template coverage.}
 
 The following optional fields hold the values of \code{design_primers}.
 A settings object that lacks a field takes the default in brackets. The
-free energies are in kcal/mol at 37 degrees Celsius. The free energy
-cutoff of the coverage is the maximum of the coverage constraint
-\code{annealing_DeltaG} (default -11), so that design and evaluation use
-the same cutoff.
+free energies are in kcal/mol at 37 degrees Celsius. Whether a site counts
+as coverage is decided at the annealing temperature, the same for design
+and evaluation (see the coverage constraints).
 \describe{
 \item{amplicon_min, amplicon_max:}{The allowed length of an amplicon in
 base pairs (70 and 5000, what standard Taq polymerase manages; a long
@@ -399,12 +397,18 @@ primer may never introduce for another primer of the set (-13).}
 allowed region counts as off-target binding (-9). Such a site counts against
 its primer only if it can give a product and binds less than 3 kcal/mol
 more weakly than the primer does on target.}
+\item{min_bound:}{The share of a binding site that has to be bound by the
+primer at the annealing temperature for the site to count as coverage (0.5,
+which is the melting temperature of the site; 0 lets every site count). The
+annealing temperature is \code{annealing_temp} of the PCR conditions, or
+else 5 degrees Celsius below the lower end of \code{melting_temp_range}.
+The free energies that are reported stay at 37 degrees Celsius.}
 \item{weak_coverage:}{The binding quality below which a covered template
 counts as weakly covered (0.25).}
 \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
-penalty (0.3), the weight of the binding quality (2), the free energy from
-which the binding quality is 1 (-15) and the factor by which a mismatch
-lowers it (0.5).}
+penalty (0.3), the weight of the binding quality (2), the number of
+kcal/mol below the cutoff of the coverage gate from which the binding
+quality is 1 (4) and the factor by which a mismatch lowers it (0.5).}
 \item{merge_delta:}{How much worse, in units of the tolerance of the penalty,
 a degenerate primer may be than the worst primer that it merges (0.5).}
 \item{local_iterations, seed:}{The number of rounds of the local search
@@ -479,8 +483,6 @@ differ in the temperature they are stated at, which is why the cutoffs
 of different constraints are not interchangeable:
 \tabular{llll}{
 Constraint \tab Temperature \tab Strongly negative (problematic) \tab Typical\cr
-\code{annealing_DeltaG} \tab 37 degrees Celsius \tab \eqn{\le}{<=} -9 kcal/mol is binding \tab
-perfect 20-mer: -17 to -26\cr
 \code{self_dimerization}, \code{cross_dimerization} \tab 37 degrees Celsius \tab
 \eqn{\le}{<=} -9 kcal/mol \tab 1 in 400 random pairs of 20-mers is below -9\cr
 \code{secondary_structure} \tab 37 degrees Celsius \tab \eqn{\le}{<=} -3 kcal/mol \tab
@@ -570,7 +572,7 @@ cvg.constraints <- new("CoverageConstraints")
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
 cvg_constraints(settings)
 # Modifying the coverage constraints
-cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
+cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
 
 # Initialize a new 'ConstraintOptions' object:
 constraint.options <- new("ConstraintOptions")
@@ -596,7 +598,7 @@ constraints(settings)$gc_clamp["min"] <- 0
 # Modify the constraint limits for designing primers
 constraintLimits(settings)$gc_clamp["max"] <- 6
 # Modify the coverage constraints
-cvg_constraints(settings)$annealing_DeltaG["max"] <- -5
+cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
 # Modify the PCR conditions
 PCR(settings)$Na_concentration <- 0.0001
 # Modify the constraint options
@@ -617,8 +619,8 @@ settings
 data(Ippolito)
 # View all active coverage constraints
 cvg_constraints(settings)
-# Require a stronger free energy of annealing for a coverage event
-cvg_constraints(settings)$annealing_DeltaG <- c("max" = -5)
+# Require the last 3 bases of a primer to match
+cvg_constraints(settings)$terminal_mismatch_pos <- c("min" = 3)
 # View available coverage constraints:
 settings
 
