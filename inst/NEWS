@@ -4,6 +4,11 @@
   median over the templates it binds), the more the smaller that gap. Before, every site that binds at
   off_target_cutoff and can give a product counted. Fewer primers are flagged, so the off-target repair swaps fewer
   of them and the score of a set changes. The 3 kcal/mol are a judgement that no lab data calibrates.
+- "Covered" has one meaning for a primer: the templates that it helps to amplify. In a set with forward and reverse
+  primers, n_covered of primer_coverage() and the columns primer_coverage, Coverage_Ratio and Covered_Seqs of
+  check_constraints() count a template only if the primer binds it and the set has an amplicon of an allowed length on
+  it; before, binding alone counted. n_unique is now the number of templates that the set loses without the primer (it
+  was 0 for every primer of such a set). Sets of one direction are unchanged, and binding_events() has all binding.
 - Designs are faster for many templates: the free energy of a binding site is computed only when the selection of
   primers depends on it, not for every candidate on every template beforehand. The designed primers and their coverage
   are the same. Only the lower bound of the number of primers that the report states can be lower than before; it stays

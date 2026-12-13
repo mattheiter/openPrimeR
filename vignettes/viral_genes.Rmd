@@ -160,8 +160,9 @@ show_primers <- function(name) {
 }
 ```
 
-`n_covered` of a primer is the number of templates that it binds, and `mean_mismatches` the mean number of mismatches of
-its sites. A primer with many templates serves the main genotypes; a primer with one template is there for an outlier.
+`n_covered` of a primer is the number of templates that it helps to amplify: it binds there, and a primer of the other
+direction gives an amplicon of an allowed length with it. `mean_mismatches` is the mean number of mismatches of its
+sites. A primer with many templates serves the main genotypes; a primer with one template is there for an outlier.
 The plots of each design show where the primers bind: the shaded windows are the binding regions at the two ends of the
 gene, and the bars count the binding sites inside them.
 

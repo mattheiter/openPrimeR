@@ -280,10 +280,10 @@ final_checked <- quiet(check_constraints(final_set, Lassa_virus, settings))
 primer_coverage(final_checked)[, c("primer", "n_covered", "n_unique", "mean_mismatches")]
 ```
 
-`n_covered` is the number of templates a primer binds. A primer with many templates serves a large group of related
-strains; one with few is there for outliers. `n_unique` is zero for every primer, as it is for any set of forward and
-reverse primers: a pair covers a template, so at least two primers cover each one. Where do the primers bind along the
-templates?
+`n_covered` is the number of templates that a primer helps to amplify: it binds there, and a primer of the other
+direction gives an amplicon of an allowed length with it. A primer with many templates serves a large group of related
+strains; one with few is there for outliers. `n_unique` is the number of templates that the set would lose without the
+primer. Where do the primers bind along the templates?
 
 ```{r final_binding, fig.height = 6}
 plot_primer_binding_regions(final_checked, Lassa_virus)

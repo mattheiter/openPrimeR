@@ -167,7 +167,8 @@ evaluate_primer_cvg <- function(template.df, primers, mode.directionality = c("f
     # The strings of the sites are only built on request, and for a set with
     # more sites than an evaluation holds (the columns are then its source).
     too_large <- attr(events, "n_sites") > 1e6
-    all <- coverage_column_families(events, primers, template.df)
+    all <- coverage_column_families(events, primers, template.df,
+        design_options(settings)$amplicon)
     if (isTRUE(site.columns) || isTRUE(too_large)) {
         return(all)
     }

@@ -145,7 +145,7 @@ binding_summary <- function(opti, template.df, settings, options) {
     # a template counts as covered if the set amplifies it: in both
     # directions, with an amplicon of an allowed length
     cover <- covering_matrix(events, opti, template.df, options$amplicon)
-    covered <- colSums(attr(cover, "amplifying")) > 0
+    covered <- colSums(cover) > 0
     names(covered) <- template.df$ID
     per_template <- rep(NA_real_, length(covered))
     per_template[match(names(best), names(covered))] <- as.numeric(best)

@@ -293,8 +293,12 @@ evaluate_set <- function(primer.df, template.df, settings, ...,
 #' \item{\code{template_coverage}}{One row per template: \code{covered},
 #' \code{n_primers}, the \code{primers} that cover it, \code{amplicon_length}
 #' and the \code{reason} why it is not covered.}
-#' \item{\code{primer_coverage}}{One row per primer: \code{n_covered},
-#' \code{coverage} (ratio from 0 to 1), \code{n_unique}, \code{n_off_target},
+#' \item{\code{primer_coverage}}{One row per primer: \code{n_covered} (the
+#' templates it helps to amplify; with primers of both directions this needs a
+#' partner giving an amplicon of an allowed length, and binding alone is in
+#' \code{binding_events}), \code{n_unique} (the templates that the set loses
+#' without the primer), \code{coverage} (ratio from 0 to 1),
+#' \code{n_off_target},
 #' \code{mean_mismatches} and whether the primer \code{passed} all constraints.}
 #' \item{\code{constraint_values}}{One row per primer and property:
 #' \code{value}, the limits \code{min} and \code{max} and whether it
@@ -682,7 +686,7 @@ covered_indices <- function(primer.df, template.df) {
     if (!all(as.character(template.df$ID) %in% known)) {
         stop("The evaluation was made for other templates.", call. = FALSE)
     }
-    cover <- covering_matrix(ev$events, primer.df, template.df)
+    cover <- evaluation_cover(ev, primer.df, template.df)
     lapply(seq_len(nrow(cover)), function(i) which(cover[i, ]))
 }
 
@@ -774,6 +778,20 @@ legacy_events <- function(primers, templates) {
     events
 }
 
+# The events of an evaluation with those that bind but cover nothing marked as
+# rejected: a site counts only if its primer covers the template
+evaluation_covered_events <- function(ev) {
+    events <- ev$events
+    template <- match(events$template, ev$templates$template)
+    counts <- logical(nrow(events))
+    for (rows in split(seq_len(nrow(events)), template)) {
+        covering <- ev$templates$primers[[template[rows[1]]]]
+        counts[rows] <- events$primer[rows] %in% covering
+    }
+    events$status[events$status == "binds" & !counts] <- "rejected"
+    events
+}
+
 # The binding events of primers for reading: those of their evaluation, else
 # (saved objects of version 1) those of their v1 columns. NULL if there is no
 # source, or if the templates are not those that were evaluated.
@@ -783,7 +801,7 @@ site_events <- function(primers, templates) {
         if (!all(templates$ID %in% ev$templates$template)) {
             return(NULL)
         }
-        return(ev$events)
+        return(evaluation_covered_events(ev))
     }
     legacy_events(primers, templates)
 }

@@ -25,8 +25,11 @@ A list with the data frames \code{events} (see
 primers that cover it, \code{amplicon_length}, the shortest amplicon of the
 allowed length that the sites of the forward and the reverse primers give,
 and \code{reason}), \code{primers} (\code{primer}, \code{direction},
-\code{covered}, \code{coverage}, \code{unique}, the number of templates that
-only this primer covers, \code{off_target}, the number of sites outside the
+\code{covered}, the number of templates that the primer covers (that it
+helps to amplify: with primers of both directions it needs a partner on the
+template that gives an amplicon of an allowed length), \code{coverage},
+\code{unique}, the number of templates that the set no longer covers without
+this primer, \code{off_target}, the number of sites outside the
 allowed region, and \code{mean_mismatches} of the sites that bind) and
 \code{set}, a list with the \code{coverage} of the set, \code{by_group}, the
 coverage of each group of templates, \code{uncovered}, the number of

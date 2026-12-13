@@ -191,8 +191,14 @@ amplicon_lengths <- function(events, primer.df, template.df, fw_rows, rev_rows,
 }
 
 # Which primer covers which template: a logical matrix, rows primers and columns
-# templates, from the events that bind. A pair covers the templates that both
-# of its sequences bind.
+# templates, from the events that bind. This is the one meaning of "covered": a
+# primer covers the templates that it helps to amplify. In a set of one
+# direction these are the templates that it binds (the primer of the other
+# direction is not known). A pair covers the templates that both of its
+# sequences bind, within an allowed amplicon length. In a set with both
+# directions, a forward and a reverse primer in separate rows work together: a
+# primer covers a template that it binds if the set has an amplicon of an
+# allowed length on it.
 covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
     binds <- events[events$status == "binds", , drop = FALSE]
     n <- nrow(primer.df)
@@ -215,30 +221,74 @@ covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
     }
     pairs <- which(has("Forward") & has("Reverse"))
     result[pairs, ] <- fw[pairs, , drop = FALSE] & rev[pairs, , drop = FALSE]
-    # In a set with both directions an amplicon needs the two sequences of a
-    # pair, so a primer without a partner binds, but covers no template: the
-    # rows of "amplifying" are those that count towards the coverage of the set.
-    amplifying <- result
     if (identical(get_analysis_mode(primer.df), "both")) {
-        # A forward and a reverse primer in separate rows work together (a
-        # template needs a site of each, and the two sites an amplicon of an
-        # allowed length); a primer row with both sequences works alone.
         fw_rows <- which(has("Forward") & !has("Reverse"))
         rev_rows <- which(has("Reverse") & !has("Forward"))
-        amplifying[] <- FALSE
         amp <- amplicon_lengths(events, primer.df, template.df, fw_rows,
             rev_rows, pairs, amplicon)
-        amplifying[fw_rows, ] <- fw[fw_rows, , drop = FALSE] &
-            rep(amp$set, each = length(fw_rows))
-        amplifying[rev_rows, ] <- rev[rev_rows, , drop = FALSE] &
-            rep(amp$set, each = length(rev_rows))
-        amplifying[pairs, ] <- result[pairs, , drop = FALSE] & amp$pair
-        attr(amplifying, "width") <- amp$width
-        attr(amplifying, "amplicon.failed") <- amp$failed
+        single <- c(fw_rows, rev_rows)
+        result[single, ] <- result[single, , drop = FALSE] &
+            rep(amp$set, each = length(single))
+        result[pairs, ] <- result[pairs, , drop = FALSE] & amp$pair
+        attr(result, "width") <- amp$width
+        attr(result, "amplicon.failed") <- amp$failed
     }
-    attr(amplifying, "pairs") <- pairs
-    attr(result, "amplifying") <- amplifying
     attr(result, "pairs") <- pairs
+    result
+}
+
+# The events with those that bind but cover nothing marked as rejected, for the
+# columns that describe the covered templates
+covering_events <- function(events, primers, template.df, amplicon = NULL) {
+    cover <- covering_matrix(events, primers, template.df, amplicon)
+    at <- cbind(match(events$primer, primers$ID),
+        match(events$template, template.df$ID))
+    counts <- rep(FALSE, nrow(events))
+    known <- !is.na(at[, 1]) & !is.na(at[, 2])
+    counts[known] <- cover[at[known, , drop = FALSE]]
+    events$status[events$status == "binds" & !counts] <- "rejected"
+    events
+}
+
+# The templates that the set no longer covers without a primer, counted for
+# each primer of a covering matrix.
+unique_coverage <- function(cover, primer.df) {
+    if (!identical(get_analysis_mode(primer.df), "both")) {
+        alone <- colSums(cover) == 1
+        return(vapply(seq_len(nrow(cover)), function(i) {
+            sum(cover[i, ] & alone)
+        }, numeric(1)))
+    }
+    fw <- !is.na(primer.df$Forward) & primer.df$Forward != ""
+    rev <- !is.na(primer.df$Reverse) & primer.df$Reverse != ""
+    count <- function(rows) colSums(cover[rows, , drop = FALSE])
+    forward <- count(fw & !rev)
+    reverse <- count(rev & !fw)
+    paired <- count(fw & rev)
+    # a primer of one direction is needed where no other one of its direction
+    # and no pair covers; a pair where neither another pair nor the primers of
+    # one direction do
+    vapply(seq_len(nrow(cover)), function(i) {
+        lost <- if (fw[i] && rev[i]) {
+            paired == 1 & forward == 0
+        } else if (fw[i]) {
+            forward == 1 & paired == 0
+        } else {
+            reverse == 1 & paired == 0
+        }
+        sum(cover[i, ] & lost)
+    }, numeric(1))
+}
+
+# The covering matrix that an evaluation holds, for the given templates
+evaluation_cover <- function(ev, primer.df, template.df) {
+    row <- match(as.character(template.df$ID), ev$templates$template)
+    ids <- as.character(primer.df$ID)
+    result <- matrix(FALSE, length(ids), length(row),
+        dimnames = list(ids, template.df$ID))
+    for (j in which(!is.na(row))) {
+        result[ids %in% ev$templates$primers[[row[j]]], j] <- TRUE
+    }
     result
 }
 
@@ -298,8 +348,11 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' primers that cover it, \code{amplicon_length}, the shortest amplicon of the
 #' allowed length that the sites of the forward and the reverse primers give,
 #' and \code{reason}), \code{primers} (\code{primer}, \code{direction},
-#' \code{covered}, \code{coverage}, \code{unique}, the number of templates that
-#' only this primer covers, \code{off_target}, the number of sites outside the
+#' \code{covered}, the number of templates that the primer covers (that it
+#' helps to amplify: with primers of both directions it needs a partner on the
+#' template that gives an amplicon of an allowed length), \code{coverage},
+#' \code{unique}, the number of templates that the set no longer covers without
+#' this primer, \code{off_target}, the number of sites outside the
 #' allowed region, and \code{mean_mismatches} of the sites that bind) and
 #' \code{set}, a list with the \code{coverage} of the set, \code{by_group}, the
 #' coverage of each group of templates, \code{uncovered}, the number of
@@ -315,9 +368,7 @@ result_tables <- function(primer.df, template.df, settings, events = NULL) {
         events <- find_binding_events(primer.df, template.df, settings)
     }
     amplicon <- design_options(settings)$amplicon
-    own <- covering_matrix(events, primer.df, template.df, amplicon)
-    # what counts towards the coverage of the set
-    cover <- attr(own, "amplifying")
+    cover <- covering_matrix(events, primer.df, template.df, amplicon)
     reason <- uncovered_reasons(events, primer.df, template.df, cover)
     n_templates <- nrow(template.df)
     covered <- colSums(cover) > 0
@@ -342,14 +393,9 @@ result_tables <- function(primer.df, template.df, settings, events = NULL) {
     shown <- c("template", "group", "covered", "n_primers", "primers",
         "amplicon_length", "reason")
     templates <- templates[, shown]
-    unique_count <- vapply(seq_len(nrow(primer.df)), function(i) {
-        sum(cover[i, ] & colSums(cover) == 1)
-    }, numeric(1))
-    direction <- ifelse(primer.df$Direction == "both", "both",
-        as.character(primer.df$Direction))
-    # a pair covers the templates that it amplifies; a single-direction primer
-    # the templates that it binds (it amplifies only together with the others)
-    per_primer <- ifelse(direction == "both", rowSums(cover), rowSums(own))
+    unique_count <- unique_coverage(cover, primer.df)
+    direction <- as.character(primer.df$Direction)
+    per_primer <- rowSums(cover)
     binding <- events[events$status == "binds", , drop = FALSE]
     by_primer <- factor(binding$primer, levels = primer.df$ID)
     mismatches <- tapply(binding$mismatches, by_primer, mean)
@@ -398,7 +444,7 @@ result_tables <- function(primer.df, template.df, settings, events = NULL) {
 v1_columns <- function(tables, primer.df, template.df) {
     events <- tables$events
     binds <- events[events$status == "binds", , drop = FALSE]
-    cover <- covering_matrix(events, primer.df, template.df)
+    cover <- evaluation_cover(tables, primer.df, template.df)
     n <- nrow(primer.df)
     pasted <- function(direction, column) {
         rows <- binds[binds$direction == direction, , drop = FALSE]
@@ -536,7 +582,9 @@ event_value_columns <- function(events, primer.df, template.df) {
 # All the per-site columns of version 1 for the primers, from the binding
 # events: on-target and off-target coverage and the values of the sites (the
 # Basic_ columns of string matching without the rules are gone).
-coverage_column_families <- function(events, primers, template.df) {
+coverage_column_families <- function(events, primers, template.df,
+    amplicon = NULL) {
+    events <- covering_events(events, primers, template.df, amplicon)
     columns <- function(mode, prefix) {
         out <- event_coverage_columns(events, primers, template.df, mode)
         colnames(out) <- paste0(prefix, colnames(out))
