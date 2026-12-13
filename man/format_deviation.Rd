@@ -10,7 +10,8 @@ format_deviation(x)
 \item{x}{Relative deviations.}
 }
 \value{
-
+For example \code{"-23\%"} or \code{"+8\%"}; \code{"<1\%"} for a
+tiny deviation and \code{">+999\%"} for very large ones.
 }
 \description{
 Text of a Relative Deviation

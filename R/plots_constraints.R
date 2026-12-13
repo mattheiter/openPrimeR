@@ -507,8 +507,8 @@ deviation_text_colors <- function() {
 #' Text of a Relative Deviation
 #'
 #' @param x Relative deviations.
-#' @return For example \code{"-23%"} or \code{"+8%"}; \code{"<1%"} for a
-#' tiny deviation and \code{">+999%"} for very large ones.
+#' @return For example \code{"-23\%"} or \code{"+8\%"}; \code{"<1\%"} for a
+#' tiny deviation and \code{">+999\%"} for very large ones.
 #' @keywords internal
 format_deviation <- function(x) {
     percent <- round(100 * x)
