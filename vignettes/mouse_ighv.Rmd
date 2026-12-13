@@ -19,7 +19,7 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 This guide designs forward primers for the V genes of the mouse antibody heavy chain (Ighv), with the same idea as the
 guide for human antibody genes: the primers bind in the leader. The mouse set is an example of a data set where this
 is harder. The leaders of the mouse genes are more diverse than the human ones, so a set that covers them needs
-twice as many primers, and the trade-off between the size of the set and its coverage matters. The guide shows
+many more primers, and the trade-off between the size of the set and its coverage matters. The guide shows
 this on the data, with the human heavy chain genes as the reference.
 
 # 1. Data and goal
@@ -235,7 +235,7 @@ data.frame(coverage_of = c("90%", "95%", "all covered by the design"),
 ```
 
 The human set reaches 90 percent with `r smallest(curves$human, 0.9)` primers, the mouse set with
-`r smallest(curves$mouse, 0.9)`. The mouse leaders need about twice as many primers for the same coverage. The curve
+`r smallest(curves$mouse, 0.9)`. The mouse leaders need many more primers for the same coverage. The curve
 shows how different the leaders are: the more they differ, the smaller the group of genes that one primer serves.
 
 **What size to take?** The score of the design asks for full coverage and does not weigh the number of primers; the
