@@ -4,7 +4,8 @@
 # templates (mismatches allowed, 3' end not required to match).
 #
 # Usage: Rscript suggest_regions.R [templates dir] [output dir]
-#   templates dir  the output of prepare_templates.R (default: dev/lassa of the repository)
+#   templates dir  the output of prepare_templates.R (default: dev/lassa of the
+#   repository)
 #   output dir     default: <templates dir>/regions
 # Settings through environment variables (defaults in brackets):
 #   GENES      comma separated subset of GPC,NP,Z,L          [all]
@@ -33,7 +34,7 @@ script_dir <- local({
 # the working directory with the data (raw sequences, the prepared files): not
 # part of the package, see dev/lassa of the repository
 work_dir <- file.path(normalizePath(file.path(script_dir, "..", ".."),
-    mustWork = FALSE), "dev", "lassa")
+        mustWork = FALSE), "dev", "lassa")
 in_dir <- if (length(args) >= 1) args[1] else work_dir
 out_dir <- if (length(args) >= 2) args[2] else file.path(in_dir, "regions")
 env <- function(name, default) {
@@ -52,7 +53,7 @@ time_limit <- as.integer(env("TIME_LIMIT", "1800"))
 # one may be older), else the installed one
 repo <- normalizePath(file.path(script_dir, "..", ".."), mustWork = FALSE)
 if (file.exists(file.path(repo, "DESCRIPTION")) &&
-    requireNamespace("devtools", quietly = TRUE)) {
+        requireNamespace("devtools", quietly = TRUE)) {
     suppressMessages(devtools::load_all(repo, quiet = TRUE))
 } else {
     suppressMessages(library(openPrimeR))
@@ -88,7 +89,7 @@ for (gene in genes) {
     rows <- gff[gff$gene == gene, ]
     # read_templates keeps the '>' of the header in some versions
     sub_templates <- templates[match(rows$template,
-        sub("^>", "", templates$ID)), ]
+            sub("^>", "", templates$ID)), ]
     ok <- !is.na(sub_templates$ID)
     rows <- rows[ok, ]
     sub_templates <- sub_templates[ok, ]
@@ -100,11 +101,11 @@ for (gene in genes) {
     }
     if (nrow(sub_templates) < 2) {
         cat(sprintf("%s: too few templates (%d), skipped\n", gene,
-            nrow(sub_templates)))
+                nrow(sub_templates)))
         next
     }
     cat(sprintf("\n== %s: %d templates, gene length median %d\n", gene,
-        nrow(sub_templates), as.integer(median(rows$end - rows$start + 1))))
+            nrow(sub_templates), as.integer(median(rows$end - rows$start + 1))))
     # the gene is the allowed region in both directions
     regions <- rbind(
         data.frame(template = rows$template, direction = "fw",
@@ -116,22 +117,24 @@ for (gene in genes) {
     for (direction in c("fw", "rev")) {
         t0 <- Sys.time()
         res <- try(limited(suggest_binding_regions(sub_templates, direction,
-            win.len = win_len, width = width, mismatches = mismatches,
-            extend = 0, step = step)), silent = TRUE)
+                    win.len = win_len, width = width, mismatches = mismatches,
+                    extend = 0, step = step)), silent = TRUE)
         if (inherits(res, "try-error")) {
             cat(sprintf("%s %s: failed: %s", gene, direction,
-                conditionMessage(attr(res, "condition"))))
+                    conditionMessage(attr(res, "condition"))))
             next
         }
         res$gene <- gene
         res$direction <- direction
         res$templates <- nrow(sub_templates)
-        write.csv(res, file.path(out_dir,
-            sprintf("regions_%s_%s.csv", gene, direction)), row.names = FALSE)
+        csv <- file.path(out_dir, sprintf("regions_%s_%s.csv", gene, direction))
+        write.csv(res, csv, row.names = FALSE)
+        elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
         cat(sprintf("%s %s: %d intervals in %.0f s; best:\n", gene, direction,
-            nrow(res), as.numeric(difftime(Sys.time(), t0, units = "secs"))))
-        print(utils::head(res[, c("rank", "start", "end", "covered", "primers",
-            "lower_bound", "coverage", "windows")], 5), row.names = FALSE)
+                nrow(res), elapsed))
+        shown <- c("rank", "start", "end", "covered", "primers", "lower_bound",
+            "coverage", "windows")
+        print(utils::head(res[, shown], 5), row.names = FALSE)
         summary_rows[[length(summary_rows) + 1]] <- utils::head(res, 10)
     }
 }

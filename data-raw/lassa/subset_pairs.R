@@ -34,7 +34,7 @@ script_dir <- local({
 # the working directory with the data (raw sequences, the prepared files): not
 # part of the package, see dev/lassa of the repository
 work_dir <- file.path(normalizePath(file.path(script_dir, "..", ".."),
-    mustWork = FALSE), "dev", "lassa")
+        mustWork = FALSE), "dev", "lassa")
 in_dir <- if (length(args) >= 1) args[1] else work_dir
 kmax <- max(as.integer(Sys.getenv("KMAX", "6")), final_k)
 repo <- normalizePath(file.path(script_dir, "..", ".."), mustWork = FALSE)
@@ -74,9 +74,9 @@ for (t in seq_len(nt)) {
     }
 }
 cat(sprintf("%d templates, %d forward and %d reverse primers; amplicon %d-%d\n",
-    nt, length(fw_ids), length(rev_ids), range[1], range[2]))
+        nt, length(fw_ids), length(rev_ids), range[1], range[2]))
 cat(sprintf("full set: %d templates with an allowed amplicon\n",
-    sum(apply(ok, 3, any))))
+        sum(apply(ok, 3, any))))
 
 subsets <- function(n, k) t(utils::combn(n, k))
 tm <- opti$melting_temp[match(c(fw_ids, rev_ids), as.character(opti$ID))]
@@ -108,11 +108,11 @@ for (k in seq_len(min(kmax, length(fw_ids), length(rev_ids)))) {
         direction = rep(c("fw", "rev"), each = k),
         ID = c(fw_ids[best$fw], rev_ids[best$rev]),
         sequence = c(as.character(opti$Forward[match(fw_ids[best$fw],
-            as.character(opti$ID))]),
+                        as.character(opti$ID))]),
             as.character(opti$Reverse[match(rev_ids[best$rev],
-            as.character(opti$ID))])))
+                        as.character(opti$ID))])))
     cat(sprintf("k = %d: %d templates (%.1f%%)\n", k, best$n,
-        100 * best$n / nt))
+            100 * best$n / nt))
 }
 summary <- do.call(rbind, rows)
 full <- sum(apply(ok, 3, any))

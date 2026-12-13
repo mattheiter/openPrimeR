@@ -22,11 +22,11 @@ script_dir <- local({
 # the working directory with the data (raw sequences, the prepared files): not
 # part of the package, see dev/lassa of the repository
 work_dir <- file.path(normalizePath(file.path(script_dir, "..", ".."),
-    mustWork = FALSE), "dev", "lassa")
+        mustWork = FALSE), "dev", "lassa")
 in_dir <- if (length(args) >= 1) args[1] else work_dir
 repo <- normalizePath(file.path(script_dir, "..", ".."), mustWork = FALSE)
 if (file.exists(file.path(repo, "DESCRIPTION")) &&
-    requireNamespace("devtools", quietly = TRUE)) {
+        requireNamespace("devtools", quietly = TRUE)) {
     suppressMessages(devtools::load_all(repo, quiet = TRUE))
 } else {
     suppressMessages(library(openPrimeR))

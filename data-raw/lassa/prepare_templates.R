@@ -27,7 +27,7 @@ script_dir <- local({
 # the working directory with the data (raw sequences, the prepared files): not
 # part of the package, see dev/lassa of the repository
 work_dir <- file.path(normalizePath(file.path(script_dir, "..", ".."),
-    mustWork = FALSE), "dev", "lassa")
+        mustWork = FALSE), "dev", "lassa")
 input <- if (length(args) >= 1) args[1] else
     file.path(work_dir, "raw_sequences.fasta")
 out_dir <- if (length(args) >= 2) args[2] else work_dir
@@ -71,15 +71,15 @@ seq <- sub("^N+", "", sub("N+$", "", seq))
 
 len <- nchar(seq)
 n_frac <- ifelse(len > 0, vapply(gregexpr("N", seq, fixed = TRUE),
-    function(m) sum(m > 0), numeric(1)) / len, 1)
+        function(m) sum(m > 0), numeric(1)) / len, 1)
 n_ambig <- ifelse(len > 0, vapply(gregexpr("[RYSWKMBDHV]", seq),
-    function(m) sum(m > 0), numeric(1)), 0)
+        function(m) sum(m > 0), numeric(1)), 0)
 
 # the segment: from the header, else by length (L about 7.3 kb, S about 3.4 kb)
 segment <- ifelse(grepl("segment L\\b", description), "L",
     ifelse(grepl("segment S\\b", description), "S", NA_character_))
 by_length <- ifelse(len >= 5000, "L", ifelse(len >= 2800 & len <= 4000, "S",
-    NA_character_))
+        NA_character_))
 segment <- ifelse(is.na(segment), by_length, segment)
 fraction <- len / unname(ref_length[segment])
 
@@ -141,7 +141,7 @@ find_orfs <- function(x, min_nt = 250) {
     }
     if (length(res) == 0) {
         return(data.frame(strand = numeric(0), start = numeric(0),
-            end = numeric(0)))
+                end = numeric(0)))
     }
     do.call(rbind, res)
 }
@@ -231,11 +231,12 @@ info <- data.frame(ID = id[keep], Length = len[keep],
     Description = description[keep], stringsAsFactors = FALSE)
 if (file.exists(meta_file)) {
     meta <- read.csv(meta_file, stringsAsFactors = FALSE, check.names = FALSE)
-    meta <- meta[, setdiff(names(meta), c("Organism_Name", "Species", "Genus",
-        "Family", "Length", "Molecule_Type", "Submitters")), drop = FALSE]
+    drop_columns <- c("Organism_Name", "Species", "Genus", "Family", "Length",
+        "Molecule_Type", "Submitters")
+    meta <- meta[, setdiff(names(meta), drop_columns), drop = FALSE]
     key <- sub("\\.\\d+$", "", info$ID)
     info <- cbind(info, meta[match(key, meta$Accession),
-        setdiff(names(meta), "Accession"), drop = FALSE])
+            setdiff(names(meta), "Accession"), drop = FALSE])
     # the segment of the table is often blank or wrong: use the one found above
     info$Segment <- segment[keep]
 }
@@ -245,9 +246,10 @@ info$Genes <- vapply(genes[keep], function(g) {
 }, "")
 write.csv(info, file.path(out_dir, "templates_info.csv"), row.names = FALSE)
 
-writeLines(c("##gff-version 3", do.call(paste,
-    c(gff[, c("seqid", "source", "type", "start", "end", "score", "strand",
-    "phase", "attributes")], sep = "\t"))),
+gff_columns <- c("seqid", "source", "type", "start", "end", "score", "strand",
+    "phase", "attributes")
+writeLines(c("##gff-version 3",
+        do.call(paste, c(gff[, gff_columns], sep = "\t"))),
     file.path(out_dir, "templates_genes.gff3"))
 
 dropped <- data.frame(ID = id[!keep], Length = len[!keep],
@@ -263,19 +265,19 @@ if (nrow(dropped) > 0) {
     print(table(dropped$Reason))
 }
 cat(sprintf("Sequences with characters removed (not IUPAC): %d\n",
-    sum(non_iupac)))
+        sum(non_iupac)))
 cat(sprintf("Templates with ambiguity codes (not N): %d\n",
-    sum(n_ambig[keep] > 0)))
+        sum(n_ambig[keep] > 0)))
 cat(sprintf("Templates with N: %d\n", sum(n_frac[keep] > 0)))
 if ("Segment" %in% names(info)) {
     cat("Segments:\n")
     print(table(ifelse(is.na(info$Segment) | info$Segment == "", "unknown",
-        info$Segment)))
+                info$Segment)))
 }
 cat("Orientation:\n")
 print(table(info$Orientation))
 cat("Genes found:\n")
 print(table(factor(unlist(strsplit(info$Genes, ",")),
-    levels = c("GPC", "NP", "Z", "L"))))
+            levels = c("GPC", "NP", "Z", "L"))))
 cat(sprintf("Length: %d to %d (median %d)\n", min(info$Length),
-    max(info$Length), as.integer(median(info$Length))))
+        max(info$Length), as.integer(median(info$Length))))

@@ -6,7 +6,8 @@
 #   Rscript data-raw/lassa/suggest_regions.R
 #   Rscript data-raw/lassa/prepare_binding_regions.R
 #   Rscript data-raw/Lassa_virus.R
-# It writes data/Lassa_virus.rda and inst/extdata/showcase/Lassa_virus_genes.gff3.
+# It writes the data set data/Lassa_virus.rda and the file
+# Lassa_virus_genes.gff3 in the folder inst/extdata/showcase.
 #
 # Raw data: all Lassa virus sequences of NCBI Virus (NCBI Nucleotide, taxon
 # Mammarenavirus lassaense), 2,877 records, the file dated 2026-12-12. Only
@@ -29,9 +30,11 @@ key <- sub("^>", "", templates$ID)
 templates <- templates[key %in% regions$template, ]
 key <- sub("^>", "", templates$ID)
 # not expressed: the target is the RNA to detect, not a protein to express
+# nolint next: object_name_linter
 Lassa_virus <- quiet(assign_binding_regions(templates, regions = regions,
-    expressed.fw = FALSE, expressed.rev = FALSE))
+        expressed.fw = FALSE, expressed.rev = FALSE))
 # the segment is the group of a template, for the coverage by group
+# nolint next: object_name_linter
 Lassa_virus$Group <- info$Segment[match(key, info$ID)]
 stopifnot(!anyNA(Lassa_virus$Group), validObject(Lassa_virus))
 save(Lassa_virus, file = file.path("data", "Lassa_virus.rda"),
@@ -42,4 +45,4 @@ save(Lassa_virus, file = file.path("data", "Lassa_virus.rda"),
 gff <- readLines(file.path(work, "templates_genes.gff3"))
 keep <- c(TRUE, sub("\t.*", "", gff[-1]) %in% key)
 writeLines(gff[keep], file.path("inst", "extdata", "showcase",
-    "Lassa_virus_genes.gff3"))
+        "Lassa_virus_genes.gff3"))

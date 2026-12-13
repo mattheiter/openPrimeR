@@ -17,7 +17,8 @@
 # Settings through environment variables (defaults in brackets):
 #   MIN_GENE_SHARE  a gene is used if this share of the templates of the
 #                   segment has it annotated                           [0.9]
-#   MIN_AMPLICON, MAX_AMPLICON  amplicon length at the median template [100, 1000]
+#   MIN_AMPLICON, MAX_AMPLICON  amplicon length at the median template [100,
+#   1000]
 #   TOP             intervals per gene and direction that are paired   [20]
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -29,7 +30,7 @@ script_dir <- local({
 # the working directory with the data (raw sequences, the prepared files): not
 # part of the package, see dev/lassa of the repository
 work_dir <- file.path(normalizePath(file.path(script_dir, "..", ".."),
-    mustWork = FALSE), "dev", "lassa")
+        mustWork = FALSE), "dev", "lassa")
 in_dir <- if (length(args) >= 1) args[1] else work_dir
 env <- function(name, default) as.numeric(Sys.getenv(name, default))
 min_share <- env("MIN_GENE_SHARE", "0.9")
@@ -39,7 +40,7 @@ top_n <- env("TOP", "20")
 
 repo <- normalizePath(file.path(script_dir, "..", ".."), mustWork = FALSE)
 if (file.exists(file.path(repo, "DESCRIPTION")) &&
-    requireNamespace("devtools", quietly = TRUE)) {
+        requireNamespace("devtools", quietly = TRUE)) {
     suppressMessages(devtools::load_all(repo, quiet = TRUE))
 } else {
     suppressMessages(library(openPrimeR))
@@ -47,7 +48,7 @@ if (file.exists(file.path(repo, "DESCRIPTION")) &&
 
 path <- function(...) file.path(in_dir, ...)
 for (f in c("templates.fasta", "templates_info.csv", "templates_genes.gff3",
-    "regions")) {
+        "regions")) {
     if (!file.exists(path(f))) {
         stop("'", path(f), "' not found: run prepare_templates.R and ",
             "suggest_regions.R first.")
@@ -79,9 +80,10 @@ for (seg in c("S", "L")) {
     share <- vapply(genes, function(g) mean(!is.na(pos[[g]]$start[in_seg])),
         numeric(1))
     use <- names(share)[share >= min_share]
+    shares <- paste(sprintf("%s %.0f%%", names(share), 100 * share),
+        collapse = ", ")
     cat(sprintf("\nSegment %s: %d templates; genes annotated in %s\n", seg,
-        length(in_seg), paste(sprintf("%s %.0f%%", names(share), 100 * share),
-        collapse = ", ")))
+            length(in_seg), shares))
     if (length(use) == 0) {
         cat("  no gene reaches MIN_GENE_SHARE, segment skipped\n")
         next
@@ -96,10 +98,12 @@ for (seg in c("S", "L")) {
         })
         t <- do.call(rbind, rows)
         # position at the median template of the segment
-        gs <- vapply(t$gene, function(g) median(pos[[g]]$start[in_seg],
-            na.rm = TRUE), numeric(1))
-        ge <- vapply(t$gene, function(g) median(pos[[g]]$end[in_seg],
-            na.rm = TRUE), numeric(1))
+        gs <- vapply(t$gene, function(g) {
+            median(pos[[g]]$start[in_seg], na.rm = TRUE)
+        }, numeric(1))
+        ge <- vapply(t$gene, function(g) {
+            median(pos[[g]]$end[in_seg], na.rm = TRUE)
+        }, numeric(1))
         if (direction == "fw") {
             t$from <- gs + t$start
             t$to <- gs + t$end
@@ -115,7 +119,7 @@ for (seg in c("S", "L")) {
         data.frame(j = seq_len(nrow(rv))))
     pairs$amplicon <- rv$to[pairs$j] - fw$from[pairs$i] + 1
     pairs <- pairs[fw$to[pairs$i] < rv$from[pairs$j] &
-        pairs$amplicon >= min_amplicon & pairs$amplicon <= max_amplicon, ]
+            pairs$amplicon >= min_amplicon & pairs$amplicon <= max_amplicon, ]
     if (nrow(pairs) == 0) {
         cat("  no forward/reverse pair with a usable amplicon, skipped\n")
         next
@@ -125,13 +129,14 @@ for (seg in c("S", "L")) {
     pairs$primers <- fw$primers[pairs$i] + rv$primers[pairs$j]
     pairs$coverage <- fw$coverage[pairs$i] * rv$coverage[pairs$j]
     pairs <- pairs[order(-round(pairs$covered, 4), pairs$primers,
-        -pairs$coverage, pairs$amplicon), ]
+            -pairs$coverage, pairs$amplicon), ]
     best <- pairs[1, ]
     f <- fw[best$i, ]
     r <- rv[best$j, ]
-    cat(sprintf("  forward: %s %d-%d (%d primers), reverse: %s %d-%d (%d primers), amplicon about %d\n",
-        f$gene, f$start, f$end, f$primers, r$gene, r$start, r$end, r$primers,
-        best$amplicon))
+    text <- paste0("  forward: %s %d-%d (%d primers), ",
+        "reverse: %s %d-%d (%d primers), amplicon about %d\n")
+    cat(sprintf(text, f$gene, f$start, f$end, f$primers,
+            r$gene, r$start, r$end, r$primers, best$amplicon))
     selected[[seg]] <- data.frame(segment = seg,
         fw_gene = f$gene, fw_start = f$start, fw_end = f$end,
         fw_primers = f$primers, fw_covered = f$covered,
@@ -150,15 +155,15 @@ for (k in seq_along(templates$ID)) {
     sel <- selected[selected$segment %in% segment[k], ]
     if (nrow(sel) == 0) {
         excluded <- rbind(excluded, data.frame(template = key[k],
-            reason = "segment without selected regions"))
+                reason = "segment without selected regions"))
         next
     }
     fg <- pos[[sel$fw_gene]][k, ]
     rg <- pos[[sel$rev_gene]][k, ]
     if (anyNA(c(fg$start, rg$start))) {
         excluded <- rbind(excluded, data.frame(template = key[k],
-            reason = sprintf("gene %s or %s not annotated", sel$fw_gene,
-                sel$rev_gene)))
+                reason = sprintf("gene %s or %s not annotated", sel$fw_gene,
+                    sel$rev_gene)))
         next
     }
     n <- nchar(templates$Sequence[k])
@@ -168,14 +173,14 @@ for (k in seq_along(templates$ID)) {
     rv_s <- max(rg$end - sel$rev_end, rg$start, 1)
     if (fw_s > fw_e || rv_s > rv_e) {
         excluded <- rbind(excluded, data.frame(template = key[k],
-            reason = "gene shorter than the selected interval"))
+                reason = "gene shorter than the selected interval"))
         next
     }
     # a gene that starts at a later start codon (5' end missing) shifts the
     # windows: the reverse window then lies before the forward window
     if (fw_e >= rv_s) {
         excluded <- rbind(excluded, data.frame(template = key[k],
-            reason = "reverse window not downstream of the forward window"))
+                reason = "reverse window not downstream of the forward window"))
         next
     }
     tab[[length(tab) + 1]] <- data.frame(
@@ -193,12 +198,12 @@ designed <- assign_binding_regions(designed, regions = tab,
 saveRDS(designed, path("templates_regions.rds"))
 
 cat(sprintf("\n%d templates with binding regions, %d excluded -> %s\n",
-    nrow(designed), nrow(excluded), path("templates_regions.rds")))
+        nrow(designed), nrow(excluded), path("templates_regions.rds")))
 if (nrow(excluded) > 0) print(table(excluded$reason))
 print(table(segment[used]))
 checks <- check_templates(designed, "both")
 cat(sprintf("check_templates: %d findings\n", nrow(checks)))
 if (nrow(checks) > 0) {
     print(data.frame(severity = checks$severity, check = checks$check,
-        message = checks$message), right = FALSE)
+            message = checks$message), right = FALSE)
 }
