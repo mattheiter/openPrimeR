@@ -238,8 +238,8 @@ max_site_mismatches <- function(primer.df) {
         }
         return(max(values, na.rm = TRUE))
     }
-    ev <- evaluation_at(primer.df, Inf)
-    binds <- ev$events$mismatches[ev$events$status == "binds"]
+    events <- evaluation_covered_events(evaluation_at(primer.df, Inf))
+    binds <- events$mismatches[events$status == "binds"]
     if (length(binds) == 0) 0 else max(binds)
 }
 
@@ -252,7 +252,7 @@ coverage_matrix_at <- function(primer.df, template.df, allowed,
                                constraint = NULL) {
     if (!has_v1_coverage(primer.df)) {
         ev <- evaluation_at(primer.df, allowed)
-        cover <- covering_matrix(ev$events, primer.df, template.df)
+        cover <- evaluation_cover(ev, primer.df, template.df)
         cover <- matrix(as.logical(cover), nrow(cover), ncol(cover),
             dimnames = dimnames(cover))
         if (length(constraint) == 0) {
