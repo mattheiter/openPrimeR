@@ -137,8 +137,10 @@ it, and the pairs are reported either way.}
 
 \item{off.target}{Whether the binding of primers outside the allowed
 regions of the templates is evaluated (default \code{TRUE}). Primers that
-can give unintended products are then replaced where the coverage can be
-kept, the binding is reported, and it counts in the score. Only the provided
+can give unintended products, at sites that bind less than 3 kcal/mol more
+weakly than the primer does on target, are then replaced where the coverage
+can be kept; the binding is reported, and it counts in the score. Only the
+provided
 templates are checked. \code{FALSE} switches it off: nothing is computed,
 reported or scored for it, which also saves time. Use it if only the
 detection of the templates counts.}

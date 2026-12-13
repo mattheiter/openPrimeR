@@ -33,7 +33,9 @@ which it weighs coverage only (see \code{design_run}).
 \code{merge.delta} how much worse (in tolerance units of the penalty) a
 degenerate merge of primers may be than the worst of them. \code{off.target}
 is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
-the allowed region counts as off-target binding, \code{off.target.length}
+the allowed region counts as off-target binding, \code{off.target.margin}
+how much weaker than on target such a site may bind and still count against
+its primer (\code{\link{off_target_penalty}}), \code{off.target.length}
 the longest product considered, \code{check.off.target} whether the
 off-target binding is evaluated, repaired and scored at all (argument
 \code{off.target} of \code{design_primers}), \code{off.target.candidates}
