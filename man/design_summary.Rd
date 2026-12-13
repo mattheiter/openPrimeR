@@ -21,6 +21,22 @@ bound, the coverage by set size, the templates that stay uncovered and why,
 melting window, merges, amplicons, cross dimers, off-target sites and
 binding strength.
 }
+\details{
+The number of primers of a direction is followed by what any set of the
+candidates needs at least, or by the note that no smaller set covers the
+same templates.
+
+The binding is reported once: the first line counts the covered templates by how much of their binding
+sites is bound at the annealing temperature of the set: \code{strong} at
+90\% or more, \code{weak} below 50\%, \code{medium} in between. The
+annealing temperature is \code{annealing_temp} of the PCR settings, or else
+5 degrees Celsius below the lowest melting temperature of the primers. A
+template takes its best primer; with forward and reverse primers, the weaker
+direction. Since sets differ in annealing temperature, the same free energy
+can fall in different classes. The second line gives the share of perfect
+matches and the median and range of the free energy of the binding sites;
+everything else, coverage included, is judged at 37 degrees Celsius.
+}
 \examples{
 data(Ippolito)
 result <- design_primers(template.df[1:20, ], "fw", settings)

@@ -149,6 +149,9 @@ binding_summary <- function(opti, template.df, settings, options) {
     per_template[match(names(best), names(covered))] <- as.numeric(best)
     per_template[!covered] <- NA_real_
     list(
+        annealing = annealing_classes(
+            binds, attr(cover, "amplifying"), opti, template.df, settings
+        ),
         covered = covered, quality = per_template,
         mean_quality = if (any(covered)) {
             mean(per_template[covered],
@@ -159,8 +162,87 @@ binding_summary <- function(opti, template.df, settings, options) {
         },
         perfect = mean(binds$mismatches == 0),
         median_energy = stats::median(binds$free_energy, na.rm = TRUE),
+        energy_range = if (any(!is.na(binds$free_energy))) {
+            range(binds$free_energy, na.rm = TRUE)
+        } else {
+            c(NA_real_, NA_real_)
+        },
         saturated = mean(quality >= 1),
         weak = sum(covered & per_template < options$weak, na.rm = TRUE)
+    )
+}
+
+# The annealing temperature of a finished set in C: that of the settings if
+# they name one, otherwise the rule of thumb on the lowest melting temperature
+# of its primers, since the PCR runs at one temperature. NA without any.
+set_annealing_temperature <- function(primer.df, settings) {
+    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
+    given <- given[!is.na(given)]
+    if (length(given) > 0) {
+        return(min(given))
+    }
+    sequences <- c(as.character(primer.df$Forward),
+        as.character(primer.df$Reverse))
+    sequences <- sequences[!is.na(sequences) & sequences != ""]
+    lowest <- native_melting_temperatures(sequences, PCR(settings))$lowest
+    annealing_temp_rule_of_thumb(smallest(lowest))
+}
+
+# The fraction of a site that is bound at `temperature` (C), from the free
+# energy at that temperature (kcal/mol). The concentration enters as in the
+# melting temperature (thal): a quarter of that of the primer, shared by the
+# variants of a degenerate primer. So half of a perfect site is bound at the
+# melting temperature.
+fraction_bound <- function(free_energy, temperature, concentration) {
+    gas_constant <- 1.9872 # cal/(mol K)
+    constant <- exp(-1000 * free_energy /
+        (gas_constant * convert_temperature(temperature, "K")))
+    stats::plogis(log(constant * concentration / 4))
+}
+
+# How strongly a finished set binds the templates it amplifies, at its
+# annealing temperature: the numbers of strong (90% bound or more), medium and
+# weak (below 50%) templates. A template takes its best primer, and with forward
+# and reverse primers the weaker direction. This only counts: coverage, quality
+# and all reported free energies stay at 37 C. `events` are those that bind.
+annealing_classes <- function(events, amplifying, primer.df, template.df,
+    settings) {
+    temperature <- set_annealing_temperature(primer.df, settings)
+    if (!is.finite(temperature)) {
+        return(NULL)
+    }
+    row <- match(events$primer, primer.df$ID)
+    column <- match(events$template, template.df$ID)
+    keep <- amplifying[cbind(row, column)]
+    events <- events[keep, , drop = FALSE]
+    row <- row[keep]
+    column <- column[keep]
+    forward <- events$direction == "fw"
+    primers <- ifelse(forward, as.character(primer.df$Forward)[row],
+        as.character(primer.df$Reverse)[row])
+    sites <- substr(as.character(template.df$Sequence)[column], events$start,
+        events$end)
+    sites[!forward] <- core_reverse_complement(sites[!forward])
+    pcr <- PCR(settings)
+    energy <- native_duplex_energies(primers, sites, pcr, temperature)
+    variants <- vapply(primers, sequence_degeneracy, numeric(1))
+    bound <- fraction_bound(energy, temperature,
+        pcr_concentrations(pcr)[6] / variants)
+    best <- function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
+    # templates in rows, directions in columns; NA for a missing direction
+    per_direction <- tapply(bound, list(column, events$direction), best)
+    per_template <- if (length(bound) == 0) {
+        numeric(0)
+    } else {
+        apply(per_direction, 1, min)
+    }
+    known <- per_template[!is.na(per_template)]
+    list(
+        temperature = temperature,
+        strong = sum(known >= 0.9),
+        medium = sum(known >= 0.5 & known < 0.9),
+        weak = sum(known < 0.5),
+        unknown = sum(is.na(per_template))
     )
 }
 
@@ -318,6 +400,21 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' melting window, merges, amplicons, cross dimers, off-target sites and
 #' binding strength.
 #'
+#' The number of primers of a direction is followed by what any set of the
+#' candidates needs at least, or by the note that no smaller set covers the
+#' same templates.
+#'
+#' The binding is reported once: the first line counts the covered templates by how much of their binding
+#' sites is bound at the annealing temperature of the set: \code{strong} at
+#' 90\% or more, \code{weak} below 50\%, \code{medium} in between. The
+#' annealing temperature is \code{annealing_temp} of the PCR settings, or else
+#' 5 degrees Celsius below the lowest melting temperature of the primers. A
+#' template takes its best primer; with forward and reverse primers, the weaker
+#' direction. Since sets differ in annealing temperature, the same free energy
+#' can fall in different classes. The second line gives the share of perfect
+#' matches and the median and range of the free energy of the binding sites;
+#' everything else, coverage included, is judged at 37 degrees Celsius.
+#'
 #' @param result The result of \code{\link{design_primers}}.
 #' @param quiet Whether the text is only returned.
 #' @return The lines of text, invisibly if printed.
@@ -344,9 +441,12 @@ design_summary <- function(result, quiet = FALSE) {
         one <- report[[direction]]
         add(
             if (direction == "fw") "Forward" else "Reverse", " primers: ",
-            one$size, " (greedy ", one$greedy_size, ", at least ",
-            one$lower_bound, " needed); ", one$coverable, " templates can ",
-            "be covered, ", length(one$uncovered), " are not."
+            one$size, " (", if (one$lower_bound >= one$size) {
+                "no smaller set covers these templates"
+            } else {
+                paste0("any set needs at least ", one$lower_bound)
+            }, "); ", one$coverable, " templates can be covered, ",
+            length(one$uncovered), " are not."
         )
         if (!is.null(one$window)) {
             add(
@@ -403,11 +503,23 @@ design_summary <- function(result, quiet = FALSE) {
     }
     if (!is.null(report$binding)) {
         binding <- report$binding
+        classes <- binding$annealing
+        if (!is.null(classes)) {
+            add(
+                "Binding at the annealing temperature (",
+                round(classes$temperature, 1), " \u00b0C): ", classes$strong,
+                if (classes$strong == 1) " template" else " templates",
+                " strong, ", classes$medium, " medium, ", classes$weak,
+                " weak", if (classes$unknown > 0) {
+                    paste0(", ", classes$unknown, " not computed")
+                }
+            )
+        }
         add(
-            "Binding: mean quality ", round(binding$mean_quality, 2),
-            ", perfect matches ", round(100 * binding$perfect), "%, median ",
-            round(binding$median_energy, 1), " kcal/mol, ", binding$weak,
-            " templates covered only weakly"
+            "  Perfect matches ", round(100 * binding$perfect), "%; free ",
+            "energy at 37 \u00b0C: median ", round(binding$median_energy, 1),
+            ", range ", round(binding$energy_range[1], 1), " to ",
+            round(binding$energy_range[2], 1), " kcal/mol"
         )
     }
     if (!quiet) {
@@ -760,14 +872,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         binding_summary(opti, template.df, settings, options)
     }
     binding <- gate(summary_of())
-    shown <- c("mean_quality", "perfect", "median_energy", "saturated", "weak")
+    shown <- c("mean_quality", "perfect", "median_energy", "energy_range",
+        "saturated", "weak", "annealing")
     reports$binding <- binding[shown]
-    if (binding$weak > 0) {
-        message(
-            binding$weak, " templates are covered only by weak binding ",
-            "(see the binding summary of the result)."
-        )
-    }
     scored <- design_score(
         opti, template.df, settings, options, binding,
         reports, final, reports$off_target

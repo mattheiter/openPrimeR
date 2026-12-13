@@ -1,4 +1,9 @@
 ## Version 1.99.1
+- design_summary() reports the binding strength once: the covered templates as strong (90% bound or more), medium or
+  weak (below 50%) at the annealing temperature of the set, then the share of perfect matches and the median and range of
+  the free energy at 37 C. The mean binding quality and the count of weakly covered templates (and the message about
+  it during a design) are gone from the summary; the report still holds them. The primer count no longer shows the
+  greedy size: it says that any set needs at least n primers, or that no smaller set covers the templates.
 - read_templates() without a header structure uses the header without its '>' as the identifier (it was '>A1'), so the
   showcase data sets have identifiers such as 'TRBV5-6' and 'Ighv14-2'. A FASTA file with an empty sequence is refused
   and names it. The batch functions for dimers, hairpins and melting temperatures name the query with an invalid

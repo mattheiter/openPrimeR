@@ -311,6 +311,8 @@ test_that("the result carries a score, binding and off-target data", {
     expect_gte(binding$perfect, 0)
     expect_lte(binding$perfect, 1)
     expect_lt(binding$median_energy, -11 + 1e-9)
+    expect_lte(binding$energy_range[1], binding$median_energy)
+    expect_gte(binding$energy_range[2], binding$median_energy)
     expect_gte(binding$weak, 0)
     off <- result$report$off_target
     expect_equal(sum(off$primers$sites), off$sites)
@@ -370,8 +372,26 @@ test_that("the design summary names score, sizes, dimers and binding", {
     expect_true(any(grepl("^Reverse primers: ", lines)))
     expect_true(any(grepl("^Cross dimers", lines)))
     expect_true(any(grepl("^Off-target", lines)))
-    expect_true(any(grepl("^Binding: ", lines)))
+    expect_true(any(grepl("^  Perfect matches ", lines)))
+    expect_equal(sum(grepl("^Binding", lines)), 1)
+    classes <- result$report$binding$annealing
+    expect_true(any(grepl("^Binding at the annealing temperature", lines)))
+    expect_identical(
+        classes$strong + classes$medium + classes$weak + classes$unknown,
+        sum(result$report$pairs$forward & result$report$pairs$reverse &
+            result$report$pairs$amplicon_ok))
     expect_output(design_summary(result), "Score")
+})
+
+test_that("half of a perfect site is bound at the melting temperature", {
+    data(Ippolito)
+    pcr <- PCR(settings)
+    primer <- "ACGTGCAGCTGGTGCAGTC"
+    melting <- native_melting_temperatures(primer, pcr)$lowest
+    energy <- native_duplex_energies(primer, primer, pcr, melting)
+    concentration <- pcr_concentrations(pcr)[6]
+    expect_equal(fraction_bound(energy, melting, concentration), 0.5,
+        tolerance = 0.01)
 })
 
 test_that("a set keeps no factor levels of the other candidates", {
