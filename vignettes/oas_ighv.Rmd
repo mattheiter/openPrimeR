@@ -1,10 +1,10 @@
 ---
-title: "A large template set: primers in framework region 1 for 19,464 antibody sequences"
+title: "Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV sequences"
 author: "Matthias Heiter"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{A large template set: primers in framework region 1 for 19,464 antibody sequences}
+  %\VignetteIndexEntry{Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV sequences}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -16,34 +16,31 @@ library(openPrimeR)
 quiet <- function(x) suppressWarnings(suppressMessages(x))
 ```
 
-This guide designs forward primers for the human antibody heavy chain V genes with a different aim and a different
-kind of data than the guide for antibody genes. There the templates are the 150 germline genes of IMGT and the primers
-bind in the leader, which a cDNA of B cells has. Here the templates are 19,464 *observed* V segments from sequencing
-studies, and the primers bind in framework region 1 (FR1) of the V gene itself, which is where primers of a PCR on the
-rearranged gene lie. The guide shows what changes when the set is large, and how a design of this size is handled.
+This guide designs forward primers for the human antibody heavy chain V genes (IGHV) of the expressed repertoire. The
+templates are 19,464 *observed* V segments from sequencing studies of B cells, and the primers bind in framework region
+1 (FR1) of the V gene, where the primers of a PCR on the rearranged gene lie. 26 primers cover every template, and five
+of them cover 98.8 percent. The guide shows what changes when the set is large.
 
 # 1. Data and goal
 
-**Who needs these primers.** A rearranged heavy chain gene is a marker of a B cell and of its clone. The detection of
-rearrangements of the heavy chain locus, for example to test whether a population of B cells is a single clone, is a
-PCR from forward primers in the framework regions of the V genes. We design the forward side: primers in FR1 that
-together detect the rearrangement whichever V gene is used. The reverse primer, in the joining (J) region, is not part
-of this design.
+**Who needs these primers.** A rearranged heavy chain gene is a marker of a B cell and of its clone. Rearrangements of
+the heavy chain locus are detected, for example to test whether a population of B cells is a single clone, by a PCR
+with forward primers in the framework regions of the V genes. We design the forward side: primers in FR1 that together
+detect the rearrangement whichever V gene is used. The reverse primer, in the joining (J) region, is not part of this
+design.
 
-**What makes it a different design.**
+**What makes it a large design.**
 
-* **FR1 is not a leader.** Primers in the leader leave the V gene alone; primers in FR1 lie in the V gene. Because
-  this is a detection assay, the product is not expressed and no rule about amino acids applies: a primer may bind with
-  mismatches, and the mismatches count only against the limit of the settings.
-* **The templates are observed sequences.** They carry somatic mutations and differ from the germline genes. A primer set
-  has to cover the sequences that occur, not only the genes of the database.
-* **The set is large.** 19,464 templates are far above the 150 or so of the IMGT set, and a design of all of them takes about
-  twenty minutes on four cores. This guide **does not run the design**: the designed set ships with the package, with a
-  record of the design, and the guide evaluates it.
+* **Primers in FR1 lie in the V gene.** A detection assay does not translate the product, so no rule about amino acids
+  applies: mismatches count only against the limit of the settings.
+* **The templates are observed sequences.** They carry somatic mutations and differ from the germline genes, so a primer
+  set has to cover the sequences that occur, not only the genes of the database.
+* **The set is large.** A design of 19,464 templates takes about 20 minutes on 4 cores with 16 GB RAM. The designed set
+  ships with the package, with a record of the design, and the guide evaluates it.
 
-**What this guide does not show: lab validation.** The primers have **not** been validated experimentally. The design is
-computational, and the coverage is the coverage of the sequences of the data set, not a prediction of what a PCR
-detects.
+**Lab validation.** The primers have **not** been validated experimentally. The design is computational, and the
+coverage is that of the sequences of the data set, designed and evaluated on the same templates, so it is a best case.
+The studies were chosen by reading their methods, which could be wrong for one of them.
 
 # 2. Templates and region annotation
 
@@ -52,15 +49,15 @@ detects.
 The sequences are from the Observed Antibody Space (OAS, <https://opig.stats.ox.ac.uk/webapps/oas/>), a collection of
 the antibody sequences of published sequencing studies, retrieved on 2026-12-12 (Kovaltsuk et al. 2018, J Immunol
 201:2502; Olsen et al. 2022, Protein Sci 31:141). Please cite OAS and the studies when you use the data; the study is
-part of the ID of every template. The data set was made in these steps, which fit any collection of sequences of
-a repertoire (the scripts are in the `data-raw/oas_ighv` folder of the source package):
+part of the ID of every template. The data set was made in these steps, which fit any collection of sequences of a
+repertoire (the scripts are in the `data-raw/oas_ighv` folder of the source package):
 
-1. **Choose the studies by how their libraries were made.** A library that was made with primers for V genes has the
-   sequence of the primer in place of the sequence of the template, so the first bases of the V segments carry the
-   primer and not the gene. That would bias exactly the region we design for. We take the data units of the studies in
-   which the V side of the library lay outside FR1: libraries made by 5' RACE or by template switching, where an
-   adapter is added to the 5' end of the RNA, and a few with primers in the leader. The studies were chosen by reading
-   their methods; 17 data units of 16 studies are used.
+1. **Choose the studies by how their libraries were made.** A library made with primers for V genes has the sequence of
+   the primer in place of that of the template, so the first bases of the V segments carry the primer and not the gene,
+   which would bias exactly the region we design for. We take the data units of the studies in which the V side of the
+   library lay outside FR1: libraries made by 5' RACE or by template switching, where an adapter is added to the 5'
+   end of the RNA, and a few with primers in the leader. The studies were chosen by reading their methods; 17 data
+   units of 16 studies are used.
 2. **Filter the sequences.** Only sequences that OAS marks as productive and in frame, without a stop codon, assigned to a
    heavy chain V gene, and that begin at the first base of FR1 are kept; the sequence of FR1 to FR3 must be made of
    the bases A, C, G and T, and has to be one stretch of the read. The part from FR1 to the end of FR3 is the template
@@ -83,21 +80,19 @@ head(templates$Header, 3)
 ```
 
 The `Group` of a template is its V family. The sample has a share limit for the families, so the numbers are not the
-proportions of a real repertoire:
+proportions of a real repertoire, and a primer set that covers it covers the variety of the sequences, not the
+proportion of cells with each sequence:
 
 ```{r family}
 table(templates$Group)
 ```
 
-**Read this with care:** the set is a stratified sample of *distinct* sequences. A primer set that covers it covers
-the variety of the sequences, not the proportion of cells with each sequence.
-
 ## Setting the binding region
 
-The binding region of a template is its FR1: from the first base to the last base of FR1, which is the annotation of
-OAS (`fr1_end`). FR1 is a *limit*, not an anchor: a primer may sit anywhere in FR1, but it may not extend beyond it, so
-that it stays in the framework region. We make the table of regions from the header, with one row for each template,
-and give it to `assign_binding_regions()`. The region is not expressed, so `expressed.fw = FALSE`:
+The binding region of a template is its FR1, from the first base to the base `fr1_end` that OAS annotates. FR1 is a
+*limit*, not an anchor: a primer may sit anywhere in FR1, but it may not extend beyond it. We make the table of regions
+from the header, with one row for each template, and give it to `assign_binding_regions()`. The region is not expressed,
+so `expressed.fw = FALSE`. For a sample of 1,000 templates this rebuilds the regions of the data set:
 
 ```{r regions}
 set.seed(1)
@@ -111,7 +106,7 @@ rebuilt <- quiet(assign_binding_regions(sample_templates, regions = regions,
 all.equal(rebuilt$Allowed_End_fw, sample_templates$Allowed_End_fw)
 ```
 
-The data set of the package has these regions already. Their length:
+The data set of the package has these regions already. Their lengths:
 
 ```{r fr1_length}
 table(templates$Allowed_End_fw - templates$Allowed_Start_fw + 1)
@@ -129,61 +124,39 @@ table(validate_binding_regions(check_sample, "fw", min.length = 20)$status)
 check_templates(check_sample, "fw")
 ```
 
-## With your own sequences
-
-For a repertoire of your own, prepare a FASTA file with one V segment per sequence, from the first base of FR1; put the
-end of FR1 into the header (as OAS annotates it) or into a table of regions; and give both to
-`assign_binding_regions()` as shown. Choose the sequences by how the library was made, as in the first step above,
-if the first bases matter for the design.
-
 # 3. Design settings
 
 We use the preset for a design with Taq polymerase, `A_Taq_PCR_design`:
 
 ```{r settings}
 settings <- read_settings(example_file("A_Taq_PCR_design"))
+settings
 coverage_rules <- cvg_constraints(settings)
-limits <- constraints(settings)
-data.frame(
-    setting = c("mismatches allowed", "binding free energy at most (kcal/mol)",
-        "mismatches count from this position at the 3' end",
-        "primer must lie", "primer length", "GC ratio",
-        "melting temperature (C)"),
-    value = c(conOptions(settings)$allowed_mismatches,
-        coverage_rules$annealing_DeltaG[["max"]],
-        coverage_rules$terminal_mismatch_pos[["min"]],
-        conOptions(settings)$allowed_region_definition,
-        paste(limits$primer_length, collapse = " to "),
-        paste(limits$gc_ratio, collapse = " to "),
-        paste(limits$melting_temp_range, collapse = " to ")))
 ```
 
 * **Mismatches.** A primer covers a template if it binds with at most `r conOptions(settings)$allowed_mismatches`
   mismatches and a free energy of at most `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol; the last base of the
-  primer must match. Because the region is not expressed, the mismatches may change amino acids. Had we declared FR1 as
+  primer must match. The region is not expressed, so the mismatches may change amino acids; had we declared FR1 as
   expressed, a mismatch would count only if it changed no amino acid, and the set would need many more primers.
-* **Region.** `r conOptions(settings)$allowed_region_definition`: the primer lies inside FR1, the region of each
-  template.
-* **Degeneracy 16, coverage 1, no limit on the number of primers.** A primer may contain ambiguous bases and stand for up
-  to 16 sequences; every template has to be covered; the number of primers is not limited (`max.primers = 0`), and the
-  smallest useful set is chosen afterwards from the curve of coverage against set size.
-* **Forward direction, off-target binding evaluated.** The reverse primer is not part of this design. The binding of the
-  primers at sites outside their regions is evaluated and counted in the score (the default `off.target = TRUE`).
+* **Region.** `r conOptions(settings)$allowed_region_definition`: the primer lies inside the FR1 of each template.
+* **Degeneracy 16, coverage 1, no limit on the number of primers.** A primer may contain ambiguous bases and stand for
+  up to 16 sequences; every template has to be covered (`required.cvg = 1`); the number of primers is not limited
+  (`max.primers = 0`), and the size of the set is chosen afterwards from the best subsets.
+* **Forward direction, off-target binding evaluated.** The binding of the primers at sites outside their regions is
+  evaluated and counted in the score (the default `off.target = TRUE`).
 
 # 4. Design and outcome
 
 ## The design
 
-The design of 19,464 templates took 1,251 seconds, about 21 minutes, on a notebook with an Intel Core i7-10510U (4
-cores, 16 GB). The call was:
+The design of 19,464 templates takes about 20 minutes on 4 cores with 16 GB RAM. The call is:
 
 ```{r design_call, eval = FALSE}
 design <- design_primers(templates, "fw", settings, required.cvg = 1,
     max.degen = 16, max.primers = 0, timeout = 10800)
 ```
 
-To try the design, take a sample of the templates, for example `templates[sample_rows, ]`: 1,000 templates take about a
-minute. The set that the design of all templates made, and the record of that design, ship with the package:
+The set that this design makes, and the record of the design, ship with the package:
 
 ```{r record}
 record <- readLines(system.file("extdata", "showcase",
@@ -205,16 +178,14 @@ set_summary(checked)$coverage
 set_summary(checked)$by_group
 ```
 
-Every template is covered, in every family. The record says what the design left: one pair of primers forms
-a dimer of -11.1 kcal/mol, a little below the limit of -11, which the repair of the design did not remove; a number of
-primers bind at sites outside their regions (off-target); and some templates are covered only by weak binding. These
-are the reasons the score is not higher; they are in the lines above.
+Every template is covered, in every family. The record says what the design left, and why the score is not higher: one
+pair of primers forms a cross dimer of -11.1 kcal/mol, a little below the limit of -11, which the repair did not
+remove; primers bind at sites outside their regions (off-target); and 41 templates are covered only by weak binding.
 
 ## Where are the off-target sites?
 
 The record counts the off-target sites that bind with a free energy of -9 kcal/mol or lower. A site is off target if it
-lies outside the binding region of its template, or on the other strand. `binding_events()` lists every site, so we can
-see where they are:
+lies outside the binding region of its template, or on the other strand. `binding_events()` lists every site:
 
 ```{r off_target}
 events <- as.data.frame(binding_events(checked))
@@ -227,10 +198,10 @@ off$where <- ifelse(off$strand == "-", "other strand",
 table(off$where)
 ```
 
-The sites make sense. Those on the same strand lie behind FR1, in the rest of the V segment of the template, or start in
-FR1 and reach past its end; a forward primer that binds there would start a shorter product. The sites on the other
-strand are positions where the primer could anneal in the opposite orientation, which matters once a reverse primer is
-part of the PCR. The primers with most of them:
+The sites on the same strand lie behind FR1, in the rest of the V segment, or start in FR1 and reach past its end; a
+forward primer that binds there would start a shorter product. The sites on the other strand are positions where the
+primer could anneal in the opposite orientation, which matters once a reverse primer is part of the PCR. The primers
+with most of them:
 
 ```{r off_target_primers}
 head(sort(table(off$primer), decreasing = TRUE), 4)
@@ -238,41 +209,25 @@ head(sort(table(off$primer), decreasing = TRUE), 4)
 
 ## How many primers do we need?
 
-The design asks for every template, and the last primers cover a few. The line "Covered by the best subsets" of the
-record is the curve of coverage against set size, which `subset_primer_set()` finds for each size:
+The design asks for every template, and the last primers cover only a few. `subset_primer_set()` finds the best subset
+of each size, and the plot shows what each added primer brings (the first ten sizes; the later primers add little):
+
+```{r subsets, fig.height = 4}
+subsets <- quiet(subset_primer_set(checked, templates, k = 1))
+quiet(plot_primer_subsets(subsets[1:10], templates))
+```
 
 ```{r curve}
-line <- grep("Covered by the best subsets", record, value = TRUE)
-pairs <- regmatches(line, gregexpr("[0-9]+: [0-9]+", line))[[1]]
-curve <- data.frame(
-    primers = as.integer(sub(":.*", "", pairs)),
-    covered = as.integer(sub(".*: ", "", pairs)))
-curve$share <- curve$covered / nrow(templates)
-curve[curve$primers %in% c(1, 2, 3, 5, 10, 15, 20, 26), ]
+share <- vapply(subsets, function(x) attr(x, "coverage"), numeric(1))
 ```
 
-```{r curve_plot, fig.height = 3.5}
-plot(curve$primers, 100 * curve$share, type = "b", pch = 19, ylim = c(75, 100),
-    xlab = "primers in the set", ylab = "templates covered (%)")
-```
-
-One primer covers `r round(100 * curve$share[1], 1)` percent of the templates, five `r round(100 * curve$share[5], 1)`
-percent, ten `r round(100 * curve$share[10], 1)` percent. The last sixteen primers (11 to 26) cover `r curve$covered[26] - curve$covered[10]` templates in all.
-`subset_primer_set()` finds the best subset of a size you choose in about a second. For five primers:
-
-```{r subset}
-subsets <- quiet(subset_primer_set(checked, templates, k = 5))
-subsets[[1]]
-set_summary(quiet(check_constraints(subsets[[1]], templates, settings)))$coverage
-```
-
-The coverage is that of the curve.
+One primer covers `r round(100 * share[1], 1)` percent of the templates, two `r round(100 * share[2], 1)` percent,
+five `r round(100 * share[5], 1)` percent and ten `r round(100 * share[10], 1)` percent.
 
 **What size to take?** The score of the design does not weigh the number of primers; the size is for the expert to
 judge. A detection assay with a small multiplex takes the first few primers and accepts that it misses
-`r round(100 * (1 - curve$share[5]), 1)` percent of the sequences with five; a laboratory that must detect every
-sequence of the data set takes all 26. The curve is the tool for this choice, and a smaller set that is chosen from it is
-evaluated on the same templates, as above.
+`r round(100 * (1 - share[5]), 1)` percent of the sequences with five; a laboratory that must detect every sequence of
+the data set takes all 26.
 
 ## The primers
 
@@ -282,12 +237,11 @@ head(coverage[order(-coverage$n_covered),
     c("primer", "n_covered", "n_unique", "mean_mismatches")], 8)
 ```
 
-`n_covered` is the number of templates that a primer covers and `n_unique` the number that only it covers. A large
-set shows how the work is divided: a few primers cover thousands of templates, and many primers are there for a small
-group each.
+`n_covered` is the number of templates that a primer covers and `n_unique` the number that only it covers. The work is
+divided unevenly: a few primers cover thousands of templates, and many are there for a small group each.
 
-Where in FR1 do the primers bind? The plot is of a sample of 2,000 templates, because the plot of every binding site
-of 19,464 templates is slow:
+Where in FR1 do the primers bind? The plot is of the sample of 2,000 templates, because a plot of every binding site of
+19,464 templates is slow:
 
 ```{r binding, fig.height = 4}
 sample_checked <- quiet(check_constraints(primers, check_sample, settings))
@@ -295,14 +249,3 @@ plot_primer_binding_regions(sample_checked, check_sample)
 ```
 
 The shaded area is the binding region, FR1. The primers lie inside it, as the region demands.
-
-# 5. What to keep in mind
-
-* **A stratified sample, not a repertoire.** The set has shares limited per study, donor and family. It covers the
-  variety of sequences, and says nothing about their frequencies.
-* **Designed and evaluated on the same templates.** The coverage is a best case. A new sample of sequences would show
-  how much of it holds.
-* **The studies.** The sequences are from studies whose libraries had no V side primers in FR1, chosen by reading their
-  methods, which could be wrong for a study. The study is in the ID of each template, so a result can be traced.
-* **The design is of one direction.** A PCR also needs the reverse primer in the joining region.
-* No primers of this guide have been tested in the lab.

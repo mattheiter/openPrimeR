@@ -35,8 +35,9 @@
   the VP1 gene of coxsackievirus A10 and enterovirus A71 and the pol gene of HIV-1 subtype B.
 - New vignette "A forward primer set for the mouse IGHV genes: size against coverage" (vignettes/mouse_ighv.Rmd): a
   leader design for the mouse IGHV genes, compared by the coverage against the size of the set with the human IGHV genes.
-- New vignette "A large template set: primers in framework region 1 for 19,464 antibody sequences" (vignettes/oas_ighv.Rmd):
-  evaluates the designed set of the OAS_human_IGHV data set (the design takes 21 minutes and is not run).
+- New vignette "Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV
+  sequences" (vignettes/oas_ighv.Rmd): evaluates the designed set of the OAS_human_IGHV data set (a design takes about 20
+  minutes on 4 cores).
 - design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
   the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
   nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves
