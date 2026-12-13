@@ -477,6 +477,7 @@ subset_steps <- function(primer.subsets, template.df) {
     })
     short <- short_ids(unique(unlist(ids)))
     names(short) <- unique(unlist(ids))
+    pairs <- subsets_are_pairs(primer.subsets)
     label <- vapply(added, function(x) {
         if (length(x) == 0) {
             "(none)"
@@ -486,10 +487,24 @@ subset_steps <- function(primer.subsets, template.df) {
             paste0(length(x), " primers")
         }
     }, character(1))
-    # a primer that is swapped out must not hide the gain of the step
-    data.frame(Step = seq_along(ids), Label = label,
+    if (pairs) {
+        # the best subsets are not nested: a step may swap pairs, so the
+        # step is named by the number of pairs, not by the pair it adds
+        label <- as.character(vapply(primer.subsets, nrow, integer(1)))
+    }
+    steps <- data.frame(Step = seq_along(ids), Label = label,
         From = c(0, cvg[-length(cvg)]), To = cvg,
         Total = paste0(round(cvg * 100), "%"), stringsAsFactors = FALSE)
+    attr(steps, "pairs") <- pairs
+    steps
+}
+
+# Whether the primers of the subsets are forward-reverse pairs, as the subsets
+# of a set with both directions are.
+subsets_are_pairs <- function(primer.subsets) {
+    all(vapply(primer.subsets, function(x) {
+        nrow(x) > 0 && all(x$Direction == "both")
+    }, logical(1)))
 }
 
 #' @rdname Plots
@@ -500,7 +515,10 @@ subset_steps <- function(primer.subsets, template.df) {
 #' \code{\link{subset_primer_set}}. 
 #' Each bar is the share of templates that a primer adds to the primers
 #' before it; the top of a bar is the share that the subset up to this primer
-#' amplifies. The target is indicated by a dashed line.
+#' amplifies. The target is indicated by a dashed line. For subsets of
+#' forward-reverse pairs, the bars are labelled by the number of pairs and show
+#' what the best subset of that size detects beyond the best subset of one
+#' pair fewer (the subsets need not contain one another).
 #' @return \code{plot_primer_subsets} plots the coverages of the primer subsets provided via \code{primer.subsets}.
 #' @export
 plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
@@ -518,6 +536,17 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
     }
     steps <- subset_steps(primer.subsets, template.df)
     k <- nrow(steps)
+    titles <- list(title = "Amplification gained by each added primer",
+        subtitle = paste("Each bar is the share of templates a primer",
+            "adds to the primers before it"),
+        x = "Primer added", y = "Templates amplified")
+    if (isTRUE(attr(steps, "pairs"))) {
+        titles <- list(title = "Templates detected by the best pairs",
+            subtitle = "Each bar is what the best subset of this size adds",
+            x = "Number of pairs", y = "Templates detected")
+    }
+    # the numbers of pairs are short; the names of primers are not
+    long <- k > 6 && !isTRUE(attr(steps, "pairs"))
     state <- plot_state_colors()
     # the amplification of each subset is the top of its bar
     p <- ggplot2::ggplot(steps, ggplot2::aes(x = .data[["Step"]])) +
@@ -541,14 +570,12 @@ plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
         ggplot2::scale_y_continuous(labels = percent_labels,
             limits = c(0, max(1, required.cvg, steps$To) * 1.08),
             expand = ggplot2::expansion(mult = c(0, 0.02))) +
-        ggplot2::labs(title = "Amplification gained by each added primer",
-            subtitle = paste("Each bar is the share of templates a primer",
-                "adds to the primers before it"),
-            x = "Primer added", y = "Templates amplified") +
+        ggplot2::labs(title = titles$title, subtitle = titles$subtitle,
+            x = titles$x, y = titles$y) +
         theme_openprimer() +
         ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(),
-            axis.text.x = ggplot2::element_text(angle = if (k > 6) 45 else 0,
-                hjust = if (k > 6) 1 else 0.5))
+            axis.text.x = ggplot2::element_text(angle = if (long) 45 else 0,
+                hjust = if (long) 1 else 0.5))
     return(p)
 }
 

@@ -442,6 +442,27 @@ test_that("the subset plot shows the coverage that each primer adds", {
     render(plot)
 })
 
+test_that("the subset plot of forward-reverse pairs counts pairs", {
+    data(Lassa_virus, envir = environment())
+    settings <- suppressWarnings(suppressMessages(
+        read_settings(example_file("Lassa_virus_settings.xml"))))
+    primers <- suppressMessages(
+        read_primers(example_file("Lassa_virus_primers.fasta")))
+    checked <- suppressWarnings(suppressMessages(
+        check_constraints(primers, Lassa_virus, settings)))
+    subsets <- suppressWarnings(suppressMessages(
+        subset_primer_set(checked, Lassa_virus, k = 1)))
+    steps <- subset_steps(subsets[1:5], Lassa_virus)
+    expect_true(attr(steps, "pairs"))
+    # the steps are named by the number of pairs, which swaps do not change
+    expect_equal(steps$Label, as.character(1:5))
+    expect_false(is.unsorted(steps$To))
+    plot <- suppressWarnings(plot_primer_subsets(subsets[1:5], Lassa_virus))
+    expect_match(plot$labels$x, "pairs")
+    expect_match(plot$labels$title, "detected")
+    render(plot)
+})
+
 test_that("labels are placed without overlap and inside the plot", {
     x <- c(1, 1.1, 1.2, 5, 9)
     y <- c(0.5, 0.52, 0.5, 0.9, 0.1)

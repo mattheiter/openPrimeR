@@ -17,17 +17,16 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 ```
 
 This guide designs primers that detect the Lassa virus: one set that amplifies any of 1,436 sequences of the virus,
-whichever segment of the genome and whichever strain. It differs from the antibody guide in three ways. The templates
-are not aligned and come from two unrelated segments, so the binding regions are chosen for each segment. Only
-detection counts, so the check of off-target binding is switched off. And the size of the final set is chosen from the
-curve of coverage against set size, not set by the design.
+whichever segment of the genome and whichever strain. The design gives 21 primers (10 forward, 11 reverse) that detect
+every template. From the curve of coverage against set size we choose a subset of 5 forward-reverse pairs, 7 primers in
+all, that detects 97.3 percent of the templates.
 
 # 1. Data and goal
 
-**Who needs these primers.** A diagnostic laboratory wants a RT-PCR that detects the Lassa virus in a sample. The
-virus is genetically diverse, so a single primer pair does not detect every strain, and a set of primers that
-together cover the known sequences is needed. The primers are used together in one reaction, or in a few; the design
-searches for one set.
+**Who needs these primers.** A diagnostic laboratory wants an RT-PCR that detects the Lassa virus in a sample. The
+virus is genetically diverse, so no single primer pair detects every strain, and a set of primers that together
+cover the known sequences is needed. The primers are used in one reaction, or in a few; the design searches for one
+set.
 
 **Two segments, four genes.** The genome of the Lassa virus has two segments of RNA, S (about 3.4 kb) and L (about
 7.3 kb). Each segment codes for two genes, on opposite strands (an *ambisense* genome): S for the glycoprotein
@@ -36,15 +35,13 @@ sequence from either segment. To detect the virus, a PCR on one segment is enoug
 the two segments, not for both at once: a template counts as detected if the set holds a forward and a reverse primer
 that give an amplicon on it.
 
-**Why detection differs from the other guides.** There is no protein to express and no region that biology fixes: the
-primers may bind anywhere in a gene that is conserved enough. We therefore let openPrimeR suggest where. Because only
-the detection of the template counts, binding of the primers outside the regions is not evaluated (`off.target =
-FALSE`), and the score does not contain it.
+**No fixed region.** There is no protein to express and no region that biology fixes: the primers may bind anywhere in
+a gene that is conserved enough. We therefore let openPrimeR suggest where (section 2).
 
-**What this guide does not show: lab validation.** No primer set of this guide has been tested in the lab. The design
-is computational, and the coverage is the coverage of the sequences in the database, not a prediction of what a PCR
-detects in a sample. Sequences of the virus that are not in the database, and strains that are not yet known, are not
-part of it.
+**Lab validation.** No primer set of this guide has been tested in the lab. The design is computational, and the
+coverage is that of the sequences in the database: strains that are not in it are not counted, and the coverage is not
+a prediction of what a PCR detects in a sample. The sets were also designed and subsetted on the same templates, so
+the coverage is a best case.
 
 # 2. Templates and region annotation
 
@@ -91,13 +88,12 @@ interpreting where primers bind, and is not a table of binding regions.
 
 ## Choosing the binding regions
 
-A template has one region for the forward and one for the reverse primers. The templates of the two segments have
-nothing in common, so the regions are chosen **for each segment**, and one table with the regions of both goes into
-`assign_binding_regions()`. To choose where to put them, `suggest_binding_regions()` takes the gene as the allowed
-region, cuts it into intervals of 200 bases and ranks them by how few primers cover the templates in them (candidate
-primers of 20 bases, up to 2 mismatches, the 3' end need not match). It takes seconds on a sample; the table of the
-data set is from all templates and genes. Here is a sample of 100 templates of GPC, with the gene
-as the allowed region, ranked for the forward direction:
+A template has one region for forward and one for reverse primers. The two segments have nothing in common, so the
+regions are chosen **for each segment**, and one table with the regions of both goes into `assign_binding_regions()`.
+`suggest_binding_regions()` takes the gene as the allowed region, cuts it into intervals of 200 bases and ranks them by
+how few primers cover the templates in them (candidate primers of 20 bases, up to 2 mismatches, the 3' end need not
+match). It takes seconds on a sample; the table of the data set is from all templates and genes. Here is a sample of
+100 GPC templates, ranked for the forward direction:
 
 ```{r suggest}
 gpc <- genes[genes$gene == "GPC", ]
@@ -116,9 +112,9 @@ head(suggestion[, c("rank", "start", "end", "covered", "primers", "lower_bound",
 ```
 
 `start` and `end` are offsets from the start of the gene; `primers` is the size of a greedy cover of the templates and
-`lower_bound` the smallest set that could possibly do it. The sample only illustrates the table; its ranking differs from that of the full run. We ran this for GPC, NP,
-Z and L in both directions and took, for each segment, a pair of intervals with the forward interval before the reverse
-one, and an amplicon between 100 and 1,000 bases. The choice is a trade-off, and the table shows what it was:
+`lower_bound` the smallest set that could possibly do it. The sample only illustrates the table; the full run ranks
+differently. We ran it for GPC, NP, Z and L in both directions and took, for each segment, a pair of intervals with the
+forward interval before the reverse one and an amplicon of 100 to 1,000 bases. The choice is a trade-off:
 
 ```{r selected}
 windows <- data.frame(
@@ -142,14 +138,14 @@ data.frame(forward_start = by_segment("Allowed_Start_fw"),
     reverse_end = by_segment("Allowed_End_rev"))
 ```
 
-The windows lie in different positions of each template, because the genes start at different positions in each
-sequence, so the ranges are wide; the length of each window is 200 bases. The templates are not expressed in the
-product (`expressed.fw = FALSE`, `expressed.rev = FALSE`): the target is RNA to detect and not a protein, so no rule
-about amino acids applies and primers can lie anywhere in the window.
+The windows lie at different positions in each template, because the genes start at different positions, so the
+ranges are wide; each window is 200 bases long. The templates are not expressed (`expressed.fw = FALSE`,
+`expressed.rev = FALSE`): the target is RNA to detect, not a protein, so no amino-acid rule applies and primers can
+lie anywhere in the window.
 
-Templates that lack the chosen gene, and those whose reverse window would not lie downstream of the forward window,
-cannot give an amplicon in these regions and were left out (26 of S without a GPC reading frame and 7 of L with
-windows out of order). The data set has the remaining 1,436 templates.
+Templates that lack the chosen gene, or whose reverse window would not lie downstream of the forward window, cannot
+give an amplicon and were left out (26 of S without a GPC reading frame, 7 of L with windows out of order). The data
+set has the remaining 1,436 templates.
 
 `validate_binding_regions()` and `check_templates()` look at the regions and the templates before the design:
 
@@ -162,20 +158,14 @@ table(validate_binding_regions(Lassa_virus, "rev", min.length = 20)$status)
 check_templates(Lassa_virus, "fw")
 ```
 
-The findings are expected. A template check compares every template with the others, and the S and L segments differ
-in length by a factor of two (the warning, and the "outlying" windows above: half of the templates are L) and have
-nothing in common at the ends of their windows. The 41 templates with ambiguous bases have a best-case coverage.
-
-## With your own sequences
-
-Prepare the sequences as shown: one orientation, near-complete, one sequence per template. Annotate the genes with a
-GFF3 file, `regions_from_annotation()` reads the table of regions from it if the genes are the regions. If the
-regions are found by a search as here, make the table with one row for each template and direction (the
-columns `template`, `direction`, `start`, `end`), and give it to `assign_binding_regions()`.
+The findings are expected. A template check compares every template with the others. S and L differ twofold in
+length (the warning, and the "outlying" windows: about half of the templates are L) and share nothing at the ends of their
+windows. The 41 templates with ambiguous bases have a best-case coverage.
 
 # 3. Design settings
 
-The design uses the preset for Taq polymerase, with three changes:
+The design starts from the preset for Taq polymerase. The table compares the limits that the settings file changes
+with those of the preset:
 
 ```{r settings}
 settings <- read_settings(example_file("Lassa_virus_settings.xml"))
@@ -193,11 +183,12 @@ data.frame(
         conOptions(settings)$amplicon_max))
 ```
 
-* **Amplicon up to 1,000 bases.** Primers in a gene of 1.5 to 7 kb need room, and a diagnostic PCR of a segment of RNA
-  does not need the amplicon to be short. We allow up to 1,000 bp (a longer product needs a suitable polymerase and
-  reverse transcriptase).
-* **Dimers.** The limits are `r limits$self_dimerization[["min"]]` kcal/mol, in place of the preset's
-  `r preset_limits$self_dimerization[["min"]]`.
+The list gives the settings that matter for detection, whether changed or kept:
+
+* **Amplicon up to 1,000 bases,** in place of the preset's `r conOptions(preset)$amplicon_max`. Primers in a gene of
+  1.5 to 7 kb need room, but a longer product needs a suitable polymerase and reverse transcriptase.
+* **Dimers.** The limit for self and cross dimers is `r limits$self_dimerization[["min"]]` kcal/mol, in place of the
+  preset's `r preset_limits$self_dimerization[["min"]]`.
 * **Mismatches and binding.** The preset allows `r conOptions(settings)$allowed_mismatches` mismatches and requires a
   binding free energy of at most `r cvg_constraints(settings)$annealing_DeltaG[["max"]]` kcal/mol, with a match at the
   last base of the primer. We keep that.
@@ -211,18 +202,15 @@ data.frame(
 
 ## The design
 
-The design of 1,443 templates with up to 16 degenerate sequences per primer takes about ten minutes on four
-cores, so this guide **does not run it**. The call was:
+The design with up to 16 degenerate sequences per primer takes about ten minutes on four cores. The call is:
 
 ```{r design_call, eval = FALSE}
 design <- design_primers(Lassa_virus, "both", settings, required.cvg = 1,
     max.degen = 16, timeout = 3600, off.target = FALSE)
 ```
 
-The primer set that it made ships with the package (the design is from the day before the data set was finished, on
-1,443 templates; 7 L templates were left out afterwards because their windows are out of order, which does not change
-the primers). We read it as any set of primers, and evaluate it on the templates of the data set; `check_constraints()`
-does so in a few seconds:
+The primer set that it made ships with the package. We read it as any set of primers and evaluate it on the templates
+of the data set; `check_constraints()` does so in a few seconds:
 
 ```{r primers}
 primers <- quiet(read_primers(example_file("Lassa_virus_primers.fasta")))
@@ -244,108 +232,46 @@ colnames(by_direction) <- set_summary(checked_fw)$by_group$group
 round(by_direction, 3)
 ```
 
-A primer on one side covers the template only if the other side does too, and the two have to lie at a distance that
-gives an amplicon. `binding_events()` lists every binding site, so the pairs that give an amplicon can be counted:
-
-```{r pairs}
-events <- as.data.frame(binding_events(checked))
-events <- events[events$status == "binds", ]
-templates_ids <- as.character(Lassa_virus$ID)
-fw_ids <- as.character(primers$ID[primers$Direction == "fw"])
-rev_ids <- as.character(primers$ID[primers$Direction == "rev"])
-amplicon <- c(conOptions(settings)$amplicon_min, conOptions(settings)$amplicon_max)
-# works[p, q, t]: the forward primer p and the reverse primer q give an
-# amplicon of an allowed length on the template t
-by_template <- split(events, factor(events$template, templates_ids))
-works <- array(FALSE, c(length(fw_ids), length(rev_ids), length(templates_ids)))
-for (t in seq_along(by_template)) {
-    e <- by_template[[t]]
-    for (p in seq_along(fw_ids)) {
-        starts <- e$start[e$primer == fw_ids[p] & e$direction == "fw"]
-        if (length(starts) == 0) next
-        for (q in seq_along(rev_ids)) {
-            ends <- e$end[e$primer == rev_ids[q] & e$direction == "rev"]
-            if (length(ends) == 0) next
-            lengths <- outer(ends, starts, "-") + 1
-            works[p, q, t] <- any(lengths >= amplicon[1] & lengths <= amplicon[2])
-        }
-    }
-}
-detected <- apply(works, 3, any)
-segment <- Lassa_virus$Group
-rbind(templates = table(segment), detected = table(segment[detected]))
-```
-
-`r sum(detected)` of the `r length(detected)` templates (`r round(100 * mean(detected), 1)` percent) are detected by
-the full set of `r nrow(primers)` primers.
-
 ## How many primers do we need?
 
-The score of the design asks for full coverage and does not weigh the number of primers: the size of the set is for the
-expert to judge. The tool for it is the coverage of the best subsets. For each size *k*, which *k* forward and *k*
-reverse primers detect the most templates? The set is small enough for an exact search over all subsets:
+A forward primer detects a template only together with a reverse primer, and the binding regions put the two at a
+distance that gives an amplicon. `subset_primer_set()` therefore works on **pairs**: it pairs every forward with every
+reverse primer, counts the templates that both bind, and finds for each number of pairs the best subset. The set is
+small enough for the search to be exact, and it takes a second:
 
 ```{r subsets}
-best_subset <- function(k) {
-    forward_sets <- t(combn(length(fw_ids), k))
-    reverse_sets <- t(combn(length(rev_ids), k))
-    indicator <- matrix(0, nrow(reverse_sets), length(rev_ids))
-    for (i in seq_len(nrow(reverse_sets))) {
-        indicator[i, reverse_sets[i, ]] <- 1
-    }
-    best <- list(n = -1)
-    for (i in seq_len(nrow(forward_sets))) {
-        # reverse primers that pair with some forward primer of the subset
-        paired <- apply(works[forward_sets[i, ], , , drop = FALSE], c(2, 3), any)
-        n <- rowSums((indicator %*% paired) > 0)
-        j <- which.max(n)
-        if (n[j] > best$n) {
-            best <- list(n = n[j], fw = forward_sets[i, ], rev = reverse_sets[j, ])
-        }
-    }
-    best
-}
-subsets <- lapply(1:7, best_subset)
-curve <- data.frame(per_direction = 1:7, primers = 2 * (1:7),
-    detected = vapply(subsets, function(x) x$n, numeric(1)))
-curve$share <- round(curve$detected / length(templates_ids), 3)
+subsets <- quiet(subset_primer_set(checked, Lassa_virus, k = 1))
+curve <- data.frame(pairs = seq_along(subsets),
+    detected = round(100 * vapply(subsets, function(x) attr(x, "coverage"),
+        numeric(1)), 1))
 curve
 ```
 
-```{r curve_plot, fig.height = 3.5}
-plot(curve$per_direction, 100 * curve$share, type = "b", pch = 19,
-    xlab = "primers per direction", ylab = "templates detected (%)",
-    ylim = c(0, 100))
-abline(h = 100 * mean(detected), lty = 2)
+The score of the design asks for full coverage and does not weigh the number of primers: the size of the set is for the
+expert to judge. The plot shows what each added pair brings. The first pair covers most of one segment and nothing of
+the other, and a second pair brings the second segment; after that each added pair brings a few templates.
+
+```{r curve_plot, fig.height = 4}
+quiet(plot_primer_subsets(subsets[1:10], Lassa_virus))
 ```
 
-The dashed line is the full set. Two things show. The first pair covers most of one segment and nothing of the other
-(the table below), and a second pair brings the second segment; after that each added pair brings a few templates.
-
-```{r first_pair}
-detected_by <- function(index) {
-    hit <- apply(works[subsets[[index]]$fw, subsets[[index]]$rev, , drop = FALSE],
-        3, any)
-    table(factor(segment[hit], levels = unique(segment)))
-}
-rbind(`1 per direction` = detected_by(1), `2 per direction` = detected_by(2),
-    `5 per direction` = detected_by(5), `6 per direction` = detected_by(6))
-```
-
-**The size of the final set** is a decision, which the numbers inform, and no rule decides it. We take **5 per
-direction**: it detects `r curve$share[5] * 100` percent of the templates, against `r curve$share[6] * 100` for 6 per
-direction and `r round(100 * mean(detected), 1)` for the full set of `r nrow(primers)`, at about half the primers.
-Fewer primers lose much more. A laboratory that wants to detect every known strain takes the full set, one that wants a
-small panel takes fewer.
+**The size of the final set** is a decision, which the numbers inform, and no rule decides it. We take **5 pairs**: they
+detect `r sprintf("%.1f", curve$detected[5])` percent of the templates, against `r sprintf("%.1f", curve$detected[6])` for 6 pairs and
+`r sprintf("%.1f", curve$detected[length(subsets)])` for the `r length(subsets)` pairs that cover every template. Fewer pairs lose much
+more. A laboratory that wants to detect every known strain takes the full set, one that wants a small panel takes fewer.
+The primers of the 5 pairs:
 
 ```{r final}
 final <- subsets[[5]]
-final_ids <- c(fw_ids[final$fw], rev_ids[final$rev])
-final_set <- primers[as.character(primers$ID) %in% final_ids, ]
+final_set <- primers[primers$Forward %in% final$Forward |
+    primers$Reverse %in% final$Reverse, ]
+final_set <- final_set[final_set$Direction != "both", ]
 data.frame(direction = final_set$Direction, ID = final_set$ID,
     sequence = ifelse(final_set$Forward != "", final_set$Forward,
         final_set$Reverse), row.names = NULL)
 ```
+
+The pairs share primers, so the 5 pairs use only `r nrow(final_set)` primers.
 
 ## Checking the final set
 
@@ -364,15 +290,3 @@ plot_primer_binding_regions(final_checked, Lassa_virus)
 
 The shaded areas are the binding regions. The primers of the final set lie in them, the forward ones before the
 reverse ones, as the amplicons need.
-
-`design_summary()` reports the score and the numbers of a design in one place; this guide did not run the design, so it has none.
-
-# 5. What to keep in mind
-
-* The coverage is the coverage of the sequences in the database. New strains may not be covered, and the sequences
-  of the database are not a random sample of the virus: some regions and lineages are over-represented.
-* The set was designed and the subset chosen on the same templates, so the coverage is a best case.
-* No primers of this guide have been tested in the lab.
-* The subset and the amplicon rule count a template as detected if some forward and some reverse primer give an
-  amplicon of an allowed length. Whether such a PCR works in one reaction, and with which reverse transcriptase,
-  is a question for the laboratory.
