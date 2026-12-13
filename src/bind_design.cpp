@@ -367,19 +367,24 @@ Rcpp::List rcpp_design_select(SEXP pointer, const Rcpp::NumericVector &cost,
 // covers templates no other covers, and the candidates that cover all of
 // those, cheapest first, at most `limit` (core/design.hpp).
 // [[Rcpp::export(rng = false)]]
-Rcpp::List
-rcpp_design_replacements(SEXP pointer, const Rcpp::IntegerVector &set,
-                         int position, const Rcpp::NumericVector &cost,
-                         const Rcpp::LogicalVector &allowed, int limit) {
-    const DesignHandle &handle = design_handle(pointer);
+Rcpp::List rcpp_design_replacements(SEXP pointer,
+                                    const Rcpp::IntegerVector &set,
+                                    int position,
+                                    const Rcpp::NumericVector &cost,
+                                    const Rcpp::LogicalVector &allowed,
+                                    int limit, int threads, double timeout) {
+    DesignHandle &handle = design_handle(pointer);
     const std::vector<std::size_t> members = indices(set);
     const std::vector<double> costs(cost.begin(), cost.end());
     const std::vector<std::uint8_t> mask = marks(allowed);
+    openprimer::ThreadPool pool(
+        static_cast<unsigned>(threads > 0 ? threads : 1));
     openprimer::Replacements found;
     try {
         found = handle.coverage->replacements(
             members, static_cast<std::size_t>(position) - 1, costs, mask,
-            limit > 0 ? static_cast<std::size_t>(limit) : 0);
+            limit > 0 ? static_cast<std::size_t>(limit) : 0, pool,
+            openprimer::r::control(timeout));
     } catch (const std::invalid_argument &problem) {
         Rcpp::stop("%s", problem.what());
     }
@@ -422,7 +427,7 @@ Rcpp::List rcpp_design_assess(SEXP pointer, const Rcpp::IntegerVector &set,
                               const Rcpp::NumericVector &cost,
                               const Rcpp::LogicalVector &allowed,
                               int exact_limit, int threads, double timeout) {
-    const DesignHandle &handle = design_handle(pointer);
+    DesignHandle &handle = design_handle(pointer);
     const std::vector<std::size_t> members = indices(set);
     const std::vector<double> costs(cost.begin(), cost.end());
     const std::vector<std::uint8_t> mask = marks(allowed);

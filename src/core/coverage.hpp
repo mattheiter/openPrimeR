@@ -63,6 +63,11 @@ public:
         bits_[(primer * words_) + (index / word_bits)] |=
             std::uint64_t{1} << (index % word_bits);
     }
+    // the same rules as for set()
+    void reset(std::size_t primer, std::size_t index) noexcept {
+        bits_[(primer * words_) + (index / word_bits)] &=
+            ~(std::uint64_t{1} << (index % word_bits));
+    }
 
 private:
     std::size_t primers_;

@@ -34,6 +34,13 @@ using QualityFn = std::function<double(std::size_t primer, std::size_t tmpl)>;
 using PrepareFn = std::function<void(std::size_t primer,
                                      std::span<const std::uint32_t> templates)>;
 
+// For a coverage whose rows are upper bounds until they are decided
+// (core/lazy_coverage.hpp): makes the rows of these candidates exact on the
+// templates in `wanted` (as a row; empty for all). It may only remove pairs.
+// Empty for a coverage that is exact.
+using DecideFn = std::function<void(std::span<const std::size_t> primers,
+                                    std::span<const std::uint64_t> wanted)>;
+
 struct GreedyOptions {
     double beta = 0; // weight of the binding quality; 0 asks for no quality
     // the share of all templates to cover; the selection stops when reached
@@ -45,6 +52,10 @@ struct GreedyOptions {
     // coverage); empty for none. The selection adds to them.
     std::span<const std::uint64_t> already;
     PrepareFn prepare;
+    // With it, the result is that of the exact coverage: a candidate is decided
+    // on the templates not covered yet when it could be picked, and on all
+    // templates when it is picked.
+    DecideFn decide;
 };
 
 enum class GreedyStop : std::uint8_t {
@@ -65,7 +76,9 @@ struct GreedyPick {
 struct GreedyResult {
     std::vector<GreedyPick> picks;
     GreedyStop stop = GreedyStop::complete;
-    std::size_t coverable = 0;   // covered by some candidate that is allowed
+    // covered by some candidate that is allowed; if the selection was
+    // interrupted before all of them were decided, an upper bound of that
+    std::size_t coverable = 0;
     std::vector<bool> covered;   // per template, after the last pick
     std::size_t evaluations = 0; // exact gains computed
 };

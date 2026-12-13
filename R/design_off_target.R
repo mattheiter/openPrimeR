@@ -178,7 +178,8 @@ design_swap_off_target <- function(state, slots, slot, sites, rows, pairs,
     set <- state$founds[[direction]]$set
     coverage <- design_coverage(prep, timeout, options)
     found <- rcpp_design_replacements(coverage, set, position, prep$cost,
-        design_in_window(prep, window), options$off.target.candidates)
+        design_in_window(prep, window), options$off.target.candidates,
+        core_threads(), timeout)
     if (!found$needed) {
         return(list(set = set[-position]))
     }

@@ -33,6 +33,7 @@ struct LocalSearchOptions {
     double noise = 0.2;               // random relative weight in a refill
     double beta = 0;                  // as in GreedyOptions
     PrepareFn prepare;                // as in GreedyOptions
+    DecideFn decide;                  // as in GreedyOptions
 };
 
 struct LocalSearchResult {

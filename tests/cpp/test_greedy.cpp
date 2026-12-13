@@ -238,3 +238,84 @@ TEST_CASE("a share that is not exact as a double still stops at its count") {
               static_cast<std::size_t>(std::llround(share * 100)));
     }
 }
+
+TEST_CASE("rows decided on demand give the picks of the exact rows") {
+    std::size_t undecided = 0;
+    for (unsigned seed = 1; seed <= 12; ++seed) {
+        const Instance exact = random_instance(150, 130, 0.05, seed);
+        // upper bounds: the exact pairs and as many again that are rejected
+        const Instance extra = random_instance(150, 130, 0.05, seed + 100);
+        for (double beta : {0.0, 0.5}) {
+            for (const std::size_t limit : {std::size_t{0}, std::size_t{4}}) {
+                for (const double required : {1.0, 0.6}) {
+                    CoverageMatrix rows = exact.coverage;
+                    for (std::size_t p = 0; p < rows.primers(); ++p) {
+                        for (std::size_t t = 0; t < rows.templates(); ++t) {
+                            if (extra.coverage.covers(p, t)) {
+                                rows.set(p, t);
+                            }
+                        }
+                    }
+                    GreedyOptions options;
+                    options.beta = beta;
+                    options.max_primers = limit;
+                    options.required = required;
+                    const GreedyResult all = run(exact, options);
+                    options.decide =
+                        [&](std::span<const std::size_t> primers,
+                            std::span<const std::uint64_t> wanted) {
+                            for (const std::size_t p : primers) {
+                                for (std::size_t t = 0; t < rows.templates();
+                                     ++t) {
+                                    if ((wanted.empty() ||
+                                         ((wanted[t / 64] >> (t % 64)) & 1U) !=
+                                             0) &&
+                                        !exact.coverage.covers(p, t)) {
+                                        rows.reset(p, t);
+                                    }
+                                }
+                            }
+                        };
+                    ThreadPool pool(2);
+                    const openprimer::QualityFn quality = [&](std::size_t p,
+                                                              std::size_t t) {
+                        return exact.quality[(p * exact.templates) + t];
+                    };
+                    const GreedyResult demand = openprimer::greedy_select(
+                        rows, exact.factor, {}, quality, options, pool);
+                    CHECK(picked(demand) == picked(all));
+                    CHECK(demand.covered == all.covered);
+                    CHECK(demand.coverable == all.coverable);
+                    CHECK(demand.stop == all.stop);
+                    for (std::size_t p = 0; p < rows.primers(); ++p) {
+                        undecided += rows.count(p) - exact.coverage.count(p);
+                    }
+                }
+            }
+        }
+    }
+    // not everything was asked for
+    CHECK(undecided > 0);
+}
+
+TEST_CASE("a time limit while rows are decided keeps the picks so far") {
+    const Instance instance = random_instance(150, 130, 0.05, 3);
+    GreedyOptions options;
+    const std::vector<std::size_t> all = picked(run(instance, options));
+    REQUIRE(all.size() > 3);
+    for (const std::size_t calls : {0U, 1U, 5U}) {
+        std::size_t left = calls;
+        options.decide = [&](std::span<const std::size_t>,
+                             std::span<const std::uint64_t>) {
+            if (left == 0) {
+                throw openprimer::TimedOut();
+            }
+            --left;
+        };
+        const GreedyResult result = run(instance, options);
+        CHECK(result.stop == GreedyStop::interrupted);
+        const std::vector<std::size_t> some = picked(result);
+        REQUIRE(some.size() < all.size());
+        CHECK(std::equal(some.begin(), some.end(), all.begin()));
+    }
+}

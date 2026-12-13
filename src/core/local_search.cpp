@@ -97,6 +97,13 @@ public:
         }
     }
 
+    // the whole rows of the primers of a set are read
+    void decide_members(std::span<const std::size_t> set) const {
+        if (options_.decide) {
+            options_.decide(set, {});
+        }
+    }
+
     // drops the primers whose templates the others cover, the costliest first;
     // returns how many
     std::size_t prune(std::vector<std::size_t> &set) const {
@@ -202,6 +209,20 @@ public:
                     }
                 },
                 control);
+            if (options_.decide) {
+                // a row is an upper bound: decide the ones that may qualify on
+                // the templates they must cover, and ask them again
+                std::vector<std::size_t> open;
+                for (std::size_t c = 0; c < eligible.size(); ++c) {
+                    if (eligible[c] != 0) {
+                        open.push_back(c);
+                    }
+                }
+                options_.decide(open, unique);
+                for (const std::size_t c : open) {
+                    eligible[c] = required.covered_by(coverage_.row(c)) ? 1 : 0;
+                }
+            }
             std::vector<std::size_t> in_set = set;
             std::sort(in_set.begin(), in_set.end());
             Score best = score(set);
@@ -242,6 +263,7 @@ public:
                 }
             }
             if (choice != current) {
+                decide_members(std::span(&choice, 1));
                 set[k] = choice;
                 ++swaps;
             }
@@ -306,6 +328,7 @@ LocalSearchResult local_search(const CoverageMatrix &coverage,
         }
     }
     LocalSearchResult result;
+    search.decide_members(current);
     const std::vector<std::uint64_t> original = search.union_of(current);
     result.dropped = search.prune(current);
     Score now = search.score(current);
@@ -346,6 +369,7 @@ LocalSearchResult local_search(const CoverageMatrix &coverage,
         GreedyOptions refill;
         refill.beta = options.beta;
         refill.already = already;
+        refill.decide = options.decide;
         const GreedyResult filled = greedy_select(
             coverage, factor, allowed, quality, refill, pool, control);
         if (filled.stop == GreedyStop::interrupted) {

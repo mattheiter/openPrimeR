@@ -110,6 +110,15 @@ public:
         return count;
     }
 
+    // makes the row exact on the templates that are not covered yet
+    void decide_new(std::size_t primer) {
+        uncovered_.resize(covered_.size());
+        for (std::size_t w = 0; w < covered_.size(); ++w) {
+            uncovered_[w] = ~covered_[w];
+        }
+        options_.decide(std::span(&primer, 1), uncovered_);
+    }
+
     [[nodiscard]] const std::vector<std::uint64_t> &covered() const {
         return covered_;
     }
@@ -122,6 +131,7 @@ private:
     std::vector<std::uint32_t> fresh_;
     const GreedyOptions &options_;
     std::vector<std::uint64_t> covered_;
+    std::vector<std::uint64_t> uncovered_;
     std::size_t evaluations_ = 0;
 };
 
@@ -143,6 +153,56 @@ bool interrupted(const Control &control) {
         return true;
     }
     return false;
+}
+
+// The templates that some usable candidate covers, on a coverage that is
+// decided on demand: `covered` is known to be, every other template only as far
+// as needed. The candidates are decided in batches of a fixed size, so that
+// what is decided does not depend on the threads.
+std::size_t count_coverable(const CoverageMatrix &coverage,
+                            const std::function<bool(std::size_t)> &usable,
+                            std::vector<std::uint64_t> confirmed,
+                            const DecideFn &decide) {
+    constexpr std::size_t batch_size = 64;
+    const std::size_t words = coverage.words_per_row();
+    std::vector<std::uint64_t> open(words);
+    std::vector<std::size_t> batch;
+    auto flush = [&] {
+        for (std::size_t w = 0; w < words; ++w) {
+            open[w] = ~confirmed[w];
+        }
+        decide(batch, open);
+        for (const std::size_t p : batch) {
+            const auto row = coverage.row(p);
+            for (std::size_t w = 0; w < words; ++w) {
+                confirmed[w] |= row[w];
+            }
+        }
+        batch.clear();
+    };
+    for (std::size_t p = 0; p < coverage.primers(); ++p) {
+        if (!usable(p)) {
+            continue;
+        }
+        const auto row = coverage.row(p);
+        for (std::size_t w = 0; w < words; ++w) {
+            if ((row[w] & ~confirmed[w]) != 0) {
+                batch.push_back(p);
+                break;
+            }
+        }
+        if (batch.size() == batch_size) {
+            flush();
+        }
+    }
+    if (!batch.empty()) {
+        flush();
+    }
+    std::size_t count = 0;
+    for (const std::uint64_t word : confirmed) {
+        count += static_cast<std::size_t>(std::popcount(word));
+    }
+    return count;
 }
 
 } // namespace
@@ -227,6 +287,17 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
         result.evaluations = selection.evaluations();
     };
 
+    // with a coverage that is decided on demand, `coverable` is an upper bound
+    // until it is counted
+    bool counted = !options.decide;
+    auto count_exactly = [&] {
+        if (!counted) {
+            result.coverable = count_coverable(
+                coverage, usable, selection.covered(), options.decide);
+            counted = true;
+        }
+    };
+
     std::size_t steps = 0;
     while (true) {
         if (options.required < 1.0 && !result.picks.empty() &&
@@ -240,6 +311,15 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
         }
         if (options.max_primers != 0 &&
             result.picks.size() >= options.max_primers) {
+            try {
+                count_exactly();
+            } catch (const Cancelled &) {
+                result.stop = GreedyStop::interrupted;
+                break;
+            } catch (const TimedOut &) {
+                result.stop = GreedyStop::interrupted;
+                break;
+            }
             result.stop = covered_total >= result.coverable
                               ? GreedyStop::complete
                               : GreedyStop::max_primers;
@@ -254,61 +334,106 @@ GreedyResult greedy_select(const CoverageMatrix &coverage,
         double best_gain = 0;
         std::size_t best_count = 0;
         bool found = false;
-        if (options.exhaustive) {
-            std::vector<Entry> kept;
-            while (!queue.empty()) {
-                const Entry entry = queue.top();
-                queue.pop();
-                const std::size_t now = selection.new_count(entry.index);
-                if (now == 0) {
-                    continue;
+        auto step = [&] {
+            if (options.exhaustive) {
+                std::vector<Entry> kept;
+                while (!queue.empty()) {
+                    const Entry entry = queue.top();
+                    queue.pop();
+                    if (options.decide &&
+                        selection.new_count(entry.index) != 0) {
+                        selection.decide_new(entry.index);
+                    }
+                    const std::size_t now = selection.new_count(entry.index);
+                    if (now == 0) {
+                        continue;
+                    }
+                    kept.push_back(entry);
+                    const double g = selection.gain(entry.index, now);
+                    if (!found || g > best_gain ||
+                        (g == best_gain && entry.index < best)) {
+                        best = entry.index;
+                        best_gain = g;
+                        best_count = now;
+                        found = true;
+                    }
                 }
-                kept.push_back(entry);
-                const double g = selection.gain(entry.index, now);
-                if (!found || g > best_gain ||
-                    (g == best_gain && entry.index < best)) {
-                    best = entry.index;
-                    best_gain = g;
-                    best_count = now;
-                    found = true;
+                for (const Entry &entry : kept) {
+                    if (entry.index != best || !found) {
+                        queue.push(entry);
+                    }
+                }
+            } else {
+                while (!queue.empty()) {
+                    const Entry top = queue.top();
+                    queue.pop();
+                    std::size_t now = selection.new_count(top.index);
+                    if (now == 0) {
+                        continue;
+                    }
+                    double cheap = selection.bound(top.index, now);
+                    if (!queue.empty() &&
+                        !wins(cheap, top.index, queue.top())) {
+                        queue.push({cheap, top.index});
+                        continue;
+                    }
+                    if (options.decide) {
+                        selection.decide_new(top.index);
+                        now = selection.new_count(top.index);
+                        if (now == 0) {
+                            continue;
+                        }
+                        cheap = selection.bound(top.index, now);
+                        if (!queue.empty() &&
+                            !wins(cheap, top.index, queue.top())) {
+                            queue.push({cheap, top.index});
+                            continue;
+                        }
+                    }
+                    const double g = selection.gain(top.index, now);
+                    if (queue.empty() || wins(g, top.index, queue.top())) {
+                        best = top.index;
+                        best_gain = g;
+                        best_count = now;
+                        found = true;
+                        break;
+                    }
+                    queue.push({g, top.index});
                 }
             }
-            for (const Entry &entry : kept) {
-                if (entry.index != best || !found) {
-                    queue.push(entry);
-                }
+            // the whole row of a pick is read from here on
+            if (found && options.decide) {
+                options.decide(std::span(&best, 1), {});
             }
-        } else {
-            while (!queue.empty()) {
-                const Entry top = queue.top();
-                queue.pop();
-                const std::size_t now = selection.new_count(top.index);
-                if (now == 0) {
-                    continue;
-                }
-                const double cheap = selection.bound(top.index, now);
-                if (!queue.empty() && !wins(cheap, top.index, queue.top())) {
-                    queue.push({cheap, top.index});
-                    continue;
-                }
-                const double g = selection.gain(top.index, now);
-                if (queue.empty() || wins(g, top.index, queue.top())) {
-                    best = top.index;
-                    best_gain = g;
-                    best_count = now;
-                    found = true;
-                    break;
-                }
-                queue.push({g, top.index});
-            }
+        };
+        try {
+            step();
+        } catch (const Cancelled &) {
+            result.stop = GreedyStop::interrupted;
+            break;
+        } catch (const TimedOut &) {
+            result.stop = GreedyStop::interrupted;
+            break;
         }
         if (!found) {
+            // every candidate that might add a template was decided on it
             result.stop = GreedyStop::complete;
+            result.coverable = covered_total;
+            counted = true;
             break;
         }
         selection.cover(best);
         covered_total = selection.covered_count();
         result.picks.push_back({best, best_gain, best_count, covered_total});
+    }
+    if (result.stop == GreedyStop::target) {
+        try {
+            count_exactly();
+        } catch (const Cancelled &) {
+            result.stop = GreedyStop::interrupted;
+        } catch (const TimedOut &) {
+            result.stop = GreedyStop::interrupted;
+        }
     }
     finish();
     return result;

@@ -21,6 +21,7 @@
 #include "core/feasibility.hpp"
 #include "core/gate.hpp"
 #include "core/greedy.hpp"
+#include "core/lazy_coverage.hpp"
 #include "core/local_search.hpp"
 #include "core/search.hpp"
 #include "core/thermo.hpp"
@@ -63,7 +64,7 @@ struct DesignResult {
     GreedyStop stop = GreedyStop::complete;
     IndependentBound bound;            // lower bound for the covered templates
     std::vector<SubsetResult> subsets; // best subsets of the final set
-    std::size_t gate_computed = 0;     // energies computed by thal
+    std::size_t gate_computed = 0;     // energies computed by the gate so far
     double cost = 0;                   // the summed cost of the set
 };
 
@@ -84,7 +85,10 @@ struct Replacements {
 };
 
 // The coverage of the candidates of one direction and the binding qualities
-// asked for so far. Found once, it serves any number of selections: the melting
+// asked for so far. The free energy gate is applied to a pair of candidate and
+// template when something depends on it (core/lazy_coverage.hpp); the results
+// are those of a gate applied to every pair, except that the lower bound may be
+// weaker. Found once, it serves any number of selections: the melting
 // temperature windows, the final design and the repairs. The results are those
 // of a coverage found anew for each of them.
 class DesignCoverage {
@@ -105,13 +109,19 @@ public:
                                      ThreadPool &pool,
                                      const Control &control = {});
 
+    // Gates every pair now, as a reference for the tests and measurements: what
+    // is selected afterwards does not change, only the lower bound may be
+    // stronger.
+    void decide_all(ThreadPool &pool, const Control &control = {});
+
     // For the repair of a set: replacements for set[position] among the
     // candidates in `allowed` (empty for all), at most `limit` of them.
-    [[nodiscard]] Replacements
-    replacements(std::span<const std::size_t> set, std::size_t position,
-                 std::span<const double> cost,
-                 std::span<const std::uint8_t> allowed,
-                 std::size_t limit) const;
+    Replacements replacements(std::span<const std::size_t> set,
+                              std::size_t position,
+                              std::span<const double> cost,
+                              std::span<const std::uint8_t> allowed,
+                              std::size_t limit, ThreadPool &pool,
+                              const Control &control = {});
 
     // For each of the candidates, its summed binding quality on the templates
     // that set[position] alone covers.
@@ -126,7 +136,7 @@ public:
                         std::span<const double> cost,
                         const SubsetOptions &subsets,
                         std::span<const std::uint8_t> allowed, ThreadPool &pool,
-                        const Control &control = {}) const;
+                        const Control &control = {});
 
     [[nodiscard]] std::size_t candidates() const noexcept {
         return primers_.size();
@@ -151,20 +161,28 @@ private:
     // and for each word of its coverage row the number of values before it. A
     // value for every template would take gigabytes for large template sets.
     struct QualityRow {
+        // the coverage row when the qualities were first asked for; the row can
+        // only lose templates later
+        std::vector<std::uint64_t> bits;
         std::vector<std::uint32_t> before;
         std::vector<float> values;
         // 1 for the values that are computed; they are computed on demand
         std::vector<std::uint8_t> done;
     };
 
-    // the templates that set[position] covers and no other primer of the set
+    // the templates that set[position] covers and no other primer of the set;
+    // the primers of the set must be decided
     [[nodiscard]] std::vector<std::uint64_t>
     covered_alone(std::span<const std::size_t> set, std::size_t position) const;
+    void check_set(std::span<const std::size_t> set) const;
     void measure(DesignResult &result, std::span<const double> cost) const;
     void summarize(DesignResult &result, std::span<const double> cost,
                    const SubsetOptions &subsets,
                    std::span<const std::uint8_t> allowed, ThreadPool &pool,
                    const Control &control) const;
+    [[nodiscard]] const CoverageMatrix &coverage() const noexcept {
+        return coverage_.rows();
+    }
     double quality(std::size_t primer, std::size_t tmpl, ThreadPool &pool,
                    const Control &control);
     QualityRow make_row(std::size_t primer) const;
@@ -186,10 +204,9 @@ private:
     GateRules gate_;
     ThermoConditions conditions_;
     QualityRules quality_;
-    std::size_t gate_computed_ = 0;
     // thal's energies of the sites, found by the gate and used by the qualities
     std::shared_ptr<EnergyCache> energies_;
-    CoverageMatrix coverage_;
+    LazyCoverage coverage_;
     std::unordered_map<std::size_t, QualityRow> rows_;
     std::size_t row_bytes_ = 0;
     std::size_t row_budget_ = 0;

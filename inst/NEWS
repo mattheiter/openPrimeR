@@ -1,4 +1,8 @@
 ## Version 1.99.1
+- Designs are faster for many templates: the free energy of a binding site is computed only when the selection of
+  primers depends on it, not for every candidate on every template beforehand. The designed primers and their coverage
+  are the same. Only the lower bound of the number of primers that the report states can be lower than before; it stays
+  a valid bound.
 - read_templates() without a header structure uses the header without its '>' as the identifier (it was '>A1'), so the
   showcase data sets have identifiers such as 'TRBV5-6' and 'Ighv14-2'. A FASTA file with an empty sequence is refused
   and names it. The batch functions for dimers, hairpins and melting temperatures name the query with an invalid
