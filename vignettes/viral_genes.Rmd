@@ -25,20 +25,18 @@ must start at the first base of the gene and end at the last one, because the pr
 # 1. Data and goal
 
 **Who needs these primers.** You have RNA of a virus, from a patient sample or a culture, and want the sequence of one
-gene: for typing the virus, for tracking an outbreak or for testing a drug resistance. RT-PCR makes a product of the
+gene: for genotyping the virus or for testing drug resistance. RT-PCR makes a product of the
 whole gene, which is then sequenced or cloned.
 
 **Why these genes.**
 
-* **VP1 of enteroviruses.** VP1 is a protein of the capsid, the shell of the virus. It carries sites that antibodies
-  recognize and it is where the viruses of the genus differ most from each other, so the sequence of VP1 is used for
-  *typing*: which type, and within a type which genotype, a virus is. Coxsackievirus A10 (CVA10) and enterovirus A71
-  (EV-A71) cause hand, foot and mouth disease; EV-A71 can cause severe disease of the nervous system. A primer
-  set for VP1 has to cope with the variation among the genotypes of a type.
-* **pol of HIV-1.** The pol gene codes for the protease, the reverse transcriptase and the integrase, which are the
-  targets of antiretroviral drugs. Mutations in these genes make the virus resistant to a drug, so the pol gene is
-  sequenced to guide the choice of a therapy (genotypic resistance testing). The gene is about 3 kb long, and HIV is
-  one of the most variable viruses, so this is the hard case: 901 sequences of subtype B.
+* **VP1 of enteroviruses.** VP1 is amplified for *genotyping*: the sequence of the VP1 gene tells which type, and
+  within a type which genotype, an enterovirus is. Coxsackievirus A10 (CVA10) and enterovirus A71 (EV-A71) are two
+  such viruses. A primer set for VP1 has to cope with the variation among the genotypes of a type.
+* **pol of HIV-1.** The pol gene is amplified for *resistance testing*: it codes for the protease, the reverse
+  transcriptase and the integrase, which are the targets of antiretroviral drugs, and the sequence shows mutations that
+  make the virus resistant. The gene is about 3 kb long, and HIV is one of the most variable viruses, so this is the
+  hard case: 901 sequences of subtype B.
 
 **Anchored regions.** The gene is amplified as a whole, so the forward primer starts at the first base of the gene and
 the reverse primer ends at the last base: the region is *anchored* at both ends. Only the length of the primer
