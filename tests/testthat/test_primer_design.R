@@ -148,6 +148,21 @@ test_that("a design with only length and coverage reaches full coverage", {
     expect_equal(as.numeric(get_cvg_ratio(result$opti, template.df)), 1.0)
 })
 
+test_that("a design reports the melting temperature differences of its set", {
+    data(Ippolito)
+    templates <- leader_templates(template.df)[1:5, ]
+    constraints(settings)$primer_length[2] <- 18
+    result <- suppressWarnings(suppressMessages(
+        design_primers(templates, "both", settings)))
+    set <- result$opti
+    plain <- set
+    plain$melting_temp_diff <- NULL
+    checked <- suppressWarnings(suppressMessages(check_constraints(
+        plain, templates, settings)))
+    expect_false(anyNA(set$melting_temp_diff))
+    expect_equal(set$melting_temp_diff, checked$melting_temp_diff)
+})
+
 test_that("full_design_function", {
     skip_unless_integration()
     data(Ippolito)

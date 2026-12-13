@@ -4,6 +4,7 @@
   median over the templates it binds), the more the smaller that gap. Before, every site that binds at
   off_target_cutoff and can give a product counted. Fewer primers are flagged, so the off-target repair swaps fewer
   of them and the score of a set changes. The 3 kcal/mol are a judgement that no lab data calibrates.
+- The column melting_temp_diff of a designed set was NA; it holds the differences of the melting temperatures again.
 - "Covered" has one meaning for a primer: the templates that it helps to amplify. In a set with forward and reverse
   primers, n_covered of primer_coverage() and the columns primer_coverage, Coverage_Ratio and Covered_Seqs of
   check_constraints() count a template only if the primer binds it and the set has an amplicon of an allowed length on

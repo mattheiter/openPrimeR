@@ -15,6 +15,7 @@
 An updated primer data frame.
 }
 \description{
-Adds melting_temp_diff and cross_dimerization info to optimized sets.
+Adds the evaluation of melting_temp_diff and cross_dimerization info to
+optimized sets.
 }
 \keyword{internal}

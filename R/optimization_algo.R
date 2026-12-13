@@ -232,7 +232,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
 }
 #' Augmentation of Optimized Primer Data.
 #'
-#' Adds melting_temp_diff and cross_dimerization info to optimized sets.
+#' Adds the evaluation of melting_temp_diff and cross_dimerization info to
+#' optimized sets.
 #'
 #' @param primer.df A primer data frame.
 #' @param settings A \code{DesignSettings} object.
@@ -250,10 +251,11 @@ update.opti.results <- function(primer.df, settings, template.df) {
                                 PCR(settings)$Tris_concentration, 
                                 PCR(settings)$primer_concentration,
                                 pcr_concentrations(PCR(settings))[5])
-    if ("melting_temp_diff" %in% colnames(primer.df)) {
-        temp.diff <- get_melting_temp_diff(primer.df$Tm_C_fw, primer.df$Tm_C_rev)
-        primer.df[, "melting_temp_diff"] <- temp.diff
-        primer.df[, "EVAL_melting_temp_diff"] <- temp.diff <= opti(settings)$melting_temp_diff["max"]
+    # the differences are those of the evaluation of the set
+    limit <- opti(settings)$melting_temp_diff
+    if ("melting_temp_diff" %in% colnames(primer.df) && !is.null(limit)) {
+        primer.df$EVAL_melting_temp_diff <- primer.df$melting_temp_diff <=
+            limit["max"]
     }
     cross.dimer.df <- NULL
     if ("cross_dimerization" %in% names(constraints(settings))) {
