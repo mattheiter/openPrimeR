@@ -248,11 +248,12 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
     reason <- rep.int("no site within the allowed mismatches",
         length(templates))
     # from the weakest to the strongest explanation
-    texts <- c("binds outside the allowed region only", "binding too weak",
-        "mismatch at the 3' end")
+    texts <- c("binds outside the allowed region only", "changes an amino acid",
+        "binding too weak", "mismatch at the 3' end")
     why <- list(events$status == "off target",
         events$status == "rejected" & events$reason == texts[2],
-        events$status == "rejected" & events$reason == texts[3])
+        events$status == "rejected" & events$reason == texts[3],
+        events$status == "rejected" & events$reason == texts[4])
     for (k in seq_along(texts)) {
         reason[templates %in% events$template[why[[k]]]] <- texts[k]
     }

@@ -68,6 +68,23 @@ test_that("a site that is not on target is a reason, not coverage", {
     expect_true(any(tables$events$status == "off target"))
 })
 
+test_that("a site that changes an amino acid is the reason, not one outside", {
+    # template a: a site in the region is rejected by the amino acid rule, and
+    # another site lies outside the region; b: only the site outside; c: none
+    events <- data.frame(
+        primer = c("p", "p", "p"), template = c("a", "a", "b"),
+        direction = "fw", status = c("rejected", "off target", "off target"),
+        reason = c("changes an amino acid", "outside the allowed region",
+            "outside the allowed region"), stringsAsFactors = FALSE)
+    primers <- data.frame(ID = "p", stringsAsFactors = FALSE)
+    templates <- data.frame(ID = c("a", "b", "c"), stringsAsFactors = FALSE)
+    cover <- matrix(FALSE, nrow = 1, ncol = 3)
+    reason <- uncovered_reasons(events, primers, templates, cover)
+    expect_equal(reason, c("changes an amino acid",
+        "binds outside the allowed region only",
+        "no site within the allowed mismatches"))
+})
+
 test_that("a rule on the 3' end rejects events with a reason", {
     x <- example_set()
     plain <- result_tables(x$primers, x$templates, x$settings)
