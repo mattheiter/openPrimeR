@@ -185,10 +185,9 @@ design_setting_extra <- c("amplicon_min", "amplicon_max",
 #' no gate at all).
 #' @keywords internal
 gate_temperature <- function(settings) {
-    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
-    given <- given[!is.na(given)]
-    if (length(given) > 0) {
-        return(min(given))
+    given <- given_annealing(settings)
+    if (!is.na(given)) {
+        return(given)
     }
     range <- tryCatch(constraints(settings)$melting_temp_range,
         error = function(e) NULL)
@@ -479,6 +478,50 @@ design_prepare <- function(template.df, direction, candidates, settings,
     prep
 }
 
+# The annealing temperature that the user gave (the lowest of several), or NA.
+given_annealing <- function(settings) {
+    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
+    given <- given[!is.na(given)]
+    if (length(given) > 0) min(given) else NA_real_
+}
+
+# With an annealing temperature Ta in the settings the lowest melting
+# temperature of the set is Ta + 5 (the rule of thumb of the annealing
+# temperature), so one window is explored instead of all: the one that starts
+# at Ta + 5, or the lowest if the candidates start above it. If the highest
+# window ends below Ta + 5 there is none to use and the design stops.
+annealing_windows <- function(windows, settings, offset = 5) {
+    given <- given_annealing(settings)
+    if (is.na(given)) {
+        return(windows)
+    }
+    wanted <- given + offset
+    top <- max(windows$to)
+    if (top < wanted) {
+        stop("The annealing temperature of ", given, " C needs primers that ",
+            "melt at ", wanted, " C or higher, but the candidates melt up ",
+            "to ", round(top, 1), " C at most. Lower the annealing ",
+            "temperature or remove it from the settings.", call. = FALSE)
+    }
+    from <- max(wanted, min(windows$from))
+    chosen <- which.min(abs(windows$from - from))
+    if (windows$from[chosen] > wanted + 1) {
+        message("The candidates start at ", round(min(windows$from), 1),
+            " C, above the ", wanted, " C that the annealing temperature of ",
+            given, " C suggests; the melting window starts there.")
+    }
+    range <- tryCatch(constraints(settings)$melting_temp_range,
+        error = function(e) NULL)
+    lower <- suppressWarnings(as.numeric(range["min"]))
+    if (length(lower) == 1L && is.finite(lower) && lower < wanted - 0.5) {
+        message("The melting temperature range of the settings starts at ",
+            lower, " C, below the ", wanted, " C of the annealing ",
+            "temperature of ", given, " C; the set follows the annealing ",
+            "temperature.")
+    }
+    windows[chosen, , drop = FALSE]
+}
+
 # The windows of melting temperature [from, from + diff] that a set may use,
 # or NULL if the settings do not limit the spread.
 design_windows <- function(preps, settings, step = 1) {
@@ -496,7 +539,7 @@ design_windows <- function(preps, settings, step = 1) {
     }
     # the last window ends at the highest temperature, not below it
     from <- unique(c(seq(floor(low), high - diff, by = step), high - diff))
-    data.frame(from = from, to = from + diff)
+    annealing_windows(data.frame(from = from, to = from + diff), settings)
 }
 
 # The coverage of the allowed candidates of one direction in the core, found on

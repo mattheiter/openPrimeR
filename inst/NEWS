@@ -1,4 +1,17 @@
 ## Version 1.99.1
+- New compare_designs(): designs of the same templates made under different conditions, named and checked each against
+  its own settings, with an overview table and the data that get_comparison_table(), plot_cvg_vs_set_size() and
+  plot_constraint_fulfillment() take. The mouse IGHV vignette compares three designs with it.
+- design_summary() lists, for each primer that still has an off-target penalty after the repair, its sites, the templates
+  that could give an unintended product and what dropping it would lose, with a note on what to expect.
+- The annealing temperature of the PCR conditions (`annealing_temp`) is an optional setting that setup_wizard() asks for.
+  If given, the design explores one melting temperature window (lowest primer at the annealing temperature + 5 C)
+  instead of all, which is faster (23 s to 8 s for the 147 Ippolito templates), and stops with a message that names the
+  temperatures if no primer melts that high. Without it, the annealing temperature is 5 C below the lower end of the
+  melting temperature range as before.
+- The set penalty of the score no longer grows with the number of primers: it weighs the 90th percentile of the primer
+  penalties (and of the off-target penalties) with the mean, where it weighed the maximum, which a larger set is more
+  likely to exceed. The worst primer and pair stay in the report. Scores of earlier designs change slightly.
 - design_summary() is written in sections with one value per line, the same lines for every design: Score, Coverage
   (templates covered, not covered, binding strength at the annealing temperature), Primer set (primers per direction,
   melting temperature) and Quality (perfect matches, free energy, cross dimers, off-target sites); what was not evaluated

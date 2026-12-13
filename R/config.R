@@ -137,7 +137,15 @@ wizard_questions <- function(settings, preset_name) {
             type = "integer"),
         list(key = "amplicon_max", text = "Longest amplicon (bp)",
             default = design_options(settings)$amplicon[2],
-            type = "integer"))
+            type = "integer"),
+        list(key = "annealing", text = paste("Annealing temperature (C); empty",
+            "derives it from the melting temperature range"),
+            default = NA, type = "number", unset = "derived",
+            intro = paste("With an annealing temperature, binding is judged",
+                "at that temperature and the design explores one melting",
+                "temperature window (the lowest primer melts 5 C above it),",
+                "which is faster. Without one, it is 5 C below the lower end",
+                "of the melting temperature range.")))
 }
 
 # the value of a reply or NULL if it is not valid for the question
@@ -237,7 +245,9 @@ valid_hint <- function(question) {
 #' Walks through the main settings: the starting preset, the PCR conditions,
 #' the allowed mismatches, whether binding regions are expressed, the maximal
 #' degeneracy, an optional maximal number of primers, the threads and the
-#' length of the amplicon. Each
+#' length of the amplicon and, optionally, the annealing temperature (empty:
+#' derived from the melting temperature range; given: binding is judged at it
+#' and the design explores one melting window). Each
 #' question shows its default, which an empty answer keeps. Everything else
 #' stays in the settings file. After a summary, the configuration is saved only
 #' if the user confirms, as a settings XML file and a file of options in the
@@ -263,7 +273,7 @@ valid_hint <- function(question) {
 #' @export
 #' @examples
 #' # scripted answers: the last one declines, so nothing is stored
-#' setup_wizard(answers = c(rep("", 13), "no"))
+#' setup_wizard(answers = c(rep("", 14), "no"))
 #' \donttest{
 #' # asks the questions
 #' if (interactive()) setup_wizard()
@@ -303,6 +313,9 @@ setup_wizard <- function(answers = NULL, preset = c("A", "B", "C")) {
     conOptions(settings)$allowed_mismatches <- given$mismatches
     conOptions(settings)$amplicon_min <- given$amplicon_min
     conOptions(settings)$amplicon_max <- given$amplicon_max
+    if (!is.na(given$annealing)) {
+        PCR(settings)$annealing_temp <- given$annealing
+    }
     design_options(settings)  # stops if the two do not fit
     unset <- c(max_primers = "unlimited", threads = "automatic")
     shown <- vapply(names(given), function(key) {

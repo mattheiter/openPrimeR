@@ -25,7 +25,8 @@ score_primer_set(
 \item{extra}{Further set penalties in units of the tolerance, a named
 numeric: melting temperature spread, worst cross dimer, off-target.}
 
-\item{alpha}{Weight of the worst primer in \code{Q}.}
+\item{alpha}{Weight of the high end (the 90th percentile) of the primer
+penalties in \code{Q}; the mean has the rest.}
 
 \item{lambda, kappa}{Weights of the penalty and quality terms.}
 }
@@ -37,7 +38,9 @@ factor) and \code{lost}, the points lost to each component, which add up to
 \description{
 \deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa}}
 with the coverage \eqn{c}, the set penalty \eqn{Q} and the mean binding
-quality \eqn{\bar q} of the covered templates. The number of primers is not
+quality \eqn{\bar q} of the covered templates. \eqn{Q} weighs the 90th
+percentile and the mean of the primer penalties, so that it does not grow
+with the number of primers (a maximum would). The number of primers is not
 part of the score: it is reported next to the lower bound, for the user to
 judge. The number is relative to the settings used and not a prediction of
 lab results. The weights are provisional until E7-11.

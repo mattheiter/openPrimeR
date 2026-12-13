@@ -291,12 +291,17 @@ The following fields are possible:
 \describe{
 \item{\code{use_taq_polymerase}:}{Deprecated: no calculation uses it. Kept
 as a logical so that settings of version 1 stay valid.}
-\item{\code{annealing_temp}:}{The annealing temperature in Celsius that is to
-be used for evaluating the
-constraints defined in the \code{\link{ConstraintSettings}} object.
-If the annealing temperature field
-is not provided, a suitable annealing temperature is automatically computed
-using a rule of thumb (i.e. subtracting 5 from the melting temperature).}
+\item{\code{annealing_temp} (optional):}{The annealing temperature of the
+PCR in Celsius. Binding sites count as coverage if the primer is bound to
+half of the site or more at this temperature (\code{min_bound}), and the
+binding strength classes of \code{\link{design_summary}} are given for it.
+If it is given, a design explores one melting temperature window, in which
+the lowest primer melts 5 degrees above it, instead of all windows, which is
+faster; the design stops with a message if no primer melts that high. A
+melting temperature range below that is overruled with a message. If it is
+not provided, it is 5 degrees below the lower end of the
+\code{melting_temp_range} of the constraints. Free energies that are
+reported stay at 37 degrees Celsius. \code{\link{setup_wizard}} asks for it.}
 \item{\code{cycles} (optional):}{Deprecated: no calculation uses it.}
 \item{\code{Na_concentration}:}{The molar concentration of monovalent sodium
 ions.}
@@ -638,7 +643,7 @@ data(Ippolito)
 # View the active PCR conditions
 PCR(settings)
 # Evaluate primers with a fixed annealing temperature
-PCR(settings)$annealing_temperature <- 50 # celsius
+PCR(settings)$annealing_temp <- 50 # celsius
 # View available PCR conditions
 settings
 

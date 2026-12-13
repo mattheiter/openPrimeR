@@ -202,3 +202,21 @@ test_that("a shorter loop limit reaches the binding sites of the gate", {
     expect_equal(nrow(sites(8L)), 1L)
     expect_error(sites(1L), "longest loop")
 })
+
+test_that("a given annealing temperature limits the melting windows (P01-14)", {
+    data(Ippolito, envir = environment())
+    windows <- data.frame(from = 55:65, to = 55:65 + 5)
+    # without one all windows are explored
+    expect_equal(nrow(annealing_windows(windows, settings)), 11)
+    PCR(settings)$annealing_temp <- 56
+    # the lowest primer melts 5 C above: the window from 61
+    one <- suppressMessages(annealing_windows(windows, settings))
+    expect_equal(one$from, 61)
+    # candidates that start above: the lowest window, with a message
+    high <- data.frame(from = 63:65, to = 68:70)
+    expect_message(two <- annealing_windows(high, settings), "start at 63")
+    expect_equal(two$from, 63)
+    # no window reaches Ta + 5: stop, naming the temperatures
+    PCR(settings)$annealing_temp <- 70
+    expect_error(annealing_windows(windows, settings), "70 C.*75 C or higher.*70 C at most")
+})

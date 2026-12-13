@@ -368,7 +368,7 @@ setReplaceMethod(
 #' # View the active PCR conditions
 #' PCR(settings)
 #' # Evaluate primers with a fixed annealing temperature
-#' PCR(settings)$annealing_temperature <- 50 # celsius
+#' PCR(settings)$annealing_temp <- 50 # celsius
 #' # View available PCR conditions
 #' settings
 setGeneric("PCR<-", function(x, value) standardGeneric("PCR<-"))

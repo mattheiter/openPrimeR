@@ -660,3 +660,23 @@ test_that("the dimers that stay are listed with what dropping would lose", {
     expect_equal(nrow(none), 0)
     expect_length(openPrimeR:::dimer_lines(none, -100), 0)
 })
+
+test_that("the summary lists the off-target primers that stay (P01-10)", {
+    primers <- data.frame(primer = c("a", "b", "c"), sites = c(2L, 0L, 5L),
+        strongest = c(-12.4, NA, -10.1), templates = c(3L, 0L, 7L),
+        product.templates = c(1L, 0L, 2L), competing.templates = c(0L, 0L, 4L),
+        penalty = c(0.5, 0, 2), stringsAsFactors = FALSE)
+    lines <- off_target_lines(list(primers = primers), c(4, 1, 0))
+    expect_match(lines[1], "Off-target primers that stay")
+    # the worst first, a primer without penalty is not listed
+    shown <- grep("^  [a-c]: ", lines, value = TRUE)
+    expect_length(shown, 2)
+    expect_match(shown[1], "^  c: 5 sites down to -10.1 kcal/mol on 7 templates")
+    expect_match(shown[1], "4 where it competes")
+    expect_match(shown[1], "templates lost if dropped: 0")
+    expect_match(shown[2], "templates lost if dropped: 4")
+    expect_true(any(grepl("lowers the yield", lines)))
+    primers$penalty <- 0
+    expect_length(off_target_lines(list(primers = primers), c(4, 1, 0)), 0)
+    expect_length(off_target_lines(NULL, integer(0)), 0)
+})

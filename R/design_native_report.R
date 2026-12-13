@@ -232,6 +232,39 @@ annealing_classes <- function(events, amplifying, primer.df, template.df,
     )
 }
 
+# Lines for the primers that still have an off-target penalty after the repair:
+# the sites and the templates they reach, the templates on which an unintended
+# product could compete with the intended one, and what dropping the primer
+# would cost. Whether to accept them is for the user to decide (P01-10).
+off_target_lines <- function(off, unique, shown = 5) {
+    primers <- off$primers
+    if (is.null(primers) || !any(primers$penalty > 0)) {
+        return(character(0))
+    }
+    left <- primers[primers$penalty > 0, , drop = FALSE]
+    left <- left[order(-left$penalty), , drop = FALSE]
+    some <- utils::head(left, shown)
+    lost <- unique[match(some$primer, primers$primer)]
+    lines <- c("Off-target primers that stay (the repair found no swap that",
+        "  keeps the coverage and lowers the penalty)")
+    lines <- c(lines, vapply(seq_len(nrow(some)), function(i) {
+        x <- some[i, ]
+        sprintf(paste0("  %s: %d sites down to %.1f kcal/mol on %d templates; ",
+            "%d could give a product, %d where it competes with the intended ",
+            "binding; templates lost if dropped: %s"),
+            x$primer, x$sites, x$strongest, x$templates,
+            x$product.templates, x$competing.templates,
+            if (is.na(lost[i])) "unknown" else as.integer(lost[i]))
+    }, character(1)))
+    if (nrow(left) > shown) {
+        lines <- c(lines, paste0("  and ", nrow(left) - shown,
+            " more in result$report$off_target$primers"))
+    }
+    c(lines, paste0("  A competing site lowers the yield of the intended ",
+        "amplicon; a product of another length can appear. Accept them, ",
+        "relax the off-target limit, or drop the primer."))
+}
+
 # The cross dimers that stay in the final set, strongest first: the two primers
 # and their free energy, the free energy of the strongest dimer in which the 3'
 # end of each is paired (0 if none forms), and the templates that the set would
@@ -306,9 +339,9 @@ design_score <- function(opti, template.df, settings, options, binding,
     }
     # without an off-target evaluation (off.target = FALSE) there is no term
     off <- off_target$primers$penalty
-    # the worst primer counts most, the mean of all primers a little
+    # the high end of the primers counts most, the mean of all a little
     extra[["off_target"]] <- if (length(off) > 0) {
-        0.75 * max(off) + 0.25 * mean(off)
+        size_free_worst(off, 0.75)
     } else {
         0
     }
@@ -518,6 +551,7 @@ summary_sections <- function(result) {
     } else {
         NA_integer_
     }
+    unique <- binding$unique
     primers <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
         x <- report[[direction]]
         if (is.null(x)) {
@@ -536,7 +570,7 @@ summary_sections <- function(result) {
             covered = covered, total = total,
             not_covered = total - covered, binding = binding$annealing
         ),
-        primers = primers,
+        primers = primers, unique = unique,
         quality = list(
             perfect = binding$perfect, median_energy = binding$median_energy,
             energy_range = binding$energy_range,
@@ -681,6 +715,7 @@ summary_lines <- function(sections) {
             repair$flagged.after, repair$flagged.before
         ))
     }
+    details <- c(details, off_target_lines(o, sections$unique))
     if (length(details) > 0) {
         add("", "Details", paste0("  ", details))
     }

@@ -231,3 +231,55 @@ size is for the expert to judge, and the curve is the tool. A laboratory that wa
 whole set. A smaller set gives up little: for the mouse, the last
 `r nrow(design$opti) - smallest(curves$mouse, 0.95)` primers add only
 `r round(100 * (1 - curves$mouse$coverage[smallest(curves$mouse, 0.95)]))` percent of the templates.
+
+# 6. Comparing designs made under different conditions
+
+The comparison functions of the package are not only for published primer sets. A choice in the design, such as how
+strongly a primer has to bind or how many primers are allowed, changes the set, and the set that suits your experiment
+depends on what you trade. `compare_designs()` brings several designs of the same templates together: it names them,
+checks each against its own settings and returns the table and the data that the comparison plots take.
+
+We design the mouse leaders under three conditions, each changing one thing:
+
+1. the default settings;
+2. strong binding: a primer has to be bound to 90 percent of a site instead of half (`min_bound`);
+3. a small set: at most 12 primers (`max.primers`), which gives up coverage.
+
+```{r conditions}
+strong <- settings
+conOptions(strong)$min_bound <- 0.9
+designs <- list(
+    default = design,
+    `strong binding` = quiet(design_primers(templates, "fw", strong,
+        required.cvg = 1, max.degen = 16)),
+    `at most 12 primers` = quiet(design_primers(templates, "fw", settings,
+        required.cvg = 1, max.degen = 16, max.primers = 12)))
+comparison <- compare_designs(designs, templates,
+    list(settings, strong, settings))
+comparison
+```
+
+The overview gives the number of primers, the templates covered, how many of them bind strongly or medium at the
+annealing temperature of the design, and the score. The score is relative to the settings of its own design, so it
+compares designs that share the conditions of the score; to compare across conditions use the other columns. The
+coverage against the size of the set, for all three designs:
+
+```{r comparison_cvg, fig.height = 4}
+plot_cvg_vs_set_size(comparison$primers, comparison$templates)
+```
+
+How the primers of each design fulfil the constraints of the settings:
+
+```{r comparison_constraints, fig.height = 5}
+plot_constraint_fulfillment(comparison$primers, settings)
+```
+
+**Reading it.** Coverage and the number of primers answer how much you can amplify with how much work. The set with
+at most 12 primers is the cheapest and covers `r comparison$overview$covered[3]` of the `r nrow(templates)` templates,
+against `r comparison$overview$covered[1]` for the default design with `r comparison$overview$primers[1]` primers. The
+strong and medium columns answer how robust the amplification is: asking for 90 percent bound costs
+`r comparison$overview$primers[2] - comparison$overview$primers[1]` more primers, and
+`r comparison$overview$strong[2]` of the covered templates bind strongly instead of `r comparison$overview$strong[1]`.
+Whether that is worth the larger set depends on how much template and how critical the annealing temperature is in
+your experiment. The comparison is computational, as in every guide here: no laboratory result stands behind it. The settings
+vignette lists the knobs used above, and `?compare_designs` the function.
