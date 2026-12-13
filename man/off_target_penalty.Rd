@@ -4,34 +4,34 @@
 \alias{off_target_penalty}
 \title{Penalty for Off-Target Binding of a Primer}
 \usage{
-off_target_penalty(
-  free.energy,
-  affected,
-  templates,
-  cutoff = -9,
-  tolerance = 2
-)
+off_target_penalty(gap, affected, templates, margin = 3, tolerance = 2)
 }
 \arguments{
-\item{free.energy}{The free energy of the strongest off-target site of each
-primer in kcal/mol at 37 degrees Celsius, \code{NA} or \code{Inf} for none.}
+\item{gap}{The smallest gap of each primer in kcal/mol, \code{NA} or
+\code{Inf} for no site.}
 
-\item{affected}{Number of templates with an off-target site of the primer.}
+\item{affected}{Number of templates with a competing site of the primer.}
 
 \item{templates}{Number of templates.}
 
-\item{cutoff}{The off-target cutoff.}
+\item{margin}{The gap from which a site does not count.}
 
 \item{tolerance}{Tolerance in kcal/mol.}
 }
 \value{
 The deviation in units of the tolerance, 0 for a primer without a
-site beyond the cutoff. It enters the set score and the local search, not
-the greedy selection.
+competing site. It enters the set score and the off-target repair, not the
+greedy selection.
 }
 \description{
-Grows with how far the free energy of the strongest off-target site is
-below the cutoff, in units of the tolerance, and with the share of templates
-the primer binds off target.
+An off-target site competes with the binding of the primer on target. The
+gap is the free energy of the site less the on-target free energy of the
+primer: the median, over the templates that it binds on target, of its
+strongest site there. The penalty grows from 0 at a gap of \code{margin}
+with the smallest gap of the primer, in units of the tolerance, and with the
+share of templates that have a competing site (a gap below the margin). The
+margin is a judgement that no lab data calibrates: by the free energies, a
+site that is 3 kcal/mol weaker is bound about 130 times less at 37 degrees
+Celsius and equal concentrations.
 }
 \keyword{internal}

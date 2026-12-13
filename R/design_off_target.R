@@ -1,10 +1,11 @@
 # The off-target penalty of the design (ticket E7-09, roadmap section 3.6).
 # Only the provided templates are looked at.
 #
-# A site binds off target if its free energy passes the cutoff. It counts
-# against its primer if it can give a product: it faces another binding site of
-# the set within the maximal length or, in a design of one direction only, it
-# lies on the primer's own strand outside the allowed region. The greedy
+# A site binds off target if its free energy passes the cutoff. It can give a
+# product if it faces another binding site of the set within the maximal length
+# or, in a design of one direction only, lies on the primer's own strand
+# outside the allowed region. It counts against its primer if it also competes
+# with the primer's binding on target (off_target_penalty). The greedy
 # selection does not see this; afterwards a primer with such sites is replaced
 # by one that keeps the coverage.
 
@@ -35,6 +36,28 @@ off_target_table <- function(sites) {
     data.frame(slot = sites$primer, template = sites$template, plus = plus,
         start = sites$start, end = sites$end, on_target = sites$on_target,
         own = plus == (sites$direction == "fw"), energy = sites$free_energy)
+}
+
+# The on-target free energy of each primer, named by its `by`: the median over
+# templates of the strongest site on target
+off_target_reference <- function(sites, by = "slot") {
+    on <- sites[sites$on_target & !is.na(sites$energy), , drop = FALSE]
+    if (nrow(on) == 0) {
+        return(stats::setNames(numeric(0), character(0)))
+    }
+    # in this order the first site of a primer on a template is the strongest
+    on <- on[order(on$energy), , drop = FALSE]
+    on <- on[!duplicated(on[, c(by, "template")]), , drop = FALSE]
+    vapply(split(on$energy, on[[by]]), stats::median, numeric(1))
+}
+
+# The gap of each row: its free energy less the on-target one of the primer
+# that `key` says, from `reference`. A primer with no site on target below the
+# cutoff binds there no better than the cutoff.
+off_target_gap <- function(energy, key, reference, cutoff) {
+    on <- unname(reference[as.character(key)])
+    on[is.na(on)] <- cutoff
+    energy - on
 }
 
 # The sites off target that can give a product between a site of `first` on the
@@ -72,34 +95,44 @@ off_target_misplaced <- function(sites) {
     off_target_columns(rows)
 }
 
-# all that counts against the primers of a set
-off_target_rows <- function(sites, single, max.length) {
+# all sites of a set that can give a product, with their gap
+off_target_rows <- function(sites, single, max.length, cutoff) {
     rows <- off_target_products(sites, sites, max.length)
     if (single) {
         rows <- rbind(rows, off_target_misplaced(sites))
     }
+    rows$gap <- off_target_gap(rows$energy, rows$slot,
+        off_target_reference(sites), cutoff)
     rows
 }
 
-# the penalty of each primer that has such sites, named by its slot, with the
-# number of templates and the strongest free energy
-off_target_by_primer <- function(rows, templates, cutoff) {
+# For each primer that has such sites, named by its slot: the number of
+# templates and the strongest free energy of them all, and the number of
+# templates with a competing site, the smallest gap and the penalty
+off_target_by_primer <- function(rows, templates, margin = 3) {
     if (nrow(rows) == 0) {
         return(data.frame(slot = integer(0), templates = integer(0),
-                strongest = numeric(0), penalty = numeric(0)))
+                strongest = numeric(0), competing = integer(0),
+                gap = numeric(0), penalty = numeric(0)))
     }
     groups <- split(seq_len(nrow(rows)), rows$slot)
-    affected <- vapply(groups, function(i) {
-        length(unique(rows$template[i]))
-    }, integer(1))
+    smallest_of <- function(x) {
+        if (all(is.na(x))) NA_real_ else min(x, na.rm = TRUE)
+    }
+    count <- function(i) length(unique(rows$template[i]))
+    affected <- vapply(groups, count, integer(1))
     strongest <- vapply(groups, function(i) {
-        energy <- rows$energy[i]
-        if (all(is.na(energy))) NA_real_ else min(energy, na.rm = TRUE)
+        smallest_of(rows$energy[i])
     }, numeric(1))
+    competing <- vapply(groups, function(i) {
+        count(i[which(rows$gap[i] < margin)])
+    }, integer(1))
+    gap <- vapply(groups, function(i) smallest_of(rows$gap[i]), numeric(1))
     data.frame(slot = as.integer(names(groups)), templates = unname(affected),
-        strongest = unname(strongest),
-        penalty = off_target_penalty(unname(strongest), unname(affected),
-            templates, cutoff))
+        strongest = unname(strongest), competing = unname(competing),
+        gap = unname(gap),
+        penalty = off_target_penalty(unname(gap), unname(competing),
+            templates, margin))
 }
 
 # For each of the candidates that could take the place `slot`, the summed
@@ -109,6 +142,7 @@ off_target_by_primer <- function(rows, templates, cutoff) {
 # (`fixed`) and those that each candidate would add (`added`).
 off_target_trials <- function(sites, rows, slot, new, count, single,
     templates, options) {
+    margin <- options$off.target.margin
     rest <- sites[sites$slot != slot, , drop = FALSE]
     fixed <- rows[rows$slot != slot & rows$partner != slot, , drop = FALSE]
     new$slot <- rep.int(slot, nrow(new))
@@ -120,36 +154,43 @@ off_target_trials <- function(sites, rows, slot, new, count, single,
     if (single) {
         added <- rbind(added, off_target_misplaced(new))
     }
-    base <- off_target_by_primer(fixed, templates, options$off.target)
+    # the gap to the binding on target of the primer of the row: that of the
+    # candidate for its own rows, else that of the primer that stays
+    own <- added$slot == slot
+    added$gap <- rep(NA_real_, nrow(added))
+    added$gap[own] <- off_target_gap(added$energy[own], added$candidate[own],
+        off_target_reference(new, "candidate"), options$off.target)
+    added$gap[!own] <- off_target_gap(added$energy[!own], added$slot[!own],
+        off_target_reference(rest), options$off.target)
+    base <- off_target_by_primer(fixed, templates, margin)
     totals <- rep(sum(base$penalty), count)
-    if (nrow(added) == 0) {
+    competing <- added[which(added$gap < margin), , drop = FALSE]
+    if (nrow(competing) == 0) {
         return(list(totals = totals, fixed = fixed, added = added))
     }
     # only the primers a candidate adds rows to change: all candidates at once
-    width <- max(added$slot, base$slot) + 1
-    group <- added$candidate * width + added$slot
+    width <- max(competing$slot, base$slot) + 1
+    group <- competing$candidate * width + competing$slot
     groups <- unique(group)
-    energy <- added$energy
-    energy[is.na(energy)] <- Inf
-    ordered <- order(group, energy)
-    strongest <- energy[ordered][!duplicated(group[ordered])]
-    strongest <- strongest[match(groups, sort(groups))]
-    place <- added$slot * (templates + 1) + added$template
-    new.template <- !place %in% (fixed$slot * (templates + 1) +
-            fixed$template)
+    ordered <- order(group, competing$gap)
+    gap <- competing$gap[ordered][!duplicated(group[ordered])]
+    gap <- gap[match(groups, sort(groups))]
+    place <- competing$slot * (templates + 1) + competing$template
+    known <- fixed[which(fixed$gap < margin), , drop = FALSE]
+    new.template <- !place %in% (known$slot * (templates + 1) +
+            known$template)
     new.template <- new.template &
-        !duplicated(group * (templates + 1) + added$template)
+        !duplicated(group * (templates + 1) + competing$template)
     extra <- tabulate(match(group[new.template], groups),
         nbins = length(groups))
     at <- match(groups %% width, base$slot)
     had <- !is.na(at)
     affected <- extra
-    affected[had] <- affected[had] + base$templates[at[had]]
-    before <- base$strongest[at[had]]
+    affected[had] <- affected[had] + base$competing[at[had]]
+    before <- base$gap[at[had]]
     before[is.na(before)] <- Inf
-    strongest[had] <- pmin(strongest[had], before)
-    delta <- off_target_penalty(strongest, affected, templates,
-        options$off.target)
+    gap[had] <- pmin(gap[had], before)
+    delta <- off_target_penalty(gap, affected, templates, margin)
     delta[had] <- delta[had] - base$penalty[at[had]]
     sums <- rowsum(delta, groups %/% width)
     who <- as.integer(rownames(sums))
@@ -195,7 +236,7 @@ design_swap_off_target <- function(state, slots, slot, sites, rows, pairs,
         context$single, context$templates, options)
     totals <- trials$totals
     now <- sum(off_target_by_primer(rows, context$templates,
-            options$off.target)$penalty)
+            options$off.target.margin)$penalty)
     value <- options$lambda * totals + prep$cost[batch]
     ok <- which(totals < now - 1e-9 &
             value < options$lambda * now + prep$cost[set[position]] - 1e-9)
@@ -259,10 +300,12 @@ design_repair_off_target <- function(state, template.df, settings, window,
             context$strands, settings, options)
     }
     rows_of <- function(sites) {
-        off_target_rows(sites, context$single, options$off.target.length)
+        off_target_rows(sites, context$single, options$off.target.length,
+            options$off.target)
     }
     measure <- function(rows) {
-        off_target_by_primer(rows, context$templates, options$off.target)
+        off_target_by_primer(rows, context$templates,
+            options$off.target.margin)
     }
     slots <- off_target_slots(state)
     sites <- search(slots)

@@ -1,4 +1,9 @@
 ## Version 1.99.1
+- The off-target penalty of a primer follows the competition with its binding on target, not the free energy of the
+  off-target site alone: a site counts if it binds less than 3 kcal/mol weaker than the primer does on target (the
+  median over the templates it binds), the more the smaller that gap. Before, every site that binds at
+  off_target_cutoff and can give a product counted. Fewer primers are flagged, so the off-target repair swaps fewer
+  of them and the score of a set changes. The 3 kcal/mol are a judgement that no lab data calibrates.
 - Designs are faster for many templates: the free energy of a binding site is computed only when the selection of
   primers depends on it, not for every candidate on every template beforehand. The designed primers and their coverage
   are the same. Only the lower bound of the number of primers that the report states can be lower than before; it stays

@@ -696,7 +696,9 @@ NULL
 #' \item{cross_dimer_outer_cutoff:}{The free energy that a replacement of a
 #' primer may never introduce for another primer of the set (-13).}
 #' \item{off_target_cutoff:}{The free energy from which a site outside the
-#' allowed region counts as off-target binding (-9).}
+#' allowed region counts as off-target binding (-9). Such a site counts against
+#' its primer only if it can give a product and binds less than 3 kcal/mol
+#' more weakly than the primer does on target.}
 #' \item{weak_coverage:}{The binding quality below which a covered template
 #' counts as weakly covered (0.25).}
 #' \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the

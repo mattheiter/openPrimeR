@@ -87,13 +87,17 @@ test_that("binding quality is bounded, saturating and lower with mismatches", {
     expect_error(binding_quality(-12, 0, cutoff = -9, saturation = -8))
 })
 
-test_that("off-target penalty grows with strength and with templates", {
-    weak <- off_target_penalty(-10, 1, 100)
-    strong <- off_target_penalty(-14, 1, 100)
-    many <- off_target_penalty(-14, 50, 100)
+test_that("off-target penalty grows with competition and with templates", {
+    # the gap: how much weaker than on target the site binds
+    weak <- off_target_penalty(2, 1, 100)
+    strong <- off_target_penalty(-1, 1, 100)
+    many <- off_target_penalty(-1, 50, 100)
+    expect_gt(weak, 0)
     expect_gt(strong, weak)
     expect_gt(many, strong)
-    expect_equal(off_target_penalty(c(-5, NA, Inf), 3, 100), c(0, 0, 0))
+    expect_equal(off_target_penalty(1, 0, 100), 1)
+    expect_equal(off_target_penalty(c(3, 5, NA, Inf), 3, 100), c(0, 0, 0, 0))
+    expect_equal(off_target_penalty(1, 0, 100, margin = 1), 0)
 })
 
 test_that("the set score falls with each component and accounts for its loss", {

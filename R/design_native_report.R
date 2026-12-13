@@ -84,7 +84,7 @@ design_consolidate <- function(set, direction, template.df, settings,
 # Off-target binding of the final set: sites outside the allowed region that
 # bind at the cutoff, per primer, and the number of likely products.
 off_target_report <- function(opti, template.df, settings, cutoff,
-    max.length = 3000) {
+    max.length = 3000, margin = 3) {
     rules <- coverage_rules(settings)
     found <- core_off_targets(opti, template.df, rules$allowed.mismatches,
         rules$region,
@@ -110,8 +110,8 @@ off_target_report <- function(opti, template.df, settings, cutoff,
     single <- !both
     counted <- off_target_by_primer(off_target_rows(
         off_target_table(sites),
-        single, max.length
-    ), nrow(template.df), cutoff)
+        single, max.length, cutoff
+    ), nrow(template.df), margin)
     column <- function(name, empty) {
         values <- rep(empty, length(ids))
         values[counted$slot] <- counted[[name]]
@@ -124,6 +124,8 @@ off_target_report <- function(opti, template.df, settings, cutoff,
             strongest = strongest, templates = affected,
             product.templates = column("templates", 0L),
             product.strongest = column("strongest", NA_real_),
+            competing.templates = column("competing", 0L),
+            gap = column("gap", NA_real_),
             penalty = column("penalty", 0), stringsAsFactors = FALSE
         )
     )
@@ -211,7 +213,8 @@ set_score <- function(primer.df, template.df, settings,
     cutoff <- options$off.target
     longest <- options$off.target.length
     report <- function() {
-        off_target_report(primer.df, template.df, settings, cutoff, longest)
+        off_target_report(primer.df, template.df, settings, cutoff, longest,
+            options$off.target.margin)
     }
     off_target <- gate(report())
     ordered <- list()
@@ -389,7 +392,7 @@ design_summary <- function(result, quiet = FALSE) {
         repair <- report$off_target$repair
         if (!is.null(repair) && repair$flagged.before > 0) {
             add(
-                "Primers that can give unintended products: ",
+                "Primers that unintended products compete for: ",
                 repair$flagged.after, " (", repair$flagged.before,
                 " before repair)"
             )
@@ -647,7 +650,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         if (state$off.target$flagged.before > 0) {
             message(
                 "Off-target binding: ", state$off.target$flagged.before,
-                " primers can give unintended products (",
+                " primers have competing off-target sites (",
                 state$off.target$flagged.after, " left after repair)."
             )
         }
@@ -731,7 +734,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     off_target <- function() {
         off_target_report(
             opti, template.df, settings, options$off.target,
-            options$off.target.length
+            options$off.target.length, options$off.target.margin
         )
     }
     if (options$check.off.target) {
