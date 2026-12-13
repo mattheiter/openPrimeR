@@ -244,7 +244,11 @@ off_target_lines <- function(off, unique, shown = 5) {
     left <- primers[primers$penalty > 0, , drop = FALSE]
     left <- left[order(-left$penalty), , drop = FALSE]
     some <- utils::head(left, shown)
-    lost <- unique[match(some$primer, primers$primer)]
+    lost <- if (length(unique) == nrow(primers)) {
+        unique[match(some$primer, primers$primer)]
+    } else {
+        rep(NA_real_, nrow(some))
+    }
     lines <- c("Off-target primers that stay (the repair found no swap that",
         "  keeps the coverage and lowers the penalty)")
     lines <- c(lines, vapply(seq_len(nrow(some)), function(i) {
@@ -1069,7 +1073,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     binding <- gate(summary_of())
     shown <- c("mean_quality", "perfect", "median_energy", "energy_range",
-        "saturated", "weak", "annealing")
+        "saturated", "weak", "annealing", "covered", "unique")
     reports$binding <- binding[shown]
     reports$dimers$left <- dimer_leftovers(final, ordered, opti$ID,
         binding$unique, PCR(settings), options$cross.dimer)
