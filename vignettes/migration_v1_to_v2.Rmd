@@ -1,6 +1,6 @@
 ---
 title: "Migrating from openPrimeR 1 to openPrimeR 2"
-author: "openPrimeR authors"
+author: "Matthias Heiter"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
