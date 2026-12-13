@@ -102,19 +102,56 @@ public:
     [[nodiscard]] Counts counts() const;
 
 private:
+    // The energies of simple structures by the bases of a primer and a site,
+    // for primers of up to 31 bases: the key is the bit planes of both, so a
+    // lookup needs no sequence to be built. Open addressing; emptied when it
+    // holds `limit` entries, which only costs time.
+    class SimpleCache {
+    public:
+        static constexpr std::size_t longest = 31;
+        struct Key {
+            std::array<std::uint32_t, 2 * base_count> planes{};
+            std::uint32_t length = 0;
+            bool operator==(const Key &) const = default;
+        };
+        // null if the key is not there
+        [[nodiscard]] const double *find(const Key &key) const;
+        void put(const Key &key, double value);
+
+    private:
+        struct Slot {
+            Key key;
+            double value = 0;
+            bool used = false;
+        };
+        // starts small (a gate for one primer needs few entries) and doubles
+        // when half full
+        static constexpr std::size_t first_slots = 256;
+        static constexpr std::size_t limit = std::size_t{1} << 18U;
+        [[nodiscard]] static std::size_t hash(const Key &key) noexcept;
+        void grow();
+        std::vector<Slot> table_;
+        std::size_t count_ = 0;
+    };
+
     struct Worker {
-        // the energy of the simple structure and thal's, by the bases of the
-        // primer and the site: many sites of one primer have the same bases
-        std::unordered_map<std::string, double> simple;
+        // the energy of the simple structure, by the bases of the primer and
+        // the site: many sites of one primer have the same bases
+        SimpleCache simple;
         std::vector<BaseMask> primer;
         std::vector<BaseMask> site;
         std::string key;
         Counts counts;
     };
 
-    // the energy of the simple structure of the bases in `own`, from the
-    // cache when they were seen before
-    double simple_energy(Worker &own) const;
+    // The energy of the simple structure of a primer on the site of a match,
+    // from the cache when the bases were seen before. `own` holds the bases
+    // afterwards only if they had to be looked at (see fill_bases).
+    double simple_energy(Worker &own, const Primer &primer,
+                         const Template &target, const Match &match) const;
+    // the bases of the primer and the site, and the key of thal's cache
+    void fill_bases(Worker &own, const Primer &primer, const Template &target,
+                    const Match &match) const;
     // thal's energy of the bases in `own`, NaN if there is none
     double thal_energy(Worker &own, bool counted);
 

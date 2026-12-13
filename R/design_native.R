@@ -25,16 +25,17 @@
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
 #' the allowed region counts as off-target binding, \code{off.target.length}
-#' the longest product considered, \code{repair.off.target} whether primers are
-#' replaced for it, \code{off.target.candidates} the number of replacements
-#' tried for one primer, \code{weak} the binding
+#' the longest product considered, \code{check.off.target} whether the
+#' off-target binding is evaluated, repaired and scored at all (argument
+#' \code{off.target} of \code{design_primers}), \code{off.target.candidates}
+#' the number of replacements tried for one primer, \code{weak} the binding
 #' quality below which a covered template counts as weakly covered, and
 #' \code{exact} is whether the free energies of binding sites are those of
 #' thal without a limit on the loops of a structure (setting
 #' \code{exact_binding_energy}); if not, loops of up to \code{loop.approximate}
 #' bases are allowed, and \code{gate.max.loop} is the limit a design uses.
-#' \code{lambda.set}, \code{kappa} and \code{gamma} are the weights of the set
-#' score (\code{\link{score_primer_set}}).
+#' \code{lambda.set} and \code{kappa} are the weights of the set score
+#' (\code{\link{score_primer_set}}).
 #'
 #' These values are settings (ticket E9-19). The gate is the maximum of the
 #' coverage constraint \code{annealing_DeltaG}, and the others are options of
@@ -54,9 +55,9 @@ design_options <- function(settings = NULL) {
         weight.from = 30L, weight.to = 50L,
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
-        off.target = -9, off.target.length = 3000L, repair.off.target = TRUE,
+        off.target = -9, off.target.length = 3000L, check.off.target = TRUE,
         off.target.candidates = 50L, weak = 0.25,
-        lambda.set = 0.1, kappa = 0.25, gamma = 0.25)
+        lambda.set = 0.1, kappa = 0.25)
     if (is.null(settings)) {
         return(options)
     }
@@ -133,7 +134,7 @@ design_setting_names <- c(lambda = "lambda", beta = "beta",
     seed = "seed", cross.dimer = "cross_dimer_cutoff",
     cross.dimer.outer = "cross_dimer_outer_cutoff",
     off.target = "off_target_cutoff", weak = "weak_coverage",
-    lambda.set = "set_lambda", kappa = "set_kappa", gamma = "set_gamma")
+    lambda.set = "set_lambda", kappa = "set_kappa")
 
 # the options of the settings that are no design values of their own
 design_setting_extra <- c("amplicon_min", "amplicon_max",

@@ -306,7 +306,7 @@ test_that("the result carries a score, binding and off-target data", {
     expect_lte(score$score, 100)
     expect_equal(sum(score$lost), 100 - score$score)
     expect_equal(names(score$components),
-        c("coverage", "penalty", "quality", "size"))
+        c("coverage", "penalty", "quality"))
     binding <- result$report$binding
     expect_gte(binding$perfect, 0)
     expect_lte(binding$perfect, 1)

@@ -3,7 +3,7 @@
 <name>Input_Constraints</name>
 <constraint>
 <name>cross_dimerization</name>
-<values>min=-9</values>
+<values>min=-11</values>
 </constraint>
 <constraint>
 <name>melting_temp_diff</name>
@@ -39,7 +39,7 @@
 </constraint>
 <constraint>
 <name>self_dimerization</name>
-<values>min=-9</values>
+<values>min=-11</values>
 </constraint>
 <constraint>
 <name>melting_temp_range</name>
@@ -50,7 +50,7 @@
 <name>Input_Constraint_Boundaries</name>
 <constraint>
 <name>cross_dimerization</name>
-<values>min=-11</values>
+<values>min=-13</values>
 </constraint>
 <constraint>
 <name>melting_temp_diff</name>
@@ -86,7 +86,7 @@
 </constraint>
 <constraint>
 <name>self_dimerization</name>
-<values>min=-11</values>
+<values>min=-13</values>
 </constraint>
 <constraint>
 <name>melting_temp_range</name>

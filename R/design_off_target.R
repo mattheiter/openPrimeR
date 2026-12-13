@@ -242,7 +242,8 @@ design_swap_off_target <- function(state, slots, slot, sites, rows, pairs,
 
 # Replaces primers with off-target sites that count, the worst first. Every
 # swap lowers the penalty of the set, every primer is tried once and there are
-# at most twice as many tries as primers.
+# at most twice as many tries as primers. It runs only if the design evaluates
+# the off-target binding (option check.off.target).
 design_repair_off_target <- function(state, template.df, settings, window,
     options, left) {
     started <- proc.time()[["elapsed"]]
@@ -273,7 +274,7 @@ design_repair_off_target <- function(state, template.df, settings, window,
     changed <- character(0)
     swaps <- 0L
     limit <- 2 * nrow(slots)
-    while (options$repair.off.target && length(tried) < limit) {
+    while (length(tried) < limit) {
         worst <- flagged[flagged$penalty > 0, , drop = FALSE]
         worst <- worst$slot[order(-worst$penalty, worst$slot)]
         ids <- vapply(worst, function(k) {

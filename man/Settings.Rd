@@ -407,8 +407,10 @@ lowers it (0.5).}
 a degenerate primer may be than the worst primer that it merges (0.5).}
 \item{local_iterations, seed:}{The number of rounds of the local search
 (100) and the seed of its random choices (1).}
-\item{set_lambda, set_kappa, set_gamma:}{The weights of the components of
-the score of a primer set (0.1, 0.25 and 0.25).}
+\item{set_lambda, set_kappa:}{The weights of the penalty and the binding
+quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
+still read but no longer used: the number of primers is not part of the
+score.}
 \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
 energy of a binding site as thal finds it, with loops and bulges of up to
 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage

@@ -182,6 +182,7 @@ design_score <- function(opti, template.df, settings, options, binding,
     if (is.finite(worst)) {
         extra[["dimer"]] <- max(0, options$cross.dimer - worst) / 2
     }
+    # without an off-target evaluation (off.target = FALSE) there is no term
     off <- off_target$primers$penalty
     # the worst primer counts most, the mean of all primers a little
     extra[["off_target"]] <- if (length(off) > 0) {
@@ -189,16 +190,10 @@ design_score <- function(opti, template.df, settings, options, binding,
     } else {
         0
     }
-    bound <- vapply(
-        reports[intersect(names(reports), c("fw", "rev"))],
-        function(r) r$lower_bound, numeric(1)
-    )
-    # without reports (a given set) the lower bound of the size is not known
-    n.lb <- if (length(bound) == 0L) NA_real_ else sum(bound)
     scored <- score_primer_set(
         mean(binding$covered), penalties,
-        binding$mean_quality, n.lb, extra, options$alpha,
-        options$lambda.set, options$kappa, options$gamma
+        binding$mean_quality, extra, options$alpha,
+        options$lambda.set, options$kappa
     )
     scored$primer_penalties <- penalties
     scored$extra <- extra
@@ -206,8 +201,7 @@ design_score <- function(opti, template.df, settings, options, binding,
 }
 
 # The score of a given set of primers (E9-19): the components of the score of
-# a design, with what a set shows by itself. The size term needs the lower bound
-# of a design and stays out.
+# a design, with what a set shows by itself.
 set_score <- function(primer.df, template.df, settings,
     options = design_options(settings)) {
     gate <- function(code) {
@@ -644,21 +638,22 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         state, windows, options, PCR(settings),
         left
     )
-    design_progress(progress, 0.05, "Off-target binding")
-    state <- design_repair_off_target(
-        state, template.df, settings, window,
-        options, left
-    )
-    if (state$off.target$flagged.before > 0) {
-        changes <- if (options$repair.off.target) {
-            paste0(state$off.target$flagged.after, " left after repair")
-        } else {
-            "not repaired"
-        }
-        message(
-            "Off-target binding: ", state$off.target$flagged.before,
-            " primers can give unintended products (", changes, ")."
+    if (options$check.off.target) {
+        design_progress(progress, 0.05, "Off-target binding")
+        state <- design_repair_off_target(
+            state, template.df, settings, window,
+            options, left
         )
+        if (state$off.target$flagged.before > 0) {
+            message(
+                "Off-target binding: ", state$off.target$flagged.before,
+                " primers can give unintended products (",
+                state$off.target$flagged.after, " left after repair)."
+            )
+        }
+    } else {
+        # the repair takes the pairs out of the state: do the same
+        state$pairs <- NULL
     }
     # no more selections: free the coverage before the final checks
     design_release(preps)
@@ -739,14 +734,16 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             options$off.target.length
         )
     }
-    reports$off_target <- gate(off_target())
-    reports$off_target$repair <- state$off.target
-    if (reports$off_target$sites > 0) {
-        message(
-            "Off-target sites in the final set (binding at ",
-            options$off.target, " kcal/mol or stronger): ",
-            reports$off_target$sites, "."
-        )
+    if (options$check.off.target) {
+        reports$off_target <- gate(off_target())
+        reports$off_target$repair <- state$off.target
+        if (reports$off_target$sites > 0) {
+            message(
+                "Off-target sites in the final set (binding at ",
+                options$off.target, " kcal/mol or stronger): ",
+                reports$off_target$sites, "."
+            )
+        }
     }
     ordered <- lapply(names(chosen), function(d) {
         as.character(chosen[[d]][[if (d == "fw") "Forward" else "Reverse"]])

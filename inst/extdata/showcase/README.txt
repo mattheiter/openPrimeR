@@ -23,3 +23,14 @@ Coxsackievirus_A10_VP1, Enterovirus_A71_VP1, HIV1_subtype_B_pol (templates only)
   (assign_binding_regions(templates)), forward primers at the first and reverse primers at the last base, and the
   design of both directions needs an amplicon limit above the length of the gene (amplicon_max).
   Source: NCBI Nucleotide (GenBank, complete genomes, annotated CDS), retrieved on 2026-12-08.
+
+Lassa_virus (data set Lassa_virus; the genes as Lassa_virus_genes.gff3)
+  1,436 sequences of the S (768, about 3.4 kb) and L (668, about 7.3 kb) segments of the Lassa virus genome, for the
+  design of primers that detect any of them. One sequence is one template. All sequences of Mammarenavirus lassaense
+  of NCBI Virus (NCBI Nucleotide, file of 2026-12-12) with at least 90% of the RefSeq length of their segment, brought
+  to the orientation of the RefSeq (NC_004296, NC_004297), N at the ends trimmed, without more than 5% N, without
+  identical sequences. IDs are the GenBank accessions with the version. The FASTA file is not shipped (the data set
+  holds the sequences); data-raw/ of the source package has the scripts that make it from the NCBI download.
+  Lassa_virus_genes.gff3: the CDS of GPC and NP (S) and Z and L (L) of each template, as open reading frames of the
+  size of the gene (Z is the open reading frame of its size nearest to the 5' end and approximate). It is for
+  interpreting where primers bind and is not a table of binding regions. Source: NCBI Nucleotide (GenBank).

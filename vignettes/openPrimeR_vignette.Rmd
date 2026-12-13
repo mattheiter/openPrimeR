@@ -52,7 +52,7 @@ create_report(result$opti, Mus_musculus_IGHV, "report.html", settings,
               used.settings = result$used_constraints)
 ```
 
-The following sections explain the steps. If you know openPrimeR 1, read the vignette "Migrating from openPrimeR 1 to openPrimeR 2" first. For binding regions, see "Where the primers bind".
+The following sections explain the steps. If you know openPrimeR 1, read the vignette "Migrating from openPrimeR 1 to openPrimeR 2" first. For binding regions, see "Where the primers bind"; for a complete design from the sequences of a database to a primer set, see "Primers for antibody genes: from IMGT to a designed set".
 
 # What openPrimeR answers
 
@@ -283,7 +283,7 @@ c(candidates = report$candidates, primers = report$size,
   lower_bound = report$lower_bound, templates_coverable = report$coverable)
 ```
 
-Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `repair.off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept. Binding outside the provided templates is not checked.
+Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept; `off.target = FALSE` leaves the binding outside the binding regions out of the design, the report and the score (use it if only the detection of the templates counts). Binding outside the provided templates is not checked.
 
 ### Guided setup
 
@@ -295,6 +295,8 @@ design_wizard("my_templates.fasta")
 ```
 
 The binding region of a template follows from the protein you want to express. To find stretches of a region that are suitable for primers, `suggest_binding_regions()` ranks them by conservation and `validate_binding_regions()` checks the regions that you assigned.
+
+With many templates and a wide region where primers may bind, ranking the region first with `suggest_binding_regions()` and designing in the best intervals can save time; see the vignette on binding regions.
 
 To conclude the primer design task, let's store the designed primers as a FASTA file:
 

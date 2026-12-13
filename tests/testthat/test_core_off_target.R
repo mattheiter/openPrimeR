@@ -75,6 +75,14 @@ test_that("too many sites are refused", {
         "binding sites")
 })
 
+test_that("the limit of sites grows with the search, up to a bound", {
+    limit <- openPrimeR:::off_target_site_limit
+    expect_equal(limit(43, 1000), 1e6)
+    expect_equal(limit(300, 19464), 2 * 300 * 19464)
+    expect_true(limit(300, 19464) > 1e6)
+    expect_equal(limit(1e4, 1e5), 2.5e7)
+})
+
 test_that("coverage from the sites is that of the search for coverage", {
     data(Ippolito)
     template.df <- leader_templates(template.df)

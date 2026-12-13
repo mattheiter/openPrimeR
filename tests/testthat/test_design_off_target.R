@@ -20,11 +20,11 @@ shared_templates <- function(behind = "", count = 6) {
     templates
 }
 
-design <- function(templates, repair) {
+design <- function(templates, off.target) {
     data(Ippolito, envir = environment())
     run <- function() {
         design_primers(templates, "fw", settings, max.degen = 1,
-            repair.off.target = repair)
+            off.target = off.target)
     }
     suppressMessages(suppressWarnings(run()))
 }
@@ -36,11 +36,6 @@ test_that("a primer that can amplify off target is replaced", {
     expect_length(chosen, 1)
     # the other strand of the chosen primer's site, further along
     templates <- shared_templates(openPrimeR:::core_reverse_complement(chosen))
-    kept <- design(templates, FALSE)
-    expect_equal(tolower(as.character(kept$opti$Forward)), chosen)
-    expect_equal(kept$report$off_target$repair$swaps, 0)
-    expect_equal(kept$report$off_target$repair$flagged.after, 1)
-    expect_gt(kept$report$off_target$primers$penalty, 0)
     swapped <- design(templates, TRUE)
     repair <- swapped$report$off_target$repair
     expect_equal(repair$flagged.before, 1)
@@ -51,7 +46,38 @@ test_that("a primer that can amplify off target is replaced", {
     # coverage and size are kept
     expect_equal(nrow(swapped$opti), 1)
     expect_length(swapped$report$fw$uncovered, 0)
-    expect_gt(swapped$report$score$score, kept$report$score$score)
+    # the penalty of the primer that was kept is what the set would score
+    kept <- openPrimeR:::set_score(plain$opti, templates, settings)
+    expect_gt(kept$extra[["off_target"]], 0)
+    expect_gt(swapped$report$score$score, kept$score)
+})
+
+test_that("off.target = FALSE leaves off-target binding out entirely", {
+    plain <- design(shared_templates(), TRUE)
+    chosen <- tolower(as.character(plain$opti$Forward))
+    templates <- shared_templates(openPrimeR:::core_reverse_complement(chosen))
+    off <- design(templates, FALSE)
+    # no repair: the primer with the off-target site stays
+    expect_equal(tolower(as.character(off$opti$Forward)), chosen)
+    expect_null(off$report$off_target)
+    expect_equal(off$report$score$extra[["off_target"]], 0)
+    expect_false(any(grepl("Off-target", design_summary(off, quiet = TRUE))))
+    # the score is that of the set without the term
+    expect_equal(off$score$score, plain$score$score)
+    expect_error(design(templates, NA), "off.target")
+})
+
+test_that("repair.off.target is deprecated; FALSE switches it off", {
+    data(Ippolito)
+    old <- suppressMessages(suppressWarnings(design_primers(
+        shared_templates(), "fw", settings, max.degen = 1,
+        repair.off.target = FALSE)))
+    expect_null(old$report$off_target)
+    run <- function() {
+        design_primers(shared_templates(), "fw", settings, max.degen = 1,
+            repair.off.target = FALSE)
+    }
+    expect_warning(suppressMessages(run()), "deprecated")
 })
 
 test_that("the sites that count are those of the products of the core", {

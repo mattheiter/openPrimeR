@@ -97,14 +97,13 @@ test_that("off-target penalty grows with strength and with templates", {
 })
 
 test_that("the set score falls with each component and accounts for its loss", {
-    full <- score_primer_set(1, rep(0, 4), quality = 1, n.lb = 4)
+    full <- score_primer_set(1, rep(0, 4), quality = 1)
     expect_equal(full$score, 100)
     expect_equal(unname(sum(full$lost)), 0)
     worse <- list(
-        coverage = score_primer_set(0.9, rep(0, 4), 1, 4),
-        penalty = score_primer_set(1, rep(2, 4), 1, 4),
-        quality = score_primer_set(1, rep(0, 4), 0.5, 4),
-        size = score_primer_set(1, rep(0, 8), 1, 4))
+        coverage = score_primer_set(0.9, rep(0, 4), 1),
+        penalty = score_primer_set(1, rep(2, 4), 1),
+        quality = score_primer_set(1, rep(0, 4), 0.5))
     for (name in names(worse)) {
         x <- worse[[name]]
         expect_lt(x$score, 100)
@@ -113,8 +112,11 @@ test_that("the set score falls with each component and accounts for its loss", {
         others <- setdiff(names(x$lost), name)
         expect_equal(unname(x$lost[others]), rep(0, length(others)))
     }
-    # without a lower bound or a quality the terms are left out
+    # without a quality the term is left out
     expect_equal(score_primer_set(1, rep(0, 4))$score, 100)
+    # the number of primers is not part of the score
+    expect_equal(score_primer_set(1, rep(0, 40), 1)$score, 100)
+    expect_false("size" %in% names(full$components))
 })
 
 test_that("the degeneracies of sequences are those of their characters", {

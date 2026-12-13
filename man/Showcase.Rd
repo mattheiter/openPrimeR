@@ -8,6 +8,7 @@
 \alias{Coxsackievirus_A10_VP1}
 \alias{Enterovirus_A71_VP1}
 \alias{HIV1_subtype_B_pol}
+\alias{Lassa_virus}
 \title{Showcase Template Sets.}
 \format{
 Each data set is a \code{Templates} object named like the data set.
@@ -19,6 +20,19 @@ binding regions are anchored at the first base for forward primers and at the
 last base for reverse primers (\code{assign_binding_regions(templates)}).
 Design both directions of the viral sets with an amplicon limit above the
 length of the gene (\code{amplicon_max}).
+
+\code{Lassa_virus} is a set for detection: every template is a whole segment
+(one sequence, one template), brought to the orientation of the RefSeq
+sequences (NC_004296 for S, NC_004297 for L), without identical sequences.
+The binding regions are not expressed and cover 200 bases per direction and
+segment: the genes GPC for both directions on S, and L on L, were searched
+with \code{\link{suggest_binding_regions}} for the intervals that need the
+fewest primers. A primer set that detects any template has to contain
+primers for both segments, which have no sequence in common. The genes of
+the templates (GPC, NP, Z and the polymerase L, found as open reading frames)
+are in the file \code{Lassa_virus_genes.gff3} of the \code{showcase}
+folder, to interpret where primers bind; they are not binding regions.
+Design with \code{off.target = FALSE} if only the detection counts.
 }
 \source{
 The sequences of TRBV and IGHV are the coding sequences of the
@@ -27,8 +41,13 @@ IG_V_gene), retrieved on 2026-12-08; only sequences that start with ATG, have
 unambiguous bases and an annotated first coding exon are included, without
 duplicate sequences. The viral sequences are the annotated coding sequences
 of complete genomes in NCBI Nucleotide (GenBank), retrieved on 2026-12-08;
-the IDs are the GenBank accessions. The scripts that made the data sets are
-in \code{data-raw/showcase_datasets.R} of the source package.
+the IDs are the GenBank accessions. The Lassa virus sequences are all
+sequences of the species \emph{Mammarenavirus lassaense} in NCBI Virus
+(NCBI Nucleotide, file of 2026-12-12) of at least 90 percent of the RefSeq
+length of their segment. The scripts that made the data sets are in
+\code{data-raw/showcase_datasets.R} and, for Lassa virus,
+\code{data-raw/Lassa_virus.R} and \code{data-raw/lassa/} of the source
+package.
 }
 \usage{
 data(Homo_sapiens_TRBV)
@@ -36,6 +55,7 @@ data(Mus_musculus_IGHV)
 data(Coxsackievirus_A10_VP1)
 data(Enterovirus_A71_VP1)
 data(HIV1_subtype_B_pol)
+data(Lassa_virus)
 }
 \description{
 \describe{
@@ -49,10 +69,13 @@ of coxsackievirus A10 (894 nt).}
 enterovirus A71 (888 to 894 nt).}
 \item{\code{HIV1_subtype_B_pol}}{901 sequences of the pol gene of HIV-1
 subtype B (2991 to 3039 nt, with the stop codon).}
+\item{\code{Lassa_virus}}{1,436 near-complete sequences of the two segments of
+the Lassa virus genome, 768 of the S segment (about 3.4 kb) and 668 of the
+L segment (about 7.3 kb). The \code{Group} of a template is its segment.}
 }
 }
 \details{
-Five sets of template sequences with their binding regions assigned, ready
+Six sets of template sequences with their binding regions assigned, ready
 for \code{\link{design_primers}} and \code{\link{check_constraints}}. They
 are the content of the files in the \code{showcase} folder of the package
 (see \code{\link{example_file}}), which show how to read such files with

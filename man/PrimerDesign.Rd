@@ -36,8 +36,9 @@ design_primers(
   updateProgress = NULL,
   max.primers = 0,
   repair.dimers = TRUE,
-  repair.off.target = TRUE,
-  check = getOption("openPrimeR.check", "warn")
+  off.target = TRUE,
+  check = getOption("openPrimeR.check", "warn"),
+  repair.off.target = NULL
 )
 }
 \arguments{
@@ -134,10 +135,13 @@ are replaced where the coverage can be kept (default \code{TRUE}). The
 repair can take minutes for sets of hundreds of primers; \code{FALSE} skips
 it, and the pairs are reported either way.}
 
-\item{repair.off.target}{Whether primers whose binding outside the allowed
-regions of the templates can give unintended products are replaced where
-the coverage can be kept (default \code{TRUE}). Only the provided templates
-are checked; \code{FALSE} reports the binding without acting on it.}
+\item{off.target}{Whether the binding of primers outside the allowed
+regions of the templates is evaluated (default \code{TRUE}). Primers that
+can give unintended products are then replaced where the coverage can be
+kept, the binding is reported, and it counts in the score. Only the provided
+templates are checked. \code{FALSE} switches it off: nothing is computed,
+reported or scored for it, which also saves time. Use it if only the
+detection of the templates counts.}
 
 \item{check}{What to do about findings of \code{\link{check_templates}}:
 \code{"warn"} (the default, and the option \code{openPrimeR.check} sets it
@@ -157,6 +161,9 @@ relaxed and no loop repeats until a target is met: if the target cannot be
 reached, the best set is returned with a report. \code{cur.results.loc},
 \code{init.algo}, \code{conservation} and \code{opti.algo} no longer change
 the result.}
+
+\item{repair.off.target}{Deprecated, use \code{off.target}; \code{FALSE} is
+taken as \code{off.target = FALSE}.}
 }
 \value{
 \code{get_initial_primers} returns a data frame 

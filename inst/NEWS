@@ -4,6 +4,28 @@
   and names it. The batch functions for dimers, hairpins and melting temperatures name the query with an invalid
   symbol. The binding qualities a design asks for take at most 512 MB (more are dropped and computed again, with the
   same result). A report that could not be written to its file now says so.
+- The dimer limits of the shipped settings follow the cutoffs that the design repairs with: A_Taq_PCR_design and
+  B_Taq_PCR_evaluate now have -11 kcal/mol for self and cross dimers (limit -13), they had -9 (limit -11), so that a pair
+  that the design leaves alone is no longer reported as a failed constraint. C_Taq_PCR_high_stringency is stricter than
+  both: -9 (limit -11) for self and cross dimers. Hairpins stay at -3. Settings files that you wrote yourself are not
+  changed.
+- A design of many templates no longer stops with "even a summary of the binding sites holds more than the 1000000 that
+  were allowed" after it has done its work: the limit of binding sites in the off-target check grows with the number of
+  primers times the number of templates (twice that product, at most 25 million; a million as before for small
+  designs).
+- New data set Lassa_virus (data(Lassa_virus)): 1,436 near-complete sequences of the S and L segments of the Lassa
+  virus genome as templates, one sequence per template, with 200-base binding windows for a detection design, and the
+  genes of the templates in the file Lassa_virus_genes.gff3 of the showcase folder. The scripts that made it are in
+  data-raw/lassa/.
+- design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
+  the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
+  nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves
+  the time). repair.off.target is deprecated; FALSE is taken as off.target = FALSE, so it no longer reports the
+  binding without repairing it.
+- The score of a design no longer contains the size term (number of primers against the lower bound), because the
+  lower bound is rarely reachable and punished every hard problem. The number of primers and the lower bound are still
+  reported in design_summary() for the user to judge. The score is 100 times coverage, the penalty term and the
+  binding quality; design scores are higher than in earlier 1.99 builds. The setting set_gamma is read and ignored.
 - The design is faster. The free energy of a binding site is found with a vectorised search of the duplex in thal (same
   energies and structures, about a quarter less time per energy), the energies are kept for all threads, and binding
   qualities are only computed for the templates a selection step needs: 1,500 templates on 4 cores took 52 s before and
@@ -259,8 +281,8 @@
   Redundant primers are removed with a greedy cover that keeps the coverage.
 - design_primers() is faster for thousands of templates and for reverse primers on long templates.
 - design_primers() replaces primers whose binding outside the allowed regions of the provided templates can give
-  unintended products, where coverage, set size and cross dimers allow it; repair.off.target = FALSE only reports the
-  binding. The set score counts only such binding.
+  unintended products, where coverage, set size and cross dimers allow it; off.target = FALSE leaves the binding out of
+  the design altogether (see below). The set score counts only such binding.
 - New design_wizard() asks what a design run needs and writes the settings, the templates and a script that repeats
   the run. Like design_primers() it designs both directions unless asked otherwise.
 - New setup_wizard() walks through the main settings (preset, PCR conditions, allowed mismatches, expressed binding

@@ -707,8 +707,10 @@ NULL
 #' a degenerate primer may be than the worst primer that it merges (0.5).}
 #' \item{local_iterations, seed:}{The number of rounds of the local search
 #' (100) and the seed of its random choices (1).}
-#' \item{set_lambda, set_kappa, set_gamma:}{The weights of the components of
-#' the score of a primer set (0.1, 0.25 and 0.25).}
+#' \item{set_lambda, set_kappa:}{The weights of the penalty and the binding
+#' quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
+#' still read but no longer used: the number of primers is not part of the
+#' score.}
 #' \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
 #' energy of a binding site as thal finds it, with loops and bulges of up to
 #' 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage
@@ -1094,7 +1096,7 @@ NULL
 # ---- Showcase data sets
 #' Showcase Template Sets.
 #'
-#' Five sets of template sequences with their binding regions assigned, ready
+#' Six sets of template sequences with their binding regions assigned, ready
 #' for \code{\link{design_primers}} and \code{\link{check_constraints}}. They
 #' are the content of the files in the \code{showcase} folder of the package
 #' (see \code{\link{example_file}}), which show how to read such files with
@@ -1105,12 +1107,13 @@ NULL
 #' @docType data
 #' @keywords datasets
 #' @aliases Homo_sapiens_TRBV Mus_musculus_IGHV Coxsackievirus_A10_VP1
-#' Enterovirus_A71_VP1 HIV1_subtype_B_pol
+#' Enterovirus_A71_VP1 HIV1_subtype_B_pol Lassa_virus
 #' @usage data(Homo_sapiens_TRBV)
 #' data(Mus_musculus_IGHV)
 #' data(Coxsackievirus_A10_VP1)
 #' data(Enterovirus_A71_VP1)
 #' data(HIV1_subtype_B_pol)
+#' data(Lassa_virus)
 #' @description
 #' \describe{
 #' \item{\code{Homo_sapiens_TRBV}}{73 coding sequences of the human T cell
@@ -1123,6 +1126,9 @@ NULL
 #' enterovirus A71 (888 to 894 nt).}
 #' \item{\code{HIV1_subtype_B_pol}}{901 sequences of the pol gene of HIV-1
 #' subtype B (2991 to 3039 nt, with the stop codon).}
+#' \item{\code{Lassa_virus}}{1,436 near-complete sequences of the two segments of
+#' the Lassa virus genome, 768 of the S segment (about 3.4 kb) and 668 of the
+#' L segment (about 7.3 kb). The \code{Group} of a template is its segment.}
 #' }
 #'
 #' @format Each data set is a \code{Templates} object named like the data set.
@@ -1135,14 +1141,32 @@ NULL
 #' Design both directions of the viral sets with an amplicon limit above the
 #' length of the gene (\code{amplicon_max}).
 #'
+#' \code{Lassa_virus} is a set for detection: every template is a whole segment
+#' (one sequence, one template), brought to the orientation of the RefSeq
+#' sequences (NC_004296 for S, NC_004297 for L), without identical sequences.
+#' The binding regions are not expressed and cover 200 bases per direction and
+#' segment: the genes GPC for both directions on S, and L on L, were searched
+#' with \code{\link{suggest_binding_regions}} for the intervals that need the
+#' fewest primers. A primer set that detects any template has to contain
+#' primers for both segments, which have no sequence in common. The genes of
+#' the templates (GPC, NP, Z and the polymerase L, found as open reading frames)
+#' are in the file \code{Lassa_virus_genes.gff3} of the \code{showcase}
+#' folder, to interpret where primers bind; they are not binding regions.
+#' Design with \code{off.target = FALSE} if only the detection counts.
+#'
 #' @source The sequences of TRBV and IGHV are the coding sequences of the
 #' human and mouse gene sets of Ensembl (BioMart, biotypes TR_V_gene and
 #' IG_V_gene), retrieved on 2026-12-08; only sequences that start with ATG, have
 #' unambiguous bases and an annotated first coding exon are included, without
 #' duplicate sequences. The viral sequences are the annotated coding sequences
 #' of complete genomes in NCBI Nucleotide (GenBank), retrieved on 2026-12-08;
-#' the IDs are the GenBank accessions. The scripts that made the data sets are
-#' in \code{data-raw/showcase_datasets.R} of the source package.
+#' the IDs are the GenBank accessions. The Lassa virus sequences are all
+#' sequences of the species \emph{Mammarenavirus lassaense} in NCBI Virus
+#' (NCBI Nucleotide, file of 2026-12-12) of at least 90 percent of the RefSeq
+#' length of their segment. The scripts that made the data sets are in
+#' \code{data-raw/showcase_datasets.R} and, for Lassa virus,
+#' \code{data-raw/Lassa_virus.R} and \code{data-raw/lassa/} of the source
+#' package.
 #' @references Ensembl, \url{https://www.ensembl.org}; please cite Ensembl when
 #' you use the TRBV and IGHV sets. NCBI Nucleotide (GenBank),
 #' \url{https://www.ncbi.nlm.nih.gov/nucleotide/}.

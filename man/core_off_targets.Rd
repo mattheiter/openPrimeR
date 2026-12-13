@@ -11,7 +11,7 @@ core_off_targets(
   allowed.region.definition = c("within", "any"),
   max.product.length = 3000,
   product.mismatches = 3,
-  max.sites = 1e+06,
+  max.sites = NULL,
   max.products = 10000,
   summarize = TRUE,
   max.free.energy = -9,
@@ -35,7 +35,9 @@ allowed region entirely (\code{within}) or in part (\code{any}).}
 
 \item{product.mismatches}{Only sites with so few mismatches make products.}
 
-\item{max.sites}{The largest number of sites to report.}
+\item{max.sites}{The largest number of sites to report. \code{NULL} (the
+default) lets it grow with the search, see
+\code{\link{off_target_site_limit}}.}
 
 \item{max.products}{So many products are listed, those whose weaker site
 binds most strongly, then with the fewest mismatches and the shortest; all

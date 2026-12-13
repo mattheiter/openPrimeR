@@ -196,42 +196,37 @@ off_target_penalty <- function(free.energy, affected, templates, cutoff = -9,
 
 #' Score of a Primer Set
 #'
-#' \deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa} \cdot
-#' (n_{lb}/n)^{\gamma}}
-#' with the coverage \eqn{c}, the set penalty \eqn{Q}, the mean binding quality
-#' \eqn{\bar q} of the covered templates, the number of primers \eqn{n} and the
-#' lower bound \eqn{n_{lb}} of the number needed. The number is relative to
-#' the settings used and not a prediction of lab results. The weights are
-#' provisional until E7-11.
+#' \deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa}}
+#' with the coverage \eqn{c}, the set penalty \eqn{Q} and the mean binding
+#' quality \eqn{\bar q} of the covered templates. The number of primers is not
+#' part of the score: it is reported next to the lower bound, for the user to
+#' judge. The number is relative to the settings used and not a prediction of
+#' lab results. The weights are provisional until E7-11.
 #'
 #' @param coverage Share of the templates covered, in [0, 1].
 #' @param penalties The penalties of the primers of the set.
 #' @param quality Mean binding quality of the covered templates, in [0, 1], or
 #' \code{NA} to leave the term out.
-#' @param n.lb Lower bound of the number of primers, or \code{NA} to leave the
-#' size term out.
 #' @param extra Further set penalties in units of the tolerance, a named
 #' numeric: melting temperature spread, worst cross dimer, off-target.
 #' @param alpha Weight of the worst primer in \code{Q}.
-#' @param lambda,kappa,gamma Weights of the penalty, quality and size terms.
+#' @param lambda,kappa Weights of the penalty and quality terms.
 #' @return A list with the \code{score}, its \code{components} (value of each
 #' factor) and \code{lost}, the points lost to each component, which add up to
 #' 100 minus the score.
 #' @keywords internal
 score_primer_set <- function(coverage, penalties, quality = NA_real_,
-    n.lb = NA_real_, extra = numeric(0), alpha = 0.5, lambda = 0.1,
-    kappa = 0.25, gamma = 0.25) {
+    extra = numeric(0), alpha = 0.5, lambda = 0.1, kappa = 0.25) {
     n <- length(penalties)
     q.set <- if (n == 0) 0 else alpha * max(penalties) +
         (1 - alpha) * mean(penalties)
     q.set <- q.set + sum(extra)
     parts <- c(coverage = -log(max(coverage, 1e-12)), penalty = lambda * q.set,
-        quality = if (is.na(quality)) 0 else -kappa * log(max(quality, 1e-12)),
-        size = if (is.na(n.lb) || n == 0) 0 else -gamma * log(min(1, n.lb / n)))
+        quality = if (is.na(quality)) 0 else -kappa * log(max(quality, 1e-12)))
     score <- 100 * exp(-sum(parts))
     total <- sum(parts)
     lost <- if (total > 0) (100 - score) * parts / total else parts
     components <- c(coverage = coverage, penalty = exp(-parts[["penalty"]]),
-        quality = exp(-parts[["quality"]]), size = exp(-parts[["size"]]))
+        quality = exp(-parts[["quality"]]))
     list(score = score, components = components, lost = lost, penalty = q.set)
 }
