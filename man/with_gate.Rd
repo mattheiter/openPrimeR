@@ -7,7 +7,8 @@
 with_gate(cutoff, settings, code, max_loop = 30L)
 }
 \arguments{
-\item{cutoff}{The cutoff in kcal/mol at 37 degrees Celsius.}
+\item{cutoff}{The cutoff in kcal/mol at the annealing temperature of the
+settings.}
 
 \item{settings}{A \code{DesignSettings} object, for the concentrations.}
 

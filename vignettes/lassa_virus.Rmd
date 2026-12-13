@@ -190,7 +190,7 @@ The list gives the settings that matter for detection, whether changed or kept:
 * **Dimers.** The limit for self and cross dimers is `r limits$self_dimerization[["min"]]` kcal/mol, in place of the
   preset's `r preset_limits$self_dimerization[["min"]]`.
 * **Mismatches and binding.** The preset allows `r conOptions(settings)$allowed_mismatches` mismatches and requires a
-  binding free energy of at most `r cvg_constraints(settings)$annealing_DeltaG[["max"]]` kcal/mol, with a match at the
+  that the primer is bound to half of the site or more at the annealing temperature (`r constraints(settings)$melting_temp_range[["min"]] - 5` °C, 5 °C below the lowest melting temperature allowed), with a match at the
   last base of the primer. We keep that.
 * **Degeneracy 16, coverage 1.** A primer may contain ambiguous bases and stand for up to 16 sequences, which lets one
   primer cover related strains. The coverage goal is every template; the size comes later, from the subsets.

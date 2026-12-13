@@ -27,8 +27,9 @@ test_that("mismatches count only if they change no amino acid", {
         as.list(paste0("testPrimer", 1:3, "_fw")), fname)
     primer.df <- read_primers(fname)
     conOptions(settings)$allowed_mismatches <- 1
-    # no energy gate: the primers are too short to bind at -11 kcal/mol
-    cvg_constraints(settings) <- list(annealing_DeltaG = c(max = 100))
+    # no energy gate: the primers are too short to be bound at the annealing
+    # temperature
+    conOptions(settings)$min_bound <- 0
     coverage <- function(templates) {
         check_constraints(primer.df, templates, settings,
             active.constraints = "primer_coverage")$primer_coverage
@@ -47,8 +48,7 @@ test_that("mismatches count only if they change no amino acid", {
     expect_warning(unknown <- coverage(template.df), "reading frame is unknown")
     expect_true(all(unknown <= coverage(translated)))
     # the settings of version 1 no longer decide
-    cvg_constraints(settings) <- list("stop_codon" = c(min = 0, max = 0),
-        annealing_DeltaG = c(max = 100))
+    cvg_constraints(settings) <- list("stop_codon" = c(min = 0, max = 0))
     expect_equal(coverage(anything), c(3, 3, 1))
 })
 
@@ -96,22 +96,33 @@ test_that("Free energy filter", {
     covered <- function(df) {
         strsplit(as.character(df$Covered_Seqs), ",")
     }
-    # no event is removed by a cutoff above every energy
-    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = 100))
+    # no event is removed without a limit on the binding
+    conOptions(settings)$min_bound <- 0
     all.events <- with_sites(check_constraints(primer.df, template.df, settings,
         active.constraints = "primer_coverage"))
     energies <- lapply(strsplit(all.events$annealing_DeltaG, ","), as.numeric)
     expect_equal(lengths(energies), all.events$primer_coverage)
     expect_true(all(unlist(energies) < 0))
-    # a cutoff keeps exactly the events at or below it
-    cutoff <- stats::median(unlist(energies))
-    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = cutoff))
-    filtered <- with_sites(check_constraints(primer.df, template.df, settings,
-        active.constraints = "primer_coverage"))
-    expected <- Map(function(ids, g) ids[g <= cutoff], covered(all.events),
-        energies)
-    expect_equal(unname(covered(filtered)), unname(expected))
-    expect_lt(sum(filtered$primer_coverage), sum(all.events$primer_coverage))
+    # a larger share that has to be bound keeps fewer events, exactly those
+    # whose free energy at the annealing temperature reaches the cutoff
+    coverage <- function(bound) {
+        conOptions(settings)$min_bound <- bound
+        sum(with_sites(check_constraints(primer.df, template.df, settings,
+            active.constraints = "primer_coverage"))$primer_coverage)
+    }
+    expect_equal(coverage(0), sum(all.events$primer_coverage))
+    expect_lte(coverage(0.5), coverage(0))
+    expect_lte(coverage(0.9), coverage(0.5))
+    expect_lt(coverage(0.99), coverage(0))
+    conOptions(settings)$min_bound <- 0.5
+    events <- as.data.frame(binding_events(check_constraints(primer.df,
+        template.df, settings, active.constraints = "primer_coverage")))
+    events <- events[events$on_target & !is.na(events$annealing_margin) &
+        events$mismatches <= conOptions(settings)$allowed_mismatches, ]
+    expect_true(all(events$annealing_margin[events$status == "binds"] >= 0))
+    weak <- events$reason %in% "binding too weak"
+    expect_true(any(weak))
+    expect_true(all(events$annealing_margin[weak] < 0))
 })
 
 test_that("3prime mismatches", {
@@ -151,7 +162,7 @@ test_that("basic_coverage", {
     template.df <- allow_whole(template.df)
     template.df <- template.df[template.df$Identifier %in% c(4,5,8,9)]
     # no advanced cvg requirements: a gate that nothing fails
-    cvg_constraints(settings) <- list(annealing_DeltaG = c(max = 100))
+    conOptions(settings)$min_bound <- 0
     conOptions(settings)$allowed_mismatches <- 0
     constraint.df <- with_sites(check_constraints(primer.df, template.df, settings,
                         active.constraints = "primer_coverage"))

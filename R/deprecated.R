@@ -39,13 +39,16 @@ without_deprecation <- function(expr) {
 #' Settings of Version 1 that Were Removed.
 #'
 #' The coverage model, the efficiency constraints, the specificity and the
-#' ratio of allowed off-target binding. Settings files that name them load
+#' ratio of allowed off-target binding, and the free energy cutoff
+#' \code{annealing_DeltaG}: a site counts as coverage if the primer is bound
+#' to half of it or more at the annealing temperature (see
+#' \code{\link{gate_temperature}}). Settings files that name them load
 #' without them; objects saved with version 1 ignore them.
 #'
 #' @keywords internal
 removed.settings <- c("primer_efficiency", "off_primer_efficiency",
     "coverage_model", "off_coverage_model", "primer_specificity",
-    "allowed_other_binding_ratio")
+    "allowed_other_binding_ratio", "annealing_DeltaG")
 
 #' Drops Removed Entries of a Settings File.
 #'
@@ -63,7 +66,13 @@ drop_removed_settings <- function(filename, con.setting) {
     }
     message("The settings entries ", paste(sQuote(found), collapse = ", "),
         " no longer exist in openPrimeR 2 and were left out of ",
-        basename(filename), ". See help(\"openPrimeR-deprecated\").")
+        basename(filename), ". See help(\"openPrimeR-deprecated\").",
+        if ("annealing_DeltaG" %in% found) {
+            paste0(" A site counts as coverage if the primer is bound to ",
+                "half of it or more at the annealing temperature, which is ",
+                "'annealing_temp' of the PCR conditions or else 5 degrees ",
+                "Celsius below the lower end of 'melting_temp_range'.")
+        })
     lapply(con.setting, function(entries) {
         entries[!names(entries) %in% removed.settings]
     })
@@ -119,7 +128,7 @@ note_changed_settings <- function(filename, con.setting) {
     }
     entries <- unlist(lapply(con.setting, names))
     notes <- character(0)
-    energies <- intersect(c("annealing_DeltaG", "self_dimerization",
+    energies <- intersect(c("self_dimerization",
         "cross_dimerization", "secondary_structure"), entries)
     if (length(energies) != 0) {
         notes <- c(notes, paste0("Free energy cutoffs (",

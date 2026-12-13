@@ -75,8 +75,12 @@ void LazyCoverage::decide(std::span<const std::size_t> candidates,
     if (pairs.empty()) {
         return;
     }
-    BindingGate gate(primers_, templates_, conditions_, gate_, pool.size(),
-                     energies_);
+    if (!gate_object_ || gate_workers_ != pool.size()) {
+        gate_object_ = std::make_unique<BindingGate>(
+            primers_, templates_, conditions_, gate_, pool.size(), energies_);
+        gate_workers_ = pool.size();
+    }
+    BindingGate &gate = *gate_object_;
     const SiteFilter combined = [&](unsigned worker, const Match &match) {
         return (!filter_ || filter_(worker, match)) &&
                gate.passes(worker, match);
@@ -89,7 +93,7 @@ void LazyCoverage::decide(std::span<const std::size_t> candidates,
             passes[item] = best_site(worker, matches, combined) != nullptr;
         },
         control);
-    computed_ += gate.counts().computed;
+    computed_ = gate.counts().computed;
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         const auto [p, t] = pairs[i];
         decided_.set(p, t);

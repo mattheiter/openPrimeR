@@ -112,6 +112,7 @@ Collate:
     'penalty.R'
     'plots_common.R'
     'plots_comparison.R'
+    'compare_designs.R'
     'settings.R'
     'plots_constraints.R'
     'plots_coverage.R'

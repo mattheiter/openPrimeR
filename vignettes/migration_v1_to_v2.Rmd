@@ -26,7 +26,7 @@ version 1 workflow can therefore differ. This guide lists where and why.
 
 | Topic | Version 1 | Version 2 |
 |---|---|---|
-| Coverage | binding events judged by the thermodynamic models and relaxed constraints | an event covers a template if it meets the mismatch rules and binds with at most `annealing_DeltaG` (default -11 kcal/mol at 37 °C) |
+| Coverage | binding events judged by the thermodynamic models and relaxed constraints | an event covers a template if it meets the mismatch rules and binds so that the primer is bound to half of the site or more at the annealing temperature (`annealing_temp`, else 5 °C below the lower end of `melting_temp_range`); the cutoff `annealing_DeltaG` no longer exists |
 | Constraints | relaxed step by step until a design is found | not relaxed: a candidate beyond a limit is rejected, the others are penalized by their distance from the limits; one best set is returned |
 | Mismatches in expressed regions | any mismatch up to `allowed_mismatches` | a mismatch counts only if it changes no amino acid; one that creates a stop codon counts as a change |
 | Binding regions | events outside the allowed region could count in evaluation | only events in the allowed region count |
@@ -36,7 +36,7 @@ version 1 workflow can therefore differ. This guide lists where and why.
 | Dimers | variants also paired with mismatched partners | the most stable pair of variants |
 | Design | greedy or integer programming | greedy with a local search that never loses coverage; always ends, with a report |
 
-Cutoffs in your own settings files (`annealing_DeltaG`, `self_dimerization`, `cross_dimerization`,
+Cutoffs in your own settings files (`self_dimerization`, `cross_dimerization`,
 `secondary_structure`, `melting_temp_range`) keep their numbers, but the quantities behind them changed. Read the
 tables in `?ConstraintSettings`, compare with the shipped settings files, and revise them. Evaluate a primer set
 that you know with both the old and the new settings before you trust a changed cutoff.

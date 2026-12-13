@@ -9,24 +9,32 @@ design_summary(result, quiet = FALSE)
 \arguments{
 \item{result}{The result of \code{\link{design_primers}}.}
 
-\item{quiet}{Whether the text is only returned.}
+\item{quiet}{Whether the lines are only returned, as a character vector.}
 }
 \value{
-The lines of text, invisibly if printed.
+With \code{quiet = TRUE} the lines of text; otherwise, invisibly, an
+object of class \code{design_summary}: a list with the elements \code{score},
+\code{coverage}, \code{primers} and \code{quality} (the numbers of the
+sections) and \code{lines}.
 }
 \description{
-Writes what a design says about itself: the score, for
-each direction the number of primers against the greedy size and the lower
-bound, the coverage by set size, the templates that stay uncovered and why,
-melting window, merges, amplicons, cross dimers, off-target sites and
-binding strength.
+Writes what a design says about itself in four sections, with one value per
+line and the same lines for every design: the score; the coverage (templates
+covered and not covered, and how strongly they bind); the primer set (the
+number of primers of each direction and the melting temperatures); and the
+quality (perfect matches, free energy, cross dimers, off-target sites). A
+value that was not evaluated reads \code{not checked}. Details follow only
+where there is something to say: cross dimers that stay, templates that stay
+uncovered and why, merges, and primers that unintended products compete for.
+How the coverage grows with the set size is shown by
+\code{\link{plot_primer_subsets}}.
 }
 \details{
 The number of primers of a direction is followed by what any set of the
 candidates needs at least, or by the note that no smaller set covers the
 same templates.
 
-The binding is reported once: the first line counts the covered templates
+The binding is reported once: the line counts the covered templates
 by how much of their binding sites is bound at the annealing temperature of
 the set: \code{strong} at
 90\% or more, \code{weak} below 50\%, \code{medium} in between. The

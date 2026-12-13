@@ -129,3 +129,18 @@ test_that("the degeneracies of sequences are those of their characters", {
         score_degen(strsplit(sequences, split = "")))
     expect_identical(sequence_degeneracies(character(0)), NA)
 })
+
+test_that("the set penalty does not grow with the size of the set (P01-09)", {
+    set.seed(3)
+    pool <- runif(500, 0, 3)
+    term <- function(n) mean(vapply(1:300, function(i) {
+        score_primer_set(1, sample(pool, n))$penalty
+    }, numeric(1)))
+    small <- term(5)
+    large <- term(100)
+    # with a maximum the term rises by 0.25 (12%) from 5 to 100 primers
+    expect_lt(abs(large - small), 0.12)
+    expect_equal(openPrimeR:::size_free_worst(rep(2, 7)), 2)
+    expect_equal(openPrimeR:::size_free_worst(c(0, 0, 0, 10), 1),
+        unname(quantile(c(0, 0, 0, 10), 0.9, type = 8)))
+})

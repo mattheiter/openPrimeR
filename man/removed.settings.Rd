@@ -8,7 +8,10 @@ removed.settings
 }
 \description{
 The coverage model, the efficiency constraints, the specificity and the
-ratio of allowed off-target binding. Settings files that name them load
+ratio of allowed off-target binding, and the free energy cutoff
+\code{annealing_DeltaG}: a site counts as coverage if the primer is bound
+to half of it or more at the annealing temperature (see
+\code{\link{gate_temperature}}). Settings files that name them load
 without them; objects saved with version 1 ignore them.
 }
 \keyword{internal}

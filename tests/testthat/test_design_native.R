@@ -164,7 +164,7 @@ test_that("the repair can be switched off and the pairs are still reported", {
     data(Ippolito)
     template.df <- leader_templates(template.df)
     run <- function(repair) {
-        options <- design_options()
+        options <- design_options(settings)
         options$cross.dimer <- -4
         options$cross.dimer.outer <- -6
         options$repair.dimers <- repair
@@ -191,7 +191,7 @@ test_that("a stricter cutoff repairs more pairs without losing coverage", {
     template.df <- leader_templates(template.df)
     sub <- template.df[1:40, ]
     run <- function(cutoff) {
-        options <- design_options()
+        options <- design_options(settings)
         options$cross.dimer <- cutoff
         options$cross.dimer.outer <- cutoff - 2
         design <- function() {
@@ -232,30 +232,34 @@ test_that("primers that differ at one position merge into a degenerate one", {
     plain <- vapply(as.character(design$opti$Forward), sequence_degeneracy,
         numeric(1)) == 1
     skip_if(!any(plain), "the design has only degenerate primers")
+    # the merge is judged on what the primers cover; without a limit on the
+    # binding, coverage does not depend on how a merge shares the primer
+    open <- settings
+    conOptions(open)$min_bound <- 0
     set <- design$opti[which(plain)[1], ]
-    one <- as.character(set$Forward)
+    one <- toupper(as.character(set$Forward))
     letters <- strsplit(one, "")[[1]]
     at <- 8
     letters[at] <- if (letters[at] == "A") "G" else "A"
     two <- paste(letters, collapse = "")
     both <- rbind(set, set)
     both$Forward <- c(one, two)
-    options <- design_options()
+    options <- design_options(open)
     options$merge.delta <- 100
-    result <- design_consolidate(both, "fw", sub, settings, 4, options)
+    result <- design_consolidate(both, "fw", sub, open, 4, options)
     expect_equal(nrow(result$set), 1)
     expect_equal(sequence_degeneracy(as.character(result$set$Forward)), 2)
     # the columns that describe the sequence follow the merge
     expect_equal(result$set$Degeneracy_fw, 2)
     expect_equal(result$set$primer_length_fw, nchar(one))
-    before <- sequence_coverage(c(one, two), sub, settings, "fw")
+    before <- sequence_coverage(c(one, two), sub, open, "fw")
     after <- sequence_coverage(as.character(result$set$Forward), sub,
-        settings, "fw")
+        open, "fw")
     expect_true(all(after[1, ][colSums(before) > 0]))
     # outside delta, or with too little degeneracy allowed: nothing merges
     merged_size <- function(degeneracy, delta) {
         options$merge.delta <- delta
-        merged <- design_consolidate(both, "fw", sub, settings, degeneracy,
+        merged <- design_consolidate(both, "fw", sub, open, degeneracy,
             options)
         nrow(merged$set)
     }
@@ -279,10 +283,10 @@ test_that("primers that differ at one position merge into a degenerate one", {
     variant <- energy(cross)
     options$cross.dimer <- (variant + max(sources)) / 2
     skip_if(!(variant < max(sources) - 1), "no clear gap in energies")
-    refused <- design_consolidate(both2, "fw", sub, settings, 4, options,
+    refused <- design_consolidate(both2, "fw", sub, open, 4, options,
         others = complement)
     expect_equal(nrow(refused$set), 2)
-    free <- design_consolidate(both2, "fw", sub, settings, 4, options)
+    free <- design_consolidate(both2, "fw", sub, open, 4, options)
     expect_equal(nrow(free$set), 1)
     options$cross.dimer <- -11
     expect_equal(merged_size(4, -100), 2)
@@ -349,7 +353,7 @@ test_that("uncovered templates come with a reason and advice", {
             cluster.mismatches = 2)
     }
     candidates <- suppressMessages(initial())
-    options <- design_options()
+    options <- design_options(settings)
     prep <- design_prepare(sub, "fw", candidates, settings, Inf, options)
     explained <- with_gate(options$gate, settings,
         design_explain(prep, 1:5, sub, options))
@@ -361,26 +365,37 @@ test_that("uncovered templates come with a reason and advice", {
     expect_null(design_explain(prep, integer(0), sub, options))
 })
 
-test_that("the design summary names score, sizes, dimers and binding", {
+test_that("the design summary has the same sections for every design", {
     data(Ippolito)
     template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:30, ], "both", settings)))
     lines <- design_summary(result, quiet = TRUE)
-    expect_match(lines[1], "^Score ")
-    expect_true(any(grepl("^Forward primers: ", lines)))
-    expect_true(any(grepl("^Reverse primers: ", lines)))
-    expect_true(any(grepl("^Cross dimers", lines)))
-    expect_true(any(grepl("^Off-target", lines)))
-    expect_true(any(grepl("^  Perfect matches ", lines)))
-    expect_equal(sum(grepl("^Binding", lines)), 1)
+    expect_equal(lines[1], "Design summary")
+    expect_true(all(c("Coverage", "Primer set", "Quality") %in% lines))
+    for (name in c("Score", "Templates covered", "Not covered",
+        "Forward primers", "Reverse primers", "Melting temperature",
+        "Perfect matches", "Free energy at 37", "Cross dimers",
+        "Off-target sites")) {
+        expect_equal(sum(grepl(paste0("^  ", name, ".* {2,}"), lines)), 1, info = name)
+    }
+    expect_equal(sum(grepl("^  Binding", lines)), 1)
+    expect_false(any(grepl("^  Reverse primers +-", lines)))
     classes <- result$report$binding$annealing
-    expect_true(any(grepl("^Binding at the annealing temperature", lines)))
     expect_identical(
         classes$strong + classes$medium + classes$weak + classes$unknown,
         sum(result$report$pairs$forward & result$report$pairs$reverse &
             result$report$pairs$amplicon_ok))
-    expect_output(design_summary(result), "Score")
+    shown <- design_summary(result)
+    expect_s3_class(shown, "design_summary")
+    expect_identical(shown$lines, lines)
+    expect_output(print(shown), "Design summary")
+    # one direction: the other row stays, without a value
+    one <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:30, ], "fw", settings)))
+    lines <- design_summary(one, quiet = TRUE)
+    expect_equal(length(lines[grepl("^  Reverse primers +-$", lines)]), 1)
+    expect_equal(length(grep("^  Off-target sites", lines)), 1)
 })
 
 test_that("half of a perfect site is bound at the melting temperature", {
@@ -486,7 +501,7 @@ test_that("the log of a design says how many templates the primers cover", {
 })
 
 test_that("the weight of the binding quality falls as the set grows", {
-    options <- design_options()
+    options <- design_options(settings)
     expect_equal(options$weight.from, 30L)
     expect_equal(options$weight.to, 50L)
     size <- c(1, 29, 30, 40, 50, 90)
@@ -506,7 +521,7 @@ test_that("a set below the first threshold is designed as before", {
         }))
     expect_lt(nrow(result$opti), 20)
     expect_false(any(grepl("A large set", log)))
-    changed <- design_options()
+    changed <- design_options(settings)
     changed$weight.from <- 1000L
     changed$weight.to <- 2000L
     same <- suppressWarnings(suppressMessages(design_primers_native(
@@ -536,23 +551,25 @@ test_that("a large set is designed with more weight on coverage", {
             evaluate_set(r$opti, templates, settings, check = "none")))
         sum(template_coverage(evaluated)$covered)
     }
-    # the mouse set has 20 primers: the weight falls from 10 primers here
-    early <- design_options()
-    early$weight.from <- 10L
-    early$weight.to <- 20L
-    off <- design_options()
+    # the mouse set has about 28 primers: the weight falls from 14 primers here
+    early <- design_options(settings)
+    early$weight.from <- 14L
+    early$weight.to <- 28L
+    off <- design_options(settings)
     off$weight.from <- 1000L
     off$weight.to <- 2000L
     now <- run(early)
     before <- run(off)
-    expect_lt(nrow(now$opti), nrow(before$opti))
+    # the mouse set needs about 28 primers once binding counts at the annealing
+    # temperature: more weight on coverage cannot make it smaller, only no larger
+    expect_lte(nrow(now$opti), nrow(before$opti))
     expect_gte(covered(now), covered(before))
 })
 
 test_that("a large set warns and suggests splitting the templates", {
     data(Ippolito)
     template.df <- leader_templates(template.df)
-    options <- design_options()
+    options <- design_options(settings)
     options$warn.size <- 1L
     warned <- character()
     suppressMessages(withCallingHandlers(
@@ -642,4 +659,24 @@ test_that("the dimers that stay are listed with what dropping would lose", {
         c("p1", "p2", "p3"), c(7, 0, 2), pcr, -100)
     expect_equal(nrow(none), 0)
     expect_length(openPrimeR:::dimer_lines(none, -100), 0)
+})
+
+test_that("the summary lists the off-target primers that stay (P01-10)", {
+    primers <- data.frame(primer = c("a", "b", "c"), sites = c(2L, 0L, 5L),
+        strongest = c(-12.4, NA, -10.1), templates = c(3L, 0L, 7L),
+        product.templates = c(1L, 0L, 2L), competing.templates = c(0L, 0L, 4L),
+        penalty = c(0.5, 0, 2), stringsAsFactors = FALSE)
+    lines <- off_target_lines(list(primers = primers), c(4, 1, 0))
+    expect_match(lines[1], "Off-target primers that stay")
+    # the worst first, a primer without penalty is not listed
+    shown <- grep("^  [a-c]: ", lines, value = TRUE)
+    expect_length(shown, 2)
+    expect_match(shown[1], "^  c: 5 sites down to -10.1 kcal/mol on 7 templates")
+    expect_match(shown[1], "4 where it competes")
+    expect_match(shown[1], "templates lost if dropped: 0")
+    expect_match(shown[2], "templates lost if dropped: 4")
+    expect_true(any(grepl("lowers the yield", lines)))
+    primers$penalty <- 0
+    expect_length(off_target_lines(list(primers = primers), c(4, 1, 0)), 0)
+    expect_length(off_target_lines(NULL, integer(0)), 0)
 })

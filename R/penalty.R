@@ -200,11 +200,21 @@ off_target_penalty <- function(gap, affected, templates, margin = 3,
     beyond * (1 + share)
 }
 
+# A summary of the penalties of a set that does not grow with the set size:
+# the 90th percentile (not the maximum, which a larger set is more likely to
+# exceed) weighted with the mean (P01-09). The worst case stays in the report.
+size_free_worst <- function(x, weight = 0.5) {
+    weight * unname(stats::quantile(x, 0.9, names = FALSE, type = 8)) +
+        (1 - weight) * mean(x)
+}
+
 #' Score of a Primer Set
 #'
 #' \deqn{100 \cdot c \cdot e^{-\lambda Q} \cdot \bar q^{\kappa}}
 #' with the coverage \eqn{c}, the set penalty \eqn{Q} and the mean binding
-#' quality \eqn{\bar q} of the covered templates. The number of primers is not
+#' quality \eqn{\bar q} of the covered templates. \eqn{Q} weighs the 90th
+#' percentile and the mean of the primer penalties, so that it does not grow
+#' with the number of primers (a maximum would). The number of primers is not
 #' part of the score: it is reported next to the lower bound, for the user to
 #' judge. The number is relative to the settings used and not a prediction of
 #' lab results. The weights are provisional until E7-11.
@@ -215,7 +225,8 @@ off_target_penalty <- function(gap, affected, templates, margin = 3,
 #' \code{NA} to leave the term out.
 #' @param extra Further set penalties in units of the tolerance, a named
 #' numeric: melting temperature spread, worst cross dimer, off-target.
-#' @param alpha Weight of the worst primer in \code{Q}.
+#' @param alpha Weight of the high end (the 90th percentile) of the primer
+#' penalties in \code{Q}; the mean has the rest.
 #' @param lambda,kappa Weights of the penalty and quality terms.
 #' @return A list with the \code{score}, its \code{components} (value of each
 #' factor) and \code{lost}, the points lost to each component, which add up to
@@ -224,8 +235,7 @@ off_target_penalty <- function(gap, affected, templates, margin = 3,
 score_primer_set <- function(coverage, penalties, quality = NA_real_,
     extra = numeric(0), alpha = 0.5, lambda = 0.1, kappa = 0.25) {
     n <- length(penalties)
-    q.set <- if (n == 0) 0 else alpha * max(penalties) +
-        (1 - alpha) * mean(penalties)
+    q.set <- if (n == 0) 0 else size_free_worst(penalties, alpha)
     q.set <- q.set + sum(extra)
     parts <- c(coverage = -log(max(coverage, 1e-12)), penalty = lambda * q.set,
         quality = if (is.na(quality)) 0 else -kappa * log(max(quality, 1e-12)))

@@ -146,5 +146,8 @@ test_that("the OAS IGHV primers cover a sample of the templates", {
     sample <- OAS_human_IGHV[sample(nrow(OAS_human_IGHV), 300), ]
     checked <- suppressWarnings(suppressMessages(
         check_constraints(primers, sample, settings)))
-    expect_equal(set_summary(checked)$coverage, 1)
+    # The set was designed with the cutoff of version 1 of the gate (-11
+    # kcal/mol at 37 C); under the rule at the annealing temperature a few
+    # templates are not covered. P01-15 designs the set again.
+    expect_gte(set_summary(checked)$coverage, 0.95)
 })

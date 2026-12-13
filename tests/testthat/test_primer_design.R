@@ -13,7 +13,6 @@ test_that("primer_filtering_constraints", {
     constraints(settings)$melting_temp_diff <- c("min" = 0, "max" = 5)
     constraints(settings)$primer_coverage <- c("min" = 1)
     conOptions(settings)$allowed_mismatches <- 5
-    cvg_constraints(settings) <- list("annealing_DeltaG" = c("max" = -5))
     # evaluate constraints first to have reference values
     active.constraints <- c("primer_length", "gc_clamp", "gc_ratio", 
                             "no_runs", "no_repeats", 

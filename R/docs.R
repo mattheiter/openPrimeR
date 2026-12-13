@@ -591,12 +591,17 @@ NULL
 #' \describe{
 #' \item{\code{use_taq_polymerase}:}{Deprecated: no calculation uses it. Kept
 #' as a logical so that settings of version 1 stay valid.}
-#' \item{\code{annealing_temp}:}{The annealing temperature in Celsius that is to
-#' be used for evaluating the
-#' constraints defined in the \code{\link{ConstraintSettings}} object.
-#' If the annealing temperature field
-#' is not provided, a suitable annealing temperature is automatically computed
-#' using a rule of thumb (i.e. subtracting 5 from the melting temperature).}
+#' \item{\code{annealing_temp} (optional):}{The annealing temperature of the
+#' PCR in Celsius. Binding sites count as coverage if the primer is bound to
+#' half of the site or more at this temperature (\code{min_bound}), and the
+#' binding strength classes of \code{\link{design_summary}} are given for it.
+#' If it is given, a design explores one melting temperature window, in which
+#' the lowest primer melts 5 degrees above it, instead of all windows, which is
+#' faster; the design stops with a message if no primer melts that high. A
+#' melting temperature range below that is overruled with a message. If it is
+#' not provided, it is 5 degrees below the lower end of the
+#' \code{melting_temp_range} of the constraints. Free energies that are
+#' reported stay at 37 degrees Celsius. \code{\link{setup_wizard}} asks for it.}
 #' \item{\code{cycles} (optional):}{Deprecated: no calculation uses it.}
 #' \item{\code{Na_concentration}:}{The molar concentration of monovalent sodium
 #' ions.}
@@ -622,12 +627,11 @@ NULL
 #' respectively.
 #' The following identifiers can be used as coverage constraints:
 #' \describe{
-#' \item{\code{annealing_DeltaG}:}{The desired free energies of annealing for
-#' putative
-#' coverage events between primers and templates, in kcal/mol at 37 degrees
-#' Celsius, computed with the thermodynamics code of Primer3 for the primer and
-#' its binding site. Typically, one would limit the maximally allowed free
-#' energy.}
+#' \item{\code{annealing_DeltaG}:}{No longer a setting: a binding site counts
+#' as coverage if the primer is bound to half of it or more at the annealing
+#' temperature (\code{annealing_temp}, else 5 degrees Celsius below the lower
+#' end of \code{melting_temp_range}). Settings files that name it are read
+#' without it.}
 #' \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
 #' Where a binding region is expressed, which is the default, a binding event
 #' with mismatches counts only if it changes no amino acid. A mismatch that
@@ -680,10 +684,9 @@ NULL
 #'
 #' The following optional fields hold the values of \code{design_primers}.
 #' A settings object that lacks a field takes the default in brackets. The
-#' free energies are in kcal/mol at 37 degrees Celsius. The free energy
-#' cutoff of the coverage is the maximum of the coverage constraint
-#' \code{annealing_DeltaG} (default -11), so that design and evaluation use
-#' the same cutoff.
+#' free energies are in kcal/mol at 37 degrees Celsius. Whether a site counts
+#' as coverage is decided at the annealing temperature, the same for design
+#' and evaluation (see the coverage constraints).
 #' \describe{
 #' \item{amplicon_min, amplicon_max:}{The allowed length of an amplicon in
 #' base pairs (70 and 5000, what standard Taq polymerase manages; a long
@@ -699,12 +702,18 @@ NULL
 #' allowed region counts as off-target binding (-9). Such a site counts against
 #' its primer only if it can give a product and binds less than 3 kcal/mol
 #' more weakly than the primer does on target.}
+#' \item{min_bound:}{The share of a binding site that has to be bound by the
+#' primer at the annealing temperature for the site to count as coverage (0.5,
+#' which is the melting temperature of the site; 0 lets every site count). The
+#' annealing temperature is \code{annealing_temp} of the PCR conditions, or
+#' else 5 degrees Celsius below the lower end of \code{melting_temp_range}.
+#' The free energies that are reported stay at 37 degrees Celsius.}
 #' \item{weak_coverage:}{The binding quality below which a covered template
 #' counts as weakly covered (0.25).}
 #' \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
-#' penalty (0.3), the weight of the binding quality (2), the free energy from
-#' which the binding quality is 1 (-15) and the factor by which a mismatch
-#' lowers it (0.5).}
+#' penalty (0.3), the weight of the binding quality (2), the number of
+#' kcal/mol below the cutoff of the coverage gate from which the binding
+#' quality is 1 (4) and the factor by which a mismatch lowers it (0.5).}
 #' \item{merge_delta:}{How much worse, in units of the tolerance of the penalty,
 #' a degenerate primer may be than the worst primer that it merges (0.5).}
 #' \item{local_iterations, seed:}{The number of rounds of the local search

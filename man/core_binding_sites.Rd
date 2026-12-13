@@ -44,8 +44,9 @@ each site as \code{(3,17)}, in a column \code{positions} of the sites.}
 only counts if it keeps the amino acids.}
 
 \item{gate}{The free energy gate of \code{\link{gate_state}}: a site counts
-only if its free energy at 37 degrees Celsius is at most the cutoff, and its
-last base matches. No gate if the cutoff is \code{NA}.}
+only if its free energy at the temperature of the gate is at most the cutoff
+of the primer, and its last base matches. No gate if the cutoff is
+\code{NA}.}
 }
 \value{
 A list with a data frame \code{sites} (primer and template indices,

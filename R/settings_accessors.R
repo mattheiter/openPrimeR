@@ -301,8 +301,8 @@ setReplaceMethod(
 #' data(Ippolito)
 #' # View all active coverage constraints
 #' cvg_constraints(settings)
-#' # Require a stronger free energy of annealing for a coverage event
-#' cvg_constraints(settings)$annealing_DeltaG <- c("max" = -5)
+#' # Require the last 3 bases of a primer to match
+#' cvg_constraints(settings)$terminal_mismatch_pos <- c("min" = 3)
 #' # View available coverage constraints:
 #' settings
 setGeneric("cvg_constraints<-", function(x, value) standardGeneric("cvg_constraints<-"))
@@ -368,7 +368,7 @@ setReplaceMethod(
 #' # View the active PCR conditions
 #' PCR(settings)
 #' # Evaluate primers with a fixed annealing temperature
-#' PCR(settings)$annealing_temperature <- 50 # celsius
+#' PCR(settings)$annealing_temp <- 50 # celsius
 #' # View available PCR conditions
 #' settings
 setGeneric("PCR<-", function(x, value) standardGeneric("PCR<-"))

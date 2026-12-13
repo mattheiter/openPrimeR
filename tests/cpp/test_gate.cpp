@@ -229,3 +229,59 @@ TEST_CASE("the energy of a site is the same when it is asked for again") {
         }
     }
 }
+
+TEST_CASE("the gate judges at the temperature of its conditions, and a "
+          "degenerate primer has a lower cutoff") {
+    const std::string site_text = "TTTTTTCAGGTGCAGCTGGTGCAGTTTTTT";
+    const std::string primer_text = "CAGGTGCAGCTGGTGCAG";
+    const std::string degenerate_text = "CAGGTGCAGCTGGTGCAR"; // two variants
+    std::vector<openprimer::Template> templates;
+    templates.emplace_back(site_text, "template",
+                           openprimer::Region{0, site_text.size()});
+    const openprimer::TemplateSet set(std::move(templates));
+    openprimer::SearchRules rules;
+    openprimer::ThreadPool pool(1);
+
+    ThermoConditions warm;
+    warm.temperature = 331.15; // 58 C
+    // the energy at the temperature of the conditions: weaker when warmer
+    const double cold_energy = full(primer_text, primer_text);
+    const double warm_energy = full(primer_text, primer_text, warm);
+    CHECK(warm_energy > cold_energy);
+    CHECK(bound(primer_text, primer_text, warm) ==
+          doctest::Approx(warm_energy).epsilon(1e-6));
+
+    const auto passes = [&](const std::string &text,
+                            const ThermoConditions &conditions, double cutoff,
+                            double per_variant) {
+        const std::vector<openprimer::Primer> primers{
+            openprimer::Primer(text, "primer")};
+        const auto found =
+            openprimer::find_sites(primers, set, rules, pool,
+                                   openprimer::Sites::all, std::size_t{1} << 20U);
+        CHECK(!found.empty());
+        openprimer::GateRules gate_rules;
+        gate_rules.max_free_energy = cutoff;
+        gate_rules.per_variant = per_variant;
+        openprimer::BindingGate gate(primers, set, conditions, gate_rules, 1);
+        const double limit = gate.cutoff(0);
+        return std::pair{gate.passes(0, found.front()), limit};
+    };
+    // between the energies at the two temperatures, only the colder passes
+    const double between = (cold_energy + warm_energy) / 2;
+    CHECK(passes(primer_text, {}, between, 0).first);
+    CHECK(!passes(primer_text, warm, between, 0).first);
+    // a degenerate primer shares the primer: its cutoff is lower by
+    // per_variant * ln(2)
+    const auto [ignored, limit] = passes(degenerate_text, {}, -10, 0.5);
+    CHECK(limit == doctest::Approx(-10 - (0.5 * std::log(2.0))));
+    CHECK(openprimer::variant_count(openprimer::Primer(degenerate_text, "p")) ==
+          doctest::Approx(2.0));
+    // the energy of the gate is the stronger of the two structures
+    const std::vector<openprimer::BindingPair> pairs{{primer_text, primer_text}};
+    openprimer::ThreadPool one(1);
+    const auto energies = openprimer::gate_energies(pairs, warm, one);
+    CHECK(energies[0] <= warm_energy + 1e-9);
+    CHECK(energies[0] <=
+          bound(primer_text, primer_text, warm) + 1e-9);
+}

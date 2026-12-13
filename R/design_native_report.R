@@ -137,9 +137,11 @@ off_target_report <- function(opti, template.df, settings, cutoff,
 binding_summary <- function(opti, template.df, settings, options) {
     events <- find_binding_events(opti, template.df, settings)
     binds <- events[events$status == "binds", , drop = FALSE]
+    # the quality counts the free energy at the annealing temperature, from
+    # the cutoff of the primer (0) to `saturation` kcal/mol below it (1)
     quality <- binding_quality(
-        binds$free_energy, binds$mismatches,
-        options$gate, options$saturation, options$mismatch.factor
+        -binds$annealing_margin, binds$mismatches,
+        0, -options$saturation, options$mismatch.factor
     )
     best <- tapply(quality, binds$template, max)
     # a template counts as covered if the set amplifies it: in both
@@ -176,22 +178,6 @@ binding_summary <- function(opti, template.df, settings, options) {
     )
 }
 
-# The annealing temperature of a finished set in C: that of the settings if
-# they name one, otherwise the rule of thumb on the lowest melting temperature
-# of its primers, since the PCR runs at one temperature. NA without any.
-set_annealing_temperature <- function(primer.df, settings) {
-    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
-    given <- given[!is.na(given)]
-    if (length(given) > 0) {
-        return(min(given))
-    }
-    sequences <- c(as.character(primer.df$Forward),
-        as.character(primer.df$Reverse))
-    sequences <- sequences[!is.na(sequences) & sequences != ""]
-    lowest <- native_melting_temperatures(sequences, PCR(settings))$lowest
-    annealing_temp_rule_of_thumb(smallest(lowest))
-}
-
 # The fraction of a site that is bound at `temperature` (C), from the free
 # energy at that temperature (kcal/mol). The concentration enters as in the
 # melting temperature (thal): a quarter of that of the primer, shared by the
@@ -204,37 +190,33 @@ fraction_bound <- function(free_energy, temperature, concentration) {
     stats::plogis(log(constant * concentration / 4))
 }
 
-# How strongly a finished set binds the templates it amplifies, at its
-# annealing temperature: the numbers of strong (90% bound or more), medium and
-# weak (below 50%) templates. A template takes its best primer, and with forward
-# and reverse primers the weaker direction. This only counts: coverage, quality
-# and all reported free energies stay at 37 C. `events` are those that bind.
+# How strongly a finished set binds the templates it amplifies, at the
+# annealing temperature of the gate: the numbers of strong (90% bound or more)
+# and medium templates (a site that binds at all is half bound or more, so
+# none is weak unless the energy at 37 C counts a site that the gate rejects).
+# A template takes its best primer, and with forward and reverse primers the
+# weaker direction. This only counts: all reported free energies stay at
+# 37 C. `events` are those that bind; `amplifying` the covering matrix.
 annealing_classes <- function(events, amplifying, primer.df, template.df,
     settings) {
-    temperature <- set_annealing_temperature(primer.df, settings)
-    if (!is.finite(temperature)) {
+    temperature <- gate_temperature(settings)
+    if (gate_min_bound(settings) == 0) {
         return(NULL)
     }
     row <- match(events$primer, primer.df$ID)
     column <- match(events$template, template.df$ID)
-    keep <- amplifying[cbind(row, column)]
-    events <- events[keep, , drop = FALSE]
-    row <- row[keep]
+    keep <- amplifying[cbind(row, column)] & !is.na(events$annealing_margin)
+    keep[is.na(keep)] <- FALSE
+    # the margin below the cutoff of the primer is RT ln(K c / (4 v)), so the
+    # fraction bound follows from it
+    bound <- stats::plogis(events$annealing_margin[keep] /
+        (gas_constant * convert_temperature(temperature, "K")) +
+        stats::qlogis(gate_min_bound(settings)))
     column <- column[keep]
-    forward <- events$direction == "fw"
-    primers <- ifelse(forward, as.character(primer.df$Forward)[row],
-        as.character(primer.df$Reverse)[row])
-    sites <- substr(as.character(template.df$Sequence)[column], events$start,
-        events$end)
-    sites[!forward] <- core_reverse_complement(sites[!forward])
-    pcr <- PCR(settings)
-    energy <- native_duplex_energies(primers, sites, pcr, temperature)
-    variants <- vapply(primers, sequence_degeneracy, numeric(1))
-    bound <- fraction_bound(energy, temperature,
-        pcr_concentrations(pcr)[6] / variants)
+    direction <- events$direction[keep]
     best <- function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
     # templates in rows, directions in columns; NA for a missing direction
-    per_direction <- tapply(bound, list(column, events$direction), best)
+    per_direction <- tapply(bound, list(column, direction), best)
     per_template <- if (length(bound) == 0) {
         numeric(0)
     } else {
@@ -246,8 +228,45 @@ annealing_classes <- function(events, amplifying, primer.df, template.df,
         strong = sum(known >= 0.9),
         medium = sum(known >= 0.5 & known < 0.9),
         weak = sum(known < 0.5),
-        unknown = sum(is.na(per_template))
+        unknown = sum(colSums(amplifying) > 0) - length(known)
     )
+}
+
+# Lines for the primers that still have an off-target penalty after the repair:
+# the sites and the templates they reach, the templates on which an unintended
+# product could compete with the intended one, and what dropping the primer
+# would cost. Whether to accept them is for the user to decide (P01-10).
+off_target_lines <- function(off, unique, shown = 5) {
+    primers <- off$primers
+    if (is.null(primers) || !any(primers$penalty > 0)) {
+        return(character(0))
+    }
+    left <- primers[primers$penalty > 0, , drop = FALSE]
+    left <- left[order(-left$penalty), , drop = FALSE]
+    some <- utils::head(left, shown)
+    lost <- if (length(unique) == nrow(primers)) {
+        unique[match(some$primer, primers$primer)]
+    } else {
+        rep(NA_real_, nrow(some))
+    }
+    lines <- c("Off-target primers that stay (the repair found no swap that",
+        "  keeps the coverage and lowers the penalty)")
+    lines <- c(lines, vapply(seq_len(nrow(some)), function(i) {
+        x <- some[i, ]
+        sprintf(paste0("  %s: %d sites down to %.1f kcal/mol on %d templates; ",
+            "%d could give a product, %d where it competes with the intended ",
+            "binding; templates lost if dropped: %s"),
+            x$primer, x$sites, x$strongest, x$templates,
+            x$product.templates, x$competing.templates,
+            if (is.na(lost[i])) "unknown" else as.integer(lost[i]))
+    }, character(1)))
+    if (nrow(left) > shown) {
+        lines <- c(lines, paste0("  and ", nrow(left) - shown,
+            " more in result$report$off_target$primers"))
+    }
+    c(lines, paste0("  A competing site lowers the yield of the intended ",
+        "amplicon; a product of another length can appear. Accept them, ",
+        "relax the off-target limit, or drop the primer."))
 }
 
 # The cross dimers that stay in the final set, strongest first: the two primers
@@ -324,9 +343,9 @@ design_score <- function(opti, template.df, settings, options, binding,
     }
     # without an off-target evaluation (off.target = FALSE) there is no term
     off <- off_target$primers$penalty
-    # the worst primer counts most, the mean of all primers a little
+    # the high end of the primers counts most, the mean of all a little
     extra[["off_target"]] <- if (length(off) > 0) {
-        0.75 * max(off) + 0.25 * mean(off)
+        size_free_worst(off, 0.75)
     } else {
         0
     }
@@ -404,9 +423,12 @@ design_explain <- function(prep, uncovered, template.df, options) {
     }
     concentrations <- pcr_concentrations(PCR(prep$settings))
     on <- list(cutoff = options$gate, concentrations = concentrations,
-        max_loop = options$gate.max.loop)
+        max_loop = options$gate.max.loop,
+        temperature = convert_temperature(options$gate.temperature, "K"),
+        per_variant = options$gate.per.variant)
     gated <- sites(on)
-    free <- sites(list(cutoff = NA_real_, concentrations = numeric(7)))
+    free <- sites(list(cutoff = NA_real_, concentrations = numeric(7),
+        temperature = 310.15, per_variant = 0))
     in_region <- function(x) x[x$in_region, , drop = FALSE]
     gated <- in_region(gated)
     free <- in_region(free)
@@ -447,17 +469,22 @@ design_explain <- function(prep, uncovered, template.df, options) {
 
 #' Summary of a Design
 #'
-#' Writes what a design says about itself: the score, for
-#' each direction the number of primers against the greedy size and the lower
-#' bound, the coverage by set size, the templates that stay uncovered and why,
-#' melting window, merges, amplicons, cross dimers, off-target sites and
-#' binding strength.
+#' Writes what a design says about itself in four sections, with one value per
+#' line and the same lines for every design: the score; the coverage (templates
+#' covered and not covered, and how strongly they bind); the primer set (the
+#' number of primers of each direction and the melting temperatures); and the
+#' quality (perfect matches, free energy, cross dimers, off-target sites). A
+#' value that was not evaluated reads \code{not checked}. Details follow only
+#' where there is something to say: cross dimers that stay, templates that stay
+#' uncovered and why, merges, and primers that unintended products compete for.
+#' How the coverage grows with the set size is shown by
+#' \code{\link{plot_primer_subsets}}.
 #'
 #' The number of primers of a direction is followed by what any set of the
 #' candidates needs at least, or by the note that no smaller set covers the
 #' same templates.
 #'
-#' The binding is reported once: the first line counts the covered templates
+#' The binding is reported once: the line counts the covered templates
 #' by how much of their binding sites is bound at the annealing temperature of
 #' the set: \code{strong} at
 #' 90\% or more, \code{weak} below 50\%, \code{medium} in between. The
@@ -480,121 +507,223 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' \code{result$report$dimers$left} (\code{end_a}, \code{end_b}).
 #'
 #' @param result The result of \code{\link{design_primers}}.
-#' @param quiet Whether the text is only returned.
-#' @return The lines of text, invisibly if printed.
+#' @param quiet Whether the lines are only returned, as a character vector.
+#' @return With \code{quiet = TRUE} the lines of text; otherwise, invisibly, an
+#' object of class \code{design_summary}: a list with the elements \code{score},
+#' \code{coverage}, \code{primers} and \code{quality} (the numbers of the
+#' sections) and \code{lines}.
 #' @export
 #' @examples
 #' data(Ippolito)
 #' result <- design_primers(template.df[1:20, ], "fw", settings)
 #' design_summary(result)
 design_summary <- function(result, quiet = FALSE) {
-    report <- result$report
-    out <- new.env()
-    out$lines <- character(0)
-    add <- function(...) {
-        out$lines <- c(out$lines, paste0(...))
-    }
-    if (!is.null(result$score)) {
-        score <- result$score
-        add(
-            "Score ", round(score$score, 1), " of 100, relative to the ",
-            "settings used"
-        )
-    }
-    for (direction in intersect(c("fw", "rev"), names(report))) {
-        one <- report[[direction]]
-        add(
-            if (direction == "fw") "Forward" else "Reverse", " primers: ",
-            one$size, " (", if (one$lower_bound >= one$size) {
-                "no smaller set covers these templates"
-            } else {
-                paste0("any set needs at least ", one$lower_bound)
-            }, "); ", one$coverable, " templates can be covered, ",
-            length(one$uncovered), " are not."
-        )
-        if (!is.null(one$window)) {
-            add(
-                "  Melting temperatures within ", one$window$from, " to ",
-                one$window$to, " C"
-            )
-        }
-        sub <- one$subsets
-        if (nrow(sub) > 0) {
-            marks <- ifelse(sub$exact, "", "*")
-            sizes <- paste0(sub$size, ": ", sub$covered, marks, collapse = ", ")
-            note <- if (all(sub$exact)) "" else "  (* best found, not proven)"
-            add("  Covered by the best subsets: ", sizes, note)
-        }
-        if (!is.null(one$explanation)) {
-            reasons <- table(one$explanation$reason)
-            named <- paste(names(reasons), reasons, sep = " = ")
-            add("  Uncovered templates: ", paste(named, collapse = ", "))
-            advice <- unique(one$explanation$advice)
-            add("  What could be changed: ", paste(advice, collapse = "; "))
-        }
-        if (!is.null(one$merged)) {
-            add("  Merged into degenerate primers: ", nrow(one$merged))
-        }
-    }
-    if (!is.null(report$pairs)) {
-        both <- report$pairs$forward & report$pairs$reverse
-        add(
-            "Pairs: ", sum(both), " templates covered by both directions, ",
-            sum(both & report$pairs$amplicon_ok), " with an allowed amplicon"
-        )
-    }
-    if (!is.null(report$dimers)) {
-        add(
-            "Cross dimers below ", report$dimers$cutoff, " kcal/mol: ",
-            report$dimers$before, " before repair, ", report$dimers$final,
-            " in the final set"
-        )
-        for (line in dimer_lines(report$dimers$left,
-                report$dimers$cutoff)) {
-            add(line)
-        }
-    }
-    if (!is.null(report$off_target)) {
-        add(
-            "Off-target sites that bind at ", report$off_target$cutoff,
-            " kcal/mol: ", report$off_target$sites, "; likely products: ",
-            report$off_target$products
-        )
-        repair <- report$off_target$repair
-        if (!is.null(repair) && repair$flagged.before > 0) {
-            add(
-                "Primers that unintended products compete for: ",
-                repair$flagged.after, " (", repair$flagged.before,
-                " before repair)"
-            )
-        }
-    }
-    if (!is.null(report$binding)) {
-        binding <- report$binding
-        classes <- binding$annealing
-        if (!is.null(classes)) {
-            add(
-                "Binding at the annealing temperature (",
-                round(classes$temperature, 1), " \u00b0C): ", classes$strong,
-                if (classes$strong == 1) " template" else " templates",
-                " strong, ", classes$medium, " medium, ", classes$weak,
-                " weak", if (classes$unknown > 0) {
-                    paste0(", ", classes$unknown, " not computed")
-                }
-            )
-        }
-        add(
-            "  Perfect matches ", round(100 * binding$perfect), "%; free ",
-            "energy at 37 \u00b0C: median ", round(binding$median_energy, 1),
-            ", range ", round(binding$energy_range[1], 1), " to ",
-            round(binding$energy_range[2], 1), " kcal/mol"
-        )
-    }
+    sections <- summary_sections(result)
+    lines <- summary_lines(sections)
     if (!quiet) {
-        writeLines(out$lines)
-        return(invisible(out$lines))
+        writeLines(lines)
+        return(invisible(structure(c(sections, list(lines = lines)),
+            class = "design_summary")))
     }
-    out$lines
+    lines
+}
+
+#' @export
+print.design_summary <- function(x, ...) {
+    writeLines(x$lines)
+    invisible(x)
+}
+
+# The numbers of the design summary, one element per section.
+summary_sections <- function(result) {
+    report <- result$report
+    directions <- intersect(c("fw", "rev"), names(report))
+    binding <- report$binding
+    one <- report[[directions[1]]]
+    # covered: by both directions with an allowed amplicon if the binding is known
+    covered <- if (!is.null(binding$covered)) {
+        sum(binding$covered)
+    } else if (!is.null(one)) {
+        one$coverable
+    } else {
+        NA_integer_
+    }
+    total <- if (!is.null(binding$covered)) {
+        length(binding$covered)
+    } else if (!is.null(one)) {
+        one$coverable + length(one$uncovered)
+    } else {
+        NA_integer_
+    }
+    unique <- binding$unique
+    primers <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
+        x <- report[[direction]]
+        if (is.null(x)) {
+            return(NULL)
+        }
+        list(
+            size = x$size, lower_bound = x$lower_bound,
+            minimal = x$lower_bound >= x$size, window = x$window,
+            merged = if (!is.null(x$merged)) nrow(x$merged),
+            explanation = x$explanation
+        )
+    })
+    list(
+        score = if (!is.null(result$score)) result$score$score,
+        coverage = list(
+            covered = covered, total = total,
+            not_covered = total - covered, binding = binding$annealing
+        ),
+        primers = primers, unique = unique,
+        quality = list(
+            perfect = binding$perfect, median_energy = binding$median_energy,
+            energy_range = binding$energy_range,
+            dimers = report$dimers, off_target = report$off_target
+        )
+    )
+}
+
+# The text of the design summary: sections with one value per line, the same
+# lines for every design; what was not evaluated reads "not checked".
+summary_lines <- function(sections) {
+    row <- function(name, value) paste0("  ", format(name, width = 26), value)
+    na_dash <- function(x) if (is.null(x)) "-" else x
+    out <- character(0)
+    add <- function(...) out <<- c(out, ...)
+    add("Design summary")
+    add(row("Score", if (is.null(sections$score)) {
+        "not computed"
+    } else {
+        sprintf("%.1f of 100", sections$score)
+    }))
+    cov <- sections$coverage
+    add("", "Coverage")
+    add(row("Templates covered", if (is.na(cov$covered)) {
+        "not computed"
+    } else {
+        sprintf("%d of %d", cov$covered, cov$total)
+    }))
+    add(row("Not covered", if (is.na(cov$not_covered)) {
+        "-"
+    } else {
+        cov$not_covered
+    }))
+    classes <- cov$binding
+    add(row(
+        if (is.null(classes)) {
+            "Binding"
+        } else {
+            sprintf("Binding at %s \u00b0C", format(round(classes$temperature)))
+        },
+        if (is.null(classes)) {
+            "not checked"
+        } else {
+            paste(c(
+                if (classes$strong > 0) paste(classes$strong, "strong"),
+                if (classes$medium > 0) paste(classes$medium, "medium"),
+                if (classes$weak > 0) paste(classes$weak, "weak"),
+                if (classes$unknown > 0) paste(classes$unknown, "not computed")
+            ), collapse = ", ")
+        }
+    ))
+    add("", "Primer set")
+    for (direction in c("fw", "rev")) {
+        x <- sections$primers[[direction]]
+        add(row(
+            paste(if (direction == "fw") "Forward" else "Reverse", "primers"),
+            if (is.null(x)) {
+                "-"
+            } else {
+                sprintf("%d   (%s)", x$size, if (x$minimal) {
+                    "no smaller set covers these templates"
+                } else {
+                    paste("no set can have fewer than", x$lower_bound)
+                })
+            }
+        ))
+    }
+    windows <- vapply(c("fw", "rev"), function(direction) {
+        w <- sections$primers[[direction]]$window
+        if (is.null(w)) "" else sprintf("%s to %s", w$from, w$to)
+    }, "")
+    names(windows) <- c("forward", "reverse")
+    windows <- windows[windows != ""]
+    add(row("Melting temperature", if (length(windows) == 0) {
+        "not checked"
+    } else if (length(unique(windows)) == 1 || length(windows) == 1) {
+        sprintf("%s \u00b0C", windows[[1]])
+    } else {
+        sprintf("%s \u00b0C", paste(names(windows), windows, collapse = ", "))
+    }))
+    q <- sections$quality
+    add("", "Quality")
+    add(row("Perfect matches", if (is.null(q$perfect)) {
+        "not checked"
+    } else {
+        sprintf("%d%%", round(100 * q$perfect))
+    }))
+    add(row("Free energy at 37 \u00b0C", if (is.null(q$median_energy)) {
+        "not checked"
+    } else {
+        sprintf(
+            "median %.1f, range %.1f to %.1f kcal/mol", q$median_energy,
+            q$energy_range[1], q$energy_range[2]
+        )
+    }))
+    d <- q$dimers
+    add(row("Cross dimers", if (is.null(d)) {
+        "not checked"
+    } else {
+        sprintf(
+            "%d below %s kcal/mol (%d before repair)", d$final, d$cutoff,
+            d$before
+        )
+    }))
+    o <- q$off_target
+    add(row("Off-target sites", if (is.null(o)) {
+        "not checked"
+    } else {
+        sprintf(
+            "%d binding at %s kcal/mol, %d likely products", o$sites, o$cutoff,
+            o$products
+        )
+    }))
+    # details, only where there is something to say
+    details <- character(0)
+    if (!is.null(d) && !is.null(d$left) && nrow(d$left) > 0) {
+        details <- c(details, "Cross dimers that stay",
+            dimer_lines(d$left, d$cutoff))
+    }
+    for (direction in c("fw", "rev")) {
+        x <- sections$primers[[direction]]
+        if (!is.null(x$explanation)) {
+            reasons <- table(x$explanation$reason)
+            details <- c(details, sprintf(
+                "Templates not covered by the %s primers",
+                if (direction == "fw") "forward" else "reverse"
+            ), paste0("  ", paste(names(reasons), reasons, sep = " = ",
+                collapse = ", ")), paste0("  What could be changed: ",
+                paste(unique(x$explanation$advice), collapse = "; ")))
+        }
+        if (!is.null(x$merged)) {
+            details <- c(details, sprintf(
+                "%s primers merged into degenerate primers: %d",
+                if (direction == "fw") "Forward" else "Reverse", x$merged
+            ))
+        }
+    }
+    repair <- o$repair
+    if (!is.null(repair) && repair$flagged.before > 0) {
+        details <- c(details, sprintf(
+            "Primers that unintended products compete for: %d (%d before repair)",
+            repair$flagged.after, repair$flagged.before
+        ))
+    }
+    details <- c(details, off_target_lines(o, sections$unique))
+    if (length(details) > 0) {
+        add("", "Details", paste0("  ", details))
+    }
+    out
 }
 
 # what the design says about itself: sizes, bound, subsets and what is left
@@ -944,7 +1073,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     binding <- gate(summary_of())
     shown <- c("mean_quality", "perfect", "median_energy", "energy_range",
-        "saturated", "weak", "annealing")
+        "saturated", "weak", "annealing", "covered", "unique")
     reports$binding <- binding[shown]
     reports$dimers$left <- dimer_leftovers(final, ordered, opti$ID,
         binding$unique, PCR(settings), options$cross.dimer)
