@@ -52,7 +52,7 @@ create_report(result$opti, Mus_musculus_IGHV, "report.html", settings,
               used.settings = result$used_constraints)
 ```
 
-The following sections explain the steps. If you know openPrimeR 1, read the vignette "Migrating from openPrimeR 1 to openPrimeR 2" first. For binding regions, see "Where the primers bind"; for a complete design from the sequences of a database to a primer set, see "Primers for antibody genes: from IMGT to a designed set".
+The following sections explain the steps. If you know openPrimeR 1, read the vignette [Migrating from openPrimeR 1 to openPrimeR 2](migration_v1_to_v2.html) first. For binding regions, see [Where the primers bind](binding_regions.html); for complete designs from the sequences of a database to a primer set, see the guides listed under [Want to learn more?](#want-to-learn-more).
 
 # What openPrimeR answers
 
@@ -569,6 +569,20 @@ plot_primer_binding_regions(primer.data, template.data)
 The plot reveals that only the primers from Scheid et al. mostly bind in the target region, while the other primer sets all bind outside the target region. Moreover, since we have evaluated the primers allowing for off-target binding, we find that the forward primers from Glas et al. do not seem to target the 5' region of the templates but are rather spread along the length of the templates, a property that would be detrimental when trying to amplify complete antibody cDNA.
 
 # Want to learn more?
+
+Each of the following guides takes one use case from the source of the sequences to a designed primer set. They are
+the other vignettes of the package; `vignette("name", package = "openPrimeR")` opens one from R.
+
+| Use case | Guide |
+|---|---|
+| Forward primers for human antibody genes (IGHV, IGKV, IGLV), from IMGT to a designed set | [Primers for antibody genes: from IMGT to a designed set](antibody_genes.html) |
+| Forward primers for the mouse IGHV genes, and how the size of a set depends on the leaders | [A forward primer set for the mouse IGHV genes: size against coverage](mouse_ighv.html) |
+| Forward primers for the human T cell receptor beta V genes, with the binding regions from an annotation file | [A forward primer set for the human T cell receptor beta V genes](tcr_genes.html) |
+| Primers that amplify a whole viral gene: VP1 of two enteroviruses, pol of HIV-1 | [Primer sets for whole viral genes: VP1 of two enteroviruses and pol of HIV-1](viral_genes.html) |
+| One primer set that detects Lassa virus on two diverse segments | [Detecting Lassa virus: one primer set for two diverse segments](lassa_virus.html) |
+| A large template set: FR1 primers for 19,464 observed antibody sequences | [Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV sequences](oas_ighv.html) |
+| Setting the binding regions in different ways | [Where the primers bind](binding_regions.html) |
+| Moving from openPrimeR 1 | [Migrating from openPrimeR 1 to openPrimeR 2](migration_v1_to_v2.html) |
 
 For brevity's sake, we did not provide explanations and examples for all possible uses of the package. If you would like to learn more about how you can use openPrimeR, please see the help pages of its functions.
 

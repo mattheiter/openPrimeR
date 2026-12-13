@@ -38,6 +38,8 @@
 - New vignette "Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV
   sequences" (vignettes/oas_ighv.Rmd): evaluates the designed set of the OAS_human_IGHV data set (a design takes about 20
   minutes on 4 cores).
+- The main vignette lists the guides for the use cases (antibody, mouse, T cell receptor, viral genes, Lassa virus, OAS) with
+  links to them, in the section "Want to learn more?".
 - design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
   the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
   nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves
