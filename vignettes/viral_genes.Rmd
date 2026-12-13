@@ -1,0 +1,245 @@
+---
+title: "Primers to amplify a viral gene: regions anchored at both ends"
+author: "Matthias Heiter"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Primers to amplify a viral gene: regions anchored at both ends}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
+    fig.width = 7, fig.height = 4)
+library(openPrimeR)
+quiet <- function(x) suppressWarnings(suppressMessages(x))
+```
+
+This guide designs primers that amplify a whole viral gene, from its first to its last base, for three genes that
+people want to amplify and sequence: the VP1 gene of two enteroviruses (coxsackievirus A10 and enterovirus A71) and the
+pol gene of HIV-1 subtype B. It is the other end of the scale from the guides for antibody and T cell receptor genes:
+there the primers bind in a leader that is not part of the product, with the freedom to choose where; here the primers
+must start at the first base of the gene and end at the last one, because the product is the gene.
+
+# 1. Data and goal
+
+**Who needs these primers.** You have RNA of a virus, from a patient sample or a culture, and want the sequence of one
+gene: for typing the virus, for tracking an outbreak or for testing a drug resistance. RT-PCR makes a product of the
+whole gene, which is then sequenced or cloned.
+
+**Why these genes.**
+
+* **VP1 of enteroviruses.** VP1 is a protein of the capsid, the shell of the virus. It carries sites that antibodies
+  recognize and it is where the viruses of the genus differ most from each other, so the sequence of VP1 is used for
+  *typing*: which type, and within a type which genotype, a virus is. Coxsackievirus A10 (CVA10) and enterovirus A71
+  (EV-A71) cause hand, foot and mouth disease; EV-A71 can cause severe disease of the nervous system. A primer
+  set for VP1 has to cope with the variation among the genotypes of a type.
+* **pol of HIV-1.** The pol gene codes for the protease, the reverse transcriptase and the integrase, which are the
+  targets of antiretroviral drugs. Mutations in these genes make the virus resistant to a drug, so the pol gene is
+  sequenced to guide the choice of a therapy (genotypic resistance testing). The gene is about 3 kb long, and HIV is
+  one of the most variable viruses, so this is the hard case: 901 sequences of subtype B.
+
+**Anchored regions.** The gene is amplified as a whole, so the forward primer starts at the first base of the gene and
+the reverse primer ends at the last base: the region is *anchored* at both ends. Only the length of the primer
+varies, within the limits of the settings. Because the gene is expressed (and the product is translated in a
+vector, or compared as protein), a mismatch of a primer counts only if it does not change an amino acid.
+
+**What this guide does not show: lab validation.** The primers designed here with openPrimeR 2 have **not** been
+validated experimentally. The design is computational, and the coverage is the coverage of the sequences of GenBank.
+
+# 2. Templates and region annotation
+
+## Where the sequences come from
+
+The sequences are annotated coding sequences from complete genomes in NCBI Nucleotide (GenBank), retrieved on
+2026-12-08: the VP1 gene of coxsackievirus A10 (106 different sequences, 894 nt), of enterovirus A71 (144 sequences,
+888 to 894 nt) and the pol gene of HIV-1 subtype B (901 sequences, 2,991 to 3,039 nt, with the stop codon). Identical
+sequences were taken once, and the IDs are the GenBank accessions. They ship with the package as FASTA files and
+as data sets. A FASTA file of the sequences of a gene is all you need:
+
+```{r files}
+grep("(VP1|pol)_templates", example_file(), value = TRUE)
+```
+
+```{r read}
+templates <- lapply(
+    c(CVA10 = "Coxsackievirus_A10_VP1", EV_A71 = "Enterovirus_A71_VP1",
+        HIV_1_pol = "HIV1_subtype_B_pol"),
+    function(name) {
+        quiet(read_templates(example_file(sprintf("%s_templates.fasta", name))))
+    })
+data.frame(set = names(templates), templates = vapply(templates, nrow, integer(1)),
+    shortest = vapply(templates, function(x) min(nchar(x$Sequence)), integer(1)),
+    longest = vapply(templates, function(x) max(nchar(x$Sequence)), integer(1)))
+```
+
+## Setting the binding regions
+
+With no further information, `assign_binding_regions()` anchors the regions: the forward primer at the first base of
+each template and the reverse primer at the last. The primer is as long as the settings allow, so the region reaches
+as far from the end as a primer can be long. `Allowed_End_fw` is not a choice: it is how far a primer can reach from the start.
+
+```{r regions}
+templates <- lapply(templates, function(x) quiet(assign_binding_regions(x)))
+head(as.data.frame(templates$CVA10)[, c("ID", "Allowed_Start_fw", "Allowed_End_fw",
+    "Allowed_Start_rev", "Allowed_End_rev", "Anchored_fw", "Anchored_rev")], 3)
+```
+
+The data sets of the package, `Coxsackievirus_A10_VP1`, `Enterovirus_A71_VP1` and `HIV1_subtype_B_pol`, are exactly
+these (`data(HIV1_subtype_B_pol)`). The templates have to start at the first and end at the last base of the gene,
+or the primers would not sit at the ends of the gene. If your sequences carry more (a 5' or 3' untranslated region),
+tell `assign_binding_regions()` where the coding sequence is with `coding.start` and `coding.end`.
+
+**The reading frame.** A mismatch that does not change an amino acid is accepted, so openPrimeR has to know the reading
+frame of the gene. It takes `coding.start` if given, else a `reading.frame`, else the only frame without a stop codon.
+These sequences are from the first base of the gene, so the frame is the first one, and it is found from the sequence.
+
+`check_templates()` looks at the templates before the design:
+
+```{r check_templates}
+lapply(templates, check_templates, direction = "both")
+```
+
+The notes ask whether the templates start with a start codon. Here they do not: VP1 is cut out of the polyprotein of
+the virus and pol out of the protein of gag and pol, so the gene starts inside a longer reading frame, and not with
+ATG. That is as it should be. A template that ends unlike the others, or ambiguous bases, are findings that the
+design takes as they come.
+
+## With your own sequences
+
+Prepare the sequences of one gene, from the first to the last base. A gene downloaded from GenBank as a coding
+sequence (CDS) has this form. Remove the sequences with N or with a large gap, keep one of identical sequences, and
+check the templates as shown. If you want primers outside the gene (in the untranslated regions), see "Where the
+primers bind" for the other ways to set the region.
+
+# 3. Design settings
+
+We use the preset for a design with Taq polymerase, `A_Taq_PCR_design`:
+
+```{r settings}
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+coverage_rules <- cvg_constraints(settings)
+limits <- constraints(settings)
+data.frame(
+    setting = c("mismatches allowed", "binding free energy at most (kcal/mol)",
+        "mismatches count from this position at the 3' end",
+        "primer length", "GC ratio", "melting temperature (C)",
+        "longest amplicon (bp)"),
+    value = c(conOptions(settings)$allowed_mismatches,
+        coverage_rules$annealing_DeltaG[["max"]],
+        coverage_rules$terminal_mismatch_pos[["min"]],
+        paste(limits$primer_length, collapse = " to "),
+        paste(limits$gc_ratio, collapse = " to "),
+        paste(limits$melting_temp_range, collapse = " to "),
+        conOptions(settings)$amplicon_max))
+```
+
+* **Mismatches and amino acids.** The gene is expressed, so a binding site with a mismatch counts only if the mismatch
+  changes no amino acid (the `amino_acid_rule`), up to `r conOptions(settings)$allowed_mismatches` mismatches.
+  A primer covers a template only if it binds with a free energy of at most
+  `r coverage_rules$annealing_DeltaG[["max"]]` kcal/mol.
+* **Amplicon.** A product from the first to the last base is as long as the gene, so the limit for the length of the
+  amplicon (`amplicon_max`) must be above the length of the longest template: `r max(vapply(templates, function(x)
+  max(nchar(x$Sequence)), integer(1)))` bases for the longest, pol of HIV-1. The preset allows
+  `r conOptions(settings)$amplicon_max`, enough for these genes. A gene longer than the limit has to be set up with a
+  higher limit, or no template can give an amplicon. A long product needs a suitable polymerase.
+* **Both directions, 16 sequences per primer, all templates.** The design is for the forward and the reverse
+  primers (`"both"`); a primer may contain ambiguous bases and stand for up to 16 sequences; the set has to cover
+  every template.
+* **Off-target binding.** It is evaluated, reported and in the score (the default `off.target = TRUE`): a primer that
+  binds elsewhere in the sequences, apart from its region, can make an unwanted product. Because we amplify a gene
+  from a sample, and not a single sequence, that is a point of the design.
+
+# 4. Design and outcome
+
+```{r design}
+designs <- lapply(templates, function(x) {
+    quiet(design_primers(x, "both", settings, required.cvg = 1, max.degen = 16))
+})
+checked <- Map(function(design, x) {
+    quiet(check_constraints(design$opti, x, settings))
+}, designs, templates)
+overview <- do.call(rbind, lapply(names(designs), function(name) {
+    primers <- designs[[name]]$opti
+    data.frame(set = name, templates = nrow(templates[[name]]),
+        forward = sum(primers$Direction == "fw"),
+        reverse = sum(primers$Direction == "rev"),
+        coverage = round(set_summary(checked[[name]])$coverage, 3),
+        score = round(designs[[name]]$score$score, 1))
+}))
+overview
+```
+
+The three designs take seconds in all. The coverage is the share of templates that the set covers.
+
+## Two enteroviruses
+
+```{r summary_eva71}
+design_summary(designs$EV_A71)
+```
+
+For EV-A71 the set is small, a handful of primers on each side. The line "Covered by the best subsets" is the curve of
+coverage against set size: the first primer covers most templates, and the last ones are there for a few outliers.
+
+```{r primers_eva71}
+primer_coverage(checked$EV_A71)[, c("primer", "n_covered", "n_unique", "mean_mismatches")]
+```
+
+`n_covered` is the number of templates that a primer covers, `n_unique` the number that only it covers. A primer with
+many templates serves the main genotypes; a primer with one template is there for an outlier. Because
+the gene must be amplified from its ends, the primers have no choice of position, so a template with a sequence
+unlike the others at the ends needs a primer of its own.
+
+Where the primers bind (the shaded windows are the binding regions, at the two ends of the gene):
+
+```{r binding_eva71, fig.height = 4}
+plot_primer_binding_regions(checked$EV_A71, templates$EV_A71)
+```
+
+For coxsackievirus A10 the design does not cover all templates:
+
+```{r summary_cva10}
+design_summary(designs$CVA10)
+uncovered(checked$CVA10)
+```
+
+Two templates stay uncovered, one with no binding site within the allowed mismatches and one that binds too weakly.
+The design names the limit of the melting temperature as what stopped it: the primers that would cover them were
+rejected by that limit ("What could be changed: relax the limit melting_lowest"). This is the cost of anchoring: a
+primer at the end of a gene has no choice of position. The choices are to relax the limit or to leave the templates
+out; a primer set outside the limits of the settings is for the expert to judge.
+
+## HIV-1 pol: a hard case
+
+```{r summary_hiv}
+design_summary(designs$HIV_1_pol)
+```
+
+The set has `r sum(designs$HIV_1_pol$opti$Direction == "fw")` forward and
+`r sum(designs$HIV_1_pol$opti$Direction == "rev")` reverse primers for 901 sequences of one subtype, more than for the
+enteroviruses, and it does not cover every template:
+
+```{r uncovered_hiv}
+table(uncovered(checked$HIV_1_pol)$reason)
+```
+
+All of them bind only outside the allowed region: the region demands the first or the last base, and the only site of
+the primers on these templates is shifted from it. We do not look at the cause here. The design itself says that for 6
+templates of the forward and 17 of the reverse side the primers that would cover them were rejected by a limit of the
+settings, the melting temperature among them.
+
+The design also reports the off-target sites of the primers, which the viral designs evaluate by default:
+
+```{r offtarget_hiv}
+report <- design_summary(designs$HIV_1_pol)
+report[grep("Off-target|Primers that", report)]
+```
+
+# 5. What to keep in mind
+
+* Anchoring the primers at the ends of the gene is the rule if the product is the gene. If you only want the sequence
+  of the gene, primers in the regions around it are another way; "Where the primers bind" shows how to set them.
+* The coverage is the coverage of the sequences of GenBank. A virus that evolves quickly gives new sequences that the
+  set does not cover.
+* No primers of this guide have been tested in the lab.

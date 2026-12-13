@@ -22,6 +22,8 @@
   Lassa_virus_settings.xml in the showcase folder.
 - New vignette "Primers for T cell receptor genes: binding regions from an annotation file" (vignettes/tcr_genes.Rmd): a
   design for the human TRBV genes with the leader read from the GFF3 file of the showcase data.
+- New vignette "Primers to amplify a viral gene: regions anchored at both ends" (vignettes/viral_genes.Rmd): designs for
+  the VP1 gene of coxsackievirus A10 and enterovirus A71 and the pol gene of HIV-1 subtype B.
 - design_primers() has the new argument off.target (default TRUE) that replaces repair.off.target. It is a switch for
   the whole off-target binding: TRUE evaluates it, repairs it, reports it and counts it in the score; FALSE computes
   nothing, reports nothing and leaves it out of the score (a detection assay that does not care about it also saves
