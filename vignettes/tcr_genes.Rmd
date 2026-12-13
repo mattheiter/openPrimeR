@@ -47,7 +47,9 @@ comparison with sets of others.
 
 The templates are the coding sequences of the human TRBV genes of Ensembl (<https://www.ensembl.org>), retrieved with
 BioMart on 2026-12-08 from the human gene set, biotype `TR_V_gene` (the functional V gene segments of the T cell
-receptor). Please cite Ensembl if you use them. Only sequences that
+receptor). The query asks BioMart for the coding sequence, the gene name and the transcript ID of every gene of this
+biotype, and a second query for the exons of each transcript, to find the first coding exon. Of the sequences, those
+of the TRBV genes are kept. Please cite Ensembl if you use them. Only sequences that
 
 * start with the start codon ATG,
 * have unambiguous bases, and
