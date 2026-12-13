@@ -31,7 +31,7 @@
   in data-raw/oas_ighv/ and data-raw/OAS_human_IGHV.R. Please cite OAS and the studies when you use it.
 - New vignette "A forward primer set for the human T cell receptor beta V genes" (vignettes/tcr_genes.Rmd): a
   design for the human TRBV genes with the leader read from the GFF3 file of the showcase data.
-- New vignette "Primers to amplify a viral gene: regions anchored at both ends" (vignettes/viral_genes.Rmd): designs for
+- New vignette "Primer sets for whole viral genes: VP1 of two enteroviruses and pol of HIV-1" (vignettes/viral_genes.Rmd): designs for
   the VP1 gene of coxsackievirus A10 and enterovirus A71 and the pol gene of HIV-1 subtype B.
 - New vignette "A forward primer set for the mouse IGHV genes: size against coverage" (vignettes/mouse_ighv.Rmd): a
   leader design for the mouse IGHV genes, compared by the coverage against the size of the set with the human IGHV genes.
