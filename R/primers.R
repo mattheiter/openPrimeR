@@ -1207,6 +1207,31 @@ pair_primers <- function(primer.df, template.df) {
     return(out.df)
 }
 
+# what was given in place of the object that a function takes
+class_hint <- function(x) {
+    if (is(x, "Primers")) {
+        "This is a set of primers."
+    } else if (is(x, "Templates")) {
+        "This is a set of templates."
+    } else if (is.list(x) && is(x[["opti"]], "Primers")) {
+        "This is the result of a design; its primers are in $opti."
+    } else {
+        paste0("This is an object of class '", class(x)[1], "'.")
+    }
+}
+
+# the format of a file to write: as given, or else from the file name
+output_format <- function(fname, ftype) {
+    if (is.null(ftype)) {
+        is.csv <- grepl("\\.csv$", fname, ignore.case = TRUE)
+        return(if (is.csv) "CSV" else "FASTA")
+    }
+    if (length(ftype) == 0 || !is.character(ftype)) {
+        stop("'ftype' must be \"FASTA\" or \"CSV\".", call. = FALSE)
+    }
+    match.arg(toupper(ftype)[1], c("FASTA", "CSV"))
+}
+
 #' @rdname Output
 #' @name Output
 #' @aliases write_primers
@@ -1228,10 +1253,14 @@ pair_primers <- function(primer.df, template.df) {
 #' write_primers(primer.df, fname.fasta, variants = TRUE)
 #' # Store primers as CSV
 #' fname.csv <- tempfile("my_primers", fileext = ".csv")
-#' write_primers(primer.df, fname.csv, "CSV")
-write_primers <- function(primer.df, fname, ftype = c("FASTA", "CSV"),
+#' write_primers(primer.df, fname.csv)
+write_primers <- function(primer.df, fname, ftype = NULL,
                           variants = FALSE) {
-    ftype <- match.arg(ftype)
+    if (!is(primer.df, "Primers")) {
+        stop("Please supply a 'Primers' object. ", class_hint(primer.df),
+            call. = FALSE)
+    }
+    ftype <- output_format(fname, ftype)
     if (ftype == "FASTA") {
         has <- function(x) !is.na(x) & x != ""
         fw.idx <- which(has(primer.df$Forward))
@@ -1259,9 +1288,10 @@ write_primers <- function(primer.df, fname, ftype = c("FASTA", "CSV"),
         }
         write_fasta(seqs, labels, fname)
     } else if (ftype == "CSV") {
+        if (isTRUE(variants)) {
+            warning("'variants' applies to FASTA files only.", call. = FALSE)
+        }
         write.csv(primer.df, file = fname, row.names = FALSE)
-    } else {
-        warning("Unknown filetype: ", ftype)
     }
 }
 #' Direction of Primers.

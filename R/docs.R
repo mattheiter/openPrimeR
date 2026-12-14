@@ -112,7 +112,9 @@ NULL
 #'
 #' @param primer.df An object of class \code{Primers}.
 #' @param fname The path to the output file.
-#' @param ftype A character vector giving the type of the file.
+#' @param ftype The format of the file, \code{"FASTA"} or \code{"CSV"}. By
+#' default (\code{NULL}) it follows from the file name: a name that ends in
+#' \code{.csv} is written as CSV, every other one as FASTA.
 #' This can either be "FASTA" or "CSV" (default: "FASTA").
 #' @param template.df An object of class \code{Templates}.
 #' @param settings A \code{DesignSettings} object to be stored to disk.

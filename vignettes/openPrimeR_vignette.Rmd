@@ -506,9 +506,9 @@ To compare existing primer sets, it is necessary to precompute all constraints o
 
 ```{r writing_comparison_data, message = FALSE, warning = FALSE}
 primer.xml <- tempfile("my_primers", fileext =".csv")
-write_primers(constraint.df, primer.xml, "CSV")
+write_primers(constraint.df, primer.xml)
 template.xml <- tempfile("my_templates", fileext = ".csv")
-write_templates(constraint.df, template.xml, "CSV")
+write_templates(template.df, template.xml)
 ```
 
 For the following example, we will simply load primers and templates that are shipped with the openPrimeR package:

@@ -1,4 +1,7 @@
 ## Version 1.99.2
+- write_primers() and write_templates() take the format from the file name (`.csv` is CSV, everything else FASTA) if
+  `ftype` is not given, and stop if the object is not a set of primers or templates. Before, a `.csv` without `ftype` held
+  FASTA, and a design result gave an empty file.
 - read_templates() no longer sets a binding region (it was the first and the last 30 bases, without saying so), because
   where primers bind follows from what is to be expressed. Set it with assign_binding_regions(), or with the arguments
   `fw.region` and `rev.region`; `regions = c(1, 30)` gives the former regions. design_primers() and

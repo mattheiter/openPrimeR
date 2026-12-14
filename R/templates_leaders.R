@@ -543,17 +543,19 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
 #' write_templates(template.df, fname.fasta)
 #' # Store templates as CSV
 #' fname.csv <- tempfile("my_templates", fileext = ".csv")
-#' write_templates(template.df, fname.csv, "CSV")
-write_templates <- function(template.df, fname, ftype = c("FASTA", "CSV")) {
-    ftype <- match.arg(ftype)
+#' write_templates(template.df, fname.csv)
+write_templates <- function(template.df, fname, ftype = NULL) {
+    if (!is(template.df, "Templates")) {
+        stop("Please supply a 'Templates' object. ", class_hint(template.df),
+            call. = FALSE)
+    }
+    ftype <- output_format(fname, ftype)
     if (ftype == "FASTA") {
         seqs <- template.df$Sequence
         labels <- template.df$ID
         write_fasta(seqs, as.character(labels), fname)
     } else if (ftype == "CSV") {
         write.csv(template.df, file = fname, row.names = FALSE)
-    } else {
-        warning("Unknown filetype: ", ftype)
     }
 }
 

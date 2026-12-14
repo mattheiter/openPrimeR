@@ -10,7 +10,7 @@
 \alias{write_templates}
 \title{Output Functionalities.}
 \usage{
-write_primers(primer.df, fname, ftype = c("FASTA", "CSV"), variants = FALSE)
+write_primers(primer.df, fname, ftype = NULL, variants = FALSE)
 
 create_coverage_xls(primer.df, template.df, fname, settings)
 
@@ -26,14 +26,16 @@ create_report(
 
 write_settings(settings, fname)
 
-write_templates(template.df, fname, ftype = c("FASTA", "CSV"))
+write_templates(template.df, fname, ftype = NULL)
 }
 \arguments{
 \item{primer.df}{An object of class \code{Primers}.}
 
 \item{fname}{The path to the output file.}
 
-\item{ftype}{A character vector giving the type of the file.
+\item{ftype}{The format of the file, \code{"FASTA"} or \code{"CSV"}. By
+default (\code{NULL}) it follows from the file name: a name that ends in
+\code{.csv} is written as CSV, every other one as FASTA.
 This can either be "FASTA" or "CSV" (default: "FASTA").}
 
 \item{variants}{Whether to write every unambiguous variant of a degenerate
@@ -121,7 +123,7 @@ write_primers(primer.df, fname.fasta)
 write_primers(primer.df, fname.fasta, variants = TRUE)
 # Store primers as CSV
 fname.csv <- tempfile("my_primers", fileext = ".csv")
-write_primers(primer.df, fname.csv, "CSV")
+write_primers(primer.df, fname.csv)
 
 data(Ippolito)
 primer.df <- check_constraints(primer.df, template.df, settings)
@@ -166,5 +168,5 @@ fname.fasta <- tempfile("my_templates", fileext = ".fasta")
 write_templates(template.df, fname.fasta)
 # Store templates as CSV
 fname.csv <- tempfile("my_templates", fileext = ".csv")
-write_templates(template.df, fname.csv, "CSV")
+write_templates(template.df, fname.csv)
 }

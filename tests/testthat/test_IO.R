@@ -207,3 +207,38 @@ test_that("plain FASTA headers become identifiers without the '>'", {
     ids <- as.data.frame(suppressWarnings(read_templates(file)))$ID
     expect_equal(ids, c("A1", "B2 note"))
 })
+
+test_that("the format of a file follows from its name", {
+    data(Ippolito, envir = environment())
+    csv <- tempfile(fileext = ".CSV")
+    fasta <- tempfile(fileext = ".fasta")
+    write_primers(primer.df, csv)
+    back <- read_primers(csv)
+    expect_equal(as.character(back$ID), as.character(primer.df$ID))
+    expect_equal(back$Forward, primer.df$Forward)
+    write_primers(primer.df, fasta)
+    back <- read_primers(fasta, "_fw", "_rev")
+    expect_equal(as.character(back$ID), as.character(primer.df$ID))
+    expect_equal(back$Forward, primer.df$Forward)
+    write_templates(template.df[1:5, ], csv)
+    back <- read_templates(csv)
+    expect_equal(back$ID, template.df$ID[1:5])
+    expect_equal(back$Allowed_End_fw, template.df$Allowed_End_fw[1:5])
+    write_templates(template.df[1:5, ], fasta)
+    back <- read_templates(fasta)
+    expect_equal(back$ID, template.df$ID[1:5])
+    expect_equal(back$Sequence, template.df$Sequence[1:5])
+    # a format that is given wins, in any letter case
+    write_primers(primer.df, csv, "fasta")
+    expect_true(startsWith(readLines(csv, n = 1), ">"))
+    expect_error(write_primers(primer.df, csv, "xlsx"), "FASTA")
+})
+
+test_that("only primers and templates are written", {
+    data(Ippolito, envir = environment())
+    file <- tempfile(fileext = ".csv")
+    expect_error(write_primers(list(opti = primer.df), file), "\\$opti")
+    expect_error(write_primers(template.df, file), "set of templates")
+    expect_error(write_templates(primer.df, file), "set of primers")
+    expect_false(file.exists(file))
+})
