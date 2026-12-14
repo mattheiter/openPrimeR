@@ -931,6 +931,7 @@ setMethod("plot_primer_binding_regions",
     } else {
         list(list(dir = direction, rel = relation, label = NULL))
     }
+    templates <- lapply(templates, whole_regions)
     collected <- binding_site_panels(primers, templates, views, group,
         region.names)
     plot.df <- collected$sites

@@ -15,9 +15,8 @@ shared_templates <- function(behind = "", count = 6) {
     on.exit(unlink(path))
     writeLines(c(rbind(paste0(">t", seq_len(count)), sequences)), path)
     templates <- suppressWarnings(suppressMessages(read_templates(path)))
-    templates$Allowed_Start_fw <- 1L
-    templates$Allowed_End_fw <- 70L
-    templates
+    assign_binding_regions(templates, regions = c(1, 70),
+        expressed.rev = FALSE)
 }
 
 design <- function(templates, off.target) {

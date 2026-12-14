@@ -96,8 +96,7 @@ greedy_cover_size <- function(primer, template) {
 #' @export
 #' @examples
 #' data(Ippolito)
-#' template.df <- assign_binding_regions(template.df, fw = c(1, 60),
-#'     rev = c(1, 60))
+#' template.df <- assign_binding_regions(template.df, regions = c(1, 60))
 #' suggest_binding_regions(template.df[1:20, ], "fw", win.len = 18,
 #'     mismatches = 1, extend = 20, step = 20)
 suggest_binding_regions <- function(template.df, direction = c("fw", "rev"),
@@ -106,6 +105,12 @@ suggest_binding_regions <- function(template.df, direction = c("fw", "rev"),
     direction <- match.arg(direction)
     if (!methods::is(template.df, "Templates")) {
         stop("Please supply a valid template data frame.")
+    }
+    if (length(unset_directions(template.df, direction)) != 0) {
+        stop("No ", direction_words[[direction]], " binding region is set. ",
+            "Set the stretch in which to look for intervals first, for ",
+            "example assign_binding_regions(templates, regions = c(1, 100)).",
+            call. = FALSE)
     }
     sequences <- toupper(as.character(template.df$Sequence))
     n.bases <- nchar(sequences)

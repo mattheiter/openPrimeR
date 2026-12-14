@@ -282,6 +282,10 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' description of all possible constraints and their options, please
 #' consider the \code{\link{ConstraintSettings}} documentation.
 #'
+#' If the templates have no binding region for a direction of the primers, the
+#' whole template is taken as the binding region, with a warning (see
+#' \code{\link{assign_binding_regions}}).
+#'
 #' @param v1.columns Whether to keep the comma-separated columns of version 1
 #' on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
 #' \code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
@@ -315,6 +319,7 @@ check_constraints <- function(primer.df, template.df, settings,
     if (!is(template.df, "Templates")) {
         stop("Please input a valid 'Templates' object for 'template.df'.")
     }
+    template.df <- evaluation_regions(template.df, primer.df)
     mode.directionality <- get_analysis_mode(primer.df)
     # only allow active.constraints for which a setting exists
     ok.constraints <- active.constraints %in% names(constraints(settings))

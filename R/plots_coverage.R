@@ -675,6 +675,7 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
     if (covers_nothing(primer.df)) {
         return(NULL)
     }
+    template.df <- whole_regions(template.df)
     d <- get_plot_primer_data(primer.df, template.df, identifier = identifier, relation = relation)
     # region annotation:
     y.val <- 0.05 * nrow(d)

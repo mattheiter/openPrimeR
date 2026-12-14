@@ -62,7 +62,11 @@ test_that("the showcase data sets are templates with binding regions", {
         expect_s4_class(templates, "Templates")
         expect_equal(nrow(templates), sets[[name]], info = name)
         expect_false(anyNA(templates$Allowed_Start_fw), info = name)
-        expect_false(anyNA(templates$Allowed_End_rev), info = name)
+        # the sets with a leader have no region for reverse primers
+        leader <- name %in% c("Homo_sapiens_TRBV", "Mus_musculus_IGHV",
+            "OAS_human_IGHV")
+        expect_equal(unset_directions(templates),
+            if (leader) "rev" else character(0), info = name)
         expect_false(any(duplicated(templates$ID)), info = name)
     }
 })

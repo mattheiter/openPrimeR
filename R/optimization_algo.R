@@ -27,6 +27,10 @@
 #' you can set "Greedy"; "ILP" is deprecated and also uses the greedy
 #' algorithm, since the integer linear programs were removed.
 #'
+#' Every direction to design needs a binding region in the templates (see
+#' \code{\link{assign_binding_regions}}); without one, \code{design_primers}
+#' stops and shows the choices.
+#'
 #' If \code{settings} is omitted, the configuration stored by
 #' \code{\link{setup_wizard}} is used, or else the settings shipped with the
 #' package; a message says which. A stored maximal degeneracy applies when
@@ -158,6 +162,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (!is(template.df, "Templates")) {
         stop("Please supply a valid template data frame.")
     }
+    template.df <- require_regions(template.df, mode.directionality)
     input_checks <- run_template_checks(template.df, mode.directionality,
         check)
     check_template_count(nrow(template.df))

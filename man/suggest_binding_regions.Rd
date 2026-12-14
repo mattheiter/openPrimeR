@@ -74,8 +74,7 @@ one, and \code{coverage} the share of all templates that the first
 }
 \examples{
 data(Ippolito)
-template.df <- assign_binding_regions(template.df, fw = c(1, 60),
-    rev = c(1, 60))
+template.df <- assign_binding_regions(template.df, regions = c(1, 60))
 suggest_binding_regions(template.df[1:20, ], "fw", win.len = 18,
     mismatches = 1, extend = 20, step = 20)
 }

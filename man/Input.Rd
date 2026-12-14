@@ -22,8 +22,8 @@ read_templates(
   id.column = NULL,
   rm.keywords = NULL,
   remove.duplicates = FALSE,
-  fw.region = c(1, 30),
-  rev.region = c(1, 30),
+  fw.region = NULL,
+  rev.region = NULL,
   gap.char = "-",
   run = NULL
 )
@@ -75,12 +75,13 @@ whose headers contain any of the keywords.}
 
 \item{fw.region}{The positional interval from the template 5' end specifying
 the
-binding sites for forward primers. The default \code{fw.region} is set to
-the first 30 bases of the templates.}
+binding sites for forward primers, for example \code{c(1, 30)}. By default
+(\code{NULL}) no region is set: where the primers may bind follows from what
+is to be expressed, see \code{\link{assign_binding_regions}}.}
 
 \item{rev.region}{The positional interval from the template 3' end specifying
-the binding sites for reverse primers. The default \code{rev.region}
-is set to the last 30 bases of the templates.}
+the binding sites for reverse primers (\code{c(1, 30)} are the last 30
+bases). By default (\code{NULL}) no region is set.}
 
 \item{gap.char}{The character in the input file representing gaps.
 Gaps are automatically removed upon input and the default character is "-".}
@@ -193,8 +194,11 @@ the input arguments \code{hdr.structure}, \code{delim}, \code{id.column},
 \code{rev.region}, \code{gap.character}, and \code{run} are utilized.
 Most importantly, \code{hdr.structure} and \code{delim} should
 match the FASTA header structure.
-To learn more about setting the primer binding regions, consider the
-\code{\link{assign_binding_regions}} function.
+The templates have no binding regions unless \code{fw.region} or
+\code{rev.region} are given or they are set with
+\code{\link{assign_binding_regions}}. \code{\link{design_primers}} needs a
+region for every direction that it designs; an evaluation without a region
+takes the whole template and warns.
 In contrast, when a CSV file is loaded with \code{read_templates},
 the data are loaded without performing any modifications because the CSV file
 should represent an object of class \code{\link{Templates}}, which 

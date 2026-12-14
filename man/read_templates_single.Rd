@@ -11,8 +11,8 @@ read_templates_single(
   id.column = NULL,
   rm.keywords = NULL,
   remove.duplicates = FALSE,
-  fw.region = c(1, 30),
-  rev.region = c(1, 30),
+  fw.region = NULL,
+  rev.region = NULL,
   gap.character = "-",
   run = NULL
 )

@@ -204,6 +204,10 @@ are defined in \code{settings} can be computed. For a detailed
 description of all possible constraints and their options, please
 consider the \code{\link{ConstraintSettings}} documentation.
 
+If the templates have no binding region for a direction of the primers, the
+whole template is taken as the binding region, with a warning (see
+\code{\link{assign_binding_regions}}).
+
 \code{primer_significance} computes the significance by comparing
 the total count of fulfilled and failed constraints
 with the corresponding counts of primer sets from the literature.

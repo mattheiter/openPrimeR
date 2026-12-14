@@ -316,8 +316,11 @@ parse_header <- function(hdr, delim, hdr.str, id.column) {
 #' \code{rev.region}, \code{gap.character}, and \code{run} are utilized.
 #' Most importantly, \code{hdr.structure} and \code{delim} should
 #' match the FASTA header structure.
-#' To learn more about setting the primer binding regions, consider the
-#' \code{\link{assign_binding_regions}} function.
+#' The templates have no binding regions unless \code{fw.region} or
+#' \code{rev.region} are given or they are set with
+#' \code{\link{assign_binding_regions}}. \code{\link{design_primers}} needs a
+#' region for every direction that it designs; an evaluation without a region
+#' takes the whole template and warns.
 #' In contrast, when a CSV file is loaded with \code{read_templates},
 #' the data are loaded without performing any modifications because the CSV file
 #' should represent an object of class \code{\link{Templates}}, which 
@@ -345,8 +348,8 @@ parse_header <- function(hdr, delim, hdr.str, id.column) {
 #' mixed.files <- c(csv.file, fasta.file)
 #' template.data <- read_templates(mixed.files)
 read_templates <- function(fname, hdr.structure = NULL, delim = NULL, id.column = NULL, 
-                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = c(1,30), 
-                           rev.region = c(1,30), gap.char = "-", run = NULL) {
+                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = NULL, 
+                           rev.region = NULL, gap.char = "-", run = NULL) {
 
     if (length(fname) > 1) {
         template.df <- read_templates_multiple(fname, 
@@ -396,11 +399,14 @@ read_templates_csv <- function(fname) {
                     "primer_coverage", "primer_coverage_fw", 
                     "primer_coverage_rev")
     c.cols <- char.cols[char.cols %in% colnames(templates)]
-    templates[, c.cols] <- apply(templates[, c.cols], 2, as.character)
+    templates[c.cols] <- lapply(templates[c.cols], as.character)
     n.cols <- num.cols[num.cols %in% colnames(templates)]
-    templates[, n.cols] <- apply(templates[,n.cols], 2, as.numeric)
+    templates[n.cols] <- lapply(templates[n.cols], as.numeric)
     # set NA to empty string for character columns since "" is converted to NA by write.csv()
-    templates[, c.cols][is.na(templates[, c.cols])] <- c("") 
+    templates[c.cols] <- lapply(templates[c.cols], function(x) {
+        x[is.na(x)] <- ""
+        x
+    })
     templates <- try(Templates(templates), silent = TRUE)
     if (is(templates, "try-error")) {
     error_message <- attr(templates, "condition")$message
@@ -445,8 +451,8 @@ read_templates_csv <- function(fname) {
 #' @return An object of class \code{Templates}.
 #' @keywords internal
 read_templates_single <- function(template.file, hdr.structure = NULL, delim = NULL, id.column = NULL, 
-                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = c(1,30), 
-                           rev.region = c(1,30), gap.character = "-", run = NULL) {
+                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = NULL, 
+                           rev.region = NULL, gap.character = "-", run = NULL) {
     template.df <- try(read_templates_fasta(template.file, hdr.structure, 
                        delim, id.column, rm.keywords, remove.duplicates, 
                        fw.region, rev.region, gap.character, run), silent = TRUE)
@@ -513,8 +519,8 @@ read_templates_single <- function(template.file, hdr.structure = NULL, delim = N
 #' @return A list containing objects of class \code{Templates}.
 #' @keywords internal
 read_templates_multiple <- function(filenames,  hdr.structure = NULL, delim = NULL, id.column = NULL, 
-                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = c(1,30), 
-                           rev.region = c(1,30), gap.character = "-", run = NULL) {
+                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = NULL, 
+                           rev.region = NULL, gap.character = "-", run = NULL) {
     data <- lapply(filenames, function(x) read_templates_single(x,
             hdr.structure = hdr.structure, delim = delim, 
             id.column = id.column, rm.keywords = rm.keywords,
@@ -551,8 +557,8 @@ read_templates_multiple <- function(filenames,  hdr.structure = NULL, delim = NU
 #' hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 #' template.df <- read_templates(fasta.file, hdr.structure, "|", "GROUP")
 read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL, id.column = NULL, 
-                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = c(1,30), 
-                           rev.region = c(1,30), gap.character = "-", run = NULL) {
+                           rm.keywords = NULL, remove.duplicates = FALSE, fw.region = NULL, 
+                           rev.region = NULL, gap.character = "-", run = NULL) {
     allowed.nts <- c(tolower(names(IUPAC_CODE_MAP)), gap.character)
     seqs <- my_read_fasta(fasta.file, allowed.nts)
     if (is.null(seqs)) {
@@ -626,10 +632,15 @@ read_templates_fasta <- function(fasta.file, hdr.structure = NULL, delim = NULL,
             d <- d[-idx,]
         }
     }
-    # add default binding regions:
     d$Sequence <- ungap_sequence(d$InputSequence, gap.character)
-    default.leaders <- create_uniform_leaders(fw.region, rev.region, d, gap.character)
-    d <- cbind(d, default.leaders)
+    # the region columns always exist; without a choice of the user they are empty
+    given <- list(fw = fw.region, rev = rev.region)
+    unset <- names(given)[lengths(given) == 0]
+    first.base <- c(1, 1)
+    regions <- create_uniform_leaders(
+        if ("fw" %in% unset) first.base else fw.region,
+        if ("rev" %in% unset) first.base else rev.region, d, gap.character)
+    d <- clear_regions(cbind(d, regions), unset)
     d$Run <- run
     # re-order:
     last.cols <- c("Sequence", "InputSequence", "Run")

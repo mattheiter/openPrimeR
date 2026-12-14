@@ -249,6 +249,7 @@ get_initial_primers <- function(sample, template.df, primer.lengths,
         cluster.mismatches < -1 || cluster.mismatches > 4) {
         stop("'cluster.mismatches' has to be -1 (no merging) or between 0 and 4.")
     }
+    template.df <- require_regions(template.df, mode.directionality)
     primer.set <- create_initial_primer_set(template.df, primer.lengths, mode.directionality, 
         sample, allowed.region.definition, init.algo, max.degen, conservation, updateProgress,
         cluster.mismatches)

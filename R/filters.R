@@ -32,6 +32,7 @@ filter_primers <- function(primer.df, template.df, settings,
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
+    template.df <- evaluation_regions(template.df, primer.df)
     # the cheap constraints first, so that the expensive ones only see what is
     # left; constraints that depend on the set last
     active.constraints <- order_by_cost(active.constraints)

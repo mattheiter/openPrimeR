@@ -62,11 +62,12 @@
 #' @param remove.duplicates Whether duplicate sequence shall be removed.
 #' @param fw.region The positional interval from the template 5' end specifying
 #' the
-#' binding sites for forward primers. The default \code{fw.region} is set to
-#' the first 30 bases of the templates.
+#' binding sites for forward primers, for example \code{c(1, 30)}. By default
+#' (\code{NULL}) no region is set: where the primers may bind follows from what
+#' is to be expressed, see \code{\link{assign_binding_regions}}.
 #' @param rev.region The positional interval from the template 3' end specifying
-#' the binding sites for reverse primers. The default \code{rev.region}
-#' is set to the last 30 bases of the templates.
+#' the binding sites for reverse primers (\code{c(1, 30)} are the last 30
+#' bases). By default (\code{NULL}) no region is set.
 #' @param gap.char The character in the input file representing gaps.
 #' Gaps are automatically removed upon input and the default character is "-".
 #' @param run An identifier for the set of template sequences. By default,

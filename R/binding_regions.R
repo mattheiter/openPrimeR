@@ -196,8 +196,12 @@ validate_binding_regions <- function(template.df, direction = c("fw", "rev"),
     status <- rep.int("ok", length(start))
     missing <- is.na(start) | is.na(end) | length.of < 1
     from.end <- if (direction == "fw") start else width - end
-    center <- stats::median(from.end[!missing])
-    spread <- max(stats::mad(from.end[!missing]), 1)
+    center <- 0
+    spread <- 1
+    if (!all(missing)) {
+        center <- stats::median(from.end[!missing])
+        spread <- max(stats::mad(from.end[!missing]), 1)
+    }
     outlying <- !missing & abs(from.end - center) > outliers * spread
     short <- !missing & !is.null(min.length) & length.of < min.length
     status[outlying] <- "outlying"
@@ -216,7 +220,10 @@ validate_binding_regions <- function(template.df, direction = c("fw", "rev"),
             call. = FALSE)
     }
     have <- paste0(sum(!missing), " of ", length(status),
-        " templates have a region, ", range_text(length.of[!missing]), " nt")
+        " templates have a region")
+    if (!all(missing)) {
+        have <- paste0(have, ", ", range_text(length.of[!missing]), " nt")
+    }
     summary <- c(have, paste0("Status: ", count_text(status)))
     result_table(result, paste0("Binding region validation (", direction, ")"),
         summary)

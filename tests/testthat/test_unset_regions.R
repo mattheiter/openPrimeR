@@ -1,0 +1,113 @@
+context("Templates without a binding region")
+
+quiet <- function(x) suppressWarnings(suppressMessages(x))
+
+# 12 templates as they are read, without a region
+plain_templates <- function() {
+    data(Ippolito, envir = environment())
+    file <- tempfile(fileext = ".fasta")
+    on.exit(unlink(file))
+    sub <- template.df[1:12, ]
+    writeLines(c(rbind(paste0(">t", 1:12), sub$Sequence)), file)
+    read_templates(file)
+}
+
+test_that("read_templates() sets no region without a choice", {
+    templates <- plain_templates()
+    expect_s4_class(templates, "Templates")
+    expect_true(validObject(templates))
+    expect_equal(unset_directions(templates), c("fw", "rev"))
+    expect_true(all(templates$Allowed_fw == "" & templates$Allowed_rev == ""))
+    expect_output(print(templates), "Forward binding region: not set")
+    # a region that is given is set, the other one is not
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">a", strrep("ACGT", 20)), file)
+    one <- read_templates(file, fw.region = c(1, 30))
+    expect_equal(c(one$Allowed_Start_fw, one$Allowed_End_fw), c(1, 30))
+    expect_equal(unset_directions(one), "rev")
+})
+
+test_that("a region sets only the direction that was given", {
+    templates <- plain_templates()
+    set <- openPrimeR:::without_deprecation(
+        assign_binding_regions(templates, fw = c(1, 40)))
+    expect_equal(unset_directions(set), "rev")
+    set <- assign_binding_regions(templates)
+    expect_length(unset_directions(set), 0)
+})
+
+test_that("unset regions survive a CSV file, also for one template", {
+    templates <- plain_templates()
+    for (n in c(12, 1)) {
+        file <- tempfile(fileext = ".csv")
+        sub <- templates[seq_len(n), ]
+        utils::write.csv(as.data.frame(sub), file, row.names = FALSE)
+        back <- read_templates(file)
+        expect_equal(unset_directions(back), c("fw", "rev"))
+        expect_equal(back$Allowed_fw, rep("", n))
+        expect_equal(back$Sequence, sub$Sequence)
+    }
+})
+
+test_that("a design without a region stops and names the choices", {
+    data(Ippolito)
+    templates <- plain_templates()
+    expect_error(design_primers(templates, "fw", settings),
+        "assign_binding_regions\\(templates\\)")
+    expect_error(design_primers(templates, "fw", settings),
+        "expressed.fw = FALSE")
+    expect_error(get_initial_primers("x", templates, c(18, 18), "fw"),
+        "No binding region is set for forward primers")
+    forward <- clear_regions(assign_binding_regions(templates), "rev")
+    expect_error(design_primers(forward, "both", settings),
+        "mode.directionality = \"fw\"", fixed = TRUE)
+})
+
+test_that("the direction that is not designed needs no region", {
+    data(Ippolito)
+    both <- assign_binding_regions(plain_templates())
+    run <- function(x) {
+        quiet(design_primers(x, "fw", settings, max.degen = 1))$opti$Forward
+    }
+    expect_equal(run(clear_regions(both, "rev")), run(both))
+})
+
+test_that("an evaluation takes the whole template and warns once", {
+    data(Ippolito)
+    templates <- plain_templates()
+    set <- primer.df[1:3, ]
+    found <- capture_warnings(
+        checked <- suppressMessages(
+            check_constraints(set, templates, settings)))
+    expect_equal(sum(grepl("No binding region is set", found)), 1)
+    expect_match(found[grepl("No binding", found)], "for forward primers")
+    whole <- whole_regions(templates)
+    expect_equal(whole$Allowed_fw, templates$Sequence)
+    wanted <- quiet(check_constraints(set, whole, settings))
+    expect_equal(checked$primer_coverage, wanted$primer_coverage)
+    expect_gt(sum(checked$primer_coverage), 0)
+    found <- capture_warnings(suppressMessages(
+        evaluate_set(set, templates, settings)))
+    expect_equal(sum(grepl("No binding region is set", found)), 1)
+    # no warning if the direction of the primers has a region
+    found <- capture_warnings(suppressMessages(
+        check_constraints(set, clear_regions(template.df[1:12, ], "rev"),
+            settings)))
+    expect_false(any(grepl("No binding region", found)))
+    plot <- plot_primer_binding_regions(checked, templates)
+    expect_s3_class(plot, "ggplot")
+})
+
+test_that("functions that need a region say that there is none", {
+    templates <- plain_templates()
+    expect_error(suggest_binding_regions(templates, "fw"),
+        "No forward binding region is set")
+    expect_error(adjust_binding_regions(templates, c(-10, 5), NULL),
+        "no forward binding region")
+    expect_warning(checked <- validate_binding_regions(templates, "fw"),
+        "12 missing")
+    expect_true(all(checked$status == "missing"))
+    notes <- check_templates(templates, "fw")
+    expect_true(any(notes$check == "regions" & notes$severity == "note"))
+    expect_false(any(notes$severity == "error"))
+})

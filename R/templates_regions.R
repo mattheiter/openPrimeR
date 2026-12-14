@@ -145,7 +145,13 @@ adjust_binding_regions <- function(template.df, region.fw, region.rev) {
     if (missing(region.rev)) {
         region.rev <- NULL
     }
-    cols <- c("Allowed_Start_fw", "Allowed_End_fw", "Allowed_Start_rev", "Allowed_End_rev")
+    given <- c(fw = length(region.fw) != 0, rev = length(region.rev) != 0)
+    unset <- unset_directions(template.df, names(given)[given])
+    if (length(unset) != 0) {
+        stop("There is no ", paste(direction_words[unset], collapse = " or "),
+            " binding region to adjust. Set it with assign_binding_regions().",
+            call. = FALSE)
+    }
     if (length(region.fw) != 0) {
         if (length(region.fw) != 2) {
             stop("'region.fw' wasn't an interval.")

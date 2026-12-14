@@ -1,4 +1,13 @@
 ## Version 1.99.2
+- read_templates() no longer sets a binding region (it was the first and the last 30 bases, without saying so), because
+  where primers bind follows from what is to be expressed. Set it with assign_binding_regions(), or with the arguments
+  `fw.region` and `rev.region`; `regions = c(1, 30)` gives the former regions. design_primers() and
+  get_initial_primers() stop if a direction to design has no region and show the choices. check_constraints(),
+  evaluate_set(), filter_primers() and result_tables() take the whole template and warn. The data sets
+  Homo_sapiens_TRBV, Mus_musculus_IGHV and OAS_human_IGHV have no region for reverse primers any more, where it was that
+  default. design_wizard() offers the region `gene` (the whole template is expressed) and takes it by default if the
+  templates have no region.
+- read_templates() reads CSV files with a single template.
 - New compare_designs(): designs of the same templates made under different conditions, named and checked each against
   its own settings, with an overview table and the data that get_comparison_table(), plot_cvg_vs_set_size() and
   plot_constraint_fulfillment() take. The mouse IGHV vignette compares three designs with it.

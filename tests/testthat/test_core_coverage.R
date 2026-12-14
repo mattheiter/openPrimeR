@@ -158,7 +158,7 @@ test_that("coverage of a published primer set is the same as in v1", {
     fasta <- data("templates", "Homo_sapiens_IGL_functional_exon.fasta")
     # v1 reports every site of its search, whatever it does to the amino acids
     templates <- assign_binding_regions(read_templates(fasta),
-        expressed.fw = FALSE, expressed.rev = FALSE)
+        regions = c(1, 30), expressed.fw = FALSE, expressed.rev = FALSE)
     csv <- data("comparison", "primer_sets", "IGL", "IGL_openPrimeR2017.csv")
     primers <- read_primers(csv)
     primers <- primers[primers$Direction == "fw", ]
@@ -178,7 +178,7 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
     fasta <- shipped_data("templates",
         "Homo_sapiens_IGL_functional_exon.fasta")
     # expressed regions, as by default
-    templates <- read_templates(fasta)
+    templates <- read_templates(fasta, fw.region = c(1, 30))
     assign <- function(x, ...) suppressWarnings(assign_binding_regions(x, ...))
     templates <- assign(templates, expressed.fw = TRUE)
     csv <- shipped_data("comparison", "primer_sets", "IGL",

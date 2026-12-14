@@ -25,6 +25,9 @@ templates <- read_templates(file)
 nrow(templates)
 ```
 
+`read_templates()` sets no binding region. As long as a direction has none, `design_primers()` stops for it, and an
+evaluation takes the whole template as the region and says so in a warning.
+
 # 1. The question first
 
 Ask what you want to express.
@@ -158,7 +161,7 @@ choose among windows, never to move a region that biology has fixed.
 the allowed region, because every position of the region offers candidate primers. If you have thousands of templates
 and primers may sit anywhere in a wide region (for example the whole of a framework region), rank the region first:
 `suggest_binding_regions()` is much cheaper than a design. Give it the wide region, take the best-ranked intervals and
-design in them: pass the interval to `assign_binding_regions()` (a `fw` range or a table of regions). The ranking is a proxy: it counts how
+design in them: pass the interval to `assign_binding_regions()` (`regions = list(fw = c(first, last))` or a table of regions). The ranking is a proxy: it counts how
 few single windows cover the templates, and it ignores melting temperatures, dimers and the other constraints. Compare
 the best interval with the whole region in a design on a random subset of the templates before you rely on it, and
 keep the whole region when you need the best set that the allowed region can give.
@@ -184,6 +187,10 @@ head(validate_binding_regions(windows, "fw"), 3)
   refused.
 
 # 7. Coming from openPrimeR 1
+
+Version 1 gave the templates a region when it read them: the first and the last 30 bases. Version 2 does not, because
+such a region fits hardly any experiment. Set it yourself, or write `assign_binding_regions(templates, regions = c(1, 30))`
+to get what version 1 did.
 
 The region FASTA file and the arguments `fw` and `rev` as intervals still work, so version 1 scripts run, but they give a
 deprecation notice. They are replaced by the table (`regions =`) for windows, by one interval for all templates

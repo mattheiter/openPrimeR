@@ -25,9 +25,10 @@ templates <- quiet(read_templates(
     file.path(work, "oas_human_ighv_openprimer.fasta")))
 fr1_end <- as.integer(sub(".*fr1_end=([0-9]+).*", "\\1", templates$Header))
 stopifnot(!anyNA(fr1_end), all(fr1_end <= templates$Sequence_Length))
-templates$Expressed_fw <- FALSE
-templates$Allowed_Start_fw <- 1L
-templates$Allowed_End_fw <- fr1_end
+# the first framework region, which the primer replaces, is not expressed
+regions <- data.frame(template = templates$ID, direction = "fw", start = 1L,
+    end = fr1_end, expressed = FALSE)
+templates <- quiet(assign_binding_regions(templates, regions = regions))
 # the IGHV family (OAS annotation, family= of the header) is the group
 templates$Group <- sub(".*family=([^ ]+).*", "\\1", templates$Header)
 OAS_human_IGHV <- templates # nolint: object_name_linter.

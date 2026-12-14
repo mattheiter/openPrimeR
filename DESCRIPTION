@@ -82,6 +82,7 @@ Collate:
     'check_stop_codons.R'
     'check_templates.R'
     'coding.R'
+    'compare_designs.R'
     'con_annealing_temperature.R'
     'con_dimerization.R'
     'con_melting_temperature.R'
@@ -112,7 +113,6 @@ Collate:
     'penalty.R'
     'plots_common.R'
     'plots_comparison.R'
-    'compare_designs.R'
     'settings.R'
     'plots_constraints.R'
     'plots_coverage.R'
@@ -131,6 +131,7 @@ Collate:
     'subset_selection.R'
     'templates_leaders.R'
     'templates_regions.R'
+    'unset_regions.R'
     'update_objects.R'
     'zzz.R'
 Config/roxygen2/version: 8.1.2

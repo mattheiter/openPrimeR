@@ -16,18 +16,25 @@ make_question <- function(key, text, default = NA, type = "text",
 region_questions <- function(direction, has_region) {
     name <- if (direction == "fw") "forward" else "reverse"
     key <- function(prefix) paste0(prefix, "_", direction)
-    modes <- c("keep", "interval", "motif", "leader", "suggest")
+    modes <- c("keep", "gene", "interval", "motif", "leader", "suggest")
+    gene_text <- if (direction == "fw") {
+        "start at the first base of the template"
+    } else {
+        "end at the last base of the template"
+    }
     mode_text <- paste("Binding region of the", name, "primers")
     mode_intro <- paste0(
         "Binding region of the ", name, " primers:\n",
         "  keep: the regions already in the templates\n",
+        "  gene: the whole template is expressed, the primers ", gene_text,
+        "\n",
         "  interval: first and last position, the same for all templates\n",
         "  motif: a primer or IUPAC sequence located in each template\n",
         "  leader: a FASTA file with the regions\n",
         "  suggest: the best intervals, ranked by achievable coverage")
     motif_text <- paste("Motif or primer (IUPAC) that locates the", name,
         "region")
-    default <- if (has_region) "keep" else "interval"
+    default <- if (has_region) "keep" else "gene"
     first <- paste("First position of the", name, "region")
     last <- paste("Last position of the", name, "region")
     leader <- paste("FASTA file with the", name, "regions")
@@ -77,14 +84,13 @@ wizard_suggestion <- function(templates, direction, has, ask) {
 
 # one direction's region from the answers
 wizard_region <- function(templates, direction, ask, ask_file = ask) {
-    column <- paste0("Allowed_Start_", direction)
-    has <- column %in% names(templates) && !all(is.na(templates[[column]]))
+    has <- length(unset_directions(templates, direction)) == 0
     questions <- region_questions(direction, has)
     mode <- ask(questions$mode)
     if (mode == "keep" && !has) {
         message("The templates have no ", direction, " binding region; ",
-            "using an interval.")
-        mode <- "interval"
+            "taking the whole template as expressed.")
+        mode <- "gene"
     }
     region <- list(mode = mode, value = NULL)
     if (mode == "interval") {
@@ -112,7 +118,7 @@ wizard_region <- function(templates, direction, ask, ask_file = ask) {
 
 # the argument of assign_binding_regions for a region
 region_anchor <- function(templates, region, direction) {
-    if (is.null(region) || region$mode == "keep") {
+    if (is.null(region) || region$mode %in% c("keep", "gene")) {
         return(NULL)
     }
     if (region$mode == "motif") {
@@ -135,10 +141,18 @@ wizard_apply_regions <- function(templates, regions, expressed) {
         templates <- without_deprecation(
             assign_binding_regions(templates, rev = second))
     }
+    modes <- vapply(regions, function(region) region$mode, character(1))
     flag <- function(direction) {
-        if (is.null(regions[[direction]])) NULL else expressed
+        chosen <- direction %in% names(modes) && modes[[direction]] != "gene"
+        if (chosen) expressed else NULL
     }
-    set_coding_columns(templates, flag("fw"), flag("rev"), NULL, NULL)
+    templates <- set_coding_columns(templates, flag("fw"), flag("rev"), NULL,
+        NULL)
+    gene <- names(modes)[modes == "gene"]
+    if (length(gene) > 0) {
+        templates <- anchor_regions(templates, gene)
+    }
+    templates
 }
 
 # the R code that runs the design
@@ -158,8 +172,9 @@ wizard_script <- function(files, call_args, when) {
 #' Wizard to Prepare a Design
 #'
 #' Walks through what a design run needs: the templates, the directions, the
-#' binding regions (kept, an interval, a motif or primer to locate, a file of
-#' leader regions, or a suggestion), whether the regions are expressed, the
+#' binding regions (kept, the ends of a fully expressed template, an interval,
+#' a motif or primer to locate, a file of leader regions, or a suggestion),
+#' whether the regions are expressed, the
 #' allowed mismatches, the maximal degeneracy, an optional maximal number of
 #' primers, the required coverage in percent and, for both directions, the
 #' length of the amplicon. Each question shows its default, which an empty
@@ -267,10 +282,14 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         regions[[d]] <- wizard_region(templates, d, ask, ask_file)
     }
     was_expressed <- is.null(stored) || isTRUE(stored$expressed)
-    expressed <- ask(make_question("expressed",
-            "Binding regions are expressed (yes/no)",
-            if (was_expressed) "yes" else "no", "choice",
-            c("yes", "no"))) == "yes"
+    expressed <- TRUE
+    # with the mode gene the region is expressed by definition
+    if (any(vapply(regions, function(x) x$mode != "gene", logical(1)))) {
+        expressed <- ask(make_question("expressed",
+                "Binding regions are expressed (yes/no)",
+                if (was_expressed) "yes" else "no", "choice",
+                c("yes", "no"))) == "yes"
+    }
     mismatches <- ask(make_question("mismatches",
             "Allowed mismatches of a binding event",
             conOptions(settings)$allowed_mismatches, "integer", min = 0))
@@ -346,7 +365,7 @@ wizard_estimate <- function(templates, direction, settings, required,
     options <- design_options(settings)
     options$local.iterations <- 0L
     guess <- function() {
-        design_primers_native(templates, direction, settings, required, 300,
+        design_primers_native(whole_regions(templates), direction, settings, required, 300,
             max_degen, NULL, "wizard", max_primers, options = options)
     }
     tryCatch(suppressWarnings(suppressMessages(guess())),

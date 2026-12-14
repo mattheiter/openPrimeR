@@ -26,8 +26,9 @@ written.
 }
 \description{
 Walks through what a design run needs: the templates, the directions, the
-binding regions (kept, an interval, a motif or primer to locate, a file of
-leader regions, or a suggestion), whether the regions are expressed, the
+binding regions (kept, the ends of a fully expressed template, an interval,
+a motif or primer to locate, a file of leader regions, or a suggestion),
+whether the regions are expressed, the
 allowed mismatches, the maximal degeneracy, an optional maximal number of
 primers, the required coverage in percent and, for both directions, the
 length of the amplicon. Each question shows its default, which an empty

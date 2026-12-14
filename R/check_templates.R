@@ -78,6 +78,14 @@ check_templates <- function(template.df, direction = c("both", "fw", "rev"),
     if (any(found[[1]]$severity == "error")) {
         return(as_checks(found))
     }
+    unset <- unset_directions(template.df, directions)
+    if (length(unset) != 0) {
+        found[[2]] <- finding("note", "regions", NA_character_, paste0(
+            "no binding region is set for ",
+            paste(direction_words[unset], collapse = " and "), " primers. ",
+            "Set it with assign_binding_regions()."))
+    }
+    directions <- setdiff(directions, unset)
     for (side in directions) {
         found[[length(found) + 1]] <- check_regions(template.df, side)
     }

@@ -127,21 +127,16 @@ seq.df$ID[1]
 
 Note that only the `GROUP` annotation has an impact on the analysis in terms of visualizing the results later. The other fields can be set arbitrarily and do not have any impact. If there is no metadata that you wish to load, you can simply use the `read_templates()` call used to declare `seq.df.simple`. In this case, all templates are considered to belong to a single default group.
 
-Upon loading templates with `read_templates()`, the primer binding region is set to the first 30 bases for forward primers and to the last 30 bases for reverse primers, where *first* refers to the 5' end and *last* refers to the 3' end.
-We can review the target binding regions of forward and reverse primers by accessing `seq.df$Allowed_fw` or `seq.df$Allowed_rev`, respectively:
+The templates do not have binding regions yet: where the primers may bind follows from what you want to express, so openPrimeR does not choose a region for you. `design_primers()` stops as long as a region is missing.
 
-```{r default_binding_regions, message = FALSE, warning = FALSE}
-# Show the binding region of the first template for forward primers
-seq.df$Allowed_fw[1]
-# Show the corresponding interval in the templates
-c(seq.df$Allowed_Start_fw[1], seq.df$Allowed_End_fw[1])
-# Show the binding region of the first template for reverse primers
-seq.df$Allowed_rev[1]
-# Show the corresponding interval in the templates
-c(seq.df$Allowed_Start_rev[1], seq.df$Allowed_End_rev[1])
+### The whole template is expressed
+If the product has to contain the complete template, no interval is needed. The forward primers start at the first base and the reverse primers end at the last base of each template:
+
+```{r assign_whole_gene, message = FALSE, warning = FALSE}
+template.df.gene <- assign_binding_regions(seq.df)
 ```
 
-In the following sections, we describe two ways in which the primer binding regions can be defined using `assign_binding_regions()`.
+If the primers may bind in a part that is not expressed, such as a leader that your vector replaces, give that part as the binding region, in one of the following two ways.
 
 ### Uniform binding regions
 To assign a uniform target binding region to all templates, you can specify positional intervals indicating the binding regions for forward and reverse primers. For forward primers, the interval is specified relative to the template 5' end, while for reverse primers, the interval is specified relative to the 3' end. In the following example, we set the binding region of forward primers (`fw`) to the first 50 template bases and to the last 40 bases for reverse primers (`rev`):
@@ -180,11 +175,10 @@ c(template.df$Allowed_Start_fw[1], template.df$Allowed_End_fw[1])
 c(template.df$Allowed_Start_fw[150], template.df$Allowed_End_fw[150])
 ```
 
-Note, that since we did not supply individual binding regions for reverse primers, their binding regions were not adjusted:
+We did not give a region for reverse primers, so there is none. That is fine as long as only forward primers are designed or evaluated. The templates say which regions are set:
 
 ```{r assign_individual_binding_example_rev, message = FALSE, warning = FALSE}
-# Verify that the binding region for reverse primers did not change for the first template:
-template.df$Allowed_rev[1]
+template.df
 ```
 
 ## Loading and writing settings
@@ -194,7 +188,7 @@ Before we can start an analysis, we need to define the analysis settings. openPr
 grep("^settings/", example_file(), value = TRUE)
 ```
 
-In our case, we select the high-stringency primer design conditions for Taq polymerase and load the `DesignSettings` object with `read_settings())`:
+In our case, we select the high-stringency primer design conditions for Taq polymerase and load the `DesignSettings` object with `read_settings()`:
 
 ```{r load_settings, message = FALSE, warning = FALSE}
 settings.xml <- example_file("C_Taq_PCR_high_stringency.xml")

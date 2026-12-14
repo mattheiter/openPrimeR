@@ -121,6 +121,17 @@ Further changes of settings files, which load without error:
 
 # Templates and binding regions
 
+`read_templates()` no longer sets a binding region (version 1: the first 30 bases for forward and the last 30 for reverse
+primers, without saying so). Say which region the primers may bind with `assign_binding_regions()`:
+
+| Version 1 | Version 2 |
+|---|---|
+| `read_templates(file)` | `assign_binding_regions(read_templates(file), regions = c(1, 30))` for the same regions |
+| | `assign_binding_regions(read_templates(file))` if the whole template is expressed |
+
+Without a region, `design_primers()` stops, and `check_constraints()` and `evaluate_set()` take the whole template and warn.
+Template files written by `write_templates()` as CSV keep their regions.
+
 Binding regions are assumed to be expressed. `assign_binding_regions()` has the arguments `expressed.fw`,
 `expressed.rev`, `reading.frame` and `coding.start` for the amino acid rule. Without a frame, the only frame without a
 stop codon is used. Set `expressed.fw = FALSE` (or `expressed.rev`) where the region is not translated, such as a leader that your vector
@@ -151,14 +162,16 @@ primers <- check_constraints(primer.df, template.df, settings)
 fasta <- system.file("extdata", "IMGT_data", "templates",
     "Homo_sapiens_IGH_functional_leader_exp.fasta", package = "openPrimeR")
 templates <- read_templates(fasta)
+# the leader (here the first 40 bases) is not expressed: primers may bind in it
+templates <- assign_binding_regions(templates, regions = list(fw = c(1, 40)),
+    expressed.fw = FALSE)
 design <- design_primers(templates, "fw", settings)
 design_summary(design)
 ```
 
 The result carries a report (`design$report`: lower bound, coverage by set size, the best smaller subsets, the
 templates that stay uncovered and why) and a score of the set (`design$score`). `required.cvg` is a target: if it
-cannot be reached, you get the best set and the explanation. `timeout` limits the whole design and returns the best
-set found so far.
+cannot be reached, you get the best set and the explanation. `timeout` limits the whole design.
 
 # Installing
 

@@ -128,6 +128,18 @@ test_that("a template file that does not exist is asked for again", {
     expect_gt(asked, 3)
 })
 
+test_that("templates without regions are designed as a whole gene", {
+    data(Ippolito)
+    sub <- openPrimeR:::clear_regions(template.df[1:20, ], c("fw", "rev"))
+    # the default region (gene) is expressed, so that is not asked
+    answers <- c("fw", "", "", "", "", "", tempfile("w"), "yes")
+    made <- suppressMessages(suppressWarnings(
+        design_wizard(sub, answers = answers, estimate = FALSE)))
+    expect_true(all(made$templates$Anchored_fw))
+    expect_true(all(made$templates$Expressed_fw))
+    expect_equal(openPrimeR:::unset_directions(made$templates), "rev")
+})
+
 test_that("the required coverage is asked in percent", {
     data(Ippolito)
     sub <- template.df[1:20, ]

@@ -268,7 +268,10 @@ The \code{primer.subsets} argument for \code{plot_primer_subsets} can be compute
 \code{\link{subset_primer_set}}. 
 Each bar is the share of templates that a primer adds to the primers
 before it; the top of a bar is the share that the subset up to this primer
-amplifies. The target is indicated by a dashed line.
+amplifies. The target is indicated by a dashed line. For subsets of
+forward-reverse pairs, the bars are labelled by the number of pairs and show
+what the best subset of that size detects beyond the best subset of one
+pair fewer (the subsets need not contain one another).
 }
 \note{
 Computing the conservation scores for using \code{plot_conservation} requires
