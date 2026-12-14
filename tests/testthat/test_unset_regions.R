@@ -168,3 +168,32 @@ test_that("written primers and templates load as before", {
     write_templates(template.df, file)
     expect_equal(plain(read_templates(file)), plain(template.df))
 })
+
+test_that("common direction tags are recognised and a direction can be given", {
+    seq <- c("ACGTACGTACGTACGTACGT", "GGGTTTACGATCGATCGATC",
+        "TTTGGGAAACCCTTTGGGAA", "CCCAAATTTGGGCCCAAATT")
+    write_fasta <- function(names) {
+        file <- tempfile(fileext = ".fasta")
+        writeLines(as.vector(rbind(paste0(">", names), seq)), file)
+        file
+    }
+    for (tags in list(c("_F", "_R"), c("_for", "_reverse"), c("_fwd", "_rev"),
+        c("_f", "_r"), c("-FW", "-REV"))) {
+        file <- write_fasta(c(paste0("a", tags[1]), paste0("b", tags[1]),
+            paste0("a", tags[2]), paste0("b", tags[2])))
+        primers <- suppressWarnings(read_primers(file))
+        expect_equal(sort(primers$Direction), c("both", "both"), info = tags)
+        expect_equal(as.character(primers$ID), c("a", "b"), info = tags)
+    }
+    # tags that are given are taken literally
+    file <- write_fasta(c("a_F", "b_F", "a_R", "b_R"))
+    expect_error(read_primers(file, "_fw", "_rev"), "Nothing was read")
+    expect_s4_class(read_primers(file, "_F", "_R"), "Primers")
+    # a file without tags
+    file <- write_fasta(c("a", "b", "c", "d"))
+    expect_error(read_primers(file), "direction = \"fw\".*'fw.id'")
+    primers <- read_primers(file, direction = "rev")
+    expect_equal(primers$Direction, rep("rev", 4))
+    expect_equal(nrow(read_primers(file, direction = "fw")), 4)
+    expect_error(read_primers(file, direction = "both"))
+})

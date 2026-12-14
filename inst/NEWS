@@ -1,4 +1,9 @@
 ## Version 1.99.2
+- read_primers() recognises the common direction tags at the end of a name (`_F`, `_R`, `_for`, `_fwd`, `_reverse`, in any
+  case) when `fw.id` and `rev.id` keep their defaults; tags you give are taken literally as before. The new argument
+  `direction = "fw"` or `"rev"` reads a FASTA file whose primers all have one direction, without tags in the names. The
+  error for unknown directions said that such primers "are ignored" although nothing was read; it now says that nothing
+  was read, shows the names concerned and gives both ways to fix it.
 - Simple tables are enough: a primer CSV needs the columns `ID` and `Forward` and/or `Reverse`, a template CSV the columns
   `ID` and `Sequence`. read_primers(), read_templates() and the constructors `Primers()` and `Templates()` derive the
   other columns (identifiers, lengths, direction, degeneracy, run, group, and no binding region for templates). Before,

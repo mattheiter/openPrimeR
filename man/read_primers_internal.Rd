@@ -11,7 +11,9 @@ read_primers_internal(
   rev.id,
   merge.ambig = c("none", "merge", "unmerge"),
   max.degen,
-  sample.name
+  sample.name,
+  direction = NULL,
+  common.tags = FALSE
 )
 }
 \arguments{

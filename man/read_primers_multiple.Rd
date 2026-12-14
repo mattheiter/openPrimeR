@@ -13,7 +13,9 @@ read_primers_multiple(
   template.df,
   adapter.action,
   sample.name,
-  updateProgress
+  updateProgress,
+  direction = NULL,
+  common.tags = FALSE
 )
 }
 \arguments{

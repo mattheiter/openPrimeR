@@ -47,6 +47,9 @@
 #' @param sample.name An identifier for the input primers.
 #' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
 #' which is no longer maintained. \code{NULL} by default.
+#' @param direction For a FASTA file whose primers all have the same direction:
+#' \code{"fw"} or \code{"rev"}. The names need no direction tags then.
+#' \code{NULL} (default) reads the directions from the names.
 #' @param hdr.structure A character vector describing the information contained
 #' in the FASTA headers. In case that the headers of \code{fasta.file} contain
 #' template group information, please include the keyword "GROUP" in

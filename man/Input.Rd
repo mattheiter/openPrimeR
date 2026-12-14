@@ -45,7 +45,8 @@ read_primers(
   template.df = NULL,
   adapter.action = c("warn", "rm"),
   sample.name = NULL,
-  updateProgress = NULL
+  updateProgress = NULL,
+  direction = NULL
 )
 }
 \arguments{
@@ -130,6 +131,10 @@ Either "warn" to issue warning about adapter sequences or
 
 \item{updateProgress}{Deprecated: a progress callback of the Shiny frontend,
 which is no longer maintained. \code{NULL} by default.}
+
+\item{direction}{For a FASTA file whose primers all have the same direction:
+\code{"fw"} or \code{"rev"}. The names need no direction tags then.
+\code{NULL} (default) reads the directions from the names.}
 }
 \value{
 The \code{Templates} constructor returns 
@@ -226,6 +231,12 @@ suffices: the column \code{ID} and the column \code{Forward} and/or
 \code{Reverse}. The other columns are derived (also by the \code{Primers}
 constructor), and the templates of \code{read_templates} need the columns
 \code{ID} and \code{Sequence} and have no binding region.
+
+Names that end in a common tag (\code{_F}, \code{_R}, \code{_for}, \code{_fwd},
+\code{_reverse}, in any case) are recognised when \code{fw.id} and
+\code{rev.id} keep their defaults; tags that you give are taken literally.
+For a FASTA file whose primers all have the same direction, set
+\code{direction} to \code{"fw"} or \code{"rev"}; the names need no tags then.
 }
 \section{Basic columns}{
 

@@ -17,6 +17,12 @@
 #' constructor), and the templates of \code{read_templates} need the columns
 #' \code{ID} and \code{Sequence} and have no binding region.
 #'
+#' Names that end in a common tag (\code{_F}, \code{_R}, \code{_for}, \code{_fwd},
+#' \code{_reverse}, in any case) are recognised when \code{fw.id} and
+#' \code{rev.id} keep their defaults; tags that you give are taken literally.
+#' For a FASTA file whose primers all have the same direction, set
+#' \code{direction} to \code{"fw"} or \code{"rev"}; the names need no tags then.
+#'
 #' @return \code{read_primers} returns a single object of class \code{Primers}
 #' if a single input file is provided or a list of such objects if multiple
 #' files are provided.
@@ -60,8 +66,13 @@ read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
                          merge.ambig = c("none", "merge", "unmerge"),
                          max.degen = 16, template.df = NULL,
                          adapter.action = c("warn", "rm"), sample.name = NULL,
-                         updateProgress = NULL) {
+                         updateProgress = NULL, direction = NULL) {
     deprecate_progress(updateProgress)
+    # the default tags also accept the common ones; given tags are taken as given
+    common.tags <- missing(fw.id) && missing(rev.id)
+    if (!is.null(direction)) {
+        direction <- match.arg(direction, c("fw", "rev"))
+    }
     adapter.action <- match.arg(adapter.action)
     if (is.function(updateProgress)) {
         detail <- "Reading primers"
@@ -74,7 +85,8 @@ read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
             rev.id = rev.id, merge.ambig = merge.ambig, max.degen = max.degen,
             template.df = template.df,
             adapter.action = adapter.action, sample.name = sample.name,
-            updateProgress = updateProgress
+            updateProgress = updateProgress, direction = direction,
+            common.tags = common.tags
         )
     } else {
         # load a single primer set from FASTA/CSV
@@ -83,7 +95,8 @@ read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
             merge.ambig = merge.ambig, max.degen = max.degen,
             template.df = template.df,
             adapter.action = adapter.action, sample.name = sample.name,
-            updateProgress = updateProgress
+            updateProgress = updateProgress, direction = direction,
+            common.tags = common.tags
         )
     }
     return(primers)
@@ -92,7 +105,8 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
                                 merge.ambig = c("none", "merge", "unmerge"),
                                 max.degen = 16, template.df = NULL,
                                 adapter.action = c("warn", "rm"), sample.name = NULL,
-                                updateProgress = NULL) {
+                                updateProgress = NULL, direction = NULL,
+                                common.tags = FALSE) {
     if (!file.exists(primer.location)) {
         stop("No file found at specified location: ", primer.location)
     }
@@ -138,7 +152,8 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
         # create Primers object:
         primers <- read_primers_internal(
             primer.seqs, headers, fw.id, rev.id,
-            merge.ambig, max.degen, sample.name
+            merge.ambig, max.degen, sample.name,
+            direction = direction, common.tags = common.tags
         )
     } else {
         stop("Unknown filetype.")
@@ -152,6 +167,23 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
     }
     return(primers)
 }
+# The common direction tags at the end of a name become '_fw' and '_rev', so
+# that the names are the same as for the default tags. Names that contain the
+# default tags are left as they are.
+normalize_direction_tags <- function(headers) {
+    plain <- headers
+    sep <- "[_.|[:space:]-]"
+    fw <- paste0("^(.*)", sep, "(fw|fwd|for|forward|f|sense)[[:space:]]*$")
+    rev <- paste0("^(.*)", sep, "(rev|reverse|r|antisense)[[:space:]]*$")
+    todo <- !grepl("_(fw|rev)([^[:alpha:]]|$)", headers)
+    is.fw <- todo & grepl(fw, plain, ignore.case = TRUE, perl = TRUE)
+    is.rev <- todo & !is.fw & grepl(rev, plain, ignore.case = TRUE, perl = TRUE)
+    headers[is.fw] <- sub(fw, "\\1_fw", plain[is.fw], ignore.case = TRUE,
+        perl = TRUE)
+    headers[is.rev] <- sub(rev, "\\1_rev", plain[is.rev], ignore.case = TRUE,
+        perl = TRUE)
+    headers
+}
 #' Input of Multiple Primer Sets.
 #'
 #' Reads multiple CSV files representing stored objects of class \code{Primers}.
@@ -161,14 +193,16 @@ read_primers_single <- function(primer.location, fw.id = "_fw", rev.id = "_rev",
 #' @keywords internal
 read_primers_multiple <- function(filenames, fw.id, rev.id, merge.ambig,
                                   max.degen, template.df, adapter.action,
-                                  sample.name, updateProgress) {
+                                  sample.name, updateProgress, direction = NULL,
+                                  common.tags = FALSE) {
     data <- lapply(filenames, function(x) {
         read_primers_single(x,
             fw.id = fw.id,
             rev.id = rev.id, merge.ambig = merge.ambig,
             max.degen = max.degen, template.df = template.df,
             adapter.action = adapter.action, sample.name = sample.name,
-            updateProgress = updateProgress
+            updateProgress = updateProgress, direction = direction,
+            common.tags = common.tags
         )
     })
     # annotate names of list/make 'Run' identifiers unique:
@@ -297,14 +331,26 @@ read_primers_csv <- function(file) {
 #' @keywords internal
 read_primers_internal <- function(
   primer.seqs, headers, fw.id, rev.id, merge.ambig = c("none", "merge", "unmerge"),
-  max.degen, sample.name
+  max.degen, sample.name, direction = NULL, common.tags = FALSE
 ) {
     merge.ambig <- match.arg(merge.ambig)
     mode <- "default"
     if (length(primer.seqs) == 0) {
         return(NULL)
     }
-    if (fw.id == "" && rev.id == "") {
+    if (!is.null(direction)) {
+        # one direction for the whole file: the names need no tag
+        fw.id <- "_fw"
+        rev.id <- "_rev"
+        tag <- if (direction == "fw") fw.id else rev.id
+        untagged <- !grepl(tag, headers, fixed = TRUE)
+        headers[untagged] <- paste0(headers[untagged], tag)
+    } else if (common.tags) {
+        headers <- normalize_direction_tags(headers)
+    }
+    if (!is.null(direction)) {
+        # nothing to guess
+    } else if (fw.id == "" && rev.id == "") {
         # assume only fw primers are present
         fw.id <- "_fw"
         rev.id <- NA
@@ -341,9 +387,19 @@ read_primers_internal <- function(
     dirs[dir.rev.idx] <- "Reverse"
     use.idx <- seq_along(headers)
     if (any(is.na(dirs))) {
-        warning.msg <- "Not all primer directions are known. Check your input primer fasta file for the correct direction keywords. Primers without known direction are ignored. The affected primers are:"
-        p <- paste(headers[which(is.na(dirs))], collapse = ",")
-        msg <- paste(warning.msg, p, sep = "")
+        unknown <- headers[which(is.na(dirs))]
+        shown <- if (length(unknown) > 6) {
+            c(utils::head(unknown, 6), paste("and", length(unknown) - 6, "more"))
+        } else unknown
+        msg <- paste0(
+            "Nothing was read: the direction of ", length(unknown), " of ",
+            length(headers), " primers is not known from their names (",
+            paste(shown, collapse = ", "), "). Either end the names with ",
+            "'_fw' or '_rev' (also recognised: _F, _R, _for, _fwd, _reverse), ",
+            "or give 'direction = \"fw\"' or 'direction = \"rev\"' for a file ",
+            "with primers of one direction, or the tags in the names with ",
+            "'fw.id' and 'rev.id'."
+        )
         my_error("NotifyPrimersNoDirection", msg)
     }
     p.df <- data.frame(
