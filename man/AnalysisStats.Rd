@@ -64,7 +64,10 @@ be outputted as a percentage-formatted character vector. By default,
 \item{templates}{If \code{primers} is an object of class \code{Primers},
 please provide an object of class \code{Templates} containing the
 template sequences targeted by \code{primers}. If \code{primers} is a list,
-\code{templates} should be a list of \code{Template} objects.}
+\code{templates} should be a list of \code{Template} objects, or one
+\code{Templates} object for all sets. The names of the list label the sets
+(else their \code{Run}). Both orders of \code{templates} and \code{primers}
+work, as the classes tell them apart.}
 
 \item{primers}{To retrieve statistics for a single primer set,
 please provide an object of class \code{Primers} containing a set of

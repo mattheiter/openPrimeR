@@ -129,7 +129,8 @@ NULL
 #' \code{templates} should be a \code{Templates} object.
 #' If \code{primers} is a list of \code{Primers} objects, \code{templates}
 #' should be a list of \code{Templates} objects of the same length as
-#' \code{primers}.
+#' \code{primers}, or one \code{Templates} object for all sets. The names of
+#' the list label the sets (else their \code{Run}).
 #' @param sample.name An identifier for your analysis. By default (
 #' \code{NULL}), the sample identifier is selected from the
 #' \code{Run} column of the input templates.
@@ -201,14 +202,16 @@ NULL
 #' representing the primer subset of size \code{k} whose coverage ratio
 #' is the largest among all possible subsets of size \code{k}.
 #' @param template.data List with objects of class \code{Templates} containing
-#' the templates corresponding to \code{primer.data}.
+#' the templates corresponding to \code{primer.data}, or one \code{Templates}
+#' object for all sets.
 #' @param primers Either a single \code{Primers} object with evaluated primer
 #' coverage
 #' or a list containing such \code{Primers} objects.
 #' @param templates If \code{primers} is a \code{Primers} object,
 #' \code{templates} should be a \code{Templates} object.
 #' If \code{primers} is a list, then \code{templates} should be a list of
-#' \code{Templates} objects.
+#' \code{Templates} objects, or one \code{Templates} object for all sets. The
+#' names of the list label the sets (else their \code{Run}).
 #' @param per.mismatch (Deprecated) A logical specifying whether the
 #' visualization should be stratified according to the allowed number of
 #' mismatches. By default, \code{per.mismatch} is set to \code{FALSE} such that
@@ -871,7 +874,10 @@ NULL
 #' @param templates If \code{primers} is an object of class \code{Primers},
 #' please provide an object of class \code{Templates} containing the
 #' template sequences targeted by \code{primers}. If \code{primers} is a list,
-#' \code{templates} should be a list of \code{Template} objects.
+#' \code{templates} should be a list of \code{Template} objects, or one
+#' \code{Templates} object for all sets. The names of the list label the sets
+#' (else their \code{Run}). Both orders of \code{templates} and \code{primers}
+#' work, as the classes tell them apart.
 #' @param for.viewing Whether the table should be formatted
 #' to be human-readable. By default, \code{for.viewing} is \code{FALSE}.
 #' @param total.percentages Whether group coverage percentages

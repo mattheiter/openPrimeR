@@ -197,3 +197,38 @@ test_that("common direction tags are recognised and a direction can be given", {
     expect_equal(nrow(read_primers(file, direction = "fw")), 4)
     expect_error(read_primers(file, direction = "both"))
 })
+
+test_that("one Templates object serves a list of primer sets", {
+    use_comparison()
+    sets <- primer.data[1:3]
+    templates <- template.data[[1]]
+    checked <- suppressWarnings(suppressMessages(lapply(sets, function(set) {
+        check_constraints(set, templates, settings)
+    })))
+    names(checked) <- c("one", "two", "three")
+    shared <- share_templates(checked, templates)
+    expect_equal(names(shared$templates), names(checked))
+    expect_equal(unname(vapply(shared$templates, function(x) x$Run[1],
+        character(1))), names(checked))
+    expect_false(is.null(attr(shared$primers[[1]], "evaluation")))
+    # one template set gives the same table as the repeated templates
+    repeated <- lapply(checked, function(set) templates)
+    old <- get_comparison_table(repeated, unname(checked))
+    new <- get_comparison_table(templates, checked)
+    expect_equal(new$Primers, names(checked))
+    expect_equal(new[, setdiff(names(new), "Primers")],
+        old[, setdiff(names(old), "Primers")], ignore_attr = TRUE)
+    # both orders
+    expect_equal(get_comparison_table(checked, templates), new)
+    expect_equal(get_comparison_table(checked[[1]], templates)$Primers,
+        checked[[1]]$Run[1])
+    # the plots
+    expect_s3_class(plot_cvg_vs_set_size(checked, templates), "ggplot")
+    expect_s3_class(plot_primer_binding_regions(checked, templates), "ggplot")
+    expect_s3_class(plot_template_cvg(checked, templates), "ggplot")
+    # without names the runs label the sets
+    unnamed <- unname(checked)
+    expect_equal(names(share_templates(unnamed, templates)$primers),
+        make.unique(vapply(unnamed, function(x) x$Run[1], character(1)),
+            sep = "-"))
+})

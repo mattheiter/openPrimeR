@@ -53,6 +53,9 @@ share_passing_all <- function(primers) {
 #' p <- plot_cvg_vs_set_size(primer.data, template.data)
 plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE, highlight.set = NULL) {
     require_packages("ggplot2", "plotting")
+    shared <- share_templates(primer.data, template.data)
+    primer.data <- shared$primers
+    template.data <- shared$templates
     if (length(primer.data) == 0 || length(template.data) == 0) {
         return(NULL)
     }

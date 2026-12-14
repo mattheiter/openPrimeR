@@ -33,5 +33,56 @@ unpack_design <- function(primers, templates = NULL, settings = NULL) {
         }
         primers <- primers$opti
     }
+    shared <- share_templates(primers, templates)
+    primers <- shared$primers
+    templates <- shared$templates
     list(primers = primers, templates = templates, settings = settings)
+}
+
+#' Several Primer Sets on the Same Templates
+#'
+#' A comparison of primer sets takes one \code{Templates} object for a list of
+#' \code{Primers} objects (ticket E11-10). The templates are repeated for each
+#' set. The names of the list label the sets (the \code{Run} of the primers is
+#' used without names), and the plots label the templates of a set by the same
+#' run.
+#'
+#' @param primers A list of \code{Primers} objects, or anything else, which is
+#' returned unchanged.
+#' @param templates One \code{Templates} object, or anything else, which is
+#' returned unchanged.
+#' @param label.templates Whether the templates of a set get the label of the
+#' set as their \code{Run}.
+#' @return A list with \code{primers} and \code{templates}.
+#' @keywords internal
+share_templates <- function(primers, templates, label.templates = TRUE) {
+    is_set_list <- function(x, class) {
+        is.list(x) && !is(x, "data.frame") && length(x) != 0 &&
+            all(vapply(x, is, logical(1), class))
+    }
+    if (!is_set_list(primers, "Primers") || !is(templates, "Templates")) {
+        return(list(primers = primers, templates = templates))
+    }
+    labels <- vapply(primers, function(set) {
+        paste(unique(set$Run), collapse = ",")
+    }, character(1))
+    if (!is.null(names(primers))) {
+        given <- names(primers)
+        labels[!is.na(given) & given != ""] <- given[!is.na(given) & given != ""]
+    }
+    labels <- make.unique(labels, sep = "-")
+    names(primers) <- labels
+    for (i in seq_along(primers)) {
+        if (nrow(primers[[i]]) != 0) {
+            primers[[i]]$Run <- labels[i]
+        }
+    }
+    templates <- lapply(labels, function(label) {
+        if (label.templates) {
+            templates$Run <- label
+        }
+        templates
+    })
+    names(templates) <- labels
+    list(primers = primers, templates = templates)
 }

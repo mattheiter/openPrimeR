@@ -94,7 +94,8 @@ or a list containing such \code{Primers} objects.}
 \item{templates}{If \code{primers} is a \code{Primers} object,
 \code{templates} should be a \code{Templates} object.
 If \code{primers} is a list, then \code{templates} should be a list of
-\code{Templates} objects.}
+\code{Templates} objects, or one \code{Templates} object for all sets. The
+names of the list label the sets (else their \code{Run}).}
 
 \item{direction}{The directionality of primers to be plotted. This can either
 be "both" to plot primers of both directions (the default), "fw" to plot
@@ -142,7 +143,8 @@ in the plot. The default is \code{FALSE}.}
 the primer sets that are to be compared.}
 
 \item{template.data}{List with objects of class \code{Templates} containing
-the templates corresponding to \code{primer.data}.}
+the templates corresponding to \code{primer.data}, or one \code{Templates}
+object for all sets.}
 
 \item{show.labels}{Whether the identifiers of the primer sets
 should be annotated in the plot. The default is \code{TRUE}.}

@@ -158,8 +158,9 @@ test_that("the option sets the default number of rows", {
 test_that("the comparison functions say what to pass", {
     primers <- evaluated()
     use_ippolito()
-    expect_error(get_comparison_table(primers, template.df),
-        "wrong order: call get_comparison_table\\(templates, primers\\)")
+    # both orders work (E11-10)
+    expect_equal(get_comparison_table(primers, template.df),
+        get_comparison_table(template.df, primers))
     expect_error(get_comparison_table(1, 2), "Templates' and a 'Primers'")
     expect_error(suppressWarnings(primer_significance(primers, template.df)),
         "no templates")

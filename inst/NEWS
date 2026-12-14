@@ -1,4 +1,9 @@
 ## Version 1.99.2
+- Primer sets are compared on the same templates without repeating them: get_comparison_table(), plot_cvg_vs_set_size(),
+  plot_primer_binding_regions(), plot_template_cvg() and create_report() take one `Templates` object for a list of
+  `Primers`. The names of the list label the sets (the `Run` of the primers when there are no names), so `Run` needs no
+  setting by hand. get_comparison_table() takes `templates` and `primers` in either order. The comparison in the antibody
+  vignette is shorter. Calls with lists of templates work as before.
 - read_primers() recognises the common direction tags at the end of a name (`_F`, `_R`, `_for`, `_fwd`, `_reverse`, in any
   case) when `fw.id` and `rev.id` keep their defaults; tags you give are taken literally as before. The new argument
   `direction = "fw"` or `"rev"` reads a FASTA file whose primers all have one direction, without tags in the names. The

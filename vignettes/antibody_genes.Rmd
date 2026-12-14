@@ -302,20 +302,9 @@ read_set <- function(name) {
 }
 sets <- c(list(designs$IGHV$opti), lapply(literature, read_set))
 names(sets) <- c("openPrimeR_2026 (v2)", "openPrimeR_2017 (v1)", names(literature)[-1])
-# the plots label a set by the run of its primers
-sets <- Map(function(set, name) {
-    set$Run <- name
-    set
-}, sets, names(sets))
 checked_sets <- lapply(sets, function(set) {
     quiet(check_constraints(set, heavy, compare_settings))
 })
-# the plots name a template set by its run
-templates_of_sets <- lapply(names(sets), function(name) {
-    heavy$Run <- name
-    heavy
-})
-names(templates_of_sets) <- names(sets)
 data.frame(set = names(sets), primers = vapply(sets, nrow, integer(1)),
     coverage = vapply(checked_sets, function(x) round(set_summary(x)$coverage, 3),
         numeric(1)), row.names = NULL)
@@ -325,14 +314,14 @@ Coverage against the size of the set shows what each set achieves for how many p
 designed, and the shade of a set shows the share of its primers that meet all constraints of the settings:
 
 ```{r compare_size, fig.height = 4}
-plot_cvg_vs_set_size(checked_sets, templates_of_sets,
+plot_cvg_vs_set_size(checked_sets, heavy,
     highlight.set = "openPrimeR_2026 (v2)")
 ```
 
 Where the primers bind along the template shows how the sets differ in what they target:
 
 ```{r compare_binding, fig.height = 7}
-plot_primer_binding_regions(checked_sets, templates_of_sets)
+plot_primer_binding_regions(checked_sets, heavy)
 ```
 
 The designed set and the set of openPrimeR 2017 bind in the leader, the shaded region. The primers of Tiller et al.

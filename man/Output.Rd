@@ -56,7 +56,8 @@ a list of \code{Primers} objects.}
 \code{templates} should be a \code{Templates} object.
 If \code{primers} is a list of \code{Primers} objects, \code{templates}
 should be a list of \code{Templates} objects of the same length as
-\code{primers}.}
+\code{primers}, or one \code{Templates} object for all sets. The names of
+the list label the sets (else their \code{Run}).}
 
 \item{sample.name}{An identifier for your analysis. By default (
 \code{NULL}), the sample identifier is selected from the

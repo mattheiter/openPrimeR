@@ -15,10 +15,20 @@
 #'                    MoreArgs = list(settings = settings))
 #' tab <- get_comparison_table(template.data[1:3], primer.data[1:3], "IGH")
 get_comparison_table <- function(templates, primers, sample.name = NULL) {
-    if (is(templates, "Primers") && is(primers, "Templates")) {
-        stop("The arguments are in the wrong order: call ",
-            "get_comparison_table(templates, primers).", call. = FALSE)
+    # both orders work: the classes tell templates and primers apart
+    first.is.primers <- is(templates, "Primers") || (is.list(templates) &&
+        !is(templates, "data.frame") && length(templates) != 0 &&
+        is(templates[[1]], "Primers"))
+    if (first.is.primers && (is(primers, "Templates") || (is.list(primers) &&
+        !is(primers, "data.frame") && length(primers) != 0 &&
+        is(primers[[1]], "Templates")))) {
+        swapped <- templates
+        templates <- primers
+        primers <- swapped
     }
+    shared <- share_templates(primers, templates, label.templates = FALSE)
+    primers <- shared$primers
+    templates <- shared$templates
     if (is(templates, "Templates") && is(primers, "Primers")) {
         templates <- list(templates)
         primers <- list(primers)
