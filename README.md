@@ -26,10 +26,73 @@ openPrimeR searches for binding only within the templates you provide, so it doe
 genome or database. For that, use a tool built for it, such as Primer3 or Primer-BLAST. It designs primer sets for
 defined regions, not for tiling a whole genome. Template sets above 5,000 are untested.
 
-Moving from v1? See the vignette "Migrating from openPrimeR 1 to openPrimeR 2".
+## Installation
 
-## More information
-There is a [Conda repository for openPrimeR available](https://anaconda.org/bioconda/bioconductor-openprimer/badges).
+openPrimeR is a Bioconductor package. It needs R 4.6 or later and a C++20 compiler (the computations run in a compiled
+core that is part of the package; there are no external programs to install).
+
+```r
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+    install.packages("BiocManager")
+}
+BiocManager::install("openPrimeR")                      # release
+BiocManager::install("openPrimeR", version = "devel")   # development version
+```
+
+Optional: `rmarkdown`, `knitr` and Pandoc for HTML reports, and MAFFT (7.305 or later) to align templates. There is also a
+[Conda package](https://anaconda.org/bioconda/bioconductor-openprimer).
+
+## A first design
+
+The package ships template sets with their binding regions. This designs forward primers for the 115 mouse IGHV genes,
+which bind in the leader, and checks the result:
+
+```r
+library(openPrimeR)
+data(Mus_musculus_IGHV)
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+result <- design_primers(Mus_musculus_IGHV, "fw", settings)
+result                      # the primers, the score and what to do next
+check_constraints(result)   # coverage, the reasons for uncovered templates, constraints
+create_report(result, "report.html")
+```
+
+### With your own sequences
+
+Give your templates as a FASTA file and say where the primers may bind. This takes the first 60 bases of every template
+as the region for forward primers (`expressed.fw = FALSE` says that this part is not translated, for example a leader
+that your vector replaces); without a region, a design stops and tells you what to choose:
+
+```r
+templates <- read_templates("my_templates.fasta")
+templates <- assign_binding_regions(templates, regions = list(fw = c(1, 60)),
+    expressed.fw = FALSE)
+result <- design_primers(templates, "fw")    # settings: the stored ones, else the shipped ones
+write_primers(result, "order.csv", compact = TRUE)    # a table for the order form
+```
+
+To evaluate a primer set that you already have, read it with `read_primers("my_primers.fasta")` (the names end in `_fw`
+or `_rev`, or give `direction = "fw"`) and call `check_constraints(primers, templates, settings)`.
+
+## Guides
+
+`browseVignettes("openPrimeR")` lists them. Start with "Designing and analyzing multiplex PCR primers with openPrimeR".
+
+* [Where the primers bind](vignettes/binding_regions.Rmd): choose the binding region from annotation, a motif or a
+  primer.
+* [Migrating from openPrimeR 1 to openPrimeR 2](vignettes/migration_v1_to_v2.Rmd)
+* Antibody genes: [IMGT to a designed set](vignettes/antibody_genes.Rmd), [the mouse IGHV genes](vignettes/mouse_ighv.Rmd),
+  [the expressed human repertoire](vignettes/oas_ighv.Rmd) and [the T cell receptor beta V genes](vignettes/tcr_genes.Rmd)
+* Viruses: [whole genes of enteroviruses and HIV-1](vignettes/viral_genes.Rmd) and
+  [Lassa virus](vignettes/lassa_virus.Rmd)
+
+## Citation
+
+Kreer C, Doering M, Lehnen N, et al. openPrimeR for multiplex amplification of highly diverse templates. *Journal of
+Immunological Methods* 2020;480:112752. doi:[10.1016/j.jim.2020.112752](https://doi.org/10.1016/j.jim.2020.112752).
+`citation("openPrimeR")` gives the references in the package.
+
+Moving from v1? See the vignette "Migrating from openPrimeR 1 to openPrimeR 2".
 
 ## Changelog
 
