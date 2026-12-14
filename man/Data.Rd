@@ -5,11 +5,12 @@
 \alias{Data}
 \alias{primer.data}
 \alias{template.data}
+\alias{Comparison}
 \alias{template.df}
 \alias{primer.df}
 \alias{settings}
+\alias{Ippolito}
 \alias{RefCoverage}
-\alias{feature.matrix}
 \alias{ref.data}
 \alias{Tiller}
 \alias{tiller.template.df}
@@ -22,13 +23,13 @@ without results. Evaluate them with \code{check_constraints} to get the
 coverage and the properties of the primers. The results that version 1 stored
 with them are gone.
 
-For the \code{RefCoverage} data set, \code{ref.data} holds the experimental
-result of 940 pairs of 20 individual forward primers (from Tiller et al. and
-designed by openPrimeR) and 47 IGHV templates: the column
+For the \code{RefCoverage} data set, \code{RefCoverage$results} holds the
+experimental result of 940 pairs of 20 individual forward primers (from
+Tiller et al. and designed by openPrimeR) and 47 IGHV templates: the column
 \code{Experimental_Coverage} says whether the template was amplified.
-\code{primer.data} holds the primers and templates of the two sets. The
-properties that version 1 computed for the experiment (\code{feature.matrix})
-are not stored any more.
+\code{RefCoverage$primers} holds the primers and templates of the two sets.
+The properties that version 1 computed for the experiment are not stored any
+more.
 
 The allowed region of the forward primers in the templates of the
 \code{Ippolito}, \code{Tiller} and \code{Comparison} data sets is the leader
@@ -36,23 +37,18 @@ and the first framework region (25 codons in the IMGT numbering), since the
 published primers bind there. Use \code{assign_binding_regions} to change it,
 for example to the leader alone.
 
-For the \code{Ippolito} data set,
-\code{primer.df} provides a \code{Primers} object containing
-the set of primers from Ippolito et al.
-\code{template.df} provides
-a \code{Templates} object containing functional, human IGHV
-templates for, and \code{settings} provides a
-\code{DesignSettings} object providing the used analysis settings.
+For the \code{Ippolito} data set, \code{primers} is a \code{Primers}
+object with the set of primers from Ippolito et al., \code{templates} a
+\code{Templates} object with functional, human IGHV templates and
+\code{settings} the \code{DesignSettings} that were used for the analysis.
 
-For the \code{Comparison} data set, \code{primer.data} and
-\code{template.data} are
+For the \code{Comparison} data set, \code{primers} and \code{templates} are
 lists of \code{Primers} and \code{Templates} objects, respectively.
 
-For the \code{Tiller} data set, \code{tiller.primer.df}
-provides a \code{Primers} object, \code{tiller.template.df} provides
-the corresponding \code{Templates} object, and \code{tiller.settings}
-provides the \code{DesignSettings} object that was used
-for evaluating \code{tiller.primer.df}.
+For the \code{Tiller} data set, \code{primers} is a \code{Primers} object,
+\code{templates} the corresponding \code{Templates} object, and
+\code{settings} the \code{DesignSettings} object that was used for
+evaluating the primers.
 }
 \usage{
 data(Comparison)
@@ -72,11 +68,33 @@ functional human IGH immunoglobulin
 genes, gathered from IMGT and the literature.}
 \item{\code{RefCoverage}}{Experimental results of multiplex PCR.}
 }
+Each data set is one list with the name of the data set:
+\code{Ippolito$primers}, \code{Ippolito$templates} and
+\code{Ippolito$settings} (the same for \code{Tiller} and \code{Comparison},
+where \code{primers} and \code{templates} are lists of sets);
+\code{RefCoverage$primers} and \code{RefCoverage$results}.
 }
+\section{Old object names (deprecated)}{
+
+The data sets also create the objects that version 1 had:
+\code{primer.df}, \code{template.df} and \code{settings} (\code{Ippolito}),
+\code{tiller.primer.df}, \code{tiller.template.df} and
+\code{tiller.settings} (\code{Tiller}), \code{primer.data},
+\code{template.data} and \code{settings} (\code{Comparison}), and
+\code{ref.data} and \code{primer.data} (\code{RefCoverage}). They are
+deprecated in openPrimeR 2.0.0 and removed in a later release (a data set
+cannot warn when it is loaded). Several of them have the same name, so
+loading one replaces the objects of another and your own: use the object
+named like the data set. See \code{help("openPrimeR-deprecated")}.
+}
+
 \examples{
 
 # Load the comparison data
 data(Comparison)
+primer.data <- Comparison$primers
+template.data <- Comparison$templates
+settings <- Comparison$settings
 # Explore the first entry of the primer and template data:
 primer.data[[1]]
 template.data[[1]]
@@ -85,18 +103,22 @@ get_comparison_table(template.data, primer.data)
 
 # Load the data from Ippolito et al.
 data(Ippolito)
-primer.df
-template.df
-constraints(settings)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
+Ippolito$primers
+Ippolito$templates
+constraints(Ippolito$settings)
 
 # Load experimental PCR results
 data(RefCoverage)
+head(RefCoverage$results)
 
 # Load the data from Tiller et al.
 data(Tiller)
-tiller.primer.df
-tiller.template.df
-constraints(tiller.settings)
+Tiller$primers
+Tiller$templates
+constraints(Tiller$settings)
 }
 \references{
 IMGT®, the international ImMunoGeneTics information system®

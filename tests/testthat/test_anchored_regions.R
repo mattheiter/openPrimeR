@@ -229,7 +229,7 @@ test_that("a design does not count a site that starts later as coverage", {
 })
 
 test_that("area 8: per-template expressed flags anchor only those templates", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- template.df[1:3, ]
     before <- templates$Allowed_End_fw
     made <- suppressWarnings(suppressMessages(assign_binding_regions(

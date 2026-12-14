@@ -157,7 +157,7 @@ test_that("a fragment without a start codon is a note", {
 })
 
 test_that("design_primers and evaluate_set signal the findings", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- template.df
     warned <- function(expr) {
         tryCatch({
@@ -201,7 +201,7 @@ test_that("a design keeps the findings in its result", {
 })
 
 test_that("area 8: no usable region gives the finding, not an error", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- template.df[1:6, ]
     templates$Allowed_Start_fw <- 1000L
     templates$Allowed_End_fw <- 1100L

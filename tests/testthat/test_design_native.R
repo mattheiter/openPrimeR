@@ -1,14 +1,14 @@
 context("Design on the core")
 
 small_design <- function(n = 40, direction = "fw", ...) {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     template.df <- leader_templates(template.df)
     suppressMessages(suppressWarnings(
         design_primers(template.df[seq_len(n), ], direction, settings, ...)))
 }
 
 test_that("a design covers what it reports and says what it could reach", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     result <- small_design(40)
     report <- result$report$fw
@@ -27,7 +27,7 @@ test_that("a design is repeatable and no rejected primer is selected", {
     one <- small_design(30)
     two <- small_design(30)
     expect_equal(one$opti$Forward, two$opti$Forward)
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     limits <- design_hard_limits(settings)
     store <- property_store(as.character(one$opti$Forward))
@@ -50,7 +50,7 @@ test_that("a lower required coverage gives a set no larger", {
 })
 
 test_that("an impossible design ends with a report, not a loop", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     constraints(settings)$gc_ratio <- c(min = 0.99, max = 1)
     constraintLimits(settings)$gc_ratio <- c(min = 0.99, max = 1)
@@ -62,7 +62,7 @@ test_that("an impossible design ends with a report, not a loop", {
 })
 
 test_that("diagnostic files are no longer written", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     where <- tempfile()
     expect_warning(suppressMessages(
@@ -72,7 +72,7 @@ test_that("diagnostic files are no longer written", {
 })
 
 test_that("melting windows have the width of the allowed spread", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     sub <- template.df[1:30, ]
     lengths <- filters(settings)$primer_length
@@ -92,7 +92,7 @@ test_that("melting windows have the width of the allowed spread", {
 })
 
 test_that("a pair design reports amplicons and keeps pair coverage", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:30, ], "both", settings)))
@@ -105,7 +105,7 @@ test_that("a pair design reports amplicons and keeps pair coverage", {
 })
 
 test_that("the amplicon check uses the allowed lengths", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:20, ], "both", settings)))
@@ -119,7 +119,7 @@ test_that("the amplicon check uses the allowed lengths", {
 })
 
 test_that("the evaluation of a both-direction design agrees with it", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)[1:20, ]
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df, "both", settings)))
@@ -147,7 +147,7 @@ test_that("the evaluation of a both-direction design agrees with it", {
 })
 
 test_that("late repair removes bad cross dimers where a swap keeps coverage", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:40, ], "both", settings)))
@@ -163,7 +163,7 @@ test_that("late repair removes bad cross dimers where a swap keeps coverage", {
 })
 
 test_that("the repair can be switched off and the pairs are still reported", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     run <- function(repair) {
         options <- design_options(settings)
@@ -189,7 +189,7 @@ test_that("the repair can be switched off and the pairs are still reported", {
 })
 
 test_that("a stricter cutoff repairs more pairs without losing coverage", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     sub <- template.df[1:40, ]
     run <- function(cutoff) {
@@ -225,7 +225,7 @@ test_that("a stricter cutoff repairs more pairs without losing coverage", {
 })
 
 test_that("primers that differ at one position merge into a degenerate one", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     sub <- template.df[1:30, ]
     design <- suppressMessages(suppressWarnings(
@@ -303,7 +303,7 @@ test_that("sequences merge to IUPAC codes", {
 })
 
 test_that("the result carries a score, binding and off-target data", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:40, ], "both", settings)))
@@ -327,7 +327,7 @@ test_that("the result carries a score, binding and off-target data", {
 })
 
 test_that("progress is reported to the caller", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     steps <- character(0)
     callback <- function(amount, detail, mode) {
@@ -343,7 +343,7 @@ test_that("progress is reported to the caller", {
 })
 
 test_that("uncovered templates come with a reason and advice", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     sub <- template.df[1:30, ]
     # primers from other templates cannot bind within the allowed mismatches
@@ -368,7 +368,7 @@ test_that("uncovered templates come with a reason and advice", {
 })
 
 test_that("the design summary has the same sections for every design", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     result <- suppressMessages(suppressWarnings(
         design_primers(template.df[1:30, ], "both", settings)))
@@ -401,7 +401,7 @@ test_that("the design summary has the same sections for every design", {
 })
 
 test_that("half of a perfect site is bound at the melting temperature", {
-    data(Ippolito)
+    use_ippolito()
     pcr <- PCR(settings)
     primer <- "ACGTGCAGCTGGTGCAGTC"
     melting <- native_melting_temperatures(primer, pcr)$lowest
@@ -431,7 +431,7 @@ test_that("a design too large for the core stops with what to change", {
 })
 
 test_that("a design that exceeds its timeout stops and says where", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     run <- function() {
         design_primers(template.df[1:5, ], "fw", settings, timeout = 1e-6)
@@ -469,7 +469,7 @@ test_that("only pairs that can merge within the limit are considered", {
 })
 
 test_that("a design and an evaluation print nothing to the console", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- template.df[1:6, ]
     templates$Allowed_Start_fw <- 1L
     templates$Allowed_End_fw <- 60L
@@ -485,7 +485,7 @@ test_that("a design and an evaluation print nothing to the console", {
 })
 
 test_that("the log of a design says how many templates the primers cover", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     log <- character()
     result <- suppressWarnings(withCallingHandlers(
@@ -503,6 +503,7 @@ test_that("the log of a design says how many templates the primers cover", {
 })
 
 test_that("the weight of the binding quality falls as the set grows", {
+    use_ippolito()
     options <- design_options(settings)
     expect_equal(options$weight.from, 30L)
     expect_equal(options$weight.to, 50L)
@@ -512,7 +513,7 @@ test_that("the weight of the binding quality falls as the set grows", {
 })
 
 test_that("a set below the first threshold is designed as before", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     log <- character()
     result <- suppressWarnings(withCallingHandlers(
@@ -569,7 +570,7 @@ test_that("a large set is designed with more weight on coverage", {
 })
 
 test_that("a large set warns and suggests splitting the templates", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     options <- design_options(settings)
     options$warn.size <- 1L
@@ -586,7 +587,7 @@ test_that("a large set warns and suggests splitting the templates", {
 })
 
 test_that("the correspondence of primers and templates needs no column", {
-    data(Ippolito)
+    use_ippolito()
     checked <- suppressWarnings(suppressMessages(
         check_constraints(primer.df[1:4, ], template.df, settings)))
     expect_true(check_correspondence(checked, template.df))
@@ -622,13 +623,13 @@ test_that("the window goes by coverage, the target range, then size", {
 test_that("the melting windows reach the highest candidates", {
     tm <- c(50.3, 60.4)
     prep <- list(melting = data.frame(lowest = tm, highest = tm))
-    data(Ippolito, envir = environment())
+    use_ippolito()
     windows <- design_windows(list(prep), settings)
     expect_gte(max(windows$to), 60.4)
 })
 
 test_that("scoring with no penalised property works", {
-    data(Ippolito)
+    use_ippolito()
     minimal <- settings
     constraints(minimal) <- constraints(minimal)["primer_length"]
     forward <- as.character(primer.df$Forward)[1:3]
@@ -636,7 +637,7 @@ test_that("scoring with no penalised property works", {
 })
 
 test_that("the dimers that stay are listed with what dropping would lose", {
-    data(Ippolito)
+    use_ippolito()
     pcr <- openPrimeR:::PCR(settings)
     # the second primer pairs with the 5' part of the first
     sequences <- list(fw = c("gcggcagcgcaaaaaaaa", "gcgctgccgc",
@@ -703,7 +704,7 @@ design_until <- function(step, ...) {
 }
 
 test_that("a design returns its set if the time is over after the selection", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)[1:30, ]
     full <- suppressWarnings(suppressMessages(
         design_primers(template.df, "fw", settings)))
@@ -732,7 +733,7 @@ test_that("a design returns its set if the time is over after the selection", {
 })
 
 test_that("a design for both directions keeps its sets after the timeout", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- template.df[1:20, ]
     made <- suppressWarnings(suppressMessages(
         design_until("cross dimer repair", template.df, "both", settings)))
@@ -741,7 +742,7 @@ test_that("a design for both directions keeps its sets after the timeout", {
 })
 
 test_that("merging stops at the deadline and keeps what it merged", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)[1:30, ]
     set <- suppressWarnings(suppressMessages(design_primers(template.df, "fw",
         settings, max.degen = 1)))$opti[1, ]
@@ -762,7 +763,7 @@ test_that("merging stops at the deadline and keeps what it merged", {
 })
 
 test_that("the result of a design goes into the next steps as it is", {
-    data(Ippolito)
+    use_ippolito()
     templates <- leader_templates(template.df)[1:20, ]
     result <- suppressWarnings(suppressMessages(
         design_primers(templates, "fw", settings, max.degen = 1)))
@@ -802,7 +803,7 @@ test_that("the result of a design goes into the next steps as it is", {
 test_that("a report is made from the design result alone", {
     skip_unless_integration()
     skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc missing")
-    data(Ippolito)
+    use_ippolito()
     templates <- leader_templates(template.df)[1:20, ]
     result <- suppressWarnings(suppressMessages(
         design_primers(templates, "fw", settings, max.degen = 1)))

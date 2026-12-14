@@ -33,6 +33,9 @@ them (the annealing temperature and \code{min_bound}).
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 templates <- template.df[1:20, ]
 strict <- settings
 conOptions(strict)$min_bound <- 0.8

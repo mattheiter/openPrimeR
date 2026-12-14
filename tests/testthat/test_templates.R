@@ -2,7 +2,7 @@ context("Templates")
 
 test_that("Template CSV Input", {
     # tests whether csv input/output of templates works
-    data(Ippolito)
+    use_ippolito()
     # test whether correct template files are loaded
     template.files <- system.file("extdata", "IMGT_data", "comparison", "templates", 
                               "IGH_templates.csv", package = "openPrimeR")
@@ -43,7 +43,7 @@ test_that("E10-16: gaps, keywords and leaders of historic code", {
     expect_equal(interval("-acgtacgtacgt", 1, 4), c(1, 3))
     expect_equal(interval("a-cgtacgtacgt", 2, 5), c(2, 4))
     expect_equal(interval("acgtacgt", 2, 5), c(2, 5))
-    data(Ippolito, envir = environment())
+    use_ippolito()
     kept <- openPrimeR:::remove_seqs_by_keyword(template.df[1:5, ], "(")
     expect_equal(nrow(kept), 5)
     expect_equal(openPrimeR:::get_analysis_mode(primer.df[0, ]), "both")

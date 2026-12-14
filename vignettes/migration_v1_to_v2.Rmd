@@ -160,8 +160,15 @@ them before plotting or exporting:
 
 ```{r evaluate, eval = FALSE}
 data(Ippolito)
-primers <- check_constraints(primer.df, template.df, settings)
+primers <- check_constraints(Ippolito$primers, Ippolito$templates,
+    Ippolito$settings)
 ```
+
+Each data set is one list named like the data set (`Ippolito$primers`, `Ippolito$templates`, `Ippolito$settings`; the same
+for `Tiller` and `Comparison`, and `RefCoverage$primers` and `RefCoverage$results`). The objects of version 1
+(`primer.df`, `template.df`, `settings`, `primer.data`, ...) are still created by `data()`, but they have the same names in
+several data sets and replace each other and your own objects: use the new ones. The old ones are removed in a later
+release.
 
 # Running a design
 

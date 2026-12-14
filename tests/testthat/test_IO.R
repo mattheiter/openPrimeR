@@ -67,7 +67,7 @@ test_that("forward and reverse primers of a pair get distinct labels", {
 })
 
 test_that("templates are written as FASTA in lines of 60", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     file <- tempfile(fileext = ".fasta")
     write_templates(template.df[1:3, ], file)
     lines <- readLines(file)
@@ -79,7 +79,7 @@ test_that("templates are written as FASTA in lines of 60", {
 
 test_that("a spreadsheet is written for a run with a long name", {
     skip_if_not_installed("openxlsx")
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- evaluated(primer.df, template.df, settings)
     primers$Run <- "A_very_long_run_name_that_has_more_than_31_characters"
     file <- tempfile(fileext = ".xlsx")
@@ -91,7 +91,7 @@ test_that("a spreadsheet is written for a run with a long name", {
 })
 
 test_that("missing tools are named", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- evaluated(primer.df, template.df, settings)
     local_mocked_bindings(check_report_deps = function() {
         c(Pandoc = FALSE, rmarkdown = TRUE, knitr = TRUE)
@@ -105,7 +105,7 @@ test_that("missing tools are named", {
 test_that("reports are created for one set and for several", {
     skip_unless_integration()
     skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc, rmarkdown or knitr missing")
-    data(Comparison, envir = environment())
+    use_comparison()
     sets <- Map(evaluated, primer.data[1:2], template.data[1:2],
         MoreArgs = list(settings = settings))
     # a folder of its own, not the folder where the report is built
@@ -120,7 +120,7 @@ test_that("reports are created for one set and for several", {
 })
 
 test_that("the primer table of the report is built", {
-    data(Comparison, envir = environment())
+    use_comparison()
     primers <- evaluated(primer.data[[1]], template.data[[1]], settings)
     tab <- openPrimeR:::view_primers_report(primers, template.data[[1]])
     expect_s3_class(tab, "data.frame")
@@ -147,7 +147,7 @@ test_that("the report table marks ambiguous bases as HTML", {
     expect_equal(marked[2], "ACGT")
     escaped <- openPrimeR:::html_escape(c("a<b", "5 & 6", "x>y"))
     expect_equal(escaped, c("a&lt;b", "5 &amp; 6", "x&gt;y"))
-    data(Ippolito, envir = environment())
+    use_ippolito()
     sub <- template.df[1:30, ]
     primers <- evaluated(primer.df[1:3, ], sub, settings)
     tab <- openPrimeR:::view_primers_report(primers, sub)
@@ -171,7 +171,7 @@ test_that("a report file name is an HTML name", {
 })
 
 test_that("the facts of a report are counted", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- evaluated(primer.df, template.df, settings)
     facts <- openPrimeR:::report_facts(primers, template.df)
     expect_equal(facts$primers, nrow(primer.df))
@@ -182,7 +182,7 @@ test_that("the facts of a report are counted", {
 
 test_that("the report is created without LaTeX", {
     skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc missing")
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- evaluated(primer.df[1:3, ], template.df[1:30, ], settings)
     file <- file.path(tempfile("out"), "r.pdf")
     expect_message(
@@ -209,7 +209,7 @@ test_that("plain FASTA headers become identifiers without the '>'", {
 })
 
 test_that("the format of a file follows from its name", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     csv <- tempfile(fileext = ".CSV")
     fasta <- tempfile(fileext = ".fasta")
     write_primers(primer.df, csv)
@@ -235,7 +235,7 @@ test_that("the format of a file follows from its name", {
 })
 
 test_that("only primers and templates are written", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     file <- tempfile(fileext = ".csv")
     expect_error(write_primers(list(opti = primer.df), file), "\\$opti")
     expect_error(write_primers(template.df, file), "set of templates")

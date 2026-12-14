@@ -198,7 +198,7 @@ test_that("the amino_acid_rule option reproduces the counting of v1", {
         "within")
     expect_equal(cvg(FALSE), expected$primer_coverage)
     # the option of the settings does the same, and is off by default
-    data(Ippolito)
+    use_ippolito()
     expect_null(conOptions(settings)$amino_acid_rule)
     conOptions(settings)$amino_acid_rule <- 0
     expect_equal(conOptions(settings)$amino_acid_rule, 0)

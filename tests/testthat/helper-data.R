@@ -44,3 +44,23 @@ with_sites <- function(primers) {
     }
     primers
 }
+
+# The data sets as variables of the caller (the data sets are lists named like
+# the set, ticket E11-05); the old objects that data() also creates are not used.
+use_ippolito <- function(env = parent.frame()) {
+    data <- new.env()
+    utils::data("Ippolito", package = "openPrimeR", envir = data)
+    assign("primer.df", data$Ippolito$primers, env)
+    assign("template.df", data$Ippolito$templates, env)
+    assign("settings", data$Ippolito$settings, env)
+    invisible(NULL)
+}
+
+use_comparison <- function(env = parent.frame()) {
+    data <- new.env()
+    utils::data("Comparison", package = "openPrimeR", envir = data)
+    assign("primer.data", data$Comparison$primers, env)
+    assign("template.data", data$Comparison$templates, env)
+    assign("settings", data$Comparison$settings, env)
+    invisible(NULL)
+}

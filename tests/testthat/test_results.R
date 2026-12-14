@@ -4,7 +4,7 @@ context("Result tables")
 
 example_set <- function() {
     env <- new.env()
-    data(Ippolito, envir = env)
+    use_ippolito(env)
     settings <- env$settings
     conOptions(settings)$amino_acid_rule <- 0
     templates <- env$template.df
@@ -156,7 +156,7 @@ test_that("the events of a set do not list sites that cannot bind", {
     # every site with a matching last base used to be reported (69,725 sites for
     # this set, 138 now), which made the final summary of a large design fail
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
-    data(Ippolito, envir = environment())
+    use_ippolito()
     events <- suppressWarnings(openPrimeR:::find_binding_events(
         ref$inputs$primers$both, ref$inputs$templates, settings,
         max.sites = 5000))

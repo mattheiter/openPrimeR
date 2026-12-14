@@ -28,6 +28,9 @@
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' sites <- locate_anchor(template.df, "CAGGTGCAGCTGGTGGAGTC", "fw",
 #'     mismatches = 3, flank = c(0, 10))
 #' table(sites$status)
@@ -99,6 +102,9 @@ locate_anchor <- function(template.df, sequence, direction = c("fw", "rev"),
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' reference_columns(template.df, template.df$ID[1], c(10, 40))
 reference_columns <- function(template.df, reference, interval,
     gap.char = "-") {
@@ -181,6 +187,9 @@ assign_binding_regions.data.frame <- function(template.df, fw, rev,
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' checked <- validate_binding_regions(template.df, "fw", min.length = 20)
 #' table(checked$status)
 validate_binding_regions <- function(template.df, direction = c("fw", "rev"),

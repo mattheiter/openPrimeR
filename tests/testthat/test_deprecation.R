@@ -18,8 +18,8 @@ notices <- function(code) {
 }
 
 test_that("deprecated functions warn once", {
-    data(Ippolito)
-    data(Comparison)
+    use_ippolito()
+    use_comparison()
     primer.df <- evaluated(primer.df, template.df, settings)
     primer.data <- Map(function(primers, templates) {
         evaluated(primers, templates, settings)
@@ -38,7 +38,7 @@ test_that("deprecated functions warn once", {
 })
 
 test_that("the plots that were redesigned are not deprecated", {
-    data(Ippolito)
+    use_ippolito()
     primers <- evaluated(primer.df, template.df, settings)
     expect_length(notices(plot_primer_subsets(
         list(primers), template.df)), 0)
@@ -46,7 +46,7 @@ test_that("the plots that were redesigned are not deprecated", {
 })
 
 test_that("the notice names the release and the schedule", {
-    data(Ippolito)
+    use_ippolito()
     done <- evaluated(primer.df, template.df, settings)
     text <- notices(plot_primer(done[1, ], template.df))
     expect_match(text, "deprecated in openPrimeR 2.0.0 and will be defunct",
@@ -55,7 +55,7 @@ test_that("the notice names the release and the schedule", {
 })
 
 test_that("arguments without an effect give a notice if they are given", {
-    data(Ippolito)
+    use_ippolito()
     templates <- assign_binding_regions(template.df[1:10, ],
         regions = c(1, 60), expressed.fw = FALSE)
     design <- function(...) {
@@ -78,7 +78,7 @@ test_that("arguments without an effect give a notice if they are given", {
 })
 
 test_that("deprecated arguments warn", {
-    data(Ippolito)
+    use_ippolito()
     expect_length(notices(
         read_settings(shipped("A_Taq_PCR_design.xml"), frontend = TRUE)), 1)
     expect_length(notices(assign_binding_regions(template.df[1:2], 
@@ -100,7 +100,7 @@ test_that("deprecated arguments warn", {
 })
 
 test_that("binding regions are not optimized for template structures", {
-    data(Ippolito)
+    use_ippolito()
     expect_error(assign_binding_regions(template.df[1:2], regions = c(1, 30),
         optimize.region = TRUE), "no longer supported")
     expect_error(suppressWarnings(assign_binding_regions(template.df[1:2],
@@ -140,7 +140,7 @@ test_that("the tutorial is deprecated and starts through learnr", {
 })
 
 test_that("deprecated arguments of the main functions warn once", {
-    data(Ippolito)
+    use_ippolito()
     primers <- primer.df[1:2, ]
     templates <- template.df[1:3, ]
     templates$Allowed_Start_fw <- 1L
@@ -170,7 +170,7 @@ test_that("deprecated arguments of the main functions warn once", {
 })
 
 test_that("the progress callback of the Shiny frontend is deprecated", {
-    data(Ippolito)
+    use_ippolito()
     progress <- function(...) NULL
     primers <- primer.df[1:2, ]
     expect_length(notices(suppressMessages(check_constraints(primers,
@@ -189,7 +189,7 @@ test_that("PCR entries that no calculation uses are deprecated and not reported"
     found <- notices(read_settings(copy))
     expect_match(found, "use_taq_polymerase")
     expect_match(found, "cycles")
-    data(Ippolito, envir = environment())
+    use_ippolito()
     table <- openPrimeR:::create_PCR_table(PCR(settings), "report")
     expect_false(any(grepl("Taq|cycles", table[[1]])))
     expect_true(any(grepl("Taq", openPrimeR:::create_PCR_table(PCR(settings),
@@ -197,7 +197,7 @@ test_that("PCR entries that no calculation uses are deprecated and not reported"
 })
 
 test_that("settings written by write_settings read without a notice", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     file <- tempfile(fileext = ".xml")
     write_settings(settings, file)
     expect_length(notices(read_settings(file)), 0)

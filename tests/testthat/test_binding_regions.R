@@ -4,7 +4,7 @@ context("Binding regions")
 
 some_templates <- function(n = 6) {
     env <- new.env()
-    data(Ippolito, envir = env)
+    use_ippolito(env)
     template.df <- env$template.df[seq_len(n), ]
     template.df$InputSequence <- template.df$Sequence
     template.df

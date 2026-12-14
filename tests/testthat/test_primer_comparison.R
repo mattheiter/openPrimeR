@@ -2,7 +2,7 @@ context("Primer Comparison")
 
 test_that("primer_comparison", {
     # check that the filtering procedure excludes the correct primers
-    data(Comparison)
+    use_comparison()
     primer.data <- primer.data[1:3]
     template.data <- template.data[1:3]
     primer.data <- Map(function(primers, templates) {
@@ -34,7 +34,7 @@ test_that("primer_comparison", {
 })
 
 test_that("constraint deviations are computed from the primer values", {
-    data(Comparison)
+    use_comparison()
     primers <- evaluated(primer.data[[7]], template.data[[7]], settings)
     df <- openPrimeR:::get_constraint_deviation_data(primers,
         constraints(settings))
@@ -52,7 +52,7 @@ test_that("constraint deviations are computed from the primer values", {
 })
 
 test_that("several primers can be plotted", {
-    data(Ippolito)
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     d <- openPrimeR:::get_plot_primer_data(primer.df, template.df,
         primer.df$Identifier[1:2], "fw")
@@ -60,7 +60,7 @@ test_that("several primers can be plotted", {
 })
 
 test_that("area 9: comparison plots keep full set names and groups", {
-    data(Ippolito)
+    use_ippolito()
     sets <- list(
         suppressWarnings(suppressMessages(
             check_constraints(primer.df[1:3, ], template.df, settings))),

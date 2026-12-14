@@ -126,6 +126,9 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
 #' constraint.settings <- new("ConstraintSettings")
 #' # Retrieving the constraint settings from a 'DesignSettings' object:
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' constraints(settings)
 #' # Modifying the constraint settings:
 #' constraints(settings)$no_runs["max"] <- 10
@@ -313,6 +316,9 @@ check_constraint_settings_validity <- function(object) {
 #' cvg.constraints <- new("CoverageConstraints")
 #' # Retrieving the coverage constraints from a 'DesignSettings' object:
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' cvg_constraints(settings)
 #' # Modifying the coverage constraints
 #' cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
@@ -353,6 +359,9 @@ setMethod("initialize", "CoverageConstraints",
 #' constraint.options <- new("ConstraintOptions")
 #' # Retrieve the constraint options from a 'DesignSettings' object:
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' conOptions(settings)
 #' # Allow fewer mismatches:
 #' conOptions(settings)$allowed_mismatches <- 3
@@ -402,6 +411,9 @@ setMethod("initialize", "ConstraintOptions",
 #' PCR.conditions <- new("PCR_Conditions")
 #' # Retrieving the PCR conditions from a 'DesignSettings' object:
 #' data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' PCR(settings)
 #' # Modifying the PCR conditions:
 #' PCR(settings)$Mg_concentration <- 0.002

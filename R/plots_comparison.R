@@ -7,6 +7,9 @@
 #' 
 #' # Summarize the properties of multiple primer sets
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))

@@ -538,6 +538,9 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
 #' @examples
 #'
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # Store templates as FASTA
 #' fname.fasta <- tempfile("my_templates", fileext = ".fasta")
 #' write_templates(template.df, fname.fasta)

@@ -50,7 +50,7 @@ test_that("temperature, empty and unusable primers are handled", {
 })
 
 test_that("primer data frames get the columns of version 1", {
-    data(Ippolito)
+    use_ippolito()
     primers <- primer.df[1:2, ]
     primers$Forward <- c("GGGGCCCCAAAAGGGGCCCC", "CAGGTGCAGCTGGTGCAG")
     primers$Reverse <- c("", "TTGGTGCCTGGGCTACAA")

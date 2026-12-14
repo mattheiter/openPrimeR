@@ -325,11 +325,17 @@ string_to_IQR <- function(string.values) {
 #' 
 #' # Plot histogram of constraints for a single primer set
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p <- plot_constraint(primer.df, settings, 
 #'                      active.constraints = c("gc_clamp", "gc_ratio"))
 #' # Compare constraints across multiple primer sets
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))

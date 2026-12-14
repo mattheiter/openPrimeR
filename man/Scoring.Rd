@@ -120,5 +120,8 @@ degen <- score_degen(seq)
 
 # Score the primers
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.scores <- score_primers(primer.df, settings)
 }

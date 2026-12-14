@@ -11,7 +11,7 @@ allow_whole <- function(templates) {
 }
 
 test_that("mismatches count only if they change no amino acid", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- template.df[1:3, ]
     # reading frame: aga|tac|..., and the third template has a stop codon taa
     template.df$InputSequence <- c("agatacacccccccccccccc",
@@ -53,7 +53,7 @@ test_that("mismatches count only if they change no amino acid", {
 })
 
 test_that("coding arguments are checked and reported", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:3, ]
     n <- nchar(templates$Sequence)
     expect_error(assign_binding_regions(templates, reading.frame = 3), "0, 1")
@@ -90,7 +90,7 @@ test_that("frames are detected where only one has no stop codon", {
 })
 
 test_that("Free energy filter", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- allow_whole(template.df)
     primer.df <- primer.df[1:2, ]
     covered <- function(df) {
@@ -127,7 +127,7 @@ test_that("Free energy filter", {
 
 test_that("3prime mismatches", {
     # check filtering for mismatches at the 3' ends
-    data(Ippolito)
+    use_ippolito()
     template.df <- allow_whole(template.df)
     primer.df <- primer.df[1:2,]
     # get baseline results if we don't filter
@@ -157,7 +157,7 @@ test_that("basic_coverage", {
         # number of mismatches
         # covered seqs
         # coverage count
-    data(Ippolito)
+    use_ippolito()
     primer.df <- primer.df[1:2,]
     template.df <- allow_whole(template.df)
     template.df <- template.df[template.df$Identifier %in% c(4,5,8,9)]

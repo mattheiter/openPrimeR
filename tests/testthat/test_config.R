@@ -172,7 +172,7 @@ test_that("area 8: the stored maximal number of primers is used", {
     answers <- c(rep("", 8), "", "2", "", "", "", "", "yes")
     suppressMessages(setup_wizard(answers = answers))
     expect_equal(read_config()$options$max_primers, 2)
-    data(Ippolito, envir = environment())
+    use_ippolito()
     result <- suppressWarnings(suppressMessages(
         design_primers(template.df[1:30, ], "fw")))
     expect_lte(nrow(result$opti), 2)
@@ -191,7 +191,7 @@ test_that("the wizard asks for an optional annealing temperature (P01-14)", {
 })
 
 test_that("functions with settings take an object, a file name, a path or nothing", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     done <- evaluated(primer.df[1:3, ], template.df, settings)
     old <- options(openPrimeR.config_dir = tempfile("none"))
     on.exit(options(old))
@@ -223,7 +223,7 @@ test_that("functions with settings take an object, a file name, a path or nothin
 })
 
 test_that("a message says which settings were used if none were given", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     old <- options(openPrimeR.config_dir = tempfile("none"))
     on.exit(options(old))
     expect_message(suppressWarnings(check_constraints(primer.df[1:2, ],

@@ -77,7 +77,7 @@ test_that("B7: the tree initialization is gone with its swapped arguments", {
 })
 
 test_that("B10: several primers can be plotted at once", {
-    data(Ippolito)
+    use_ippolito()
     # fixed in v1 (E9-15)
     primer.df <- evaluated(primer.df, template.df, settings)
     identifiers <- primer.df$Identifier[1:2]

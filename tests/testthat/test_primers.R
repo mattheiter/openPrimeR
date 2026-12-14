@@ -2,7 +2,7 @@ context("Primers")
 
 test_that("Primer CSV Input", {
     # tests whether csv input/output of primers works
-    data(Ippolito)
+    use_ippolito()
     primer.csv <- tempfile("my_primers", fileext = ".xml")
     rownames(primer.df) <- NULL
     write.csv(primer.df, file = primer.csv, row.names = FALSE)
@@ -16,7 +16,7 @@ test_that("Primer CSV Input", {
 
 test_that("Primer Set Significance", {
     # check that significance computations provide reasonable results
-    data(Ippolito)
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     primer.location <- system.file("extdata", "IMGT_data", "primers", "IGHV", 
                         "Ippolito2012.fasta", package = "openPrimeR")
@@ -29,7 +29,7 @@ test_that("Primer Set Significance", {
 
 test_that("Primer fw+rev", {
     # check that primer sets with pairs of primers are analyzed correctly
-    data(Ippolito)
+    use_ippolito()
     primer.location <- system.file("extdata", "IMGT_data", "primers", "Test", 
                         "test_both.fasta", package = "openPrimeR")
     primers <- read_primers(primer.location, "_fw", "_rev")
@@ -39,7 +39,7 @@ test_that("Primer fw+rev", {
 
 test_that("a report of an evaluated pair set can be created", {
     skip_unless_integration()
-    data(Ippolito)
+    use_ippolito()
     primer.location <- system.file("extdata", "IMGT_data", "primers", "Test", 
                         "test_both.fasta", package = "openPrimeR")
     primers <- read_primers(primer.location, "_fw", "_rev")
@@ -50,7 +50,7 @@ test_that("a report of an evaluated pair set can be created", {
 })
 
 test_that("area 7: row subsetting, column assignment and validation", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     expect_equal(nrow(primer.df[2:3, ]), 2)
     expect_equal(nrow(template.df[2:3, ]), 2)
     # non-syntactic names can be assigned
@@ -66,7 +66,7 @@ test_that("area 7: row subsetting, column assignment and validation", {
 })
 
 test_that("area 7: the highlighted set is looked up by its name", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     checked <- suppressWarnings(suppressMessages(
         check_constraints(primer.df[1:3, ], template.df, settings)))
     p <- list(checked)

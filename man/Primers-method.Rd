@@ -53,10 +53,19 @@ Stores data in a column of a Primers data frame.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- cbind2(primer.df, seq_len(nrow(primer.df)))
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- primer.df[1:2,]
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df$Forward[1] <- "ctagcgggaccg"
 }
 \keyword{internal}

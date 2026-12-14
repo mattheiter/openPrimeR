@@ -6,7 +6,7 @@ initial <- function(templates, lengths, direction, ...) {
 }
 
 test_that("windows only (-1) are the candidates of the enumeration", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:30, ]
     primers <- initial(templates, c(18, 20), "fw", cluster.mismatches = -1)
     windows <- enumerate_candidates(templates, "fw", c(18, 20), "within")
@@ -15,7 +15,7 @@ test_that("windows only (-1) are the candidates of the enumeration", {
 })
 
 test_that("merged candidates are added, bounded and unambiguous at the end", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:60, ]
     plain <- initial(templates, c(18, 18), "fw", cluster.mismatches = -1)
     merged <- initial(templates, c(18, 18), "fw", max.degen = 8)
@@ -34,7 +34,7 @@ test_that("merged candidates are added, bounded and unambiguous at the end", {
 })
 
 test_that("the reverse direction uses the reverse complements", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:20, ]
     templates$Allowed_Start_rev <- nchar(templates$Sequence) - 60
     templates$Allowed_End_rev <- nchar(templates$Sequence) - 10
@@ -44,7 +44,7 @@ test_that("the reverse direction uses the reverse complements", {
 })
 
 test_that("init.algo tree runs the same workflow with a message", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:15, ]
     naive <- initial(templates, c(18, 19), "fw", init.algo = "naive")
     expect_message(
@@ -54,7 +54,7 @@ test_that("init.algo tree runs the same workflow with a message", {
 })
 
 test_that("the arguments are checked", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:5, ]
     expect_error(initial(templates, c(20, 18), "fw"), "interval")
     expect_error(initial(templates, c(18, 20), "fw", cluster.mismatches = 9),
@@ -80,7 +80,7 @@ test_that("primers are structured by identifier and direction", {
 })
 
 test_that("the candidate table is that of the primer import", {
-    data(Ippolito)
+    use_ippolito()
     sub <- template.df[1:15, ]
     for (direction in c("fw", "rev")) {
         set <- openPrimeR:::create_initial_primer_set(sub, 18:20, direction,
@@ -120,7 +120,7 @@ test_that("template tags are those of uniqtag", {
 })
 
 test_that("reverse candidates are windows of the reverse complement", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:3, ]
     candidates <- openPrimeR:::get_initial_primers("s", templates, c(18, 18),
         "rev", "within", "naive", 1, cluster.mismatches = -1)

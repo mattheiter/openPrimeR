@@ -294,6 +294,9 @@ coverage_matrix_at <- function(primer.df, template.df, allowed,
 #' @examples
 #'
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' filename <- tempfile("cvg_overview", fileext = ".xls")
 #' # Store coverage of a single primer in an XLS file:
@@ -409,11 +412,17 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
 #' \donttest{
 #' # Creation of a report for a single primer set
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' out.file.single <- tempfile("evaluation_report", fileext = ".html")
 #' create_report(primer.df, template.df, out.file.single, settings)
 #' # Creation of a report for multiple primer sets
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' set.sizes <- sapply(primer.data, nrow)
 #' sel.sets <- order(set.sizes)[1:2]
 #' primer.data <- Map(check_constraints, primer.data[sel.sets],

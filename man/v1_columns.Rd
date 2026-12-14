@@ -27,6 +27,9 @@ string per primer.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 tables <- result_tables(primer.df, template.df, settings)
 head(v1_columns(tables, primer.df, template.df)$Covered_Seqs)
 }

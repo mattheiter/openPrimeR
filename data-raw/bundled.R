@@ -89,3 +89,5 @@ for (file in files) {
     }
     write.csv(data, file, row.names = FALSE)
 }
+
+# The lists named like the data sets (E11-05) are added by data_set_objects.R.

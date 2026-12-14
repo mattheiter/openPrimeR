@@ -1,5 +1,5 @@
 test_that("designs made under different conditions are compared (P01-06)", {
-    data(Ippolito)
+    use_ippolito()
     templates <- leader_templates(template.df)[1:20, ]
     strict <- settings
     conOptions(strict)$min_bound <- 0.9

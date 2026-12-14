@@ -1,4 +1,12 @@
 ## Version 1.99.2
+- Each data set is one list named like the data set: `Ippolito$primers`, `$templates` and `$settings` (the same for
+  `Tiller` and `Comparison`) and `RefCoverage$primers` and `$results`. The objects of version 1 (`primer.df`,
+  `template.df`, `settings`, `primer.data`, `tiller.*`, `ref.data`) are still created, but several data sets used the same
+  names (`settings` in Ippolito and Comparison, `primer.data` in Comparison and RefCoverage), so loading one replaced the
+  objects of another and your own, and `get_comparison_table()` failed after `RefCoverage` was loaded on top of
+  `Comparison`. They are deprecated and will be removed in a later release; a data set cannot warn when it is loaded, so
+  this is the announcement (also in `help("openPrimeR-deprecated")`). The examples, tests and vignettes use the new
+  objects. The alias `feature.matrix` of `?Data` is gone: the object does not exist any more.
 - The result of design_primers() keeps the templates and the settings of the design (`$templates`, `$settings`), and
   check_constraints(), evaluate_set(), filter_primers(), write_primers(), write_templates(), create_report(),
   plot_template_cvg(), plot_primer_binding_regions(), plot_constraint() and plot_constraint_fulfillment() accept it in

@@ -20,7 +20,7 @@ shared_templates <- function(behind = "", count = 6) {
 }
 
 design <- function(templates, off.target) {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     run <- function() {
         design_primers(templates, "fw", settings, max.degen = 1,
             off.target = off.target)
@@ -46,7 +46,7 @@ test_that("a primer that can amplify off target is replaced", {
     expect_equal(nrow(swapped$opti), 1)
     expect_length(swapped$report$fw$uncovered, 0)
     # the penalty of the primer that was kept is what the set would score
-    data(Ippolito)
+    use_ippolito()
     kept <- openPrimeR:::set_score(plain$opti, templates, settings)
     expect_gt(kept$extra[["off_target"]], 0)
     expect_gt(swapped$report$score$score, kept$score)
@@ -69,7 +69,7 @@ test_that("off.target = FALSE leaves off-target binding out entirely", {
 })
 
 test_that("repair.off.target is deprecated; FALSE switches it off", {
-    data(Ippolito)
+    use_ippolito()
     old <- suppressMessages(suppressWarnings(design_primers(
         shared_templates(), "fw", settings, max.degen = 1,
         repair.off.target = FALSE)))
@@ -82,7 +82,7 @@ test_that("repair.off.target is deprecated; FALSE switches it off", {
 })
 
 test_that("the sites that count are those of the products of the core", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:25, ]
     cut <- function(i, from) substr(templates$Sequence[i], from, from + 11)
     forward <- c(cut(1, 1), cut(2, 40), cut(3, 90))
@@ -103,7 +103,7 @@ test_that("the sites that count are those of the products of the core", {
 })
 
 test_that("a trial gives the penalty of the set with the candidate in place", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:25, ]
     options <- openPrimeR:::design_options()
     strands <- openPrimeR:::core_prepare_templates(templates)
@@ -135,7 +135,7 @@ test_that("a trial gives the penalty of the set with the candidate in place", {
 })
 
 test_that("the trials of many candidates agree with sets built anew", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:40, ]
     options <- openPrimeR:::design_options()
     options$off.target <- -5
@@ -181,7 +181,7 @@ test_that("the trials of many candidates agree with sets built anew", {
 })
 
 test_that("the pairs after a dropped primer are those of the smaller set", {
-    data(Ippolito)
+    use_ippolito()
     pcr <- openPrimeR:::PCR(settings)
     sequences <- list(fw = tolower(substr(template.df$Sequence[1:4], 1, 18)),
         rev = tolower(substr(template.df$Sequence[5:7], 60, 77)))

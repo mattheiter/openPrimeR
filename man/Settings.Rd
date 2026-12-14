@@ -569,6 +569,9 @@ can be excluded. The free energy is that of the most stable hairpin at
 constraint.settings <- new("ConstraintSettings")
 # Retrieving the constraint settings from a 'DesignSettings' object:
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 constraints(settings)
 # Modifying the constraint settings:
 constraints(settings)$no_runs["max"] <- 10
@@ -578,6 +581,9 @@ constraints(settings) <- constraints(settings)[names(constraints(settings)) != "
 cvg.constraints <- new("CoverageConstraints")
 # Retrieving the coverage constraints from a 'DesignSettings' object:
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 cvg_constraints(settings)
 # Modifying the coverage constraints
 cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
@@ -586,6 +592,9 @@ cvg_constraints(settings)$terminal_mismatch_pos["min"] <- 3
 constraint.options <- new("ConstraintOptions")
 # Retrieve the constraint options from a 'DesignSettings' object:
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 conOptions(settings)
 # Allow fewer mismatches:
 conOptions(settings)$allowed_mismatches <- 3
@@ -594,6 +603,9 @@ conOptions(settings)$allowed_mismatches <- 3
 PCR.conditions <- new("PCR_Conditions")
 # Retrieving the PCR conditions from a 'DesignSettings' object:
 data(Ippolito) # loads a 'DesignSettings' object into 'settings'
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 PCR(settings)
 # Modifying the PCR conditions:
 PCR(settings)$Mg_concentration <- 0.002
@@ -616,6 +628,9 @@ parallel_setup(2)
 
 # Load some settings
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # View the active constraints
 constraints(settings)
 # Require a minimal GC clamp extent of 0
@@ -625,6 +640,9 @@ settings
 
 # Load some settings
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # View all active coverage constraints
 cvg_constraints(settings)
 # Require the last 3 bases of a primer to match
@@ -634,6 +652,9 @@ settings
 
 # Load some settings
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # View the active constraint limits
 constraintLimits(settings)
 # Extend the GC relaxation limit
@@ -643,6 +664,9 @@ settings
 
 # Load some settings
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # View the active PCR conditions
 PCR(settings)
 # Evaluate primers with a fixed annealing temperature
@@ -654,6 +678,9 @@ settings
 
 # Load some settings
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # View the active constraint options
 conOptions(settings)
 # Prevent mismatch binding events

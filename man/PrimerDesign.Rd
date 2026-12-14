@@ -247,12 +247,18 @@ information.
 \examples{
 
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # Candidate primers of 18 bases in the binding regions
 init.primers <- get_initial_primers("InitialPrimers", template.df, 
                          c(18,18), "fw")
 
 # Define PCR settings and primer criteria
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # design only with minimal set of constraints
 constraints(settings)$primer_length <- c("min" = 18, "max" = 18)
 constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]

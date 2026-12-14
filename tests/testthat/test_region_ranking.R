@@ -16,7 +16,7 @@ site_templates <- function(n = 40) {
         paste0(random(59), own, random(160 - 59 - nchar(site)))
     }, "")
     env <- new.env()
-    data(Ippolito, envir = env)
+    use_ippolito(env)
     templates <- env$template.df[seq_len(n), ]
     templates$Sequence <- sequences
     templates$InputSequence <- sequences

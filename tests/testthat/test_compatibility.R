@@ -3,7 +3,7 @@ context("Objects saved with version 1")
 notice <- "is deprecated in openPrimeR 2.0.0"
 
 test_that("the conservation functions are deprecated", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     two <- template.df[1:2]
     expect_warning(try(score_conservation(two), silent = TRUE), notice)
     select <- function() select_regions_by_conservation(two)

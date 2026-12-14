@@ -579,6 +579,9 @@ setMethod("summary", "Primers", function(object) {
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- cbind(primer.df, primer.df)
 cbind.Primers <- function(...) {
     df <- cbind.data.frame(...)
@@ -598,6 +601,9 @@ cbind.Primers <- function(...) {
 #' @keywords internal
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- cbind2(primer.df, seq_len(nrow(primer.df)))
 setMethod("cbind2", c(x = "Primers", y = "ANY"),
     # need this in case of S3 dispatch fails.
@@ -635,6 +641,9 @@ setMethod("rbind2", c(x = "Primers", y = "ANY"),
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- rbind(primer.df, primer.df)
 rbind.Primers <- function(...) {
     df <- rbind.data.frame(...)
@@ -659,6 +668,9 @@ rbind.Primers <- function(...) {
 #' @aliases [,Primers-method [,Primers,ANY-method
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- primer.df[1:2,]
 setMethod("[", c("Primers", "ANY", "ANY"),
     function(x, i, j, ..., drop = TRUE) {
@@ -698,6 +710,9 @@ setMethod("[", c("Primers", "ANY", "ANY"),
 #' @keywords internal
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df$Forward[1] <- "ctagcgggaccg"
 setMethod("$<-", "Primers", 
     function(x, name, value) {
@@ -779,10 +794,16 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
 #' 
 #' # Primer binding regions of a single primer set
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p <- plot_primer_binding_regions(primer.df, template.df)
 #' # Primer binding regions of multiple primer sets
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))
@@ -1246,6 +1267,9 @@ output_format <- function(fname, ftype) {
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # Store primers as FASTA
 #' fname.fasta <- tempfile("my_primers", fileext = ".fasta")
 #' write_primers(primer.df, fname.fasta)
@@ -1345,6 +1369,9 @@ get_analysis_mode <- function(primers) {
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' # Determine the overall coverage
 #' cvg.ratio <- get_cvg_ratio(primer.df, template.df)

@@ -26,5 +26,8 @@ there count positions of the (gapped) input sequences.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 reference_columns(template.df, template.df$ID[1], c(10, 40))
 }

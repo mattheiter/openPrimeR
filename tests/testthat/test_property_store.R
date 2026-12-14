@@ -126,7 +126,7 @@ test_that("a limit needs a known property", {
 })
 
 test_that("a primer too long for the melting models has no temperature", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     long <- paste(rep("acgtgcatgc", 7), collapse = "")
     tm <- primer_property(c(long, "caggtgcagctggtggagtc"), "melting_lowest",
         PCR(settings))

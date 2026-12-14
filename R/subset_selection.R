@@ -224,6 +224,9 @@ primer_coverage_for_groups <- function(primer.df, template.df, groups) {
 #'
 #' # Determine optimal primer subsets
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.subsets <- subset_primer_set(primer.df, template.df, k = 3)
 subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     identifier = NULL, cur.results.loc = NULL) {

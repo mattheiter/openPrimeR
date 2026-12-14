@@ -200,6 +200,9 @@ create_initial_primer_set <- function(template.df, primer.lengths, mode.directio
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # Candidate primers of 18 bases in the binding regions
 #' init.primers <- get_initial_primers("InitialPrimers", template.df, 
 #'                          c(18,18), "fw")

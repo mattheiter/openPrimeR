@@ -272,6 +272,9 @@ build_evaluation <- function(primer.df, template.df, settings) {
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
 #' set_summary(ev)$coverage
 evaluate_set <- function(primer.df, template.df = NULL, settings = NULL, ...,
@@ -327,6 +330,9 @@ evaluate_set <- function(primer.df, template.df = NULL, settings = NULL, ...,
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
 #' head(template_coverage(ev))
 #' head(primer_coverage(evaluation(ev)))

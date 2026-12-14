@@ -199,6 +199,9 @@ setMethod(
 #'
 #' # Load some settings
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # View the active constraints
 #' constraints(settings)
 #' # Require a minimal GC clamp extent of 0
@@ -299,6 +302,9 @@ setReplaceMethod(
 #'
 #' # Load some settings
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # View all active coverage constraints
 #' cvg_constraints(settings)
 #' # Require the last 3 bases of a primer to match
@@ -328,6 +334,9 @@ setReplaceMethod(
 #'
 #' # Load some settings
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # View the active constraint limits
 #' constraintLimits(settings)
 #' # Extend the GC relaxation limit
@@ -365,6 +374,9 @@ setReplaceMethod(
 #'
 #' # Load some settings
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # View the active PCR conditions
 #' PCR(settings)
 #' # Evaluate primers with a fixed annealing temperature
@@ -397,6 +409,9 @@ setReplaceMethod(
 #'
 #' # Load some settings
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # View the active constraint options
 #' conOptions(settings)
 #' # Prevent mismatch binding events

@@ -34,6 +34,9 @@ missing, shorter than wanted, or lie far from the others.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 checked <- validate_binding_regions(template.df, "fw", min.length = 20)
 table(checked$status)
 }

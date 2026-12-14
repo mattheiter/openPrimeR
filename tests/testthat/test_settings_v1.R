@@ -92,7 +92,7 @@ test_that("the shipped settings contain none of the removed entries", {
 })
 
 test_that("settings objects saved with version 1 still work", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     # the object of version 1 carries entries that were removed
     old <- settings
     old@constraint_settings@settings$allowed_other_binding_ratio <- 1

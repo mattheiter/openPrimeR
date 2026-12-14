@@ -10,6 +10,9 @@
 #'
 #' # Annotate the coverage of the templates
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' template.df <- update_template_cvg(template.df, primer.df)
 update_template_cvg <- function(template.df, primer.df,
@@ -129,6 +132,9 @@ update_template_cvg <- function(template.df, primer.df,
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # Extend the binding region by one position
 #' relative.interval <- c(-max(template.df$Allowed_End_fw), 0)
 #' template.df.adj <- adjust_binding_regions(template.df, relative.interval)
@@ -323,6 +329,9 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # Individual binding regions from an annotation file
 #' showcase <- function(name) {
 #'     system.file("extdata", "showcase", name, package = "openPrimeR")

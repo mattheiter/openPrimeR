@@ -1,7 +1,7 @@
 context("Readable prints")
 
 evaluated <- function() {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     suppressWarnings(suppressMessages(
         check_constraints(primer.df, template.df, settings)))
 }
@@ -34,7 +34,7 @@ test_that("an evaluated primer set shows numbers and failed constraints", {
 })
 
 test_that("a primer without an evaluation prints a short table", {
-    data(Ippolito)
+    use_ippolito()
     out <- as_text(primer.df)
     expect_match(out, "not evaluated")
     expect_match(out, "check_constraints()", fixed = TRUE)
@@ -61,7 +61,7 @@ test_that("full = TRUE keeps the old print and the data frame is unchanged", {
 })
 
 test_that("templates print a summary with the binding regions", {
-    data(Ippolito)
+    use_ippolito()
     out <- as_text(template.df)
     expect_match(out, "Templates: 147, 333 to 365 nt")
     expect_match(out, "Groups: IGHV3 (49)", fixed = TRUE)
@@ -74,7 +74,7 @@ test_that("templates print a summary with the binding regions", {
 })
 
 test_that("templates without regions or with gaps print without failure", {
-    data(Ippolito)
+    use_ippolito()
     bare <- as.data.frame(template.df)
     bare$Allowed_Start_fw <- NA_real_
     bare$Allowed_End_fw <- NA_real_
@@ -129,7 +129,7 @@ test_that("set_summary prints like the header of the evaluation", {
 
 test_that("subsets print one line each", {
     primers <- evaluated()
-    data(Ippolito)
+    use_ippolito()
     subsets <- suppressWarnings(suppressMessages(
         subset_primer_set(primers, template.df, k = 2)))
     out <- as_text(subsets)
@@ -142,7 +142,7 @@ test_that("subsets print one line each", {
 })
 
 test_that("the validation of binding regions starts with a summary", {
-    data(Ippolito)
+    use_ippolito()
     out <- as_text(validate_binding_regions(template.df))
     expect_match(out, "Binding region validation (fw): 147 rows", fixed = TRUE)
     expect_match(out, "147 of 147 templates have a region")
@@ -157,7 +157,7 @@ test_that("the option sets the default number of rows", {
 
 test_that("the comparison functions say what to pass", {
     primers <- evaluated()
-    data(Ippolito)
+    use_ippolito()
     expect_error(get_comparison_table(primers, template.df),
         "wrong order: call get_comparison_table\\(templates, primers\\)")
     expect_error(get_comparison_table(1, 2), "Templates' and a 'Primers'")
@@ -167,7 +167,7 @@ test_that("the comparison functions say what to pass", {
 
 test_that("typing the object prints it, S4 and S3 entities alike", {
     primers <- evaluated()
-    data(Ippolito)
+    use_ippolito()
     subsets <- suppressWarnings(suppressMessages(
         subset_primer_set(primers, template.df, k = 4)))
     # capture.output(x) prints x as the console does for a typed name
@@ -189,7 +189,7 @@ test_that("typing the object prints it, S4 and S3 entities alike", {
 })
 
 test_that("a set that covers nothing says why", {
-    data(Ippolito)
+    use_ippolito()
     # forward primers that bind in the framework region, outside the leader
     leader <- assign_binding_regions(template.df, regions = c(1, 20))
     expect_message(
@@ -201,7 +201,7 @@ test_that("a set that covers nothing says why", {
 })
 
 test_that("a design prints its primers, the summary and where the rest is", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:20, ]
     design <- suppressMessages(design_primers(templates, "fw", settings))
     expect_s3_class(design, "DesignResult")
@@ -223,7 +223,7 @@ test_that("a design prints its primers, the summary and where the rest is", {
 })
 
 test_that("a long design is cut and a design without primers says so", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:20, ]
     design <- suppressMessages(design_primers(templates, "both", settings))
     expect_gt(nrow(design$opti), 1)
@@ -236,7 +236,7 @@ test_that("a long design is cut and a design without primers says so", {
 })
 
 test_that("typing the settings shows their sections", {
-    data(Ippolito)
+    use_ippolito()
     out <- capture.output(show(settings))
     text <- paste(out, collapse = "\n")
     titles <- c("Constraints", "Coverage Constraints", "PCR conditions",

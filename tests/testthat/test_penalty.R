@@ -60,7 +60,7 @@ test_that("a degenerate primer is judged on its worst variant", {
 })
 
 test_that("score_primers is reproducible and explains itself", {
-    data(Ippolito)
+    use_ippolito()
     primers <- primer.df[1:6, ]
     one <- score_primers(primers, settings)
     two <- score_primers(primers, settings)

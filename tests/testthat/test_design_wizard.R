@@ -6,7 +6,7 @@ test_that("the wizard does not prompt when not interactive", {
 })
 
 test_that("the wizard writes files and a script that repeats the run", {
-    data(Ippolito)
+    use_ippolito()
     sub <- template.df[1:30, ]
     folder <- tempfile("wizard")
     answers <- c("fw", "keep", "no", "3", "1", "", "100", folder, "yes")
@@ -40,7 +40,7 @@ test_that("the script is valid R for paths with backslashes", {
 })
 
 test_that("nothing is written without a confirmation", {
-    data(Ippolito)
+    use_ippolito()
     folder <- tempfile("wizard")
     answers <- c("fw", "keep", "yes", "", "", "", "", folder, "no")
     sub <- template.df[1:20, ]
@@ -51,7 +51,7 @@ test_that("nothing is written without a confirmation", {
 })
 
 test_that("an interval, a motif and a suggestion define the regions", {
-    data(Ippolito)
+    use_ippolito()
     sub <- template.df[1:20, ]
     asked <- function(extra) {
         answers <- c("fw", extra, "yes", "", "", "", "", tempfile("w"), "yes")
@@ -70,7 +70,7 @@ test_that("an interval, a motif and a suggestion define the regions", {
 })
 
 test_that("an empty answer designs both directions", {
-    data(Ippolito)
+    use_ippolito()
     # directions, two regions, expressed, mismatches, degeneracy, primers,
     # coverage, the two amplicon lengths, folder, confirmation
     answers <- c("", "keep", "keep", "yes", "", "", "", "", "", "",
@@ -85,7 +85,7 @@ test_that("an empty answer designs both directions", {
 })
 
 test_that("the wizard asks for the amplicon length and stores it", {
-    data(Ippolito)
+    use_ippolito()
     answers <- c("", "keep", "keep", "yes", "", "", "", "", "100", "600",
         tempfile("w"), "yes")
     run <- function() {
@@ -129,7 +129,7 @@ test_that("a template file that does not exist is asked for again", {
 })
 
 test_that("templates without regions are designed as a whole gene", {
-    data(Ippolito)
+    use_ippolito()
     sub <- openPrimeR:::clear_regions(template.df[1:20, ], c("fw", "rev"))
     # the default region (gene) is expressed, so that is not asked
     answers <- c("fw", "", "", "", "", "", tempfile("w"), "yes")
@@ -141,7 +141,7 @@ test_that("templates without regions are designed as a whole gene", {
 })
 
 test_that("the required coverage is asked in percent", {
-    data(Ippolito)
+    use_ippolito()
     sub <- template.df[1:20, ]
     folder <- tempfile("w")
     answers <- c("fw", "keep", "yes", "", "", "", "90", folder, "yes")

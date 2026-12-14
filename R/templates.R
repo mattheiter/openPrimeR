@@ -105,6 +105,9 @@ Templates <- function(...) new("Templates", ...)
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df <- cbind(template.df, seq_len(nrow(template.df)))
 cbind.Templates <- function(...) {
     df <- cbind.data.frame(...)
@@ -121,6 +124,9 @@ cbind.Templates <- function(...) {
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df <- rbind(template.df, template.df)
 rbind.Templates <- function(...) {
     df <- rbind.data.frame(...)
@@ -140,6 +146,9 @@ rbind.Templates <- function(...) {
 #' @keywords internal
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df <- cbind2(template.df, seq_len(nrow(template.df)))
 setMethod("cbind2", "Templates", 
     # need this in case of S3 dispatch fails.
@@ -159,6 +168,9 @@ setMethod("cbind2", "Templates",
 #' @keywords internal
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df <- rbind2(template.df, template.df)
 setMethod("rbind2", "Templates", 
     # need this in case of S3 dispatch fails.
@@ -185,6 +197,9 @@ setMethod("rbind2", "Templates",
 #' @return Subsetted template data frame.
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df <- template.df[1:2,]
 setMethod("[", c("Templates", "ANY", "ANY"),
     function(x, i, j, ..., drop = TRUE) {
@@ -220,6 +235,9 @@ setMethod("[", c("Templates", "ANY", "ANY"),
 #' @keywords internal
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df$ID[1] <- "newID"
 setMethod("$<-", "Templates", 
     function(x, name, value) {

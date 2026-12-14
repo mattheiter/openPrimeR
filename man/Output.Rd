@@ -116,6 +116,9 @@ you need a PDF. A file name that ends in \code{.pdf} is changed to
 \examples{
 
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # Store primers as FASTA
 fname.fasta <- tempfile("my_primers", fileext = ".fasta")
 write_primers(primer.df, fname.fasta)
@@ -126,6 +129,9 @@ fname.csv <- tempfile("my_primers", fileext = ".csv")
 write_primers(primer.df, fname.csv)
 
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- check_constraints(primer.df, template.df, settings)
 filename <- tempfile("cvg_overview", fileext = ".xls")
 # Store coverage of a single primer in an XLS file:
@@ -142,11 +148,17 @@ settings <- read_settings(setting.xml)
 \donttest{
 # Creation of a report for a single primer set
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- check_constraints(primer.df, template.df, settings)
 out.file.single <- tempfile("evaluation_report", fileext = ".html")
 create_report(primer.df, template.df, out.file.single, settings)
 # Creation of a report for multiple primer sets
 data(Comparison)
+primer.data <- Comparison$primers
+template.data <- Comparison$templates
+settings <- Comparison$settings
 set.sizes <- sapply(primer.data, nrow)
 sel.sets <- order(set.sizes)[1:2]
 primer.data <- Map(check_constraints, primer.data[sel.sets],
@@ -163,6 +175,9 @@ out.file <- tempfile("my_settings", fileext = ".xml")
 write_settings(settings, out.file)
 
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # Store templates as FASTA
 fname.fasta <- tempfile("my_templates", fileext = ".fasta")
 write_templates(template.df, fname.fasta)

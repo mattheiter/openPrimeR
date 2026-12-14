@@ -89,3 +89,63 @@ test_that("the data sets equal the templates made from the files", {
     expect_true(all(env2$Enterovirus_A71_VP1$Anchored_fw))
     expect_true(all(env2$Enterovirus_A71_VP1$Anchored_rev))
 })
+
+test_that("each data set is one list named like the data set", {
+    expected <- list(Ippolito = c("primers", "templates", "settings"),
+        Tiller = c("primers", "templates", "settings"),
+        Comparison = c("primers", "templates", "settings"),
+        RefCoverage = c("primers", "results"))
+    for (name in names(expected)) {
+        env <- new.env()
+        utils::data(list = name, package = "openPrimeR", envir = env)
+        expect_true(is.list(env[[name]]), info = name)
+        expect_equal(names(env[[name]]), expected[[name]], info = name)
+    }
+    env <- new.env()
+    utils::data("Ippolito", package = "openPrimeR", envir = env)
+    expect_s4_class(env$Ippolito$primers, "Primers")
+    expect_s4_class(env$Ippolito$templates, "Templates")
+    expect_s4_class(env$Ippolito$settings, "DesignSettings")
+    expect_equal(env$Ippolito$primers, env$primer.df)
+    expect_equal(env$Ippolito$templates, env$template.df)
+    # the sets of the comparison are lists with one template set for each
+    env <- new.env()
+    utils::data("Comparison", package = "openPrimeR", envir = env)
+    expect_equal(length(env$Comparison$primers),
+        length(env$Comparison$templates))
+    expect_equal(names(env$Comparison$primers), names(env$primer.data))
+})
+
+test_that("loading one data set does not break the comparison of another", {
+    env <- new.env()
+    utils::data("Comparison", package = "openPrimeR", envir = env)
+    utils::data("RefCoverage", package = "openPrimeR", envir = env)
+    # primer.data is now that of RefCoverage, the new objects are intact
+    expect_equal(names(env$primer.data), names(env$RefCoverage$primers))
+    sets <- env$Comparison
+    primers <- Map(function(primers, templates) {
+        evaluated(primers, templates, sets$settings)
+    }, sets$primers[1:2], sets$templates[1:2])
+    table <- suppressWarnings(suppressMessages(
+        get_comparison_table(sets$templates[1:2], primers)))
+    expect_equal(nrow(table), 2)
+})
+
+test_that("nothing in the package uses the old names of the data sets", {
+    skip_on_cran()
+    root <- test_path("..", "..")
+    skip_if_not(dir.exists(file.path(root, "R")), "source files not available")
+    files <- c(list.files(file.path(root, "R"), full.names = TRUE),
+        list.files(file.path(root, "vignettes"), "Rmd$", full.names = TRUE))
+    for (file in files) {
+        code <- readLines(file, warn = FALSE)
+        loaded <- grep("data\\((Ippolito|Tiller|Comparison|RefCoverage)\\)",
+            code, value = TRUE)
+        # a data set is followed by the use of the list, not of the old names
+        old <- grep("^#' (primer\\.df|template\\.df|settings)(\\)|,|$)", code,
+            value = TRUE)
+        if (length(loaded) > 0) {
+            expect_length(old[!grepl("<-", old)], 0)
+        }
+    }
+})

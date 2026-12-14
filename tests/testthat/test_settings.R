@@ -2,7 +2,7 @@ context("Settings")
 
 test_that("Settings validity", {
     # check whether settings validity is detected correctly
-    data(Ippolito)
+    use_ippolito()
     # check that settings can be changed without errors
     constraints(settings)[["gc_clamp"]] <- c("min" = 0, "max" = 5)
     constraints(settings) <- constraints(settings)[1:4]
@@ -19,7 +19,7 @@ test_that("Settings validity", {
 
 test_that("Settings concordance", {
     # check whether settings adjust when constraints/constraintLimit changes
-    data(Ippolito)
+    use_ippolito()
     # widen the constraints beyond the limits:
     constraints(settings)$gc_clamp[2] <- 20
     new.setting <- constraints(settings)$gc_clamp[2]
@@ -101,7 +101,7 @@ test_that("dNTPs weaken binding by binding magnesium", {
 })
 
 test_that("settings saved before dNTPs existed remain valid", {
-    data(Ippolito)
+    use_ippolito()
     old <- settings
     status <- old@PCR_conditions@status
     old@PCR_conditions@status <- status[names(status) != "dNTP_concentration"]
@@ -126,7 +126,7 @@ test_that("thermodynamic constraints need no external tool", {
 })
 
 test_that("PCR conditions are shown with units and entered in mol/l", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     shown <- capture.output(print(settings))
     expect_true(any(grepl("Mg_concentration \\(mM\\) +1\\.5", shown)))
     expect_true(any(grepl("primer_concentration \\(nM\\) +200", shown)))
@@ -135,7 +135,7 @@ test_that("PCR conditions are shown with units and entered in mol/l", {
     expect_warning(PCR(settings)$primer_concentration <- 200, "nM")
     expect_warning(PCR(settings)$annealing_temp <- 500, "annealing_temp")
     # usual values are silent, and the table of a report is unchanged
-    data(Ippolito, envir = environment())
+    use_ippolito()
     usual <- function() {
         PCR(settings)$Mg_concentration <- 0.002
         PCR(settings)$annealing_temp <- 55

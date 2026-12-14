@@ -35,6 +35,9 @@ removed_primer_columns <- function(columns) {
 #' @exportMethod updateObject
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- updateObject(primer.df)
 #' settings <- updateObject(settings)
 setMethod("updateObject", "Primers", function(object, ..., verbose = FALSE) {

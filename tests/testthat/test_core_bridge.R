@@ -7,7 +7,7 @@ local_threads <- function(value, env = parent.frame()) {
 }
 
 test_that("sequences pass to the core and back", {
-    data(Ippolito, package = "openPrimeR", envir = environment())
+    use_ippolito()
     sequences <- Biostrings::DNAStringSet(template.df$Sequence)
     names(sequences) <- template.df$ID
     expected <- as.character(Biostrings::reverseComplement(sequences))

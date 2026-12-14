@@ -68,7 +68,7 @@ test_that("design values are read, written and read again", {
 })
 
 test_that("old settings without the values take the defaults", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     expect_equal(without_gate(openPrimeR:::design_options(settings)),
         without_gate(defaults()))
     old <- file.path("reference", "v1_settings", "A_Taq_PCR_design.xml")
@@ -89,7 +89,7 @@ test_that("values that do not fit are refused", {
 })
 
 test_that("design and evaluation use the gate of the settings", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- primer.df[1:2, ]
     templates <- template.df
     templates$Allowed_Start_fw <- 1L
@@ -132,7 +132,7 @@ test_that("the annealing temperature of the gate follows the settings", {
 })
 
 test_that("check_constraints returns the score of a given set", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- primer.df[1:3, ]
     templates <- template.df
     templates$Allowed_Start_fw <- 1L
@@ -204,7 +204,7 @@ test_that("a shorter loop limit reaches the binding sites of the gate", {
 })
 
 test_that("a given annealing temperature limits the melting windows (P01-14)", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     windows <- data.frame(from = 55:65, to = 55:65 + 5)
     # without one all windows are explored
     expect_equal(nrow(annealing_windows(windows, settings)), 11)

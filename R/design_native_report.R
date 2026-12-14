@@ -521,6 +521,9 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' result <- design_primers(template.df[1:20, ], "fw", settings)
 #' design_summary(result)
 design_summary <- function(result, quiet = FALSE) {

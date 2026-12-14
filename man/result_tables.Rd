@@ -44,6 +44,9 @@ primers and templates.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 tables <- result_tables(primer.df, template.df, settings)
 tables$set$coverage
 head(tables$templates)

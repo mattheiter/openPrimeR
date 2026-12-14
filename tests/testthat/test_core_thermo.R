@@ -1,6 +1,6 @@
 # The native free energies of primers on binding sites (ticket E4-05).
 
-data(Ippolito)
+use_ippolito()
 
 reference <- function(name) {
     utils::read.csv(test_path("reference", name), stringsAsFactors = FALSE)

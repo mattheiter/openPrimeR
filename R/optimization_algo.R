@@ -97,6 +97,9 @@
 #' 
 #' # Define PCR settings and primer criteria
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' # design only with minimal set of constraints
 #' constraints(settings)$primer_length <- c("min" = 18, "max" = 18)
 #' constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
@@ -353,6 +356,9 @@ check_correspondence <- function(primer.df, template.df) {
 #'
 #' # Score the primers
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.scores <- score_primers(primer.df, settings)
 score_primers <- function(primer.df, settings = NULL, active.constraints = names(constraints(settings)), alpha = 0.5) {
     settings <- use_settings(settings)

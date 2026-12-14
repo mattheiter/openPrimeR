@@ -4,7 +4,7 @@ quiet <- function(x) suppressWarnings(suppressMessages(x))
 
 # 12 templates as they are read, without a region
 plain_templates <- function() {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     file <- tempfile(fileext = ".fasta")
     on.exit(unlink(file))
     sub <- template.df[1:12, ]
@@ -50,7 +50,7 @@ test_that("unset regions survive a CSV file, also for one template", {
 })
 
 test_that("a design without a region stops and names the choices", {
-    data(Ippolito)
+    use_ippolito()
     templates <- plain_templates()
     expect_error(design_primers(templates, "fw", settings),
         "assign_binding_regions\\(templates\\)")
@@ -64,7 +64,7 @@ test_that("a design without a region stops and names the choices", {
 })
 
 test_that("the direction that is not designed needs no region", {
-    data(Ippolito)
+    use_ippolito()
     both <- assign_binding_regions(plain_templates())
     run <- function(x) {
         quiet(design_primers(x, "fw", settings, max.degen = 1))$opti$Forward
@@ -73,7 +73,7 @@ test_that("the direction that is not designed needs no region", {
 })
 
 test_that("an evaluation takes the whole template and warns once", {
-    data(Ippolito)
+    use_ippolito()
     templates <- plain_templates()
     set <- primer.df[1:3, ]
     found <- capture_warnings(

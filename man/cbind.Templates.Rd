@@ -17,6 +17,9 @@ Ensures that the cbind result has the appropriate class.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 template.df <- cbind(template.df, seq_len(nrow(template.df)))
 }
 \keyword{internal}

@@ -96,6 +96,9 @@ greedy_cover_size <- function(primer, template) {
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' template.df <- assign_binding_regions(template.df, regions = c(1, 60))
 #' suggest_binding_regions(template.df[1:20, ], "fw", win.len = 18,
 #'     mismatches = 1, extend = 20, step = 20)

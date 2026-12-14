@@ -45,6 +45,9 @@ considered, in the whole template.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 sites <- locate_anchor(template.df, "CAGGTGCAGCTGGTGGAGTC", "fw",
     mismatches = 3, flank = c(0, 10))
 table(sites$status)

@@ -1,7 +1,7 @@
 context("Secondary Structures")
 
 test_that("hairpins are computed natively at 37 degrees Celsius", {
-    data(Ippolito)
+    use_ippolito()
     sel <- primer.df$Forward == "caggtgcagctgcaggagtcsg"
     PCR(settings)$annealing_temp <- 57
     constraint.df <- check_constraints(primer.df[sel, ], template.df,

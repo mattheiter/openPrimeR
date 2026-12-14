@@ -3,7 +3,7 @@
 context("Evaluation tables")
 
 evaluated_set <- function() {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- primer.df[1:3, ]
     suppressWarnings(suppressMessages(
         check_constraints(primers, template.df, settings)))
@@ -75,7 +75,7 @@ test_that("constraint values are numbers with their limits", {
 })
 
 test_that("evaluate_set runs the evaluation", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     ev <- suppressWarnings(suppressMessages(
         evaluate_set(primer.df[1:3, ], template.df, settings)))
     expect_s3_class(ev, "Evaluation")
@@ -102,7 +102,7 @@ test_that("coverage is text only for display", {
 })
 
 test_that("a designed set carries its evaluation", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- leader_templates(template.df)[1:30, ]
     result <- suppressMessages(suppressWarnings(
         design_primers(templates, "fw", settings)))
@@ -116,7 +116,7 @@ test_that("a designed set carries its evaluation", {
 
 # the stored sets of version 1 are evaluated with the settings of Ippolito
 reference_sets <- function() {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     lapply(ref$inputs$primers, function(primers) {
         suppressWarnings(suppressMessages(
@@ -198,7 +198,7 @@ test_that("get_cvg_stats reads the evaluation and has a fallback", {
 })
 
 test_that("sites that change an amino acid do not cover", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     primers <- suppressWarnings(suppressMessages(
         check_constraints(ref$inputs$primers$fw, ref$inputs$templates,
@@ -280,7 +280,7 @@ test_that("binding positions of a group name the directions of the primers", {
 })
 
 test_that("the evaluation survives subsetting and combining", {
-    data(Ippolito)
+    use_ippolito()
     checked <- suppressWarnings(suppressMessages(
         check_constraints(primer.df[1:6, ], template.df, settings)))
     whole <- evaluation(checked)
@@ -364,6 +364,7 @@ test_that("the statistics of a set need no binding columns", {
 })
 
 test_that("the coverage spreadsheet needs no binding columns", {
+    use_ippolito()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     templates <- ref$inputs$templates
     for (name in names(reference_sets())) {
@@ -402,6 +403,7 @@ test_that("the coverage spreadsheet needs no binding columns", {
 })
 
 test_that("the coverage columns follow from the binding events", {
+    use_ippolito()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     templates <- ref$inputs$templates
     strict <- settings
@@ -432,6 +434,7 @@ test_that("the coverage columns follow from the binding events", {
 })
 
 test_that("the value columns of coverage follow from the binding events", {
+    use_ippolito()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     templates <- ref$inputs$templates
     for (name in names(ref$inputs$primers)) {
@@ -455,7 +458,7 @@ test_that("the value columns of coverage follow from the binding events", {
 })
 
 test_that("the strings of the binding sites are built on request", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     pattern <- "^Covered_Seqs$|^Nbr_of_mismatches|^Off_"
     checked <- function(...) {
         suppressWarnings(suppressMessages(check_constraints(
@@ -479,6 +482,7 @@ test_that("the strings of the binding sites are built on request", {
 })
 
 test_that("sites read from saved columns equal those of the events", {
+    use_ippolito()
     ref <- readRDS(testthat::test_path("reference", "v1_accessors.rds"))
     templates <- ref$inputs$templates
     sets <- reference_sets()
@@ -528,7 +532,7 @@ test_that("a report table of primers of both directions shows the pairs", {
 })
 
 test_that("the documented columns are those of the results", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- evaluated(primer.df, template.df, settings)
     found <- openPrimeR:::result_columns_found(primers)
     docs <- openPrimeR:::result_column_docs()
@@ -541,7 +545,7 @@ test_that("the documented columns are those of the results", {
 })
 
 test_that("the flags of the constraints are in the evaluation, not the table", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- evaluated(primer.df, template.df, settings)
     internal <- "^EVAL_|^Tm_[CK]_|^DeltaH_|Dimer_Structure"
     expect_false(any(grepl(internal, colnames(primers))))
@@ -565,7 +569,7 @@ test_that("the flags of the constraints are in the evaluation, not the table", {
 })
 
 test_that("area 6b: no value rows for a direction a set lacks", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primers <- primer.df[1:3, ]
     primers$Reverse <- ""
     primers$Direction <- "fw"

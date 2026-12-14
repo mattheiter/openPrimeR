@@ -17,6 +17,9 @@ Ensures that the rbind result has the appropriate class.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- rbind(primer.df, primer.df)
 }
 \keyword{internal}

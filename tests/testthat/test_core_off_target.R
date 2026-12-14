@@ -84,7 +84,7 @@ test_that("the limit of sites grows with the search, up to a bound", {
 })
 
 test_that("coverage from the sites is that of the search for coverage", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     primers <- primer.df
     templates <- template.df
@@ -154,7 +154,7 @@ test_that("prepared templates serve several primer sets", {
 })
 
 test_that("too many sites are summarized rather than fail", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     primers <- primer.df
     all <- openPrimeR:::core_off_targets(primers, template.df,

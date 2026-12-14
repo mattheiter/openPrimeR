@@ -14,6 +14,9 @@
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' filename <- example_file("C_Taq_PCR_high_stringency.xml")
 #' settings <- read_settings(filename)
 #' # Only retain the primers fulfilling the GC clamp constraint:

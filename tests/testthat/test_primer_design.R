@@ -2,7 +2,7 @@ context("Primer Design")
 
 test_that("primer_filtering_constraints", {
     # check that the filtering procedure excludes the correct primers
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     constraints(settings)$primer_length <- c("min" = 18, "max" = 22)
     constraints(settings)$gc_clamp <- c("min" = 1, "max" = 2)
@@ -36,7 +36,7 @@ test_that("primer_degeneration", {
     expect_equal(score, degens)
 })
 test_that("primer_initialization_naive", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     allowed.fw <- c(20,50)
     allowed.rev <- c(10,40)
@@ -127,7 +127,7 @@ test_that("primer_initialization_naive", {
     }
     # test tree primer creation
     primer.lengths <- 30
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     template.df <- assign_binding_regions(template.df,
         regions = list(fw = allowed.fw, rev = allowed.rev))
@@ -137,7 +137,7 @@ test_that("primer_initialization_naive", {
 
 
 test_that("a design with only length and coverage reaches full coverage", {
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]
     constraints(settings) <- list("primer_coverage" = c("min" = 1),
@@ -148,7 +148,7 @@ test_that("a design with only length and coverage reaches full coverage", {
 })
 
 test_that("a design reports the melting temperature differences of its set", {
-    data(Ippolito)
+    use_ippolito()
     templates <- leader_templates(template.df)[1:5, ]
     constraints(settings)$primer_length[2] <- 18
     result <- suppressWarnings(suppressMessages(
@@ -164,7 +164,7 @@ test_that("a design reports the melting temperature differences of its set", {
 
 test_that("full_design_function", {
     skip_unless_integration()
-    data(Ippolito)
+    use_ippolito()
     template.df <- leader_templates(template.df)
     template.df <- template.df[1:5,]
     constraints(settings)$primer_length[2] <- 18

@@ -11,7 +11,7 @@ without_dimers <- function(primers) {
 }
 
 test_that("Self Dimerization", {
-    data(Ippolito)
+    use_ippolito()
     settings <- dimer_settings(settings)
     sel <- primer.df$Forward == "caggtgcagctgcaggagtcsg"
     constraint.df <- check_constraints(without_dimers(primer.df[sel, ]),
@@ -34,7 +34,7 @@ test_that("Self Dimerization", {
 })
 
 test_that("a primer without a computable self dimer keeps its row", {
-    data(Ippolito)
+    use_ippolito()
     settings <- dimer_settings(settings)
     primers <- without_dimers(primer.df[1:4, ])
     primers$Forward[2] <- paste(rep("ACGT", 16), collapse = "")
@@ -47,7 +47,7 @@ test_that("a primer without a computable self dimer keeps its row", {
 })
 
 test_that("Cross Dimerization", {
-    data(Ippolito)
+    use_ippolito()
     settings <- dimer_settings(settings)
     constraint.df <- check_constraints(without_dimers(primer.df), template.df,
         settings, active.constraints = "cross_dimerization")

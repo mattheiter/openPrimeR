@@ -284,10 +284,16 @@ the MAFFT software for multiple alignments (http://mafft.cbrc.jp/alignment/softw
 
 # Primer binding regions of a single primer set
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- check_constraints(primer.df, template.df, settings)
 p <- plot_primer_binding_regions(primer.df, template.df)
 # Primer binding regions of multiple primer sets
 data(Comparison)
+primer.data <- Comparison$primers
+template.data <- Comparison$templates
+settings <- Comparison$settings
 template.data <- template.data[1:5]
 primer.data <- Map(check_constraints, primer.data[1:5], template.data,
                    MoreArgs = list(settings = settings))
@@ -295,11 +301,17 @@ p.comp <- plot_primer_binding_regions(primer.data[1:3], template.data[1:3])
 
 # Plot histogram of constraints for a single primer set
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- check_constraints(primer.df, template.df, settings)
 p <- plot_constraint(primer.df, settings, 
                      active.constraints = c("gc_clamp", "gc_ratio"))
 # Compare constraints across multiple primer sets
 data(Comparison)
+primer.data <- Comparison$primers
+template.data <- Comparison$templates
+settings <- Comparison$settings
 template.data <- template.data[1:5]
 primer.data <- Map(check_constraints, primer.data[1:5], template.data,
                    MoreArgs = list(settings = settings))
@@ -308,6 +320,9 @@ p.cmp <- plot_constraint(primer.data[1:3], settings,
 
 # Plot coverage vs primer set size
 data(Comparison)
+primer.data <- Comparison$primers
+template.data <- Comparison$templates
+settings <- Comparison$settings
 template.data <- template.data[1:5]
 primer.data <- Map(check_constraints, primer.data[1:5], template.data,
                    MoreArgs = list(settings = settings))
@@ -315,10 +330,16 @@ p <- plot_cvg_vs_set_size(primer.data, template.data)
 
 # Visualize the template coverage of a single primer set
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.df <- check_constraints(primer.df, template.df, settings)
 p.cvg <- plot_template_cvg(primer.df, template.df)
 # Compare the coverage of multiple primer sets
 data(Comparison)
+primer.data <- Comparison$primers
+template.data <- Comparison$templates
+settings <- Comparison$settings
 template.data <- template.data[1:5]
 primer.data <- Map(check_constraints, primer.data[1:5], template.data,
                    MoreArgs = list(settings = settings))

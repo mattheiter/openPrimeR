@@ -3,7 +3,7 @@
 context("Other evaluation functions")
 
 test_that("restriction sites are found without external tools", {
-    data(Ippolito)
+    use_ippolito()
     primers <- primer.df[1, ]
     primers$Forward <- "CAGGGAATTCGTGCAGCTGG"
     warned <- character()
@@ -28,7 +28,7 @@ test_that("the degeneracy of sequences is the number of variants", {
 })
 
 test_that("primer_significance is deprecated", {
-    data(Ippolito)
+    use_ippolito()
     expect_warning(try(primer_significance(primer.df, "set"), silent = TRUE),
         "deprecated")
 })

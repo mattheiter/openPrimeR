@@ -71,6 +71,9 @@ means that it was not computed.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
 head(template_coverage(ev))
 head(primer_coverage(evaluation(ev)))

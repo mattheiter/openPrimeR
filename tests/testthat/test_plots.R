@@ -15,7 +15,7 @@ draws <- function(plot) {
 }
 
 test_that("the coverage plots render for one set", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     render(plot_template_cvg(primer.df, template.df))
     stratified <- function() {
@@ -26,7 +26,7 @@ test_that("the coverage plots render for one set", {
 })
 
 test_that("the mismatch plot colours the bars by status", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     stratified <- function() {
         plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
@@ -39,7 +39,7 @@ test_that("the mismatch plot colours the bars by status", {
 })
 
 test_that("the comparison plots render for several sets", {
-    data(Comparison, envir = environment())
+    use_comparison()
     templates <- template.data[1:4]
     sets <- Map(function(primers, templates) {
         evaluated(primers, templates, settings)
@@ -54,7 +54,7 @@ test_that("the comparison plots render for several sets", {
 })
 
 test_that("the structure properties of several sets are plotted", {
-    data(Comparison, envir = environment())
+    use_comparison()
     sets <- Map(evaluated, primer.data[1:2], template.data[1:2],
         MoreArgs = list(settings = settings))
     structure <- c("self_dimerization", "cross_dimerization",
@@ -64,7 +64,7 @@ test_that("the structure properties of several sets are plotted", {
 })
 
 test_that("the property plot renders with missing values", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     primers <- primer.df
     primers$melting_temp[1:5] <- NA
@@ -76,7 +76,7 @@ test_that("the property plot renders with missing values", {
 })
 
 test_that("the binding plots render", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     render(plot_primer_binding_regions(primer.df, template.df))
     render(suppressWarnings(plot_primer(primer.df[1, ], template.df)))
@@ -84,7 +84,7 @@ test_that("the binding plots render", {
 })
 
 test_that("the plots render for a large set", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     big <- template.df[rep(seq_len(nrow(template.df)), 10), ]
     big$ID <- paste0("T", seq_len(nrow(big)))
@@ -97,7 +97,7 @@ test_that("the plots render for a large set", {
 })
 
 test_that("a set that covers nothing gives a message and no plot", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     # the primers bind outside the leader: no coverage
     leader <- leader_templates(template.df)
     none <- evaluated(primer.df, leader, settings, "primer_coverage")
@@ -115,7 +115,7 @@ test_that("a set that covers nothing gives a message and no plot", {
 })
 
 test_that("the coverage plot shows the counts of the templates by group", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     plot <- plot_template_cvg(primer.df, template.df)
     data <- plot$data
@@ -142,7 +142,7 @@ test_that("the coverage plot shows the counts of the templates by group", {
 })
 
 test_that("the coverage plot keeps uncovered groups and ungrouped templates", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- template.df
     templates$Group[1:3] <- NA
     primer.df <- evaluated(primer.df[1, ], templates, settings)
@@ -173,7 +173,7 @@ test_that("binding_depth counts the sites over each position", {
 })
 
 test_that("the binding site plot sums over the primers, counting from 1", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     templates <- assign_binding_regions(template.df, regions = c(1, 150))
     primer.df <- evaluated(primer.df, templates, settings)
     plot <- plot_primer_binding_regions(primer.df, templates)
@@ -233,7 +233,7 @@ test_that("position ticks start at 1", {
 })
 
 test_that("the fulfillment plot has one tile per primer and constraint", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     show <- function(p.vals) {
         plot <- plot_constraint_fulfillment(primer.df, settings,
@@ -255,7 +255,7 @@ test_that("the fulfillment plot has one tile per primer and constraint", {
 })
 
 test_that("the Tm spread of the set is not a column of the primers", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     show <- function() {
         plot_constraint_fulfillment(primer.df, settings, plot.p.vals = FALSE)
@@ -279,7 +279,7 @@ test_that("failed tiles are shaded by the distance past the limit", {
 })
 
 test_that("the fulfillment plot gives each failed tile its deviation", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     show <- function(deviation) {
         plot_constraint_fulfillment(primer.df, settings, plot.p.vals = FALSE,
@@ -304,7 +304,7 @@ test_that("the fulfillment plot gives each failed tile its deviation", {
 })
 
 test_that("the comparison of sets is a matrix of constraints and sets", {
-    data(Comparison, envir = environment())
+    use_comparison()
     sel <- c(1, 5, 12)
     check <- function(i) {
         check_constraints(primer.data[[i]], template.data[[i]], settings)
@@ -397,13 +397,13 @@ test_that("values are taken from the columns of the direction of the primer", {
 })
 
 test_that("plot_constraint shows one panel per property, for one set or many", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     ids <- c("gc_ratio", "melting_temp_range")
     one <- plot_constraint(primer.df, settings, ids)
     expect_equal(nlevels(one$data$Panel), 2)
     expect_equal(nrow(one$data), 2 * nrow(primer.df))
-    data(Comparison, envir = environment())
+    use_comparison()
     check <- function(i) {
         check_constraints(primer.data[[i]], template.data[[i]], settings)
     }
@@ -420,7 +420,7 @@ test_that("plot_constraint shows one panel per property, for one set or many", {
 })
 
 test_that("the subset plot shows the coverage that each primer adds", {
-    data(Ippolito, envir = environment())
+    use_ippolito()
     primer.df <- evaluated(primer.df, template.df, settings)
     pick <- function() subset_primer_set(primer.df, template.df, k = 1)
     subsets <- suppressWarnings(suppressMessages(pick()))
@@ -492,7 +492,7 @@ test_that("a set is dominated if another has fewer primers and more cvg", {
 })
 
 test_that("the set size plot has a point for each set, colored by passing", {
-    data(Comparison, envir = environment())
+    use_comparison()
     sel <- c(1, 5, 12)
     check <- function(i) {
         check_constraints(primer.data[[i]], template.data[[i]], settings)
@@ -515,7 +515,7 @@ test_that("the set size plot has a point for each set, colored by passing", {
 })
 
 test_that("the template comparison has a cell for each set and group", {
-    data(Comparison, envir = environment())
+    use_comparison()
     sel <- c(1, 5, 12)
     check <- function(i) {
         check_constraints(primer.data[[i]], template.data[[i]], settings)

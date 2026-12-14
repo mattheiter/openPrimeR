@@ -231,6 +231,9 @@ please view the documentation of \code{\link{DesignSettings}}.
 \examples{
 
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 settings.xml <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(settings.xml)
 # Check GC clamp and number of runs for all primers:
@@ -240,6 +243,9 @@ constraint.df <- check_constraints(primer.df, template.df,
 summary(constraint.df)
 
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 filename <- example_file("C_Taq_PCR_high_stringency.xml")
 settings <- read_settings(filename)
 # Only retain the primers fulfilling the GC clamp constraint:
@@ -248,6 +254,9 @@ filtered.df <- filter_primers(primer.df, template.df, settings,
 
 # Determine optimal primer subsets
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 primer.subsets <- subset_primer_set(primer.df, template.df, k = 3)
 }
 \references{

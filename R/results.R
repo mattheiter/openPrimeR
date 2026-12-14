@@ -398,6 +398,9 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' tables <- result_tables(primer.df, template.df, settings)
 #' tables$set$coverage
 #' head(tables$templates)
@@ -480,6 +483,9 @@ result_tables <- function(primer.df, template.df, settings = NULL,
 #' @export
 #' @examples
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' tables <- result_tables(primer.df, template.df, settings)
 #' head(v1_columns(tables, primer.df, template.df)$Covered_Seqs)
 v1_columns <- function(tables, primer.df, template.df) {

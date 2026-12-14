@@ -53,12 +53,24 @@ Set a column in a Templates data frame.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 template.df <- cbind2(template.df, seq_len(nrow(template.df)))
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 template.df <- rbind2(template.df, template.df)
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 template.df <- template.df[1:2,]
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 template.df$ID[1] <- "newID"
 }
 \keyword{internal}

@@ -40,6 +40,9 @@ than the check itself.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
 set_summary(ev)$coverage
 }

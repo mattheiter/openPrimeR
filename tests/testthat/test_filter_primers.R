@@ -21,7 +21,7 @@ test_that("constraints are ordered by cost, set-dependent ones last", {
 })
 
 test_that("filtering keeps no rejected primer and says why", {
-    data(Ippolito)
+    use_ippolito()
     settings <- settings
     constraints(settings)$gc_ratio <- c(min = 0.55, max = 0.62)
     active <- c("gc_ratio", "primer_length")
@@ -38,7 +38,7 @@ test_that("filtering keeps no rejected primer and says why", {
 })
 
 test_that("the result does not depend on the order the constraints are given", {
-    data(Ippolito)
+    use_ippolito()
     settings <- settings
     constraints(settings)$gc_ratio <- c(min = 0.55, max = 0.62)
     constraints(settings)$no_runs <- c(max = 3)
@@ -49,7 +49,7 @@ test_that("the result does not depend on the order the constraints are given", {
 })
 
 test_that("filtering always terminates, also when everything is rejected", {
-    data(Ippolito)
+    use_ippolito()
     settings <- settings
     constraints(settings)$gc_ratio <- c(min = 0.99, max = 1)
     active <- c("gc_ratio", "primer_length")

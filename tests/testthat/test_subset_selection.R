@@ -60,7 +60,7 @@ test_that("smallest_cover and remove_redundant_cols keep the coverage", {
 })
 
 test_that("subset_primer_set returns the subsets by size without an ILP", {
-    data(Ippolito)
+    use_ippolito()
     primers <- primer.df
     subsets <- subset_primer_set(primers, template.df, k = 2)
     sizes <- vapply(subsets, nrow, integer(1))
@@ -76,7 +76,7 @@ test_that("subset_primer_set returns the subsets by size without an ILP", {
 })
 
 test_that("area 9: subsets are written when only a folder is given", {
-    data(Ippolito)
+    use_ippolito()
     folder <- tempfile("subsets")
     primers <- suppressWarnings(suppressMessages(
         check_constraints(primer.df, template.df, settings)))

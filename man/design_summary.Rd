@@ -58,6 +58,9 @@ end raises no warning; its free energy is in
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 result <- design_primers(template.df[1:20, ], "fw", settings)
 design_summary(result)
 }

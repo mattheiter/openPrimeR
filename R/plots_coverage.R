@@ -44,6 +44,9 @@ share_passing_all <- function(primers) {
 #' 
 #' # Plot coverage vs primer set size
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))
@@ -387,6 +390,9 @@ get_template_cvg_data <- function(primer.df, template.df) {
 #' @examples
 #' 
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' # Determine coverage stats per primer
 #' primer.cvg.stats <- get_cvg_stats_primer(primer.df, template.df)
@@ -784,10 +790,16 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
 #' 
 #' # Visualize the template coverage of a single primer set
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p.cvg <- plot_template_cvg(primer.df, template.df)
 #' # Compare the coverage of multiple primer sets
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))
@@ -1315,10 +1327,16 @@ format_cvg_stats <- function(df, for.viewing) {
 #' 
 #' # Coverage statistics for a single primer set
 #' data(Ippolito)
+#' primer.df <- Ippolito$primers
+#' template.df <- Ippolito$templates
+#' settings <- Ippolito$settings
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' cvg.stats <- get_cvg_stats(primer.df, template.df)
 #' # Coverage statistics for multiple primer sets
 #' data(Comparison)
+#' primer.data <- Comparison$primers
+#' template.data <- Comparison$templates
+#' settings <- Comparison$settings
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))

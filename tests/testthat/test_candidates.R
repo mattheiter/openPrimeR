@@ -44,7 +44,7 @@ candidates_v1 <- function(
 }
 
 test_that("the within candidates equal those of version 1, both directions", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:40, ]
     for (direction in c("fw", "rev")) {
         if (direction == "rev") {
@@ -71,7 +71,7 @@ test_that("the within candidates equal those of version 1, both directions", {
 })
 
 test_that("the any rule differs from version 1 only by non-overlaps", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:30, ]
     old <- candidates_v1(templates, "fw", "any")
     new <- enumerate_candidates(templates, "fw", c(18, 22), "any")
@@ -84,7 +84,7 @@ test_that("the any rule differs from version 1 only by non-overlaps", {
 })
 
 test_that("origin, count and order are those of the first occurrence", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:10, ]
     new <- enumerate_candidates(templates, "fw", c(18, 20), "within")
     expect_false(is.unsorted(new$Template))
@@ -99,7 +99,7 @@ test_that("origin, count and order are those of the first occurrence", {
 })
 
 test_that("limits, degeneracy and arguments are applied and checked", {
-    data(Ippolito)
+    use_ippolito()
     templates <- template.df[1:20, ]
     all <- enumerate_candidates(templates, "fw", c(18, 20))
     limited <- enumerate_candidates(templates, "fw", c(18, 20),

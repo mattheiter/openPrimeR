@@ -48,6 +48,9 @@ written, unless \code{answers} is given.
 }
 \examples{
 data(Ippolito)
+primer.df <- Ippolito$primers
+template.df <- Ippolito$templates
+settings <- Ippolito$settings
 # scripted answers (direction, binding regions, expressed, mismatches,
 # degeneracy, primers, coverage, folder, confirmation); "no" writes nothing
 answers <- c("fw", "keep", "yes", "", "", "", "", tempfile("wizard"), "no")
