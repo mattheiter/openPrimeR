@@ -44,10 +44,11 @@ checked <- check_constraints(result)
 checked
 ```
 
-The evaluation lists the coverage, the templates that are not covered with the reason, and the number of primers that miss a constraint. The tables behind it are available with `constraint_values()`, `primer_coverage()`, `template_coverage()` and `set_summary()`. To keep the primers, write them to a file with `write_primers()`; to share the analysis, write an HTML report (needs the suggested packages rmarkdown and knitr):
+The evaluation lists the coverage, the templates that are not covered with the reason, and the number of primers that miss a constraint. The tables behind it are available with `constraint_values()`, `primer_coverage()`, `template_coverage()` and `set_summary()`. To keep the primers, write them to a file with `write_primers()` (`compact = TRUE` gives a table for an order form: name, sequence in upper case, direction, length, melting temperature and number of variants); to share the analysis, write an HTML report (needs the suggested packages rmarkdown and knitr):
 
 ```{r quick_report, eval = FALSE}
 write_primers(result, "my_primers.fasta")
+write_primers(result, "order.csv", compact = TRUE) # name, sequence, length, Tm
 create_report(result, "report.html")
 ```
 

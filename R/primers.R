@@ -1268,6 +1268,11 @@ output_format <- function(fname, ftype) {
 #' primer on its own (FASTA files only), for example to order them separately.
 #' The variants of a primer are labelled with the identifier of the primer and
 #' a running number. By default, primers are written with their IUPAC codes.
+#' @param compact Whether to write a table for ordering, as a CSV file: one row
+#' per oligo with its name, the sequence from 5' to 3' in upper case, the
+#' direction, the length, the melting temperature in degrees Celsius (when the
+#' primers are evaluated) and the number of variants. Degenerate primers keep
+#' their IUPAC codes, or get one row per variant with \code{variants = TRUE}.
 #' @return \code{write_primers} stores primers to disk. A forward and a reverse
 #' primer of the same row are labelled with the identifier and the suffix
 #' \code{_fw} or \code{_rev} if the identifier does not already end in it.
@@ -1286,14 +1291,25 @@ output_format <- function(fname, ftype) {
 #' # Store primers as CSV
 #' fname.csv <- tempfile("my_primers", fileext = ".csv")
 #' write_primers(primer.df, fname.csv)
+#' # A compact table for ordering
+#' write_primers(primer.df, fname.csv, compact = TRUE)
 write_primers <- function(primer.df, fname, ftype = NULL,
-                          variants = FALSE) {
+                          variants = FALSE, compact = FALSE) {
     if (inherits(primer.df, "DesignResult")) {
         primer.df <- unpack_design(primer.df)$primers
     }
     if (!is(primer.df, "Primers")) {
         stop("Please supply a 'Primers' object. ", class_hint(primer.df),
             call. = FALSE)
+    }
+    if (isTRUE(compact)) {
+        if (!is.null(ftype) && toupper(ftype[1]) != "CSV") {
+            stop("A compact table is written as CSV: leave out 'ftype' or set ",
+                "ftype = \"CSV\".", call. = FALSE)
+        }
+        utils::write.csv(order_table(primer.df, variants), file = fname,
+            row.names = FALSE)
+        return(invisible(fname))
     }
     ftype <- output_format(fname, ftype)
     if (ftype == "FASTA") {
@@ -1329,6 +1345,56 @@ write_primers <- function(primer.df, fname, ftype = NULL,
         write.csv(primer.df, file = fname, row.names = FALSE)
     }
 }
+#' Table of Primers for Ordering
+#'
+#' @param primer.df A \code{Primers} object.
+#' @param variants Whether to give every variant of a degenerate primer a row.
+#' @return A data frame with one row per oligo (ticket E11-12).
+#' @keywords internal
+order_table <- function(primer.df, variants = FALSE) {
+    has <- function(x) !is.na(x) & x != ""
+    ids <- as.character(primer.df$ID)
+    # the melting temperature: from the table, else from the evaluation
+    melting <- primer.df[["melting_temp"]]
+    state <- evaluation_state(primer.df)
+    if (is.null(melting) && !is.null(state)) {
+        melting <- state$primers[["melting_temp"]][match(ids,
+            as.character(state$primers$ID))]
+    }
+    if (is.null(melting)) {
+        melting <- rep(NA_real_, nrow(primer.df))
+    }
+    part <- function(direction) {
+        column <- if (direction == "fw") "Forward" else "Reverse"
+        idx <- which(has(primer.df[[column]]))
+        both <- has(primer.df$Forward[idx]) & has(primer.df$Reverse[idx])
+        tag <- paste0("_", direction)
+        name <- paste0(ids[idx], ifelse(both & !endsWith(ids[idx], tag), tag, ""))
+        data.frame(Name = name, Sequence = toupper(primer.df[[column]][idx]),
+            Direction = rep(direction, length(idx)),
+            Melting_Temperature = melting[idx],
+            stringsAsFactors = FALSE)
+    }
+    table <- rbind(part("fw"), part("rev"))
+    table$Variants <- sequence_degeneracies(table$Sequence)
+    if (isTRUE(variants) && nrow(table) > 0) {
+        expanded <- lapply(table$Sequence, expand_iupac)
+        counts <- lengths(expanded)
+        table <- table[rep(seq_len(nrow(table)), counts), , drop = FALSE]
+        label <- unlist(lapply(seq_along(counts), function(x) {
+            if (counts[x] == 1) "" else paste0("_", seq_len(counts[x]))
+        }))
+        table$Name <- paste0(table$Name, label)
+        table$Sequence <- toupper(unlist(expanded))
+        table$Variants <- 1
+    }
+    table$Length <- nchar(table$Sequence)
+    table <- table[, c("Name", "Sequence", "Direction", "Length",
+        "Melting_Temperature", "Variants")]
+    rownames(table) <- NULL
+    table
+}
+
 #' Direction of Primers.
 #'
 #' Identifies the directionality of the input primers.

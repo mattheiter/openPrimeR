@@ -525,7 +525,8 @@ print.DesignResult <- function(x, n = NULL, ...) {
         cat("\n", paste0(lines, "\n"), sep = "")
     }
     cat("\nThe primers: x$opti; write_primers(x, \"primers.csv\") stores ",
-        "them and check_constraints(x) evaluates them.\n",
+        "them, write_primers(x, \"order.csv\", compact = TRUE) writes a ",
+        "table for ordering, and check_constraints(x) evaluates them.\n",
         "The details: x$report; the whole summary: design_summary(x).\n",
         sep = "")
     if (all(check_report_deps())) {

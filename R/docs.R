@@ -95,7 +95,7 @@ NULL
 #' @description
 #' \describe{
 #' \item{\code{write_primers}}{Writes a set of primers to disk, either as a
-#' FASTA or CSV file.}
+#' FASTA or CSV file, or as a compact table for ordering.}
 #' \item{\code{write_settings}}{ Stores primer analysis settings to a file in
 #' XML format.}
 #' \item{\code{write_templates}}{Stores a set of templates as a FASTA or CSV

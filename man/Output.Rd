@@ -10,7 +10,13 @@
 \alias{write_templates}
 \title{Output Functionalities.}
 \usage{
-write_primers(primer.df, fname, ftype = NULL, variants = FALSE)
+write_primers(
+  primer.df,
+  fname,
+  ftype = NULL,
+  variants = FALSE,
+  compact = FALSE
+)
 
 create_coverage_xls(primer.df, template.df, fname, settings)
 
@@ -42,6 +48,12 @@ This can either be "FASTA" or "CSV" (default: "FASTA").}
 primer on its own (FASTA files only), for example to order them separately.
 The variants of a primer are labelled with the identifier of the primer and
 a running number. By default, primers are written with their IUPAC codes.}
+
+\item{compact}{Whether to write a table for ordering, as a CSV file: one row
+per oligo with its name, the sequence from 5' to 3' in upper case, the
+direction, the length, the melting temperature in degrees Celsius (when the
+primers are evaluated) and the number of variants. Degenerate primers keep
+their IUPAC codes, or get one row per variant with \code{variants = TRUE}.}
 
 \item{template.df}{An object of class \code{Templates}.}
 
@@ -89,7 +101,7 @@ from analyzing one or multiple sets of primers.
 \description{
 \describe{
 \item{\code{write_primers}}{Writes a set of primers to disk, either as a
-FASTA or CSV file.}
+FASTA or CSV file, or as a compact table for ordering.}
 \item{\code{write_settings}}{ Stores primer analysis settings to a file in
 XML format.}
 \item{\code{write_templates}}{Stores a set of templates as a FASTA or CSV
@@ -128,6 +140,8 @@ write_primers(primer.df, fname.fasta, variants = TRUE)
 # Store primers as CSV
 fname.csv <- tempfile("my_primers", fileext = ".csv")
 write_primers(primer.df, fname.csv)
+# A compact table for ordering
+write_primers(primer.df, fname.csv, compact = TRUE)
 
 data(Ippolito)
 primer.df <- Ippolito$primers

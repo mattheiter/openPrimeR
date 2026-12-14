@@ -242,3 +242,31 @@ test_that("only primers and templates are written", {
     expect_error(write_templates(primer.df, file), "set of primers")
     expect_false(file.exists(file))
 })
+
+test_that("a compact table for ordering has one row per oligo", {
+    use_ippolito()
+    primers <- primer.df[1:6, ]
+    file <- tempfile(fileext = ".csv")
+    write_primers(primers, file, compact = TRUE)
+    table <- read.csv(file, stringsAsFactors = FALSE)
+    expect_equal(names(table), c("Name", "Sequence", "Direction", "Length",
+        "Melting_Temperature", "Variants"))
+    expect_equal(nrow(table), 6)
+    expect_equal(table$Sequence, toupper(table$Sequence))
+    expect_equal(table$Length, nchar(table$Sequence))
+    expect_equal(table$Variants, sequence_degeneracies(table$Sequence))
+    # one row per variant
+    write_primers(primers, file, compact = TRUE, variants = TRUE)
+    each <- read.csv(file, stringsAsFactors = FALSE)
+    expect_equal(nrow(each), sum(table$Variants))
+    expect_true(all(each$Variants == 1))
+    expect_false(any(duplicated(each$Name)))
+    expect_false(any(grepl("[^ACGT]", each$Sequence)))
+    # an evaluated set has the melting temperatures
+    evaluated <- suppressMessages(suppressWarnings(
+        check_constraints(primers, template.df, settings)))
+    write_primers(evaluated, file, compact = TRUE)
+    expect_false(anyNA(read.csv(file)$Melting_Temperature))
+    expect_error(write_primers(primers, file, ftype = "FASTA", compact = TRUE),
+        "CSV")
+})

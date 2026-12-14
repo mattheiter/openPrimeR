@@ -1,4 +1,8 @@
 ## Version 1.99.2
+- `write_primers(x, "order.csv", compact = TRUE)` writes a table for ordering: one row per oligo with name, sequence
+  from 5' to 3' in upper case, direction, length, melting temperature (for evaluated primers) and number of variants.
+  Degenerate primers keep their IUPAC codes, or get one row per variant with `variants = TRUE`. The hint of the print of
+  a design and the main vignette show it. Before, the CSV had 31 columns.
 - Designed primers have readable names: group (several groups) or template, direction and a number, like
   `IGHV7-1_fw_01`; before `18-1|hv7-1|1:22|_fw`. The names are unique, have no `|` or `:`, and survive write_primers() and
   read_primers(). The template, start and end of the window a primer comes from are the columns `Origin_Template`,
