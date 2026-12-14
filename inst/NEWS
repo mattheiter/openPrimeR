@@ -1,4 +1,4 @@
-## Version 1.99.1
+## Version 1.99.2
 - New compare_designs(): designs of the same templates made under different conditions, named and checked each against
   its own settings, with an overview table and the data that get_comparison_table(), plot_cvg_vs_set_size() and
   plot_constraint_fulfillment() take. The mouse IGHV vignette compares three designs with it.

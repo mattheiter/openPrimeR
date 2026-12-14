@@ -1,6 +1,6 @@
 Package: openPrimeR
 Title: Multiplex PCR Primer Design and Analysis
-Version: 1.99.1
+Version: 1.99.2
 Authors@R: c(person("Matthias", "Heiter", 
                     email = "matthias-doering@gmx.de", 
                     role = c("aut", "cre"),
