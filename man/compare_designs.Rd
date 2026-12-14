@@ -4,7 +4,7 @@
 \alias{compare_designs}
 \title{Compare Designs}
 \usage{
-compare_designs(designs, templates, settings)
+compare_designs(designs, templates, settings = NULL)
 }
 \arguments{
 \item{designs}{A named list of results of \code{\link{design_primers}}. The

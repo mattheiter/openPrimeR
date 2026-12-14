@@ -401,7 +401,9 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' tables <- result_tables(primer.df, template.df, settings)
 #' tables$set$coverage
 #' head(tables$templates)
-result_tables <- function(primer.df, template.df, settings, events = NULL) {
+result_tables <- function(primer.df, template.df, settings = NULL,
+    events = NULL) {
+    settings <- use_settings(settings)
     template.df <- evaluation_regions(template.df, primer.df)
     if (is.null(events)) {
         events <- find_binding_events(primer.df, template.df, settings)

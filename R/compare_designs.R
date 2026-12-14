@@ -29,7 +29,12 @@
 #' comparison <- compare_designs(designs, templates,
 #'     list(settings, strict))
 #' comparison$overview
-compare_designs <- function(designs, templates, settings) {
+compare_designs <- function(designs, templates, settings = NULL) {
+    settings <- if (is.list(settings) && !is(settings, "DesignSettings")) {
+        lapply(settings, use_settings)
+    } else {
+        use_settings(settings)
+    }
     named <- is.list(designs) && length(designs) > 0 &&
         !is.null(names(designs)) && all(nzchar(names(designs))) &&
         !anyDuplicated(names(designs))

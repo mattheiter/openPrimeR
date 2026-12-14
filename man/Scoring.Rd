@@ -12,7 +12,7 @@ score_degen(seq, gap.char = "-")
 
 score_primers(
   primer.df,
-  settings,
+  settings = NULL,
   active.constraints = names(constraints(settings)),
   alpha = 0.5
 )
@@ -29,7 +29,10 @@ The default is "-".}
 \item{primer.df}{A \code{Primers} object containing the primers.}
 
 \item{settings}{A \code{DesignSettings} object containing the
-analysis settings.}
+analysis settings.
+The path or the name of a settings file works too; without settings, the
+stored configuration of \code{setup_wizard} or else the settings shipped with
+the package are used, and a message says which.}
 
 \item{active.constraints}{A character vector of constraint identifiers
 that are considered for scoring the primers.}

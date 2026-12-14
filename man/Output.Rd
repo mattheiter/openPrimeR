@@ -18,7 +18,7 @@ create_report(
   primers,
   templates,
   fname,
-  settings,
+  settings = NULL,
   sample.name = NULL,
   used.settings = NULL,
   ...

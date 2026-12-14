@@ -7,7 +7,7 @@
 evaluate_set(
   primer.df,
   template.df,
-  settings,
+  settings = NULL,
   ...,
   check = getOption("openPrimeR.check", "warn")
 )

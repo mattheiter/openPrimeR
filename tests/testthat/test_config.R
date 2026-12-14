@@ -189,3 +189,48 @@ test_that("the wizard asks for an optional annealing temperature (P01-14)", {
     expect_equal(given_annealing(stored), 58)
     expect_equal(gate_temperature(stored), 58)
 })
+
+test_that("functions with settings take an object, a file name, a path or nothing", {
+    data(Ippolito, envir = environment())
+    done <- evaluated(primer.df[1:3, ], template.df, settings)
+    old <- options(openPrimeR.config_dir = tempfile("none"))
+    on.exit(options(old))
+    file <- example_file("C_Taq_PCR_high_stringency.xml")
+    forms <- list(object = settings, name = "C_Taq_PCR_high_stringency",
+        path = file, nothing = NULL)
+    for (form in names(forms)) {
+        value <- forms[[form]]
+        checked <- suppressWarnings(suppressMessages(
+            check_constraints(primer.df[1:3, ], template.df, value,
+                active.constraints = "primer_length")))
+        expect_s4_class(checked, "Primers")
+        filtered <- suppressWarnings(suppressMessages(
+            filter_primers(primer.df[1:3, ], template.df, value,
+                active.constraints = "primer_length")))
+        expect_s4_class(filtered, "Primers")
+        scored <- suppressMessages(score_primers(primer.df[1:3, ], value))
+        expect_true(is.list(scored) || is.data.frame(scored) || is.numeric(scored))
+        evaluation <- suppressWarnings(suppressMessages(
+            evaluate_set(primer.df[1:3, ], template.df, value)))
+        expect_s3_class(evaluation, "Evaluation")
+        tables <- suppressWarnings(suppressMessages(
+            result_tables(done, template.df, value)))
+        expect_true("templates" %in% names(tables))
+        plot <- suppressWarnings(suppressMessages(
+            plot_constraint(done, value, active.constraints = "gc_ratio")))
+        expect_s3_class(plot, "ggplot")
+    }
+})
+
+test_that("a message says which settings were used if none were given", {
+    data(Ippolito, envir = environment())
+    old <- options(openPrimeR.config_dir = tempfile("none"))
+    on.exit(options(old))
+    expect_message(suppressWarnings(check_constraints(primer.df[1:2, ],
+        template.df, active.constraints = "primer_length")),
+        "Using the shipped settings")
+    expect_silent(suppressWarnings(check_constraints(primer.df[1:2, ],
+        template.df, settings, active.constraints = "primer_length")))
+    expect_error(check_constraints(primer.df[1:2, ], template.df, 3),
+        "DesignSettings")
+})

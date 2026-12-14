@@ -423,8 +423,9 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
 #' create_report(primer.data, template.data, out.file.comp, settings)
 #' }
 setGeneric("create_report", 
-    function(primers, templates, fname, settings, 
+    function(primers, templates, fname, settings = NULL,
              sample.name = NULL, used.settings = NULL, ...) {
+        settings <- use_settings(settings)
         standardGeneric("create_report")
 })
 #' Creation of an HTML report.

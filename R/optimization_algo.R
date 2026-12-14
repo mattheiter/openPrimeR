@@ -351,7 +351,8 @@ check_correspondence <- function(primer.df, template.df) {
 #' # Score the primers
 #' data(Ippolito)
 #' primer.scores <- score_primers(primer.df, settings)
-score_primers <- function(primer.df, settings, active.constraints = names(constraints(settings)), alpha = 0.5) {
+score_primers <- function(primer.df, settings = NULL, active.constraints = names(constraints(settings)), alpha = 0.5) {
+    settings <- use_settings(settings)
     if (!is(primer.df, "Primers")) {
         stop("Please input a 'Primers' object as 'primer.df'.")
     }

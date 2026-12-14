@@ -22,7 +22,7 @@ check_restriction_sites(
 check_constraints(
   primer.df,
   template.df,
-  settings,
+  settings = NULL,
   active.constraints = names(constraints(settings)),
   to.compute.constraints = active.constraints,
   for.shiny = FALSE,
@@ -34,7 +34,7 @@ check_constraints(
 filter_primers(
   primer.df,
   template.df,
-  settings,
+  settings = NULL,
   active.constraints = names(constraints(settings))
 )
 
@@ -80,7 +80,10 @@ into account, resulting in more false positive calls of restriction sites.}
 which is no longer maintained. \code{NULL} by default.}
 
 \item{settings}{A \code{DesignSettings} object containing the
-constraints that are to be considered.}
+constraints that are to be considered.
+The path or the name of a settings file works too; without settings, the
+stored configuration of \code{setup_wizard} or else the settings shipped with
+the package are used, and a message says which.}
 
 \item{active.constraints}{A subset of the constraint identifiers
 provided by \code{settings} that are to be checked

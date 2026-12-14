@@ -19,9 +19,9 @@
 #' # Only retain the primers fulfilling the GC clamp constraint:
 #' filtered.df <- filter_primers(primer.df, template.df, settings,
 #'                  active.constraints = c("gc_ratio"))
-filter_primers <- function(primer.df, template.df, settings,
+filter_primers <- function(primer.df, template.df, settings = NULL,
                     active.constraints = names(constraints(settings))) {
-   
+    settings <- use_settings(settings)
     # nb: only input_filtering_constraint settings are considered
     if (length(settings) == 0 || !is(settings, "DesignSettings")) {
         stop("Please provide a DesignSettings object.")

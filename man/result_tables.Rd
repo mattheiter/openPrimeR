@@ -4,7 +4,7 @@
 \alias{result_tables}
 \title{Result Tables of an Evaluation}
 \usage{
-result_tables(primer.df, template.df, settings, events = NULL)
+result_tables(primer.df, template.df, settings = NULL, events = NULL)
 }
 \arguments{
 \item{primer.df}{Primer data frame.}

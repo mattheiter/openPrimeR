@@ -92,6 +92,28 @@ resolve_settings <- function(settings = NULL) {
         file = file)
 }
 
+#' The Settings of a Function with a \code{settings} Argument
+#'
+#' Every function that takes settings accepts a \code{DesignSettings} object,
+#' the path or the name of a settings file (see \code{\link{read_settings}}),
+#' or nothing, which is the stored configuration of \code{setup_wizard} or else
+#' the settings shipped with the package. A message says which if none were
+#' given.
+#'
+#' @param settings As described.
+#' @return A \code{DesignSettings} object.
+#' @keywords internal
+use_settings <- function(settings = NULL) {
+    if (is(settings, "DesignSettings")) {
+        return(settings)
+    }
+    resolved <- resolve_settings(settings)
+    if (is.null(settings)) {
+        message("Using ", resolved$source, ".")
+    }
+    resolved$settings
+}
+
 # factors from the unit of the question to the unit of the settings (mol/l)
 scales <- c(Mg = 1e3, K = 1e3, Na = 1e3, Tris = 1e3, dNTP = 1e3, primer = 1e9)
 

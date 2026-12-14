@@ -1,4 +1,9 @@
 ## Version 1.99.2
+- Every function with a `settings` argument takes a DesignSettings object, the path or name of a settings file, or
+  nothing (the configuration stored by setup_wizard(), else the shipped settings, with a message saying which):
+  check_constraints(), evaluate_set(), filter_primers(), result_tables(), score_primers(), create_report(),
+  compare_designs(), plot_constraint() and plot_constraint_fulfillment(). Before, only design_primers() did, so a stored
+  configuration was used for a design but not for its evaluation.
 - Deprecation notices say what the schedule is: deprecated in openPrimeR 2.0.0, defunct in the next Bioconductor
   release (before: "removed in openPrimeR 2", which is this release). The arguments `init.algo`, `conservation`,
   `cur.results.loc` and `opti.algo` of design_primers(), `init.algo` and `conservation` of get_initial_primers() and

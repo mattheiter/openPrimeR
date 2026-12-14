@@ -92,7 +92,10 @@ other are merged into degenerate candidates (0 to 4, default \code{2});
 windows only. The merged primer has no degenerate last base.}
 
 \item{settings}{A \code{DesignSettings} object specifying the constraint
-settings for designing primers.}
+settings for designing primers.
+The path or the name of a settings file works too; without settings, the
+stored configuration of \code{setup_wizard} or else the settings shipped with
+the package are used, and a message says which.}
 
 \item{opti.algo}{Deprecated: only the greedy optimizer exists, which solves
 the set cover problem. \code{"ILP"} also uses it.}

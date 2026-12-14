@@ -213,6 +213,9 @@ NULL
 #' \code{plot_template_cvg} to mark the coverage without mismatches.
 #' @param settings An object of class \code{DesignSettings} containing
 #' the constraints to be considered.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
 #' @param active.constraints A character vector containing the identifiers
 #' to be considered for plotting. By default, \code{active.constraints} is
 #' \code{NULL} such that all computed constraints found in \code{settings} are
@@ -296,6 +299,9 @@ NULL
 #' is "both".
 #' @param settings A \code{DesignSettings} object specifying the constraint
 #' settings for designing primers.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
 #' @param init.algo The algorithm to be used for initializing primers.
 #' There is one workflow, whatever the value: primers are the substrings of the
 #' allowed binding regions of the
@@ -392,6 +398,9 @@ NULL
 #' template sequences corresponding to \code{primer.df}.
 #' @param settings A \code{DesignSettings} object containing the
 #' constraints that are to be considered.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
 #' @param active.constraints A subset of the constraint identifiers
 #' provided by \code{settings} that are to be checked
 #' for fulfillment. By default \code{active.constraints} is \code{NULL} such
@@ -1039,6 +1048,9 @@ NULL
 #' @param primer.df A \code{Primers} object containing the primers.
 #' @param settings A \code{DesignSettings} object containing the
 #' analysis settings.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
 #' @param active.constraints A character vector of constraint identifiers
 #' that are considered for scoring the primers.
 #' @param alpha A numeric that is used to determine the trade-off

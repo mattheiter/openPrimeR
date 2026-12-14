@@ -29,14 +29,14 @@ plot_primer_binding_regions(
 
 plot_constraint(
   primers,
-  settings,
+  settings = NULL,
   active.constraints = names(constraints(settings)),
   ...
 )
 
 plot_constraint_fulfillment(
   primers,
-  settings,
+  settings = NULL,
   active.constraints = names(constraints(settings)),
   plot.p.vals = FALSE,
   ...
@@ -124,7 +124,10 @@ should be plotted per primer rather than per constraint if \code{primers} is
 a list)}
 
 \item{settings}{An object of class \code{DesignSettings} containing
-the constraints to be considered.}
+the constraints to be considered.
+The path or the name of a settings file works too; without settings, the
+stored configuration of \code{setup_wizard} or else the settings shipped with
+the package are used, and a message says which.}
 
 \item{active.constraints}{A character vector containing the identifiers
 to be considered for plotting. By default, \code{active.constraints} is
