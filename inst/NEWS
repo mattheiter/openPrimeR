@@ -1,4 +1,4 @@
-## Version 1.99.2
+## Version 1.99.3
 - Own help pages: `?design_primers`, `?check_constraints`, `?read_templates`, `?read_primers`, `?assign_binding_regions`,
   `?create_report` and each plot function (`?plot_template_cvg`, `?plot_constraint`, `?plot_constraint_fulfillment`,
   `?plot_primer_binding_regions`, `?plot_cvg_vs_set_size`, `?plot_primer_subsets`) open a page about that function only.
