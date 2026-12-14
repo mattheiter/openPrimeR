@@ -232,3 +232,13 @@ test_that("one Templates object serves a list of primer sets", {
         make.unique(vapply(unnamed, function(x) x$Run[1], character(1)),
             sep = "-"))
 })
+
+test_that("a tag inside a name is part of the identifier", {
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">IGHV7-1_fw_01", "ACGTACGTACGTACGTACGT",
+        ">IGHV7-1_rev_01", "GGGTTTACGATCGATCGATC"), file)
+    primers <- read_primers(file)
+    # no pairing by the number, and the names stay as they are
+    expect_equal(as.character(primers$ID), c("IGHV7-1_fw_01", "IGHV7-1_rev_01"))
+    expect_equal(as.character(primers$Direction), c("fw", "rev"))
+})

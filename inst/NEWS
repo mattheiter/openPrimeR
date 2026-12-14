@@ -1,4 +1,11 @@
 ## Version 1.99.2
+- Designed primers have readable names: group (several groups) or template, direction and a number, like
+  `IGHV7-1_fw_01`; before `18-1|hv7-1|1:22|_fw`. The names are unique, have no `|` or `:`, and survive write_primers() and
+  read_primers(). The template, start and end of the window a primer comes from are the columns `Origin_Template`,
+  `Origin_Start` and `Origin_End`. read_primers() cuts a direction tag only at the end of a name, so a name like
+  `IGHV7-1_fw_01` keeps its tag; before, the tag was cut anywhere and appended again (`IGHV7-1_01_fw`), and a forward and a
+  reverse primer with the same number were joined into one pair. The candidates of get_initial_primers() keep their old
+  names; the primer sets shipped with the package are not renamed.
 - Primer sets are compared on the same templates without repeating them: get_comparison_table(), plot_cvg_vs_set_size(),
   plot_primer_binding_regions(), plot_template_cvg() and create_report() take one `Templates` object for a list of
   `Primers`. The names of the list label the sets (the `Run` of the primers when there are no names), so `Run` needs no

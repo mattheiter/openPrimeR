@@ -407,16 +407,23 @@ read_primers_internal <- function(
         Seq_Length = nchar(primer.seqs), stringsAsFactors = FALSE
     )[use.idx, ]
     rownames(p.df) <- NULL
-    # try to match identifiers of primers
-    h <- headers
-    if (!is.na(fw.id)) {
-        h <- sub(fw.id, "", headers[use.idx], fixed = TRUE)
+    # try to match identifiers of primers: a tag at the end of a name is not
+    # part of the identifier, but a tag inside a name (IGHV7-1_fw_01) is
+    h <- sub(">", "", headers[use.idx])
+    cut_tag <- function(h, tag) {
+        if (is.na(tag)) {
+            return(h)
+        }
+        ends <- endsWith(h, tag)
+        h[ends] <- substr(h[ends], 1, nchar(h[ends]) - nchar(tag))
+        h
     }
-    if (!is.na(rev.id)) {
-        h <- sub(rev.id, "", h, fixed = TRUE)
-    }
-    h <- sub(">", "", h)
-    p.df$ID <- h
+    p.df$ID <- cut_tag(cut_tag(h, fw.id), rev.id)
+    p.df$Cut <- p.df$ID != h
+    cut.fw <- stats::setNames(p.df$Cut[p.df$Direction == "Forward"],
+        p.df$ID[p.df$Direction == "Forward"])
+    cut.rev <- stats::setNames(p.df$Cut[p.df$Direction == "Reverse"],
+        p.df$ID[p.df$Direction == "Reverse"])
     # check that every sample has non-duplicate fw/rev primer
     key <- paste(p.df$ID, p.df$Direction, sep = "\r")
     duplicated.ids <- sort(unique(p.df$ID[duplicated(key)]))
@@ -477,11 +484,13 @@ read_primers_internal <- function(
     )
     sel <- which(p.df$Direction == "fw")
     if (length(sel) != 0 && !is.na(fw.id)) {
-        p.df$ID[sel] <- paste0(p.df$ID[sel], fw.id)
+        cut <- cut.fw[as.character(p.df$ID[sel])]
+        p.df$ID[sel] <- paste0(p.df$ID[sel], ifelse(cut %in% TRUE, fw.id, ""))
     }
     sel <- which(p.df$Direction == "rev")
     if (length(sel) != 0 && !is.na(rev.id)) {
-        p.df$ID[sel] <- paste0(p.df$ID[sel], rev.id)
+        cut <- cut.rev[as.character(p.df$ID[sel])]
+        p.df$ID[sel] <- paste0(p.df$ID[sel], ifelse(cut %in% TRUE, rev.id, ""))
     }
     p.df$ID <- factor(p.df$ID, levels = p.df$ID)
     p.df$Identifier <- factor(p.df$Identifier, levels = p.df$Identifier)

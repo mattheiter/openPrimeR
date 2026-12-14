@@ -1074,6 +1074,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         reports$fw$repaired <- TRUE
     }
     design_progress(progress, 0.1, "Final checks")
+    chosen <- lapply(chosen, readable_names, template.df)
     opti <- Reduce(my_rbind, chosen)
     opti <- steps$run("evaluation of the set",
         gate(check_constraints(opti, template.df, settings)), opti)
@@ -1173,6 +1174,44 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         all_used_constraints = list(settings), filtered = reports,
         report = reports, score = reports$score
     )
+}
+
+# Readable names for designed primers (ticket E11-11): group or template,
+# direction and a number, as in IGHV7-1_fw_01. The candidates are named by
+# their origin ("4-2|HV1|42:59|_fw"); the origin goes to the columns
+# Origin_Template, Origin_Start and Origin_End.
+readable_names <- function(set, template.df) {
+    if (is.null(set) || nrow(set) == 0) {
+        return(set)
+    }
+    old <- as.character(set$ID)
+    pattern <- "^([0-9]+)-[0-9]+\\|[^|]*\\|([0-9]+):([0-9]+)\\|_(fw|rev)$"
+    if (!all(grepl(pattern, old))) {
+        return(set)
+    }
+    index <- as.integer(sub(pattern, "\\1", old))
+    start <- as.integer(sub(pattern, "\\2", old))
+    end <- as.integer(sub(pattern, "\\3", old))
+    direction <- sub(pattern, "\\4", old)
+    if (any(index > nrow(template.df))) {
+        return(set)
+    }
+    # the group names the primers if there are several groups
+    several <- length(unique(template.df$Group)) > 1
+    source <- as.character(if (several) template.df$Group else template.df$ID)
+    base <- gsub("^-+|-+$", "", gsub("[^A-Za-z0-9._-]+", "-", source[index]))
+    base[base == ""] <- "primer"
+    key <- paste(base, direction)
+    ordered <- order(index, start, end)
+    number <- integer(length(old))
+    number[ordered] <- stats::ave(seq_along(old), key[ordered], FUN = seq_along)
+    width <- max(2, nchar(max(number)))
+    new <- sprintf("%s_%s_%0*d", base, direction, width, number)
+    set$Origin_Template <- as.character(template.df$ID)[index]
+    set$Origin_Start <- start
+    set$Origin_End <- end
+    set$ID <- factor(new, levels = unique(new))
+    set
 }
 
 # what a design that ran out of time did not do

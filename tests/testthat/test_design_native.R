@@ -811,3 +811,27 @@ test_that("a report is made from the design result alone", {
     suppressWarnings(suppressMessages(create_report(result, file)))
     expect_true(file.exists(file))
 })
+
+test_that("designed primers have readable names and their origin in columns", {
+    use_ippolito()
+    result <- small_design(30, "both")
+    primers <- result$opti
+    ids <- as.character(primers$ID)
+    expect_false(anyDuplicated(ids) > 0)
+    expect_false(any(grepl("[|:]", ids)))
+    expect_true(all(grepl("^[A-Za-z0-9._-]+_(fw|rev)_[0-9]{2,}$", ids)))
+    tag <- sub(".*_(fw|rev)_[0-9]+$", "\\1", ids)
+    expect_equal(tag[primers$Direction != "both"],
+        as.character(primers$Direction[primers$Direction != "both"]))
+    expect_true(all(c("Origin_Template", "Origin_Start", "Origin_End") %in%
+        names(primers)))
+    expect_true(all(primers$Origin_End >= primers$Origin_Start))
+    expect_true(all(primers$Origin_Template %in% template.df$ID))
+    # the names survive writing and reading
+    for (extension in c("csv", "fasta")) {
+        file <- tempfile(fileext = paste0(".", extension))
+        write_primers(primers, file)
+        expect_equal(as.character(read_primers(file)$ID), ids,
+            info = extension)
+    }
+})
