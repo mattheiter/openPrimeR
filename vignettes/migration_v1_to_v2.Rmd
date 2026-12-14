@@ -171,7 +171,8 @@ design_summary(design)
 
 The result carries a report (`design$report`: lower bound, coverage by set size, the best smaller subsets, the
 templates that stay uncovered and why) and a score of the set (`design$score`). `required.cvg` is a target: if it
-cannot be reached, you get the best set and the explanation. `timeout` limits the whole design.
+cannot be reached, you get the best set and the explanation. `timeout` limits the whole design: once a set
+is selected, the steps left are skipped and the set is returned with a warning; before that, the design stops.
 
 # Installing
 

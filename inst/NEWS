@@ -1,4 +1,7 @@
 ## Version 1.99.2
+- A design that reaches its `timeout` after the primers were selected returns the set with a warning, and the print, the
+  summary and `report$timeout` name the steps that were skipped. Before, the finished set was lost in an error. Without a
+  set the design still stops.
 - write_primers() and write_templates() take the format from the file name (`.csv` is CSV, everything else FASTA) if
   `ftype` is not given, and stop if the object is not a set of primers or templates. Before, a `.csv` without `ftype` held
   FASTA, and a design result gave an empty file.

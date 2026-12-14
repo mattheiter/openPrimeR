@@ -105,7 +105,10 @@ is returned together with a report; no constraint is relaxed.
 The default \code{required.cvg} is set to 1, indicating that 100\% of the
 templates are to be covered.}
 
-\item{timeout}{Seconds after which \code{design_primers} stops with an error.
+\item{timeout}{Seconds for the whole design. If the time is over once a set
+is selected, the steps left (repairs, merging, checks) are skipped and the
+set is returned with a warning; \code{report$timeout} names the skipped
+steps. If there is no set yet, \code{design_primers} stops with an error.
 It is checked between the steps and within the long computations of a step,
 so a call can end somewhat later.
 The default is \code{Inf}, which does not limit the runtime.}

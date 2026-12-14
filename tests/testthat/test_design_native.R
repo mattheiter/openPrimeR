@@ -680,3 +680,81 @@ test_that("the summary lists the off-target primers that stay (P01-10)", {
     expect_length(off_target_lines(list(primers = primers), c(4, 1, 0)), 0)
     expect_length(off_target_lines(NULL, integer(0)), 0)
 })
+
+# a design whose time is over at the given step
+design_until <- function(step, ...) {
+    reached <- FALSE
+    testthat::local_mocked_bindings(
+        design_deadline = function(timeout) {
+            function(name) {
+                reached <<- reached || name == step
+                if (reached) {
+                    stop(structure(class = c("openPrimeR_timeout", "error",
+                        "condition"), list(message = name, call = NULL)))
+                }
+                Inf
+            }
+        },
+        .package = "openPrimeR"
+    )
+    design_primers(..., timeout = 5)
+}
+
+test_that("a design returns its set if the time is over after the selection", {
+    data(Ippolito)
+    template.df <- leader_templates(template.df)[1:30, ]
+    full <- suppressWarnings(suppressMessages(
+        design_primers(template.df, "fw", settings)))
+    expect_null(full$report$timeout)
+    for (step in c("final selection", "cross dimer repair",
+        "merging of primers", "evaluation of the set", "binding strength",
+        "annotation of the set")) {
+        found <- capture_warnings(made <- suppressMessages(
+            design_until(step, template.df, "fw", settings)))
+        expect_true(any(grepl("timeout of 5 seconds", found)), info = step)
+        expect_gt(nrow(made$opti), 0)
+        expect_true(step %in% made$report$timeout$skipped, info = step)
+        text <- gsub("\\s+", " ", paste(capture.output(print(made)),
+            collapse = " "))
+        expect_match(text, "steps were skipped", info = step)
+        expect_output(design_summary(made), "Templates covered +[0-9]+ of 30")
+        # the set can be evaluated afterwards
+        later <- suppressWarnings(suppressMessages(
+            check_constraints(made$opti, template.df, settings)))
+        expect_gt(sum(later$primer_coverage), 0)
+    }
+    expect_match(paste(design_summary(made, quiet = TRUE), collapse = "\n"),
+        "Cross dimers +[0-9]+ below")
+    expect_error(suppressWarnings(suppressMessages(
+        design_until("selection", template.df, "fw", settings))), "selection")
+})
+
+test_that("a design for both directions keeps its sets after the timeout", {
+    data(Ippolito)
+    template.df <- template.df[1:20, ]
+    made <- suppressWarnings(suppressMessages(
+        design_until("cross dimer repair", template.df, "both", settings)))
+    expect_true(all(c("fw", "rev") %in% made$opti$Direction))
+    expect_output(design_summary(made), "not checked")
+})
+
+test_that("merging stops at the deadline and keeps what it merged", {
+    data(Ippolito)
+    template.df <- leader_templates(template.df)[1:30, ]
+    set <- suppressWarnings(suppressMessages(design_primers(template.df, "fw",
+        settings, max.degen = 1)))$opti[1, ]
+    # two primers that differ in one base can be merged
+    twin <- set
+    first <- substr(set$Forward, 1, 1)
+    substr(twin$Forward, 1, 1) <- if (toupper(first) == "A") "g" else "a"
+    pair <- openPrimeR:::my_rbind(set, twin)
+    options <- design_options(settings)
+    merge <- function(out_of_time) {
+        openPrimeR:::design_consolidate(pair, "fw", template.df, settings, 16,
+            options, out_of_time = out_of_time)
+    }
+    now <- merge(function() TRUE)
+    expect_true(now$stopped)
+    expect_equal(nrow(now$set), 2)
+    expect_false(merge(function() FALSE)$stopped)
+})

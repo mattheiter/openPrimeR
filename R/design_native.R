@@ -340,11 +340,39 @@ design_deadline <- function(timeout) {
             return(Inf)
         }
         if (left <= 0) {
-            stop("The design did not finish within the timeout of ", timeout,
-                " seconds (stopped before: ", step, ").", call. = FALSE)
+            text <- paste0("The design did not finish within the timeout of ",
+                timeout, " seconds (stopped before: ", step, ").")
+            stop(structure(class = c("openPrimeR_timeout", "error",
+                "condition"), list(message = text, call = NULL)))
         }
         left
     }
+}
+
+# whether an error says that the time is over: of the deadline or of the core
+is_timeout <- function(error) {
+    inherits(error, c("openPrimeR_timeout", "openprimer::TimedOut"))
+}
+
+# The steps after the selection. A set exists by then, so a step for which no
+# time is left is skipped and the design goes on without its result: `run`
+# gives `otherwise` for it, and `skipped` the names of the skipped steps.
+design_steps <- function(left) {
+    skipped <- character(0)
+    run <- function(step, code, otherwise = NULL) {
+        tryCatch({
+            left(step)
+            code
+        }, error = function(e) {
+            if (!is_timeout(e)) {
+                stop(e)
+            }
+            skipped <<- union(skipped, step)
+            otherwise
+        })
+    }
+    list(run = run, skipped = function() skipped,
+        skip = function(step) skipped <<- union(skipped, step))
 }
 
 # the hard limits of the settings as the ranges of the store's properties

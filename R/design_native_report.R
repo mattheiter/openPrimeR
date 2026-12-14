@@ -8,7 +8,8 @@
 # with the other primers of the set (`others` are those of the other direction)
 # than its sources did. Repeats until no pair can be merged.
 design_consolidate <- function(set, direction, template.df, settings,
-    max.degen, options, others = character(0)) {
+    max.degen, options, others = character(0), out_of_time = function() FALSE) {
+    stopped <- FALSE
     column <- if (direction == "fw") "Forward" else "Reverse"
     sequences <- as.character(set[[column]])
     merges <- list()
@@ -41,6 +42,10 @@ design_consolidate <- function(set, direction, template.df, settings,
         likely <- likely[order(degeneracy[likely], likely)]
         done <- FALSE
         for (k in likely) {
+            if (out_of_time()) {
+                stopped <- TRUE
+                break
+            }
             i <- pairs[1, k]
             j <- pairs[2, k]
             both <- c(sequences[i], sequences[j], merged[k])
@@ -74,11 +79,12 @@ design_consolidate <- function(set, direction, template.df, settings,
                 break
             }
         }
-        if (!done) {
+        if (!done || stopped) {
             break
         }
     }
-    list(set = set, merges = if (length(merges) > 0) do.call(rbind, merges))
+    list(set = set, merges = if (length(merges) > 0) do.call(rbind, merges),
+        stopped = stopped)
 }
 
 # Off-target binding of the final set: sites outside the allowed region that
@@ -540,20 +546,20 @@ summary_sections <- function(result) {
     directions <- intersect(c("fw", "rev"), names(report))
     binding <- report$binding
     one <- report[[directions[1]]]
-    # covered: by both directions with an allowed amplicon if the binding is known
-    covered <- if (!is.null(binding$covered)) {
-        sum(binding$covered)
-    } else if (!is.null(one)) {
-        one$coverable
+    total <- if (!is.null(binding$covered)) {
+        length(binding$covered)
+    } else if (!is.null(one$coverable)) {
+        one$coverable + one$unreachable
     } else {
         NA_integer_
     }
-    total <- if (!is.null(binding$covered)) {
-        length(binding$covered)
-    } else if (!is.null(one)) {
-        one$coverable + length(one$uncovered)
+    # covered: by both directions with an allowed amplicon if the binding is
+    # known, and else as the selection counted it
+    covered <- if (!is.null(binding$covered)) {
+        sum(binding$covered)
     } else {
-        NA_integer_
+        missing <- lapply(report[directions], function(x) x$uncovered)
+        total - length(Reduce(union, missing))
     }
     unique <- binding$unique
     primers <- lapply(c(fw = "fw", rev = "rev"), function(direction) {
@@ -574,7 +580,7 @@ summary_sections <- function(result) {
             covered = covered, total = total,
             not_covered = total - covered, binding = binding$annealing
         ),
-        primers = primers, unique = unique,
+        primers = primers, unique = unique, timeout = report$timeout,
         quality = list(
             perfect = binding$perfect, median_energy = binding$median_energy,
             energy_range = binding$energy_range,
@@ -591,6 +597,9 @@ summary_lines <- function(sections) {
     out <- character(0)
     add <- function(...) out <<- c(out, ...)
     add("Design summary")
+    if (!is.null(sections$timeout)) {
+        add(strwrap(timeout_text(sections$timeout), 76, prefix = "  "))
+    }
     add(row("Score", if (is.null(sections$score)) {
         "not computed"
     } else {
@@ -671,7 +680,7 @@ summary_lines <- function(sections) {
         )
     }))
     d <- q$dimers
-    add(row("Cross dimers", if (is.null(d)) {
+    add(row("Cross dimers", if (is.null(d$final)) {
         "not checked"
     } else {
         sprintf(
@@ -774,6 +783,13 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     max.primers = 0, cluster.mismatches = 2, options = design_options(),
     progress = NULL) {
     left <- design_deadline(timeout)
+    steps <- design_steps(left)
+    out_of_time <- function() {
+        tryCatch({
+            left("merging of primers")
+            FALSE
+        }, error = function(e) is_timeout(e))
+    }
     directions <- if (mode.directionality == "both") {
         c("fw", "rev")
     } else {
@@ -867,6 +883,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     # lies most inside the target range, and has the fewest primers
     windows <- design_windows(preps[usable], settings)
     window <- NULL
+    explored <- NULL
     if (!is.null(windows)) {
         design_progress(progress, 0.1, "Melting temperature windows")
         n_windows <- nrow(windows)
@@ -913,7 +930,15 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         design_progress(progress, 0.2, paste("Design:", direction))
         prep <- preps[[direction]]
         prior <- length(state$founds[[setdiff(c("fw", "rev"), direction)]]$set)
-        found <- run_gated(prep, windows, universe, prior = prior)[[1]]
+        select <- function() {
+            run_gated(prep, windows, universe, prior = prior)[[1]]
+        }
+        found <- if (is.null(explored)) {
+            select()
+        } else {
+            # the set of the search for the melting window is there already
+            steps$run("final selection", select(), explored[[direction]][[best]])
+        }
         if (found$beta < options$beta) {
             message(
                 "The set is large, so coverage counts more than binding ",
@@ -946,33 +971,33 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         )
     }
     if (all(c("fw", "rev") %in% names(state$founds))) {
-        state <- design_repair_pairs(state, run_gated, windows)
+        state <- steps$run("pair repair",
+            design_repair_pairs(state, run_gated, windows), state)
     }
     design_progress(progress, 0.1, "Cross dimers")
-    state <- design_repair_dimers(
+    state <- steps$run("cross dimer repair", design_repair_dimers(
         state, windows, options, PCR(settings),
         left
-    )
+    ), state)
     if (options$check.off.target) {
         design_progress(progress, 0.05, "Off-target binding")
-        state <- design_repair_off_target(
+        state <- steps$run("off-target repair", design_repair_off_target(
             state, template.df, settings, window,
             options, left
-        )
-        if (state$off.target$flagged.before > 0) {
+        ), state)
+        if (isTRUE(state$off.target$flagged.before > 0)) {
             message(
                 "Off-target binding: ", state$off.target$flagged.before,
                 " primers have competing off-target sites (",
                 state$off.target$flagged.after, " left after repair)."
             )
         }
-    } else {
-        # the repair takes the pairs out of the state: do the same
-        state$pairs <- NULL
     }
+    # the pairs are only for the repairs
+    state$pairs <- NULL
     # no more selections: free the coverage before the final checks
     design_release(preps)
-    if (state$dimers$before > 0) {
+    if (isTRUE(state$dimers$before > 0)) {
         repaired <- if (options$repair.dimers) {
             paste0(state$dimers$after, " left after repair")
         } else {
@@ -997,7 +1022,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         explain <- function() {
             design_explain(prep, missing, template.df, options)
         }
-        reports[[direction]]$explanation <- gate(explain())
+        reports[[direction]]$explanation <- steps$run(
+            "reasons of uncovered templates", gate(explain())
+        )
         chosen[[direction]] <- drop_candidate_levels(
             prep$candidates[prep$allowed[found$set], ]
         )
@@ -1023,10 +1050,14 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         consolidate <- function() {
             design_consolidate(
                 chosen[[direction]], direction, template.df,
-                settings, max.degen, options, beside
+                settings, max.degen, options, beside, out_of_time
             )
         }
-        merging <- gate(consolidate())
+        merging <- steps$run("merging of primers", gate(consolidate()),
+            list(set = chosen[[direction]]))
+        if (isTRUE(merging$stopped)) {
+            steps$skip("merging of primers")
+        }
         reports[[direction]]$merged <- merging$merges
         if (!is.null(merging$merges)) {
             message(
@@ -1040,9 +1071,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         reports$fw$repaired <- TRUE
     }
     design_progress(progress, 0.1, "Final checks")
-    left("final checks")
     opti <- Reduce(my_rbind, chosen)
-    opti <- gate(check_constraints(opti, template.df, settings))
+    opti <- steps$run("evaluation of the set",
+        gate(check_constraints(opti, template.df, settings)), opti)
     off_target <- function() {
         off_target_report(
             opti, template.df, settings, options$off.target,
@@ -1050,9 +1081,12 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         )
     }
     if (options$check.off.target) {
-        reports$off_target <- gate(off_target())
-        reports$off_target$repair <- state$off.target
-        if (reports$off_target$sites > 0) {
+        reports$off_target <- steps$run("off-target sites",
+            gate(off_target()))
+        if (!is.null(reports$off_target)) {
+            reports$off_target$repair <- state$off.target
+        }
+        if (isTRUE(reports$off_target$sites > 0)) {
             message(
                 "Off-target sites in the final set (binding at ",
                 options$off.target, " kcal/mol or stronger): ",
@@ -1064,30 +1098,38 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         as.character(chosen[[d]][[if (d == "fw") "Forward" else "Reverse"]])
     })
     names(ordered) <- names(chosen)
-    final <- dimer_pairs(ordered, PCR(settings))
-    reports$dimers$final <- sum(final$energy < options$cross.dimer,
-        na.rm = TRUE
-    )
     summary_of <- function() {
         binding_summary(opti, template.df, settings, options)
     }
-    binding <- gate(summary_of())
+    binding <- steps$run("binding strength", gate(summary_of()))
     shown <- c("mean_quality", "perfect", "median_energy", "energy_range",
         "saturated", "weak", "annealing", "covered", "unique")
     reports$binding <- binding[shown]
-    reports$dimers$left <- dimer_leftovers(final, ordered, opti$ID,
-        binding$unique, PCR(settings), options$cross.dimer)
-    scored <- design_score(
-        opti, template.df, settings, options, binding,
-        reports, final, reports$off_target
-    )
-    reports$score <- scored
+    final_score <- function() {
+        final <- dimer_pairs(ordered, PCR(settings))
+        dimers <- state$dimers
+        dimers$final <- sum(final$energy < options$cross.dimer, na.rm = TRUE)
+        dimers$left <- dimer_leftovers(final, ordered, opti$ID,
+            binding$unique, PCR(settings), options$cross.dimer)
+        reports$dimers <- dimers
+        list(dimers = dimers, score = design_score(
+            opti, template.df, settings, options, binding,
+            reports, final, reports$off_target
+        ))
+    }
+    scored <- steps$run("cross dimers and score of the set", final_score())
+    if (!is.null(scored)) {
+        reports$dimers <- scored$dimers
+        reports$score <- scored$score
+    }
     pairs <- NULL
     if (!is.null(chosen$fw) && !is.null(chosen$rev)) {
         measure <- function() {
             amplicon_report(opti, template.df, settings, options$amplicon)
         }
-        pairs <- gate(measure())
+        pairs <- steps$run("amplicon lengths", gate(measure()))
+    }
+    if (!is.null(pairs)) {
         both <- pairs$forward & pairs$reverse
         message(
             sum(both), " templates are covered by both directions; ",
@@ -1103,8 +1145,16 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         }
         reports$pairs <- pairs
     }
-    opti <- update.opti.results(opti, settings, template.df)
-    if (nrow(opti) > 0 && is.null(evaluation_state(opti))) {
+    evaluated <- !"evaluation of the set" %in% steps$skipped()
+    if (evaluated) {
+        opti <- steps$run("annotation of the set",
+            update.opti.results(opti, settings, template.df), opti)
+    }
+    if (length(steps$skipped()) > 0) {
+        reports$timeout <- list(seconds = timeout, skipped = steps$skipped())
+        warning(timeout_text(reports$timeout), call. = FALSE)
+    }
+    if (evaluated && nrow(opti) > 0 && is.null(evaluation_state(opti))) {
         attr(opti, "evaluation") <- lazy_evaluation(
             opti, template.df,
             settings
@@ -1120,6 +1170,17 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         all_used_constraints = list(settings), filtered = reports,
         report = reports, score = reports$score
     )
+}
+
+# what a design that ran out of time did not do
+timeout_text <- function(timeout) {
+    text <- paste0("The timeout of ", timeout$seconds, " seconds was reached ",
+        "after the primers were selected. The set is complete, but these ",
+        "steps were skipped: ", paste(timeout$skipped, collapse = ", "), ".")
+    if ("evaluation of the set" %in% timeout$skipped) {
+        text <- paste(text, "Evaluate the set with check_constraints().")
+    }
+    text
 }
 
 # "fw" and "rev" in words, for messages
