@@ -93,7 +93,15 @@ setMethod("initialize", "Templates",
 #' @name Input
 #' @aliases Templates-class
 #' @export
-Templates <- function(...) new("Templates", ...) 
+Templates <- function(...) {
+    args <- list(...)
+    if (is_table_argument(args) && !is(args[[1]], "Templates") &&
+        !isTRUE(validate_templates(args[[1]]))) {
+        # a table with the identifier and the sequence suffices
+        args[[1]] <- complete_template_table(args[[1]])
+    }
+    do.call(new, c("Templates", args))
+}
 
 #' cbind for Template class.
 #'
@@ -212,7 +220,7 @@ setMethod("[", c("Templates", "ANY", "ANY"),
         if (is(df, "data.frame")) {
             # only set my class if we haven't simplified.
             #options("show.error.messages" = FALSE)
-            t.df <- suppressWarnings(try(Templates(df), silent = TRUE))
+            t.df <- suppressWarnings(try(new("Templates", df), silent = TRUE))
             #options("show.error.messages" = TRUE)
             if (is(t.df, "try-error")) {
                 # we removed some crucial columns -> No Templates object anymore.
@@ -399,9 +407,14 @@ read_templates_csv <- function(fname) {
     if (!file.exists(fname)) {
         stop("Templates CSV file at '", fname, "' could not be found.")
     }
+    # columns that a table may lack are not given a class
+    header <- try(names(read.csv(fname, nrows = 1)), silent = TRUE)
+    classes <- c(ID = "character", Group = "character", Sequence = "character")
+    if (!is(header, "try-error")) {
+        classes <- classes[names(classes) %in% header]
+    }
     templates <- try(read.csv(fname, stringsAsFactors = FALSE, row.names = NULL,
-        colClasses = c(ID = "character", Group = "character",
-        Sequence = "character")), silent = TRUE)
+        colClasses = classes), silent = TRUE)
     if (is(templates, "try-error")) {
         my_error("TemplateFormatIncorrect", 
             paste0("Could not read the input file: ",
@@ -425,7 +438,9 @@ read_templates_csv <- function(fname) {
         x[is.na(x)] <- ""
         x
     })
-    templates <- try(Templates(templates), silent = TRUE)
+    run <- sub("^([^.]*).*", "\\1", basename(fname))
+    templates <- try(Templates(complete_template_table(templates, run = run)),
+        silent = TRUE)
     if (is(templates, "try-error")) {
     error_message <- attr(templates, "condition")$message
         my_error("TemplateFormatIncorrect", 

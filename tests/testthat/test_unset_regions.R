@@ -111,3 +111,60 @@ test_that("functions that need a region say that there is none", {
     expect_true(any(notes$check == "regions" & notes$severity == "note"))
     expect_false(any(notes$severity == "error"))
 })
+
+test_that("simple tables load from CSV files and through the constructors", {
+    dir <- tempfile()
+    dir.create(dir)
+    primer.file <- file.path(dir, "simple_primers.csv")
+    write.csv(data.frame(ID = c("a_fw", "b_fw"),
+        Forward = c("ACGTACGTACGTACGTACGT", "GGGTTTACGATCGATCGATC")),
+        primer.file, row.names = FALSE)
+    template.file <- file.path(dir, "simple_templates.csv")
+    seqs <- c("TTGACGTACGTACGTACGTACGTAAAGGGTTTACGATCGATCGATCCCCAAATTT",
+        "GGGACGTACGTACGTACGTACGTCCCGGGTTTACGATCGATCGATCTTTAAATT")
+    write.csv(data.frame(ID = c("t1", "t2"), Sequence = seqs),
+        template.file, row.names = FALSE)
+    primers <- expect_silent(read_primers(primer.file))
+    templates <- expect_silent(read_templates(template.file))
+    expect_s4_class(primers, "Primers")
+    expect_s4_class(templates, "Templates")
+    expect_equal(primers$Direction, c("fw", "fw"))
+    expect_equal(primers$primer_length_fw, c(20, 20))
+    expect_equal(primers$Run, c("simple_primers", "simple_primers"))
+    expect_equal(templates$Sequence_Length, nchar(seqs))
+    expect_true(all(is.na(templates$Allowed_Start_fw)))
+    # the constructors take the same tables
+    expect_equal(Primers(data.frame(ID = "x", Reverse = "ACGTACGTAC"))$Direction,
+        "rev")
+    expect_equal(nrow(Templates(data.frame(ID = "x", Sequence = "acgtacgtac"))), 1)
+    # they can be evaluated (the whole template is the region, with a warning)
+    use_ippolito()
+    result <- suppressWarnings(suppressMessages(
+        check_constraints(primers, templates, settings)))
+    expect_equal(nrow(result), 2)
+    expect_true("Coverage" %in% names(result) || length(result) > 10)
+})
+
+test_that("a table without the needed columns names what is missing", {
+    expect_error(Primers(data.frame(Name = "x", Seq = "A")),
+        "needs the column 'ID'.*'Name', 'Seq'")
+    expect_error(Templates(data.frame(ID = "x")),
+        "'ID' and 'Sequence'.*'ID'")
+    file <- tempfile(fileext = ".csv")
+    write.csv(data.frame(Name = "x", Seq = "A"), file, row.names = FALSE)
+    expect_error(read_primers(file), "'Name', 'Seq'")
+})
+
+test_that("written primers and templates load as before", {
+    use_ippolito()
+    file <- tempfile(fileext = ".csv")
+    write_primers(primer.df, file)
+    plain <- function(x) {
+        x <- as.data.frame(x)
+        rownames(x) <- NULL
+        x
+    }
+    expect_equal(plain(read_primers(file)), plain(primer.df))
+    write_templates(template.df, file)
+    expect_equal(plain(read_templates(file)), plain(template.df))
+})

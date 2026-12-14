@@ -221,7 +221,11 @@ In this case, please ensure that \code{fw.id} and
 \code{rev.id} are set according to the keywords indicating
 the primer directionalities in the FASTA file.
 When loading primers from a CSV file, the format of the file should adhere
-to the structure defined by the \code{\link{Primers}} class.
+to the structure defined by the \code{\link{Primers}} class. A simple table
+suffices: the column \code{ID} and the column \code{Forward} and/or
+\code{Reverse}. The other columns are derived (also by the \code{Primers}
+constructor), and the templates of \code{read_templates} need the columns
+\code{ID} and \code{Sequence} and have no binding region.
 }
 \section{Basic columns}{
 
@@ -384,4 +388,10 @@ primer.data <- read_primers(primer.files)
 # Read a mixture of FASTA/CSV files:
 mixed.primers <- c(primer.fasta, primer.csv)
 primer.data <- read_primers(mixed.primers)
+# A simple table with an ID and a sequence is enough
+simple <- tempfile(fileext = ".csv")
+write.csv(data.frame(ID = c("A", "B"),
+    Forward = c("ACGTACGTACGTACGTACGT", "GGGTTTACGATCGATCGATC")),
+    simple, row.names = FALSE)
+primer.df <- read_primers(simple)
 }

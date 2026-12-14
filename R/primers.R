@@ -496,7 +496,15 @@ setMethod("initialize", "Primers",
 #' @name Input
 #' @aliases Primers-class
 #' @export
-Primers <- function(...) new("Primers", ...) 
+Primers <- function(...) {
+    args <- list(...)
+    if (is_table_argument(args) && !is(args[[1]], "Primers") &&
+        !isTRUE(validate_primers(args[[1]]))) {
+        # a table with the identifier and the sequences suffices
+        args[[1]] <- complete_primer_table(args[[1]])
+    }
+    do.call(new, c("Primers", args))
+}
 
 my_format_df <- function (x) {
     if (is.atomic(x) && !is.null(x)) {
@@ -685,7 +693,7 @@ setMethod("[", c("Primers", "ANY", "ANY"),
             attr(df, "evaluation") <- NULL
             # only set my class if we haven't simplified.
             #options("show.error.messages" = FALSE)
-            p.df <- suppressWarnings(try(Primers(df), silent = TRUE))
+            p.df <- suppressWarnings(try(new("Primers", df), silent = TRUE))
             #options("show.error.messages" = TRUE)
             if (is(p.df, "try-error")) {
                 # removed crucial columns -> turn into data frame

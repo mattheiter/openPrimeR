@@ -1,4 +1,10 @@
 ## Version 1.99.2
+- Simple tables are enough: a primer CSV needs the columns `ID` and `Forward` and/or `Reverse`, a template CSV the columns
+  `ID` and `Sequence`. read_primers(), read_templates() and the constructors `Primers()` and `Templates()` derive the
+  other columns (identifiers, lengths, direction, degeneracy, run, group, and no binding region for templates). Before,
+  such a file was rejected with "did not represent a valid 'Primers' object". A table without the required columns gives
+  an error that names the missing columns and the columns found. Files written by write_primers() and write_templates()
+  load as before.
 - Each data set is one list named like the data set: `Ippolito$primers`, `$templates` and `$settings` (the same for
   `Tiller` and `Comparison`) and `RefCoverage$primers` and `$results`. The objects of version 1 (`primer.df`,
   `template.df`, `settings`, `primer.data`, `tiller.*`, `ref.data`) are still created, but several data sets used the same

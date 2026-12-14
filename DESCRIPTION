@@ -128,6 +128,7 @@ Collate:
     'result_docs.R'
     'results.R'
     'settings_accessors.R'
+    'simple_tables.R'
     'startApp.R'
     'subset_selection.R'
     'templates_leaders.R'

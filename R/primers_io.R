@@ -11,7 +11,11 @@
 #' \code{rev.id} are set according to the keywords indicating
 #' the primer directionalities in the FASTA file.
 #' When loading primers from a CSV file, the format of the file should adhere
-#' to the structure defined by the \code{\link{Primers}} class.
+#' to the structure defined by the \code{\link{Primers}} class. A simple table
+#' suffices: the column \code{ID} and the column \code{Forward} and/or
+#' \code{Reverse}. The other columns are derived (also by the \code{Primers}
+#' constructor), and the templates of \code{read_templates} need the columns
+#' \code{ID} and \code{Sequence} and have no binding region.
 #'
 #' @return \code{read_primers} returns a single object of class \code{Primers}
 #' if a single input file is provided or a list of such objects if multiple
@@ -46,6 +50,12 @@
 #' # Read a mixture of FASTA/CSV files:
 #' mixed.primers <- c(primer.fasta, primer.csv)
 #' primer.data <- read_primers(mixed.primers)
+#' # A simple table with an ID and a sequence is enough
+#' simple <- tempfile(fileext = ".csv")
+#' write.csv(data.frame(ID = c("A", "B"),
+#'     Forward = c("ACGTACGTACGTACGTACGT", "GGGTTTACGATCGATCGATC")),
+#'     simple, row.names = FALSE)
+#' primer.df <- read_primers(simple)
 read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
                          merge.ambig = c("none", "merge", "unmerge"),
                          max.degen = 16, template.df = NULL,
@@ -252,13 +262,19 @@ read_primers_csv <- function(file) {
             )
         }
     }
-    p <- try(Primers(p), silent = TRUE)
+    if (!"Run" %in% colnames(p)) {
+        run <- sub("^([^.]*).*", "\\1", basename(file))
+    } else {
+        run <- "Primers"
+    }
+    p <- try(Primers(complete_primer_table(p, run = run)), silent = TRUE)
     if (is(p, "try-error")) {
         my_error(
             "TemplateFormatIncorrect",
             paste0(
                 "The loaded primer csv data from the file '",
-                file, "' did not represent a valid 'Primers' object.",
+                file, "' did not represent a valid 'Primers' object: ",
+                conditionMessage(attr(p, "condition")),
                 " Please check your input!"
             )
         )
