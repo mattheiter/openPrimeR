@@ -513,7 +513,10 @@ NULL
 #' \item{\code{PCR}}{Gets the PCR conditions that are defined in the provided
 #' \code{DesignSettings} object.}
 #' \item{\code{PCR<-}}{Sets the PCR conditions that are defined in the provided
-#' \code{DesignSettings} object.}
+#' \code{DesignSettings} object. The concentrations are in mol/l (1.5 mM is
+#' \code{0.0015}, 200 nM is \code{2e-7}), the annealing temperature in
+#' degrees Celsius. A value outside the usual range gives a warning that
+#' names the unit.}
 #' \item{\code{ConstraintSettings}}{The \code{ConstraintSettings} class
 #' encapsulates the constraints
 #' on the physicochemical properties of primers.}

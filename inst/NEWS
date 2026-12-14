@@ -1,4 +1,8 @@
 ## Version 1.99.2
+- The print of the settings shows the PCR concentrations in the units that setup_wizard() asks for (mM, nM), where they
+  were mol/l without a unit. `PCR(x)$Mg_concentration <- 2`, which is 2 mol/l and not 2 mM, gives a warning that names the
+  unit and the usual range; the same for the other concentrations and for an annealing temperature outside 30 to 80 C.
+  The stored unit stays mol/l.
 - A design that reaches its `timeout` after the primers were selected returns the set with a warning, and the print, the
   summary and `report$timeout` name the steps that were skipped. Before, the finished set was lost in an error. Without a
   set the design still stops.

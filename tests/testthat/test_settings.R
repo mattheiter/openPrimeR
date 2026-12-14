@@ -124,3 +124,23 @@ test_that("thermodynamic constraints need no external tool", {
     tools <- openPrimeR:::get_static_tool_info()$Tool
     expect_false(any(c("MELTING", "ViennaRNA") %in% tools))
 })
+
+test_that("PCR conditions are shown with units and entered in mol/l", {
+    data(Ippolito, envir = environment())
+    shown <- capture.output(print(settings))
+    expect_true(any(grepl("Mg_concentration \\(mM\\) +1\\.5", shown)))
+    expect_true(any(grepl("primer_concentration \\(nM\\) +200", shown)))
+    # a concentration meant in mM is a warning that names the unit
+    expect_warning(PCR(settings)$Mg_concentration <- 2, "mol/l.*1\\.5 mM")
+    expect_warning(PCR(settings)$primer_concentration <- 200, "nM")
+    expect_warning(PCR(settings)$annealing_temp <- 500, "annealing_temp")
+    # usual values are silent, and the table of a report is unchanged
+    data(Ippolito, envir = environment())
+    usual <- function() {
+        PCR(settings)$Mg_concentration <- 0.002
+        PCR(settings)$annealing_temp <- 55
+    }
+    expect_false(any(grepl("usual", capture_warnings(usual()))))
+    PCR(settings)$Mg_concentration <- 0.002
+    expect_equal(PCR(settings)$Mg_concentration, 0.002)
+})

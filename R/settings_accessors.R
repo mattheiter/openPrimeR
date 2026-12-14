@@ -369,6 +369,8 @@ setReplaceMethod(
 #' PCR(settings)
 #' # Evaluate primers with a fixed annealing temperature
 #' PCR(settings)$annealing_temp <- 50 # celsius
+#' # Concentrations are in mol/l: 2 mM magnesium is 0.002
+#' PCR(settings)$Mg_concentration <- 0.002
 #' # View available PCR conditions
 #' settings
 setGeneric("PCR<-", function(x, value) standardGeneric("PCR<-"))
@@ -379,6 +381,7 @@ setGeneric("PCR<-", function(x, value) standardGeneric("PCR<-"))
 setReplaceMethod(
     "PCR", "DesignSettings",
     function(x, value) {
+        warn_pcr_range(value)
         constraints(x@PCR_conditions) <- value
         validObject(x)
         x

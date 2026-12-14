@@ -998,6 +998,54 @@ create_options_table <- function(other.settings,
     rownames(df) <- NULL
     return(df)
 }
+# the plausible ranges of the PCR conditions, in mol/l (annealing_temp: C),
+# and the unit that people give them in: factor from mol/l, and its name
+pcr_ranges <- list(
+    Na_concentration = c(0, 1), Mg_concentration = c(1e-4, 0.05),
+    K_concentration = c(0, 1), Tris_concentration = c(0, 1),
+    dNTP_concentration = c(0, 0.02), primer_concentration = c(1e-9, 1e-5),
+    template_concentration = c(0, 1e-6), annealing_temp = c(30, 80)
+)
+pcr_units <- list(
+    Na_concentration = list(1e3, "mM"), Mg_concentration = list(1e3, "mM"),
+    K_concentration = list(1e3, "mM"), Tris_concentration = list(1e3, "mM"),
+    dNTP_concentration = list(1e3, "mM"),
+    primer_concentration = list(1e9, "nM"),
+    template_concentration = list(1e9, "nM"), annealing_temp = list(1, "C")
+)
+
+# a value with the unit that people give it in
+pcr_value_text <- function(name, value) {
+    unit <- pcr_units[[name]]
+    if (is.null(unit) || !is.numeric(value)) {
+        return(as.character(value))
+    }
+    paste(signif(value * unit[[1]], 4), unit[[2]])
+}
+
+# Warns about PCR conditions outside what is plausible. The concentrations are
+# stored in mol/l, so 2 meant as mM is 2 M.
+warn_pcr_range <- function(pcr) {
+    for (name in intersect(names(pcr), names(pcr_ranges))) {
+        value <- pcr[[name]]
+        range <- pcr_ranges[[name]]
+        if (!is.numeric(value) || length(value) != 1 || is.na(value) ||
+            (value >= range[1] && value <= range[2])) {
+            next
+        }
+        if (name == "annealing_temp") {
+            warning("annealing_temp is ", value, " C, outside the usual ",
+                range[1], " to ", range[2], " C.", call. = FALSE)
+            next
+        }
+        warning(name, " is ", value, " mol/l (", pcr_value_text(name, value),
+            "), outside the usual ", pcr_value_text(name, range[1]), " to ",
+            pcr_value_text(name, range[2]), ". PCR conditions are stored in ",
+            "mol/l: 1.5 mM is 0.0015.", call. = FALSE)
+    }
+    invisible(NULL)
+}
+
 #' Creation of a Table for PCR Conditions
 #'
 #' @param other.settings List with PCR settings.
@@ -1019,7 +1067,18 @@ create_PCR_table <- function(other.settings,
         other.settings <- other.settings[!names(other.settings) %in% unused]
     }
     df <- create_other_table(other.settings, c("Condition", "Setting"), format.type)
-
+    if (format.type == "backend") {
+        # the units that setup_wizard() asks in; stored are mol/l
+        for (i in seq_along(other.settings)) {
+            unit <- pcr_units[[names(other.settings)[i]]]
+            if (!is.null(unit) && is.numeric(other.settings[[i]])) {
+                df$Setting[i] <- as.character(signif(
+                    other.settings[[i]] * unit[[1]], 4))
+                df$Condition[i] <- paste0(df$Condition[i], " (", unit[[2]],
+                    ")")
+            }
+        }
+    }
     rownames(df) <- NULL
     return(df)
 }
