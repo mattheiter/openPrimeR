@@ -1,7 +1,42 @@
 # Reading primers (split from primers.R, E9-34).
 
-#' @rdname Input
-#' @name Input
+#' Read Primers from FASTA or CSV Files
+#'
+#' Reads one or multiple files with primer sequences, in FASTA or in CSV format.
+#' The directions of FASTA primers come from tags in the names (\code{_fw},
+#' \code{_rev} and the common variants) or from the argument \code{direction}.
+#'
+#' @param fname Character vector providing either a single or multiple
+#' paths to FASTA or CSV files.
+#' @param fw.id For FASTA input, the identifier for forward primers in the FASTA
+#' headers.
+#' @param rev.id For FASTA input, the identifier for reverse primers in the
+#' FASTA headers.
+#' @param merge.ambig Indicates whether similar primers should be merged
+#' ("merge") using IUPAC ambiguity codes or whether primers should
+#' be disambiguated ("unmerge").
+#' By default \code{merge.ambig} is set to "none", leaving primers as they are.
+#' @param max.degen A scalar numeric providing the maximum
+#' allowed degeneracy for merging primers if
+#' \code{merge.ambig} is set to "merge".
+#' Degeneracy is defined by the number of disambiguated sequences
+#' that are represented by a degenerate primer.
+#' @param template.df An object of class \code{Templates}.
+#' If \code{template.df} is provided for \code{read_primers} then the primers
+#' are checked
+#' for restriction sites upon input; otherwhise they are not checked.
+#' @param adapter.action The action to be performed when \code{template.df} is
+#' provided for identifying adapter sequences.
+#' Either "warn" to issue warning about adapter sequences or
+#' "rm" to remove identified adapter sequences. The default is "warn".
+#' @param sample.name An identifier for the input primers.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
+#' which is no longer maintained. \code{NULL} by default.
+#' @param direction For a FASTA file whose primers all have the same direction:
+#' \code{"fw"} or \code{"rev"}. The names need no direction tags then.
+#' \code{NULL} (default) reads the directions from the names.
+#' @rdname read_primers
+#' @name read_primers
 #' @aliases read_primers
 #' @details
 #' When loading primers via \code{read_primers}, the input arguments

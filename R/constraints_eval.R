@@ -270,8 +270,48 @@ update.constraint.values <- function(constraint.df, constraint.values) {
     }
     return(constraint.df)
 }
-#' @rdname PrimerEval
-#' @name PrimerEval
+#' Evaluate the Constraints and the Coverage of a Primer Set
+#'
+#' Evaluates the physicochemical constraints of the settings and determines which
+#' templates the primers cover. The evaluation is attached to the primers that
+#' are returned; read it with \code{\link{set_summary}},
+#' \code{\link{primer_coverage}}, \code{\link{template_coverage}},
+#' \code{\link{binding_events}} and \code{\link{constraint_values}}.
+#'
+#' @param primer.df A \code{Primers} object containing the primers
+#' whose properties are to be checked.
+#' @param template.df A \code{Templates} object containing the
+#' template sequences corresponding to \code{primer.df}.
+#' @param settings A \code{DesignSettings} object containing the
+#' constraints that are to be considered.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
+#' @param active.constraints A subset of the constraint identifiers
+#' provided by \code{settings} that are to be checked
+#' for fulfillment. By default \code{active.constraints} is \code{NULL} such
+#' that
+#' all constraints found in \code{settings} are evaluated. Otherwise,
+#' only the constraints specified via \code{active.constraints}
+#' that are available in \code{settings} are considered.
+#' @param to.compute.constraints Constraints that are to be computed.
+#' By default, \code{to.compute.constraints} is set to \code{NULL} such that
+#' all \code{active.constraints} are computed. If \code{to.compute.constraints}
+#' is a subset of \code{active.constraints}, all constraints specified
+#' via \code{active.constraints} are evaluated for fulfillment,
+#' but only the constraints in \code{to.compute.constraints} are newly
+#' calculated.
+#' @param for.shiny Whether the output of the function shall be
+#' formatted as HTML. The default setting is \code{FALSE}.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
+#' which is no longer maintained. \code{NULL} by default.
+#' @param score Whether to compute the score of the whole set, as
+#' \code{design_primers} reports it for a design (coverage, penalty of the
+#' primers, binding quality and the worst cross dimer and off-target site). It
+#' takes more time and is off by default. The size term of the score needs the
+#' lower bound of a design and is not part of it for a given set.
+#' @rdname check_constraints
+#' @name check_constraints
 #' @aliases check_constraints
 #' @details
 #' When the optional argument

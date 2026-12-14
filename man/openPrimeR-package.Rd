@@ -42,6 +42,26 @@ you can create a table of the
 properties of the primer sets using \code{get_comparison_table}
 or create a full report, again using \code{\link{create_report}}.
 }
+\section{Functions by task}{
+
+\describe{
+  \item{Read data}{\code{\link{read_templates}}, \code{\link{read_primers}},
+    \code{\link{assign_binding_regions}}, \code{\link{read_settings}}}
+  \item{Settings}{\code{\link{DesignSettings}} with the pages
+    \code{\link{ConstraintSettings}}, \code{\link{PCR_Conditions}},
+    \code{\link{CoverageConstraints}} and \code{\link{ConstraintOptions}}}
+  \item{Design}{\code{\link{design_primers}}, \code{\link{design_summary}}}
+  \item{Evaluate}{\code{\link{check_constraints}},
+    \code{\link{get_cvg_stats}}, \code{\link{filter_primers}},
+    \code{\link{get_comparison_table}}}
+  \item{Plot}{\code{\link{plot_template_cvg}},
+    \code{\link{plot_constraint}}, \code{\link{plot_constraint_fulfillment}},
+    \code{\link{plot_primer_binding_regions}},
+    \code{\link{plot_cvg_vs_set_size}}, \code{\link{plot_primer_subsets}}}
+  \item{Output}{\code{\link{create_report}}, \code{\link{write_primers}}}
+}
+}
+
 \section{Package options}{
 
 openPrimeR uses the following options:

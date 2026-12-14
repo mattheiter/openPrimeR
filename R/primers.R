@@ -788,8 +788,43 @@ update_primer_cvg <- function(primer.df, template.df, allowed.mismatches, cvg.de
     return(new.primer.df)
 }
 
-#' @rdname Plots
-#' @name Plots
+#' Plot Where the Primers Bind
+#'
+#' Plots the binding sites of the primers along the templates, with the binding
+#' region and the side of the amplicon.
+#'
+#' @param primers Either a single \code{Primers} object with evaluated primer
+#' coverage
+#' or a list containing such \code{Primers} objects.
+#' @param templates If \code{primers} is a \code{Primers} object,
+#' \code{templates} should be a \code{Templates} object.
+#' If \code{primers} is a list, then \code{templates} should be a list of
+#' \code{Templates} objects, or one \code{Templates} object for all sets. The
+#' names of the list label the sets (else their \code{Run}).
+#' @param direction The directionality of primers to be plotted. This can either
+#' be "both" to plot primers of both directions (the default), "fw" to plot
+#' only forward primers, or "rev" to plot only reverse primers.
+#' @param group Optional identifiers of template groups for which binding events
+#' should
+#' be determined. By default, \code{group} is set to \code{NULL} such that
+#' all templates are considered.
+#' @param relation Whether binding positions are computed relative to forward
+#' ("fw")
+#' or reverse ("rev") binding regions. The default is "fw".
+#' @param region.names Character vector of length 2 providing the names
+#' of the binding and amplification region.
+#' @param ... Optional arguments \code{groups} (a character vector of groups to
+#' be plotted when \code{primers} is a single primer set),
+#' \code{highlight.set} (the identifier of a primer set to be highlighted when
+#' \code{primers} is a list),
+#' \code{ncol} (a numeric indicating the number of facet columns if
+#' \code{primers} is a list),
+#' \code{deviation.per.primer} (a boolean indicating whether constraint
+#' deviations
+#' should be plotted per primer rather than per constraint if \code{primers} is
+#' a list)
+#' @rdname plot_primer_binding_regions
+#' @name plot_primer_binding_regions
 #' @aliases plot_primer_binding_regions
 #' @return \code{plot_primer_binding_regions} returns a plot of the primer binding regions.
 #' @export

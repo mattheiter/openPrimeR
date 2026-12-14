@@ -391,8 +391,34 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     openxlsx::saveWorkbook(wb, fname, overwrite = TRUE) 
 }
 
-#' @rdname Output
-#' @name Output
+#' Write an HTML Report
+#'
+#' Creates an HTML report for an evaluated primer set, a design result or a list
+#' of evaluated primer sets.
+#'
+#' @param primers To create a report for a single primer set, please provide
+#' an evaluated \code{Primers} object.
+#' For creating a report comparing multiple primer sets, please provide
+#' a list of \code{Primers} objects.
+#' @param templates If \code{primers} is a \code{Primers} object,
+#' \code{templates} should be a \code{Templates} object.
+#' If \code{primers} is a list of \code{Primers} objects, \code{templates}
+#' should be a list of \code{Templates} objects of the same length as
+#' \code{primers}, or one \code{Templates} object for all sets. The names of
+#' the list label the sets (else their \code{Run}).
+#' @param fname The path to the output file.
+#' @param settings A \code{DesignSettings} object to be stored to disk.
+#' @param sample.name An identifier for your analysis. By default (
+#' \code{NULL}), the sample identifier is selected from the
+#' \code{Run} column of the input templates.
+#' @param used.settings A named list (with fields \code{fw} and \code{rev})
+#' containing the settings
+#' for designing forward/reverse primers. By default (\code{NULL}),
+#' the settings used for the design are not shown in the report.
+#' @param ... \code{required.cvg} (optional, default: 1), the desired coverage
+#' ratio if \code{primers} is a single primer set.
+#' @rdname create_report
+#' @name create_report
 #' @aliases create_report
 #' @return \code{create_report} Creates an HTML file summarizing the results
 #' from analyzing one or multiple sets of primers.

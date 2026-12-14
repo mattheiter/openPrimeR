@@ -35,8 +35,22 @@ share_passing_all <- function(primers) {
     mean(apply(flags[, cols, drop = FALSE], 1, function(x) all(x %in% TRUE)))
 }
 
-#' @rdname Plots
-#' @name Plots
+#' Plot the Coverage against the Size of Primer Sets
+#'
+#' Plots the coverage ratios of primer sets against their sizes.
+#'
+#' @param primer.data List with objects of class \code{Primers} containing
+#' the primer sets that are to be compared.
+#' @param template.data List with objects of class \code{Templates} containing
+#' the templates corresponding to \code{primer.data}, or one \code{Templates}
+#' object for all sets.
+#' @param show.labels Whether the identifiers of the primer sets
+#' should be annotated in the plot. The default is \code{TRUE}.
+#' @param highlight.set A character vector providing the identifiers
+#' of primer sets to highlight. By default, \code{highlight.set} is \code{NULL}
+#' such that no highlighting takes place.
+#' @rdname plot_cvg_vs_set_size
+#' @name plot_cvg_vs_set_size
 #' @aliases plot_cvg_vs_set_size
 #' @return \code{plot_cvg_vs_set_size} returns a plot of coverage vs set size.
 #' @export
@@ -516,8 +530,22 @@ subsets_are_pairs <- function(primer.subsets) {
     }, logical(1)))
 }
 
-#' @rdname Plots
-#' @name Plots
+#' Plot the Coverage of the Subsets of a Primer Set
+#'
+#' Plots the coverage that the optimal subsets of a primer set reach, from
+#' \code{\link{subset_primer_set}}.
+#'
+#' @param primer.subsets A list with optimal primer subsets, each of class
+#' \code{Primers}. The \code{k}-th list entry should correspond to an object of
+#' class \code{Primers}
+#' representing the primer subset of size \code{k} whose coverage ratio
+#' is the largest among all possible subsets of size \code{k}.
+#' @param template.df An object of class \code{Templates} containing the
+#' template sequences.
+#' @param required.cvg The required coverage ratio.
+#' The default is 100\%; this value is plotted as a horizontal line.
+#' @rdname plot_primer_subsets
+#' @name plot_primer_subsets
 #' @aliases plot_primer_subsets
 #' @details
 #' The \code{primer.subsets} argument for \code{plot_primer_subsets} can be computed using
@@ -782,8 +810,36 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
        
 }
 
-#' @rdname Plots
-#' @name Plots
+#' Plot the Coverage by Group of Templates
+#'
+#' Plots one bar for each group of templates: the share that the primers are
+#' expected to amplify.
+#'
+#' @param primers Either a single \code{Primers} object with evaluated primer
+#' coverage
+#' or a list containing such \code{Primers} objects.
+#' @param templates If \code{primers} is a \code{Primers} object,
+#' \code{templates} should be a \code{Templates} object.
+#' If \code{primers} is a list, then \code{templates} should be a list of
+#' \code{Templates} objects, or one \code{Templates} object for all sets. The
+#' names of the list label the sets (else their \code{Run}).
+#' @param per.mismatch (Deprecated) A logical specifying whether the
+#' visualization should be stratified according to the allowed number of
+#' mismatches. By default, \code{per.mismatch} is set to \code{FALSE} such that
+#' the overall coverage is plotted. Use \code{identity = TRUE} of
+#' \code{plot_template_cvg} to mark the coverage without mismatches.
+#' @param ... Optional arguments \code{groups} (a character vector of groups to
+#' be plotted when \code{primers} is a single primer set),
+#' \code{highlight.set} (the identifier of a primer set to be highlighted when
+#' \code{primers} is a list),
+#' \code{ncol} (a numeric indicating the number of facet columns if
+#' \code{primers} is a list),
+#' \code{deviation.per.primer} (a boolean indicating whether constraint
+#' deviations
+#' should be plotted per primer rather than per constraint if \code{primers} is
+#' a list)
+#' @rdname plot_template_cvg
+#' @name plot_template_cvg
 #' @aliases plot_template_cvg
 #' @return \code{plot_template_cvg} creates a plot showing the number of covered template sequences.
 #' @family templates

@@ -14,9 +14,55 @@ AbstractConstraintSettings <- setClass("AbstractConstraintSettings",
     slots = c(status = "vector", settings = "list"),
 )
 
-#' @rdname Settings
-#' @name Settings
+#' Constraints on Primer Properties.
+#'
+#' The \code{ConstraintSettings} class encapsulates the constraints on the physicochemical properties of primers. It is part of a \code{\link{DesignSettings}} object; see \code{\link{constraints}} and \code{\link{constraintLimits}} for access.
+#'
+#' @rdname ConstraintSettings
+#' @name ConstraintSettings
 #' @aliases ConstraintSettings-class
+#' @slot status Named boolean vector indicating
+#' which of the possible constraints are active (\code{TRUE})
+#' and which are not (\code{FALSE}).
+#' @slot settings
+#' For \code{ConstraintSettings}, a named list containing the settings for
+#' the active constraints.
+#' The list may contain the following fields:
+#' \describe{
+#' \item{primer_coverage:}{The required number of covered template sequences per
+#' primer.}
+#' \item{primer_length:}{The required lengths of primer sequences.}
+#' \item{gc_clamp:}{The desired number of GCs at primer 3' termini.}
+#' \item{gc_ratio:}{The desired ratio of GCs in primers
+#'                  in terms of numbers in the interval [0,1].}
+#' \item{no_runs:}{The accepted length homopolymer runs in a primer.}
+#' \item{no_repeats:}{The accepted length of dinucleotide repeats in a primer.}
+#' \item{self_dimerization:}{The lowest acceptable free energy [kcal/mol] for
+#' the
+#'                           interaction of a primer with itself. The free
+#'                           energy is that
+#'                            of the most stable dimer at 37 degrees Celsius,
+#'                            computed with Primer3's thal.}
+#' \item{melting_temp_range:}{The desired melting temperature (Celsius) of
+#' primers.
+#'                           Melting temperatures are computed with Primer3's
+#'                           nearest-neighbor model.}
+#' \item{melting_temp_diff:}{The maximal allowed difference between the melting
+#' temperatures (Celsius)
+#'                           of primers contained in the same set.}
+#' \item{cross_dimerization:}{The lowest acceptable free energy [kcal/mol] for
+#' the
+#'                            interaction of a primer with another primer. The
+#'                            free energy is that
+#'                            of the most stable dimer at 37 degrees Celsius,
+#'                            computed with Primer3's thal.}
+#' \item{secondary_structure:}{The lowest acceptable free energy [kcal/mol] for
+#' the
+#'                             formation of primer secondary structures. The
+#'                             free energy is that of the
+#'                             most stable hairpin at 37 degrees Celsius, with
+#'                             the DNA parameters of Primer3's thal.}
+#'
 #'
 #' @section primer_coverage:
 #' Computing the primer coverage involves identifying
@@ -303,9 +349,48 @@ check_constraint_settings_validity <- function(object) {
     if (length(errors) == 0) TRUE else errors
 }
 
-#' @rdname Settings
-#' @name Settings
+#' Conditions for Primer Coverage.
+#'
+#' The \code{CoverageConstraints} class encapsulates the conditions under which the coverage of primers is evaluated. It is part of a \code{\link{DesignSettings}} object; see \code{\link{cvg_constraints}} for access.
+#'
+#' @rdname CoverageConstraints
+#' @name CoverageConstraints
 #' @aliases CoverageConstraints-class
+#' @slot status Named boolean vector indicating
+#' which of the possible constraints are active (\code{TRUE})
+#' and which are not (\code{FALSE}).
+#' @slot settings
+#' For \code{CoverageConstraints}, a named list with constraint options. Each
+#' list entry should have an entry \code{min} and/or \code{max}
+#' in order to indicate the minimal and maximal allowed values,
+#' respectively.
+#' The following identifiers can be used as coverage constraints:
+#' \describe{
+#' \item{\code{annealing_DeltaG}:}{No longer a setting: a binding site counts
+#' as coverage if the primer is bound to half of it or more at the annealing
+#' temperature (\code{annealing_temp}, else 5 degrees Celsius below the lower
+#' end of \code{melting_temp_range}). Settings files that name it are read
+#' without it.}
+#' \item{\code{stop_codon}, \code{substitution}:}{No longer have an effect.
+#' Where a binding region is expressed, which is the default, a binding event
+#' with mismatches counts only if it changes no amino acid. A mismatch that
+#' creates a stop codon changes the amino acid and is therefore excluded as
+#' well, and no number of stop codons or substitutions can be allowed as
+#' in version 1. Declare a region as not expressed with
+#' \code{assign_binding_regions} (or set \code{amino_acid_rule} to 0) to
+#' count such events; then neither stop codons nor substitutions are checked.}
+#' \item{\code{terminal_mismatch_pos}:}{The position relative to
+#' the primer 3' terminal end for which mismatch binding events should be
+#' allowed,
+#' where the last base in a primer is indicated by position \code{1}.
+#' For example, setting the minimal value of \code{terminal_mismatch_pos}
+#' to \code{7} means that only coverage events that do not have a terminal
+#' mismatch
+#' within the last 6 bases of the primer are allowed. A mismatch at the last
+#' base never counts (the default and the least value of 2), as in the design,
+#' which uses the same rule.}
+#' }
+#'
 #' @return The \code{CoverageConstraints} constructor initializes a new
 #' \code{CoverageConstraints} object.
 #' @note
@@ -349,9 +434,99 @@ setMethod("initialize", "CoverageConstraints",
         .Object
 })
 
-#' @rdname Settings
-#' @name Settings
+#' Options for Constraint Computations.
+#'
+#' The \code{ConstraintOptions} class encapsulates the options for constraint computations and for \code{\link{design_primers}}. It is part of a \code{\link{DesignSettings}} object; see \code{\link{conOptions}} for access.
+#'
+#' @rdname ConstraintOptions
+#' @name ConstraintOptions
 #' @aliases ConstraintOptions-class
+#' @slot status Named boolean vector indicating
+#' which of the possible constraints are active (\code{TRUE})
+#' and which are not (\code{FALSE}).
+#' @slot settings
+#' For \code{ConstraintOptions}, a named list with constraint options.
+#' The following fields are permissible:
+#' \describe{
+#' \item{allowed_mismatches:}{The maximal number of allowed mismatches between
+#' a primer and a template sequence. If the number of mismatches of a primer
+#' with a template exceeds the specified value, the primer is not considered
+#' to cover the corresponding template when the coverage is being computed.}
+#' \item{amino_acid_rule (optional):}{\code{1}, if absent, or \code{0}. With
+#' \code{1}, a binding
+#' event with mismatches in an expressed binding region counts only if it
+#' changes no
+#' amino acid, which includes a new stop codon (see
+#' \code{assign_binding_regions}). \code{0} switches the rule off for all
+#' templates, so that every event up to \code{allowed_mismatches} counts, as in
+#' version 1. Use it to
+#' reproduce results of version 1.}
+#' \item{allowed_region_definition:}{The definition of the target
+#' binding regions that is used for evaluating the coverage.
+#' In case that \code{allowed_region_definition} is \code{within}, primers have
+#' to lie within the allowed binding region.
+#' If \code{allowed_region_definition} is \code{any}, primers only have to
+#' overlap with the target binding region.}
+#' \item{hexamer_coverage:}{If \code{hexamer_coverage} is set to "active",
+#' primers whose 3' hexamer (the last 6 bases) is fully complementary to the
+#' corresponding
+#' template region are automatically considered to cover the template.
+#' If \code{hexamer_coverage} is set to \code{inactive},
+#' hexamer complementarity does not guarantee template coverage.}
+#' }
+#'
+#' The following optional fields hold the values of \code{design_primers}.
+#' A settings object that lacks a field takes the default in brackets. The
+#' free energies are in kcal/mol at 37 degrees Celsius. Whether a site counts
+#' as coverage is decided at the annealing temperature, the same for design
+#' and evaluation (see the coverage constraints).
+#' \describe{
+#' \item{amplicon_min, amplicon_max:}{The allowed length of an amplicon in
+#' base pairs (70 and 5000, what standard Taq polymerase manages; a long
+#' PCR needs a higher maximum and a suitable polymerase). The limits are hard: a
+#' template that no pair of binding sites can amplify within them is not
+#' covered. An empty \code{amplicon_max} (\code{NA_real_}) removes the upper
+#' limit, for a long PCR with a suitable polymerase.}
+#' \item{cross_dimer_cutoff:}{The free energy below which a pair of primers of
+#' the set is repaired (-11).}
+#' \item{cross_dimer_outer_cutoff:}{The free energy that a replacement of a
+#' primer may never introduce for another primer of the set (-13).}
+#' \item{off_target_cutoff:}{The free energy from which a site outside the
+#' allowed region counts as off-target binding (-9). Such a site counts against
+#' its primer only if it can give a product and binds less than 3 kcal/mol
+#' more weakly than the primer does on target.}
+#' \item{min_bound:}{The share of a binding site that has to be bound by the
+#' primer at the annealing temperature for the site to count as coverage (0.5,
+#' which is the melting temperature of the site; 0 lets every site count). The
+#' annealing temperature is \code{annealing_temp} of the PCR conditions, or
+#' else 5 degrees Celsius below the lower end of \code{melting_temp_range}.
+#' The free energies that are reported stay at 37 degrees Celsius.}
+#' \item{weak_coverage:}{The binding quality below which a covered template
+#' counts as weakly covered (0.25).}
+#' \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
+#' penalty (0.3), the weight of the binding quality (2), the number of
+#' kcal/mol below the cutoff of the coverage gate from which the binding
+#' quality is 1 (4) and the factor by which a mismatch lowers it (0.5).}
+#' \item{merge_delta:}{How much worse, in units of the tolerance of the penalty,
+#' a degenerate primer may be than the worst primer that it merges (0.5).}
+#' \item{local_iterations, seed:}{The number of rounds of the local search
+#' (100) and the seed of its random choices (1).}
+#' \item{set_lambda, set_kappa:}{The weights of the penalty and the binding
+#' quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
+#' still read but no longer used: the number of primers is not part of the
+#' score.}
+#' \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
+#' energy of a binding site as thal finds it, with loops and bulges of up to
+#' 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage
+#' calculation of a design about 20\% faster (1,500 templates: 21 s instead of
+#' 26 s), and raises the energy of the few sites whose best structure has a
+#' longer loop: on sites of 18 to 30 bases with up to 12 mismatches, 0.13\% of
+#' the sites that pass a gate of -9 kcal/mol no longer do. Set it to
+#' \code{FALSE} if the run time of a design with many templates is
+#' prohibitive; designs with and without it differ slightly at the boundary of
+#' the gate.}
+#' }
+#'
 #' @return The \code{ConstraintOptions} constructor returns
 #' a new \code{ConstraintOptions} object.
 #' @export
@@ -402,9 +577,52 @@ setMethod("initialize", "ConstraintOptions",
         .Object
 })
 
-#' @rdname Settings
-#' @name Settings
+#' PCR Conditions.
+#'
+#' The \code{PCR_Conditions} class encapsulates the PCR conditions for the computation of primer properties. It is part of a \code{\link{DesignSettings}} object; see \code{\link{PCR}} for access.
+#'
+#' @rdname PCR_Conditions
+#' @name PCR_Conditions
 #' @aliases PCR_Conditions-class
+#' @slot status Named boolean vector indicating
+#' which of the possible constraints are active (\code{TRUE})
+#' and which are not (\code{FALSE}).
+#' @slot settings
+#' For \code{PCR_Conditions}, a named list with PCR conditions.
+#' The following fields are possible:
+#' \describe{
+#' \item{\code{use_taq_polymerase}:}{Deprecated: no calculation uses it. Kept
+#' as a logical so that settings of version 1 stay valid.}
+#' \item{\code{annealing_temp} (optional):}{The annealing temperature of the
+#' PCR in Celsius. Binding sites count as coverage if the primer is bound to
+#' half of the site or more at this temperature (\code{min_bound}), and the
+#' binding strength classes of \code{\link{design_summary}} are given for it.
+#' If it is given, a design explores one melting temperature window, in which
+#' the lowest primer melts 5 degrees above it, instead of all windows, which is
+#' faster; the design stops with a message if no primer melts that high. A
+#' melting temperature range below that is overruled with a message. If it is
+#' not provided, it is 5 degrees below the lower end of the
+#' \code{melting_temp_range} of the constraints. Free energies that are
+#' reported stay at 37 degrees Celsius. \code{\link{setup_wizard}} asks for it.}
+#' \item{\code{cycles} (optional):}{Deprecated: no calculation uses it.}
+#' \item{\code{Na_concentration}:}{The molar concentration of monovalent sodium
+#' ions.}
+#' \item{\code{Mg_concentration}:}{The molar concentration of divalent magnesium
+#' ions.}
+#' \item{\code{K_concentration}:}{The molar concentration of monovalent
+#' potassium ions.}
+#' \item{\code{Tris_concentration}:}{The molar concentration of the
+#' Tris(hydroxymethyl)-aminomethan buffer.}
+#' \item{\code{dNTP_concentration} (optional):}{The molar concentration of all
+#' dNTPs together, which bind magnesium
+#' and so lower its effect on the free energies. Without it, 0.0008 (0.2 mM of
+#' each) is assumed. It is 0.8 in the XML, which has mM.}
+#' \item{\code{primer_concentration}:}{The molar concentration of the PCR
+#' primers.}
+#' \item{\code{template_concentration}:}{The molar concentration of the PCR
+#' templates.}
+#' }
+#'
 #' @return The \code{PCR_Conditions} constructor defines a new \code{PCR_Conditions} object.
 #' @export
 #' @examples

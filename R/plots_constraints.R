@@ -315,8 +315,35 @@ string_to_IQR <- function(string.values) {
     entries <- unlist(lapply(IQR, function(x) if (all(is.na(x))) {""} else {paste0("[", paste0(round(x, 2), collapse = ","), "]")}))
     return(entries)
 }
-#' @rdname Plots
-#' @name Plots
+#' Plot the Distribution of Constraint Values
+#'
+#' Plots the values of the primers for the physicochemical constraints, with the
+#' desired ranges of the settings.
+#'
+#' @param primers Either a single \code{Primers} object with evaluated primer
+#' coverage
+#' or a list containing such \code{Primers} objects.
+#' @param settings An object of class \code{DesignSettings} containing
+#' the constraints to be considered.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
+#' @param active.constraints A character vector containing the identifiers
+#' to be considered for plotting. By default, \code{active.constraints} is
+#' \code{NULL} such that all computed constraints found in \code{settings} are
+#' plotted.
+#' @param ... Optional arguments \code{groups} (a character vector of groups to
+#' be plotted when \code{primers} is a single primer set),
+#' \code{highlight.set} (the identifier of a primer set to be highlighted when
+#' \code{primers} is a list),
+#' \code{ncol} (a numeric indicating the number of facet columns if
+#' \code{primers} is a list),
+#' \code{deviation.per.primer} (a boolean indicating whether constraint
+#' deviations
+#' should be plotted per primer rather than per constraint if \code{primers} is
+#' a list)
+#' @rdname plot_constraint
+#' @name plot_constraint
 #' @aliases plot_constraint
 #' @return \code{plot_constraint} returns a plot showing the distribution of primer properties.
 #' @export
@@ -453,8 +480,38 @@ setMethod("plot_constraint",
     return(p)
 })
 
-#' @rdname Plots
-#' @name Plots
+#' Plot How Many Primers Fulfill the Constraints
+#'
+#' Plots the share of primers that fulfill each constraint of the settings, for
+#' one or several primer sets.
+#'
+#' @param primers Either a single \code{Primers} object with evaluated primer
+#' coverage
+#' or a list containing such \code{Primers} objects.
+#' @param settings An object of class \code{DesignSettings} containing
+#' the constraints to be considered.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
+#' @param active.constraints A character vector containing the identifiers
+#' to be considered for plotting. By default, \code{active.constraints} is
+#' \code{NULL} such that all computed constraints found in \code{settings} are
+#' plotted.
+#' @param plot.p.vals An optional logical argument indicating whether
+#' p-values computed via \code{\link{primer_significance}} should be annotated
+#' in the plot. The default is \code{FALSE}.
+#' @param ... Optional arguments \code{groups} (a character vector of groups to
+#' be plotted when \code{primers} is a single primer set),
+#' \code{highlight.set} (the identifier of a primer set to be highlighted when
+#' \code{primers} is a list),
+#' \code{ncol} (a numeric indicating the number of facet columns if
+#' \code{primers} is a list),
+#' \code{deviation.per.primer} (a boolean indicating whether constraint
+#' deviations
+#' should be plotted per primer rather than per constraint if \code{primers} is
+#' a list)
+#' @rdname plot_constraint_fulfillment
+#' @name plot_constraint_fulfillment
 #' @aliases plot_constraint_fulfillment
 #' @return \code{plot_constraint_fulfillment} returns a plot indicating the constraints that are fulfilled by the input primers.
 #' @export

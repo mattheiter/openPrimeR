@@ -1,4 +1,10 @@
 ## Version 1.99.2
+- Own help pages: `?design_primers`, `?check_constraints`, `?read_templates`, `?read_primers`, `?assign_binding_regions`,
+  `?create_report` and each plot function (`?plot_template_cvg`, `?plot_constraint`, `?plot_constraint_fulfillment`,
+  `?plot_primer_binding_regions`, `?plot_cvg_vs_set_size`, `?plot_primer_subsets`) open a page about that function only.
+  `?Settings` is the overview of `DesignSettings` and its accessors; the constraints, the PCR conditions, the coverage
+  constraints and the options are on the pages `?ConstraintSettings`, `?PCR_Conditions`, `?CoverageConstraints` and
+  `?ConstraintOptions`. The old names still find their page. `?openPrimeR` lists the functions by task.
 - The main vignette is one path of about 2,400 words (before 6,100): load the templates, set the binding region, choose
   the settings, design, check a set and write the report and the table for ordering. It uses `check_constraints()` with the
   accessors and no function of version 1 (`get_cvg_ratio()`, `update_template_cvg()`, `get_cvg_stats()`, writing the

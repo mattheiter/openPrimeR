@@ -2,8 +2,72 @@
 # Primer optimization algorithms
 ###########
 
-#' @rdname PrimerDesign
-#' @name PrimerDesign
+#' Design a Multiplex Primer Set
+#'
+#' Designs a set of primers that covers the templates with as few primers as
+#' possible. The design does not relax constraints: candidates beyond the limits
+#' of the settings are rejected, and if the target cannot be reached, the best
+#' set is returned with a report. The arguments init.algo, opti.algo,
+#' conservation and cur.results.loc have no effect any more and give a notice if
+#' given; they are kept so that scripts of version 1 run.
+#'
+#' @param template.df A \code{Templates} object containing the template
+#' sequences with annotated primer target binding regions.
+#' @param mode.directionality The template strand for which primers shall be
+#' designed.
+#' Primers can be designed either for forward strands ("fw"),
+#' for reverse strands ("rev"), or for both strands ("both"). The default
+#' setting
+#' is "both".
+#' @param settings A \code{DesignSettings} object specifying the constraint
+#' settings for designing primers.
+#' The path or the name of a settings file works too; without settings, the
+#' stored configuration of \code{setup_wizard} or else the settings shipped with
+#' the package are used, and a message says which.
+#' @param init.algo The algorithm to be used for initializing primers.
+#' There is one workflow, whatever the value: primers are the substrings of the
+#' allowed binding regions of the
+#' input template sequences, and degenerate primers (at most \code{max.degen}
+#' variants) are merged from
+#' similar substrings where that covers more templates. \code{"naive"} and
+#' \code{"tree"} are accepted
+#' for compatibility; \code{"tree"} gives a message and does not use MAFFT.
+#' @param opti.algo Deprecated: only the greedy optimizer exists, which solves
+#' the set cover problem. \code{"ILP"} also uses it.
+#' @param required.cvg The desired ratio of of covered template sequences.
+#' If the target coverage ratio cannot be reached, the best set that was found
+#' is returned together with a report; no constraint is relaxed.
+#' The default \code{required.cvg} is set to 1, indicating that 100\% of the
+#' templates are to be covered.
+#' @param timeout Seconds for the whole design. If the time is over once a set
+#' is selected, the steps left (repairs, merging, checks) are skipped and the
+#' set is returned with a warning; \code{report$timeout} names the skipped
+#' steps. If there is no set yet, \code{design_primers} stops with an error.
+#' It is checked between the steps and within the long computations of a step,
+#' so a call can end somewhat later.
+#' The default is \code{Inf}, which does not limit the runtime.
+#' @param max.degen The maximal degeneracy of primer candidates, that is the
+#' number of
+#' variants of an ambiguous primer. The default setting is \code{16}, which
+#' means
+#' that at most 4 maximally degenerate positions are allowed per primer.
+#' @param conservation Deprecated: it has no effect.
+#' @param sample.name An identifier for the primer design task. The default
+#' setting is
+#' \code{NULL}, which means that the run identifier provided in
+#' \code{template.df} is used.
+#' @param cur.results.loc Deprecated: the design writes no files.
+#' @param primer.df An optional \code{Primers} object. If an evaluated
+#' \code{primer.df} is provided,
+#' the primer design procedure only optimizes \code{primer.df} and does not
+#' perform
+#' the initialization and filtering steps. The default is \code{NULL} such that
+#' primers are initialized and filtered from scratch.
+#' @param updateProgress Deprecated: a progress callback of the Shiny frontend,
+#' which is no longer maintained. \code{NULL} by default.
+#' @rdname design_primers
+#' @name design_primers
+#' @aliases design_primers
 #' @details
 #' The primer design algorithm used by \code{design_primers} consists
 #' of three steps: primer initialization, filtering, and optimization.

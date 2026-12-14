@@ -332,8 +332,41 @@ parse_header <- function(hdr, delim, hdr.str, id.column) {
     return(result)
 }
 
-#' @rdname Input
-#' @name Input
+#' Read Templates from FASTA or CSV Files
+#'
+#' Reads one or multiple files with template sequences, in FASTA or in CSV
+#' format. The templates have no binding region until you assign one with
+#' \code{\link{assign_binding_regions}}.
+#'
+#' @param fname Character vector providing either a single or multiple
+#' paths to FASTA or CSV files.
+#' @param hdr.structure A character vector describing the information contained
+#' in the FASTA headers. In case that the headers of \code{fasta.file} contain
+#' template group information, please include the keyword "GROUP" in
+#' \code{hdr.structure}. If the numer of elements provided via
+#' \code{hdr.structure}
+#' is shorter than the actual header structure, the missing fields are ignored.
+#' @param delim Delimiter for the information in the FASTA headers.
+#' @param id.column Field in the header to be used as the identifier of
+#' individual
+#' template sequences.
+#' @param rm.keywords A vector of keywords that are used to remove templates
+#' whose headers contain any of the keywords.
+#' @param remove.duplicates Whether duplicate sequence shall be removed.
+#' @param fw.region The positional interval from the template 5' end specifying
+#' the
+#' binding sites for forward primers, for example \code{c(1, 30)}. By default
+#' (\code{NULL}) no region is set: where the primers may bind follows from what
+#' is to be expressed, see \code{\link{assign_binding_regions}}.
+#' @param rev.region The positional interval from the template 3' end specifying
+#' the binding sites for reverse primers (\code{c(1, 30)} are the last 30
+#' bases). By default (\code{NULL}) no region is set.
+#' @param gap.char The character in the input file representing gaps.
+#' Gaps are automatically removed upon input and the default character is "-".
+#' @param run An identifier for the set of template sequences. By default,
+#' \code{run} is \code{NULL} and its value is set via \code{template.file}.
+#' @rdname read_templates
+#' @name read_templates
 #' @aliases read_templates
 #' @details
 #' When loading a FASTA file with \code{read_templates},

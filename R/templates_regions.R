@@ -243,8 +243,32 @@ update.individual.binding.region <- function(min, max, template.df, mode.directi
     }
     return(template.df)
 }
-#' @rdname TemplatesFunctions
-#' @name TemplatesFunctions
+#' Assign Binding Regions to Templates
+#'
+#' Sets where the primers may bind in the templates: the whole template, one
+#' interval for all templates, or a table with a region for each template and
+#' direction. Where primers may bind follows from what you want to express, so
+#' openPrimeR does not choose a region for you.
+#'
+#' @param template.df An object of class \code{Templates}.
+#' @param fw Binding regions for forward primers. Either a numeric interval
+#' indicating a uniform
+#' binding range relative to the template 5' end or a path to a FASTA file
+#' providing
+#' binding sequences for every template. If \code{fw} is missing, only
+#' \code{rev} is considered.
+#' @param rev Binding regions for reverse primers. Either a numeric interval
+#' indicating a uniform
+#' binding range relative to the template 3' end or the path to a FASTA file
+#' providing
+#' binding sequences for every template. If \code{rev} is missing,
+#' only \code{fw} is considered.
+#' @param optimize.region Not supported: binding regions are not adjusted to
+#' secondary structures of the templates, and \code{TRUE} is an error.
+#' @param primer.length Not used.
+#' @param gap.char The character in the input file representing gaps.
+#' @rdname assign_binding_regions
+#' @name assign_binding_regions
 #' @aliases assign_binding_regions
 #' @details
 #' Binding regions are defined using \code{assign_binding_regions}, where
