@@ -743,8 +743,8 @@ NULL
 #' \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
 #' energy of a binding site as thal finds it, with loops and bulges of up to
 #' 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage
-#' calculation of a design about 20\% faster (1,500 templates: 26 s instead of
-#' 21 s), and raises the energy of the few sites whose best structure has a
+#' calculation of a design about 20\% faster (1,500 templates: 21 s instead of
+#' 26 s), and raises the energy of the few sites whose best structure has a
 #' longer loop: on sites of 18 to 30 bases with up to 12 mismatches, 0.13\% of
 #' the sites that pass a gate of -9 kcal/mol no longer do. Set it to
 #' \code{FALSE} if the run time of a design with many templates is

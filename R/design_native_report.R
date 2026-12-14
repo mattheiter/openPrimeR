@@ -571,7 +571,8 @@ summary_sections <- function(result) {
             return(NULL)
         }
         list(
-            size = x$size, lower_bound = x$lower_bound,
+            size = if (!is.null(x$final_size)) x$final_size else x$size,
+            selected = x$size, lower_bound = x$lower_bound,
             minimal = x$lower_bound >= x$size, window = x$window,
             merged = if (!is.null(x$merged)) nrow(x$merged),
             explanation = x$explanation
@@ -646,11 +647,18 @@ summary_lines <- function(sections) {
             if (is.null(x)) {
                 "-"
             } else {
-                sprintf("%d   (%s)", x$size, if (x$minimal) {
-                    "no smaller set covers these templates"
+                if (!is.null(x$selected) && x$selected != x$size) {
+                    # merged into degenerate primers: the set is smaller than
+                    # the selection
+                    sprintf("%d   (%d selected before merging into degenerate primers)",
+                        x$size, x$selected)
                 } else {
-                    paste("no set can have fewer than", x$lower_bound)
-                })
+                    sprintf("%d   (%s)", x$size, if (x$minimal) {
+                        "no smaller set covers these templates"
+                    } else {
+                        paste("no set can have fewer than", x$lower_bound)
+                    })
+                }
             }
         ))
     }
@@ -1069,6 +1077,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             )
         }
         chosen[[direction]] <- merging$set
+        # the size of the set that is returned (the selection may be larger)
+        reports[[direction]]$final_size <- nrow(merging$set)
     }
     if (isTRUE(state$repaired)) {
         reports$fw$repaired <- TRUE

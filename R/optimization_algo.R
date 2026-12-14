@@ -64,8 +64,9 @@
 #' (\code{\link{get_initial_primers}}); primers that exceed a limit of the
 #' settings are rejected, and the others are penalized by their distance from
 #' the constraints in units of a tolerance (\code{\link{score_primers}}).
-#' Coverage counts a site if it meets the mismatch rules and binds with a free
-#' energy of at most -11 kcal/mol at 37 degrees Celsius (provisional). The
+#' Coverage counts a site if it meets the mismatch rules and the primer is
+#' bound to at least the share \code{min_bound} of the site at the annealing
+#' temperature (by default half of it, see \code{\link{ConstraintOptions}}). The
 #' selection is greedy, followed by a local search that drops redundant primers
 #' and swaps primers for better ones without losing coverage. No constraint is
 #' relaxed and no loop repeats until a target is met: if the target cannot be
@@ -77,8 +78,8 @@
 #' \describe{
 #' \item{\code{opti}:}{A \code{Primers} object providing the designed primer set.}
 #' \item{\code{used_constraints}:}{A list with \code{DesignSettings} objects
-#' for each primer direction providing the (possibly relaxed) constraints used
-#' for designing the optimal primers.}
+#' for each primer direction providing the settings used for the design (the
+#' constraints are not relaxed).}
 #' \item{\code{all_results}:}{A list containing objects of class \code{Primers}.
 #' Each list entry corresponds to an optimal primer set for a given
 #' melting temperature.}
@@ -103,7 +104,7 @@
 #' # design only with minimal set of constraints
 #' constraints(settings)$primer_length <- c("min" = 18, "max" = 18)
 #' constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
-#' # Design only forward primers using a greedy algorithm
+#' # Design primers for both directions
 #' optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings)
 #'
 #' # Forward primers for the mouse IGHV leaders.
@@ -115,8 +116,7 @@
 #'     file.path(showcase, "Mus_musculus_IGHV_regions.gff3"), "signal_peptide")
 #' mouse <- assign_binding_regions(mouse, regions = leaders)
 #' mouse.settings <- read_settings(example_file("A_Taq_PCR_design.xml"))
-#' # Covering 114 of the 115 templates takes 20 primers, a set that is still
-#' # routine in one tube (a smaller one is possible with max.primers).
+#' # Covering 114 of the 115 templates takes 28 primers.
 #' mouse.primers <- design_primers(mouse, "fw", mouse.settings)
 #' nrow(mouse.primers$opti)
 design_primers <- function(template.df, mode.directionality = c("both", "fw", "rev"),

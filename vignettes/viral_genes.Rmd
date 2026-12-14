@@ -150,8 +150,8 @@ overview
 ```
 
 The designs of the two enteroviruses take a few seconds each, that of HIV-1 pol (901 templates) under half a minute. The
-coverage is the share of templates that the set covers. The design summary counts the primers before they are merged
-into degenerate primers, so its numbers can be larger than those of the table (15 and 15 against 8 and 9 for HIV-1 pol).
+coverage is the share of templates that the set covers. The design summary gives the primers of the set and, where primers were merged into
+degenerate primers, how many were selected before (for HIV-1 pol, 15 and 15 selected against 8 and 9 in the set).
 
 ```{r helpers}
 show_primers <- function(name) {

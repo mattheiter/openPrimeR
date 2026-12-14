@@ -835,3 +835,13 @@ test_that("designed primers have readable names and their origin in columns", {
             info = extension)
     }
 })
+
+test_that("the design summary gives the size of the set and the selection", {
+    result <- small_design(30, "fw")
+    lines <- design_summary(result, quiet = TRUE)
+    forward <- grep("Forward primers", lines, value = TRUE)
+    expect_match(forward, sprintf("%d ", nrow(result$opti)))
+    sections <- openPrimeR:::summary_sections(result)
+    expect_equal(sections$primers$fw$size, nrow(result$opti))
+    expect_gte(sections$primers$fw$selected, sections$primers$fw$size)
+})

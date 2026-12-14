@@ -377,13 +377,7 @@ In this case, we see which groups are well covered and which are not; for exampl
 plot_template_cvg(constraint.df, template.df)
 ```
 
-This plot shows three bars:
-
-* **Identity Coverage:** The ratio of templates that are covered by primers that are perfectly complementary to the templates
-* **Expected Coverage:** The expected ratio of covered templates under the current conditions for computing the coverage
-* **Available Templates:** The number of available template sequences per group of templates
-
-Compare the identity coverage with the expected coverage: the larger the gap, the more the coverage of the set depends on binding with mismatches.
+This plot shows one bar for each group of templates: the bar is as long as the group (the number of available templates is printed at its end), and the blue part is the share of the group that the set is expected to amplify under the current conditions for computing the coverage. The title gives the total. With `identity = TRUE` the plot also marks the share of templates that primers amplify without any mismatch (the identity coverage); the larger the gap between the two, the more the coverage of the set depends on binding with mismatches.
 
 #### Reading the evaluation
 
@@ -443,7 +437,7 @@ The binding regions of the primers in the templates can be visualized with `plot
 plot_primer_binding_regions(constraint.df, template.df)
 ```
 
-The x-axis of the plot shows the binding positions of the primers relative to the target binding regions. Position `-1` indicates the end of the target binding region and we can see that all primers bind beyond the target region. Since we have specified the leader of the immunoglobulins as the target region, this just means that all primers bind at the beginning of the exon, which ensures that the full antibody sequence is recovered by the primers. Typical primer sets for amplifying immunoglobulins will target the exon, that is, the region directly following the leader.
+The x-axis of the plot shows the positions in the templates, counted in bases from the 5' end, and the histogram counts the binding sites of all primers. The shaded area marks the binding region, which here is the whole template, because we allowed binding anywhere in the evaluation above; the area to its right is where the extension of the primers (the amplicon) lies. All binding sites are within the first 80 bases, in the leader of the genes, which is where the forward primers of this set were designed to bind.
 
 ### Constraint evaluation
 
@@ -560,7 +554,7 @@ By plotting the binding regions for each of the primer sets through `plot_primer
 plot_primer_binding_regions(primer.data, template.data)
 ```
 
-The plot reveals that only the primers from Scheid et al. mostly bind in the target region, while the other primer sets all bind outside the target region. Moreover, since we have evaluated the primers allowing for off-target binding, we find that the forward primers from Glas et al. do not seem to target the 5' region of the templates but are rather spread along the length of the templates, a property that would be detrimental when trying to amplify complete antibody cDNA.
+The plot draws the binding sites inside the target binding region, the leader of the templates, so only the primers from Scheid et al. appear: the other sets do not bind in the leader. Their binding sites lie elsewhere in the templates and have the status `off target` in `binding_events()`, which you can tabulate per set (`table(binding_events(primer.data[["Glas1999"]])$status)`). This would be detrimental when trying to amplify complete antibody cDNA, because the primers do not start the amplification at the 5' end of the transcript.
 
 # Want to learn more?
 

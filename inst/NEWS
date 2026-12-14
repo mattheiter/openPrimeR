@@ -1,4 +1,11 @@
 ## Version 1.99.2
+- Corrections in the documentation: `?design_primers` described the coverage with a cutoff of -11 kcal/mol (it is the
+  share of the site that is bound at the annealing temperature), said that the constraints may be relaxed and gave 20
+  primers for the mouse example (28); `?ConstraintOptions` gave the times of `exact_binding_energy` the wrong way round;
+  the main vignette described three bars in the plot of the template coverage (one bar per group), a position -1 in the
+  plot of the binding regions and primers outside the target region that the plot does not show. The design summary gives
+  the number of primers of the set and, where primers were merged into degenerate primers, how many were selected
+  (before, it gave the selection, which could be larger than the set).
 - The print of design settings shows the options everybody sets (`allowed_mismatches`, `allowed_region_definition`,
   `amplicon_min`, `amplicon_max`, `min_bound`) and lists the tuning options in one line; `print(settings, full = TRUE)`
   shows all of them with their values. It says what the target and limit ranges mean and shows the annealing
