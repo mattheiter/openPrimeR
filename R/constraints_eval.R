@@ -302,7 +302,7 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #'                      settings, active.constraints = c("gc_clamp", "no_runs"))
 #' # Summarize the evaluation results
 #' summary(constraint.df)
-check_constraints <- function(primer.df, template.df, settings = NULL,
+check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     active.constraints = names(constraints(settings)),
     to.compute.constraints = active.constraints, for.shiny = FALSE, updateProgress = NULL,
     score = FALSE, v1.columns = FALSE) {
@@ -310,7 +310,10 @@ check_constraints <- function(primer.df, template.df, settings = NULL,
         deprecate_v2("The argument 'for.shiny'", "There is no replacement.")
     }
     deprecate_progress(updateProgress)
-    settings <- use_settings(settings)
+    given <- unpack_design(primer.df, template.df, settings)
+    primer.df <- given$primers
+    template.df <- given$templates
+    settings <- use_settings(given$settings)
     if (length(settings) == 0 || !is(settings, "DesignSettings")) {
         stop("check_constraints: Please provide a 'DesignSettings' object for 'settings'.")
     }

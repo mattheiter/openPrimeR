@@ -1,4 +1,11 @@
 ## Version 1.99.2
+- The result of design_primers() keeps the templates and the settings of the design (`$templates`, `$settings`), and
+  check_constraints(), evaluate_set(), filter_primers(), write_primers(), write_templates(), create_report(),
+  plot_template_cvg(), plot_primer_binding_regions(), plot_constraint() and plot_constraint_fulfillment() accept it in
+  place of the primers: `check_constraints(result)`, `write_primers(result, "primers.csv")`,
+  `create_report(result, "report.html")`. Templates and settings given in the call win. Calls with `result$opti` work as
+  before, and the hints of the print and of design_wizard() use the short calls. A saved result is larger by the
+  templates.
 - Every function with a `settings` argument takes a DesignSettings object, the path or name of a settings file, or
   nothing (the configuration stored by setup_wizard(), else the shipped settings, with a message saying which):
   check_constraints(), evaluate_set(), filter_primers(), result_tables(), score_primers(), create_report(),

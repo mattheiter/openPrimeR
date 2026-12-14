@@ -238,6 +238,9 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         max.primers, options = options, progress = updateProgress)
     if (is.list(result)) {
         result$input_checks <- input_checks
+        # the next steps need them: check_constraints(result)
+        result$templates <- template.df
+        result$settings <- settings
         class(result) <- c("DesignResult", "list")
     }
     result

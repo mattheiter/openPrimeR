@@ -791,6 +791,9 @@ setGeneric("plot_primer_binding_regions",
     function(primers, templates, direction = c("both", "fw", "rev"), 
         group = NULL, relation = c("fw", "rev"), 
         region.names = c("Binding region", "Extension side (amplicon)"), ...) {
+        given <- unpack_design(primers, if (!missing(templates)) templates)
+        primers <- given$primers
+        templates <- given$templates
         standardGeneric("plot_primer_binding_regions")
 })
 #' Plot of Primer Binding Regions for a Single Primer Set.
@@ -1208,8 +1211,10 @@ class_hint <- function(x) {
         "This is a set of primers."
     } else if (is(x, "Templates")) {
         "This is a set of templates."
+    } else if (inherits(x, "DesignResult")) {
+        "This is the result of a design, which has no primers."
     } else if (is.list(x) && is(x[["opti"]], "Primers")) {
-        "This is the result of a design; its primers are in $opti."
+        "This is a list with the primers in $opti."
     } else {
         paste0("This is an object of class '", class(x)[1], "'.")
     }
@@ -1251,6 +1256,9 @@ output_format <- function(fname, ftype) {
 #' write_primers(primer.df, fname.csv)
 write_primers <- function(primer.df, fname, ftype = NULL,
                           variants = FALSE) {
+    if (inherits(primer.df, "DesignResult")) {
+        primer.df <- unpack_design(primer.df)$primers
+    }
     if (!is(primer.df, "Primers")) {
         stop("Please supply a 'Primers' object. ", class_hint(primer.df),
             call. = FALSE)

@@ -524,14 +524,13 @@ print.DesignResult <- function(x, n = NULL, ...) {
     if (length(lines) > 0) {
         cat("\n", paste0(lines, "\n"), sep = "")
     }
-    cat("\nThe primers: x$opti (write_primers(x$opti, \"file.csv\")); ",
-        "evaluate them with check_constraints();\n",
-        "the details: x$report; the whole summary: design_summary(x).\n",
+    cat("\nThe primers: x$opti; write_primers(x, \"primers.csv\") stores ",
+        "them and check_constraints(x) evaluates them.\n",
+        "The details: x$report; the whole summary: design_summary(x).\n",
         sep = "")
     if (all(check_report_deps())) {
-        cat("Next: create_report(x$opti, <templates>, \"report.html\", ",
-            "<settings>, used.settings = x$used_constraints) writes an ",
-            "HTML report of this design.\n", sep = "")
+        cat("Next: create_report(x, \"report.html\") writes an HTML report ",
+            "of this design.\n", sep = "")
     }
     invisible(x)
 }

@@ -425,7 +425,22 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
 setGeneric("create_report", 
     function(primers, templates, fname, settings = NULL,
              sample.name = NULL, used.settings = NULL, ...) {
-        settings <- use_settings(settings)
+        if (inherits(primers, "DesignResult")) {
+            # create_report(result, "report.html")
+            if (!missing(templates) && is.character(templates) &&
+                missing(fname)) {
+                fname <- templates
+                templates <- NULL
+            }
+            if (is.null(used.settings)) {
+                used.settings <- primers$used_constraints
+            }
+        }
+        given <- unpack_design(primers,
+            if (!missing(templates)) templates, settings)
+        primers <- given$primers
+        templates <- given$templates
+        settings <- use_settings(given$settings)
         standardGeneric("create_report")
 })
 #' Creation of an HTML report.

@@ -21,7 +21,7 @@ check_restriction_sites(
 
 check_constraints(
   primer.df,
-  template.df,
+  template.df = NULL,
   settings = NULL,
   active.constraints = names(constraints(settings)),
   to.compute.constraints = active.constraints,
@@ -33,7 +33,7 @@ check_constraints(
 
 filter_primers(
   primer.df,
-  template.df,
+  template.df = NULL,
   settings = NULL,
   active.constraints = names(constraints(settings))
 )

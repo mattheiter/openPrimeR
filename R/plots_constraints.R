@@ -337,7 +337,9 @@ string_to_IQR <- function(string.values) {
 #'                          active.constraints = c("gc_clamp", "gc_ratio"))
 setGeneric("plot_constraint", 
     function(primers, settings = NULL, active.constraints = names(constraints(settings)), ...) {
-        settings <- use_settings(settings)
+        given <- unpack_design(primers, NULL, settings)
+        primers <- given$primers
+        settings <- use_settings(given$settings)
         if (is(settings, "DesignSettings")) {
             # use only the constraints that are defined in the settings
             active.constraints <- active.constraints[active.constraints %in% names(constraints(settings))]
@@ -454,7 +456,9 @@ setMethod("plot_constraint",
 setGeneric("plot_constraint_fulfillment", 
     function(primers, settings = NULL, active.constraints = names(constraints(settings)), 
              plot.p.vals = FALSE, ...) {
-        settings <- use_settings(settings)
+        given <- unpack_design(primers, NULL, settings)
+        primers <- given$primers
+        settings <- use_settings(given$settings)
         standardGeneric("plot_constraint_fulfillment")
 })
 #' Deviation of Every Primer and Constraint

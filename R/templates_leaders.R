@@ -545,6 +545,9 @@ get_leader_exon_regions_single <- function(l.seq, lex.seq,
 #' fname.csv <- tempfile("my_templates", fileext = ".csv")
 #' write_templates(template.df, fname.csv)
 write_templates <- function(template.df, fname, ftype = NULL) {
+    if (inherits(template.df, "DesignResult")) {
+        template.df <- unpack_design(template.df)$templates
+    }
     if (!is(template.df, "Templates")) {
         stop("Please supply a 'Templates' object. ", class_hint(template.df),
             call. = FALSE)

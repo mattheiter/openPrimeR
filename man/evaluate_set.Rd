@@ -6,7 +6,7 @@
 \usage{
 evaluate_set(
   primer.df,
-  template.df,
+  template.df = NULL,
   settings = NULL,
   ...,
   check = getOption("openPrimeR.check", "warn")

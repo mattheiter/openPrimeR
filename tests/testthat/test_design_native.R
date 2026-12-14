@@ -760,3 +760,53 @@ test_that("merging stops at the deadline and keeps what it merged", {
     expect_equal(nrow(now$set), 2)
     expect_false(merge(function() FALSE)$stopped)
 })
+
+test_that("the result of a design goes into the next steps as it is", {
+    data(Ippolito)
+    templates <- leader_templates(template.df)[1:20, ]
+    result <- suppressWarnings(suppressMessages(
+        design_primers(templates, "fw", settings, max.degen = 1)))
+    expect_s4_class(result$templates, "Templates")
+    expect_s4_class(result$settings, "DesignSettings")
+    expect_equal(nrow(result$templates), 20)
+    quiet <- function(x) suppressWarnings(suppressMessages(x))
+    # evaluation: the same as with the parts
+    again <- quiet(check_constraints(result))
+    parts <- quiet(check_constraints(result$opti, templates, settings))
+    expect_equal(again$primer_coverage, parts$primer_coverage)
+    expect_equal(template_coverage(quiet(evaluate_set(result)))$covered,
+        template_coverage(quiet(evaluate_set(result$opti, templates,
+            settings)))$covered)
+    expect_s4_class(quiet(filter_primers(result)), "Primers")
+    # templates and settings that are given win
+    other <- quiet(check_constraints(result, templates[1:5, ]))
+    expect_equal(length(other$primer_coverage), nrow(result$opti))
+    # files
+    csv <- tempfile(fileext = ".csv")
+    write_primers(result, csv)
+    expect_equal(nrow(read_primers(csv)), nrow(result$opti))
+    fasta <- tempfile(fileext = ".fasta")
+    write_templates(result, fasta)
+    expect_equal(nrow(read_templates(fasta)), 20)
+    # plots
+    expect_s3_class(quiet(plot_template_cvg(result)), "ggplot")
+    expect_s3_class(quiet(plot_primer_binding_regions(result)), "ggplot")
+    expect_s3_class(quiet(plot_constraint(result)), "ggplot")
+    expect_s3_class(quiet(plot_constraint_fulfillment(result)), "ggplot")
+    # a result without primers says so
+    empty <- result
+    empty$opti <- NULL
+    expect_error(check_constraints(empty), "no primers")
+})
+
+test_that("a report is made from the design result alone", {
+    skip_unless_integration()
+    skip_if_not(all(openPrimeR:::check_report_deps()), "Pandoc missing")
+    data(Ippolito)
+    templates <- leader_templates(template.df)[1:20, ]
+    result <- suppressWarnings(suppressMessages(
+        design_primers(templates, "fw", settings, max.degen = 1)))
+    file <- tempfile(fileext = ".html")
+    suppressWarnings(suppressMessages(create_report(result, file)))
+    expect_true(file.exists(file))
+})

@@ -794,6 +794,9 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
 #' p.cmp.cvg <- plot_template_cvg(primer.data[1:2], template.data[1:2])
 setGeneric("plot_template_cvg", 
     function(primers, templates, per.mismatch = FALSE, ...) {
+        given <- unpack_design(primers, if (!missing(templates)) templates)
+        primers <- given$primers
+        templates <- given$templates
         if (isTRUE(per.mismatch)) {
             deprecate_v2("The argument 'per.mismatch' of 'plot_template_cvg'",
                 paste("Use 'identity = TRUE' to mark the templates that are",

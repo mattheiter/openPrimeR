@@ -274,9 +274,12 @@ build_evaluation <- function(primer.df, template.df, settings) {
 #' data(Ippolito)
 #' ev <- evaluate_set(primer.df[1:3, ], template.df, settings)
 #' set_summary(ev)$coverage
-evaluate_set <- function(primer.df, template.df, settings = NULL, ...,
+evaluate_set <- function(primer.df, template.df = NULL, settings = NULL, ...,
     check = getOption("openPrimeR.check", "warn")) {
-    settings <- use_settings(settings)
+    given <- unpack_design(primer.df, template.df, settings)
+    primer.df <- given$primers
+    template.df <- given$templates
+    settings <- use_settings(given$settings)
     if (is(template.df, "Templates")) {
         run_template_checks(template.df, "both", check)
     }
