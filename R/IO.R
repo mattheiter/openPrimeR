@@ -49,13 +49,13 @@ check_report_deps <- function() {
 report_file_name <- function(fname) {
     if (grepl("\\.pdf$", fname, ignore.case = TRUE)) {
         fixed <- sub("\\.pdf$", ".html", fname, ignore.case = TRUE)
-        message("The report is an HTML file now (print it to PDF from the ",
+        say("The report is an HTML file now (print it to PDF from the ",
             "browser if you need a PDF): writing ", fixed, ".")
         return(fixed)
     }
     if (!grepl("\\.html?$", fname, ignore.case = TRUE)) {
         fixed <- paste0(fname, ".html")
-        message("Writing the HTML report to ", fixed, ".")
+        say("Writing the HTML report to ", fixed, ".")
         return(fixed)
     }
     fname
@@ -321,8 +321,8 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     }
     if (!"primer_coverage" %in% colnames(primer.df) &&
         is.null(evaluation_if_possible(primer.df))) {
-        warning("Please compute primer coverage first.")
-        return(NULL) 
+        stop("The primers are not evaluated. Run check_constraints() first.",
+            call. = FALSE)
     }
     cvg.constraints <- cvg_constraints(settings)
     constraints <- names(cvg.constraints)[names(cvg.constraints) %in% "annealing_DeltaG"]
@@ -489,9 +489,11 @@ setMethod("create_report", c("Primers", "Templates"), function(primers, template
     if (any(vapply(used.settings, function(x) !is(x, "DesignSettings"), logical(1)))) {
         stop("used.settings are invalid.")
     }
-    if (!"primer_coverage" %in% colnames(primers)) {
-        warning("Please compute primer coverage first.")
-        return()
+    if (!"primer_coverage" %in% colnames(primers) &&
+        is.null(evaluation_if_possible(primers))) {
+        stop("The primers are not evaluated, so there is nothing to report. ",
+            "Run check_constraints(primers, templates, settings) first, or ",
+            "pass the result of design_primers().", call. = FALSE)
     }
     # create param list for comparison report
     params <- list("primers" = primers, "templates" = templates,
@@ -539,12 +541,14 @@ setMethod("create_report", c("list", "list"), function(primers, templates,
         stop("Settings are invalid.")
     }
     # cvg available/evaluated set?
-    cvg.available <- sapply(primers, function(x) 
-                        "primer_coverage" %in% colnames(x))
+    cvg.available <- sapply(primers, function(x)
+        "primer_coverage" %in% colnames(x) ||
+            !is.null(evaluation_if_possible(x)))
 
     if (!all(cvg.available)) {
-        warning("Please compute primer coverage first.")
-        return()
+        stop("The primer sets ", paste(which(!cvg.available), collapse = ", "),
+            " are not evaluated, so there is nothing to report. Run ",
+            "check_constraints() on each set first.", call. = FALSE)
     }
     params <- list("primers" = primers, "templates" = templates,
                 "direction" = mode.directionality, "sample" = sample.name,

@@ -535,3 +535,72 @@ print.DesignResult <- function(x, n = NULL, ...) {
     }
     invisible(x)
 }
+
+# ---- summary() of primers and of design results (ticket E11-15)
+
+#' Summary of Primers
+#'
+#' The number of primers, their directions and lengths, and the short
+#' evaluation if the primers are evaluated: coverage, templates not covered
+#' with the reason, and the constraints that the primers fail. This replaces
+#' the data frame summary of all columns; use
+#' \code{summary(as.data.frame(x))} for that.
+#'
+#' @param object A \code{Primers} object.
+#' @param ... Not used.
+#' @return An object of class \code{PrimerSummary}, a list with the entries
+#' \code{oligos} (the numbers of forward and reverse sequences),
+#' \code{lengths}, \code{degenerate}, \code{evaluation} (the
+#' \code{set_summary()} or \code{NULL}) and \code{parameters} (the ranges of
+#' the properties of the primers, as the summary of version 1 gave them).
+#' @export
+summary.Primers <- function(object, ...) {
+    has <- function(x) !is.na(x) & x != ""
+    forward <- as.character(object$Forward)
+    reverse <- as.character(object$Reverse)
+    lengths <- c(nchar(forward[has(forward)]), nchar(reverse[has(reverse)]))
+    degeneracy <- c(sequence_degeneracies(forward[has(forward)]),
+        sequence_degeneracies(reverse[has(reverse)]))
+    ev <- if (nrow(object) > 0) evaluation_if_possible(object)
+    structure(list(
+        primers = nrow(object),
+        oligos = c(fw = sum(has(forward)), rev = sum(has(reverse))),
+        lengths = lengths, degenerate = sum(degeneracy > 1),
+        evaluation = if (!is.null(ev)) set_summary(ev),
+        failed = if (!is.null(ev)) failed_primer_count(ev$constraints),
+        constraints = if (!is.null(ev)) ev$constraints,
+        # the ranges of the properties that version 1 gave as the summary
+        parameters = tryCatch(suppressWarnings(primer_set_parameter_stats(object,
+            get_analysis_mode(object), NULL)), error = function(e) NULL)
+    ), class = "PrimerSummary")
+}
+
+#' @export
+print.PrimerSummary <- function(x, ...) {
+    oligos <- x$oligos[x$oligos > 0]
+    what <- if (length(oligos) == 0) "none" else paste0(oligos, " ",
+        c(fw = "forward", rev = "reverse")[names(oligos)], collapse = ", ")
+    cat("Primers: ", x$primers, " (", what, " sequences; length ",
+        range_text(x$lengths), "; ", x$degenerate, " degenerate)\n", sep = "")
+    if (is.null(x$evaluation)) {
+        cat("Not evaluated: check_constraints(primers, templates, settings) ",
+            "computes coverage and constraints.\n", sep = "")
+    } else {
+        cat(paste0(evaluation_header(x$evaluation, x$failed, x$constraints),
+            "\n"), sep = "")
+    }
+    invisible(x)
+}
+
+#' Summary of a Design Result
+#'
+#' The lines of \code{\link{design_summary}}: coverage, the size of the set,
+#' the quality and what was not checked.
+#'
+#' @param object The result of \code{\link{design_primers}}.
+#' @param ... Not used.
+#' @return The summary, invisibly (see \code{\link{design_summary}}).
+#' @export
+summary.DesignResult <- function(object, ...) {
+    design_summary(object)
+}

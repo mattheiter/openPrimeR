@@ -248,7 +248,7 @@ cascaded_filter_quick <- function(primer.df, template.df, settings,
         stat.df[i, "Remaining"] <- nrow(filtered.df)  # included/remaining observations
         stat.df[i, "Time"] <- ptm["elapsed"]
         percentage.remaining <- paste0(round(nrow(filtered.df) / nrow(primer.df) * 100, 2), "%")
-        message("\to ", active.constraints, ": ", nrow(filtered.df), " primers remaining (", percentage.remaining, ")")
+        say("\to ", active.constraints, ": ", nrow(filtered.df), " primers remaining (", percentage.remaining, ")")
         if (nrow(filtered.df) == 0) {
             # nothing more to filter.
             break

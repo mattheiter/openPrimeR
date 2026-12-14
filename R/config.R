@@ -109,7 +109,7 @@ use_settings <- function(settings = NULL) {
     }
     resolved <- resolve_settings(settings)
     if (is.null(settings)) {
-        message("Using ", resolved$source, ".")
+        say("Using ", resolved$source, ".")
     }
     resolved$settings
 }

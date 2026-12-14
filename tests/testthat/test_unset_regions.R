@@ -242,3 +242,78 @@ test_that("a tag inside a name is part of the identifier", {
     expect_equal(as.character(primers$ID), c("IGHV7-1_fw_01", "IGHV7-1_rev_01"))
     expect_equal(as.character(primers$Direction), c("fw", "rev"))
 })
+
+test_that("status messages follow the option and warnings do not", {
+    use_ippolito()
+    primers <- primer.df[1:3, ]
+    tpl <- template.df[1:20, ]
+    withr::local_options(openPrimeR.verbose = TRUE)
+    expect_message(openPrimeR:::say("a status"), "a status")
+    withr::local_options(openPrimeR.verbose = FALSE)
+    expect_silent(openPrimeR:::say("a status"))
+    # settings messages are silenced too
+    expect_no_message(check_constraints(primers, tpl, settings))
+})
+
+test_that("evaluate_set checks only the directions of the primers", {
+    use_ippolito()
+    primers <- primer.df[primer.df$Direction == "fw", ][1:3, ]
+    tpl <- clear_regions(template.df[1:20, ], "rev")
+    quiet <- function(x) suppressMessages(x)
+    warned <- character()
+    withCallingHandlers(quiet(evaluate_set(primers, tpl, settings)),
+        warning = function(w) {
+            warned <<- c(warned, conditionMessage(w))
+            invokeRestart("muffleWarning")
+        })
+    expect_false(any(grepl("reverse", warned)))
+    # a finding on the reading frame is said once: the evaluation is silent
+    # when the template check has reported it
+    tpl <- template.df[1:5, ]
+    tpl$Coding_Source <- NULL
+    withr::local_options(openPrimeR.frames_reported = TRUE)
+    expect_no_warning(openPrimeR:::warn_unknown_frames(tpl, "fw"))
+})
+
+test_that("summary() of primers and of a design result is short", {
+    use_ippolito()
+    primers <- primer.df[1:6, ]
+    plain <- summary(primers)
+    expect_s3_class(plain, "PrimerSummary")
+    expect_equal(plain$oligos[["fw"]] + plain$oligos[["rev"]],
+        sum(nchar(primers$Forward) > 0) + sum(nchar(primers$Reverse) > 0))
+    expect_output(print(plain), "Not evaluated: check_constraints")
+    checked <- suppressMessages(suppressWarnings(
+        check_constraints(primers, template.df, settings)))
+    expect_output(print(summary(checked)), "Coverage:")
+    expect_output(print(summary(checked)), "Evaluation of 6 primers")
+    result <- suppressMessages(suppressWarnings(
+        design_primers(leader_templates(template.df)[1:15, ], "fw", settings)))
+    expect_output(summary(result), "Coverage")
+})
+
+test_that("errors say what to change", {
+    use_ippolito()
+    # a constraint with min > max
+    changed <- settings
+    expect_error(
+        {
+            cons <- constraints(changed)
+            cons$primer_length <- c(min = 30, max = 18)
+            constraints(changed) <- cons
+        },
+        "primer_length \\(min 30, max 18\\)")
+    # a file that does not exist
+    expect_error(read_templates("no_such_file.fasta"),
+        "template file 'no_such_file.fasta' does not exist")
+    # duplicate template IDs are reported
+    file <- tempfile(fileext = ".fasta")
+    writeLines(c(">a", "ACGTACGTAC", ">a", "ACGTACGTAA", ">b", "ACGTACGTTT"),
+        file)
+    expect_message(templates <- read_templates(file), "1 template IDs occur")
+    expect_equal(templates$ID, c("a_1", "a_2", "b"))
+    # a report of primers that are not evaluated
+    expect_error(create_report(primer.df[1:3, ], template.df[1:5, ],
+        tempfile(fileext = ".html"), settings),
+        "not evaluated.*check_constraints")
+})

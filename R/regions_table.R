@@ -205,14 +205,14 @@ describe_regions <- function(template.df, regions) {
         } else {
             "expressed as declared"
         }
-        message(direction, ": ", sum(rows), " of ", nrow(template.df),
+        say(direction, ": ", sum(rows), " of ", nrow(template.df),
             " templates got a region (", kind, ", ", min(width), " to ",
             max(width), " bp).")
     }
     missing <- setdiff(template_key(template.df$ID),
         template_key(regions$template))
     if (length(missing) > 0) {
-        message("Templates without any region: ", length(missing), ", for ",
+        say("Templates without any region: ", length(missing), ", for ",
             "example ", paste(utils::head(missing, 3), collapse = ", "), ".")
     }
 }

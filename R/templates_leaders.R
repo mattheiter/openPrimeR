@@ -592,10 +592,10 @@ score_conservation <- function(template.df, gap.char = "-",
     }
     if (!any(grepl(gap.char, template.df$InputSequence))) {
         # no gap char found -> sequences are not aligned yet
-        message("Aligning sequences ...")
+        say("Aligning sequences ...")
         ali <- align_seqs(template.df$InputSequence, template.df$ID)
     } else {
-        message("Assuming that the sequences are pre-aligned.")
+        say("Assuming that the sequences are pre-aligned.")
         ali <- seqinr::as.alignment(
             nb = length(template.df$InputSequence),
             nam = template.df$ID,

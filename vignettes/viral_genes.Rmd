@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
     fig.width = 7, fig.height = 4)
 library(openPrimeR)
-quiet <- function(x) suppressWarnings(suppressMessages(x))
+options(openPrimeR.verbose = FALSE)
 ```
 
 This guide designs primer sets that amplify a whole viral gene, from its first to its last base, for three genes that
@@ -67,7 +67,7 @@ templates <- lapply(
     c(CVA10 = "Coxsackievirus_A10_VP1", EV_A71 = "Enterovirus_A71_VP1",
         HIV_1_pol = "HIV1_subtype_B_pol"),
     function(name) {
-        quiet(read_templates(example_file(sprintf("%s_templates.fasta", name))))
+        read_templates(example_file(sprintf("%s_templates.fasta", name)))
     })
 data.frame(set = names(templates), templates = vapply(templates, nrow, integer(1)),
     shortest = vapply(templates, function(x) min(nchar(x$Sequence)), integer(1)),
@@ -81,7 +81,7 @@ first 100 bases of each template and that of the reverse primers the last 100, a
 base (forward) or ends at the last base (reverse) counts.
 
 ```{r regions}
-templates <- lapply(templates, function(x) quiet(assign_binding_regions(x)))
+templates <- lapply(templates, function(x) assign_binding_regions(x))
 head(as.data.frame(templates$CVA10)[, c("ID", "Allowed_Start_fw", "Allowed_End_fw",
     "Allowed_Start_rev", "Allowed_End_rev", "Anchored_fw", "Anchored_rev")], 3)
 ```
@@ -133,10 +133,10 @@ coverage_rules <- cvg_constraints(settings)
 
 ```{r design}
 designs <- lapply(templates, function(x) {
-    quiet(design_primers(x, "both", settings, required.cvg = 1, max.degen = 16))
+    design_primers(x, "both", settings, required.cvg = 1, max.degen = 16)
 })
 checked <- Map(function(design, x) {
-    quiet(check_constraints(design$opti, x, settings))
+    check_constraints(design$opti, x, settings)
 }, designs, templates)
 overview <- do.call(rbind, lapply(names(designs), function(name) {
     primers <- designs[[name]]$opti

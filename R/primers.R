@@ -572,10 +572,6 @@ my_show_df <- function(x, topn = 3,
     print(toprint,right=TRUE)
     invisible()
 }
-setMethod("summary", "Primers", function(object) {
-    stats <- primer_set_parameter_stats(object, get_analysis_mode(object), NULL)
-    return(stats)
-})
 
 #' cbind for Primers class.
 #'
@@ -963,7 +959,7 @@ setMethod("plot_primer_binding_regions",
         region.names)
     plot.df <- collected$sites
     if (is.null(plot.df)) {
-        message("There are no binding sites of ", direction, " primers to ",
+        say("There are no binding sites of ", direction, " primers to ",
             "plot.")
         return(NULL)
     }

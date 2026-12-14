@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
     fig.width = 7, fig.height = 4)
 library(openPrimeR)
-quiet <- function(x) suppressWarnings(suppressMessages(x))
+options(openPrimeR.verbose = FALSE)
 ```
 
 This guide designs forward primers for the human T cell receptor beta V genes (TRBV). Fourteen primers in the leader of the
@@ -60,7 +60,7 @@ grep("Homo_sapiens_TRBV", example_file(), value = TRUE)
 ```
 
 ```{r read}
-templates <- quiet(read_templates(example_file("Homo_sapiens_TRBV_templates.fasta")))
+templates <- read_templates(example_file("Homo_sapiens_TRBV_templates.fasta"))
 nrow(templates)
 head(templates$ID)
 ```
@@ -92,7 +92,7 @@ bases; most (`r sum(regions$end - regions$start + 1 == 49)` of `r nrow(regions)`
 primers may lie anywhere in the window and a mismatch up to the limit counts, whatever amino acid it changes.
 
 ```{r assign}
-templates <- quiet(assign_binding_regions(templates, regions = regions))
+templates <- assign_binding_regions(templates, regions = regions)
 table(validate_binding_regions(templates, "fw", min.length = 20)$status)
 check_templates(templates, "fw")
 ```
@@ -119,8 +119,8 @@ lie in the constant region, which is not in the templates.
 # 4. Design and outcome
 
 ```{r design}
-design <- quiet(design_primers(templates, "fw", settings, required.cvg = 1,
-    max.degen = 16))
+design <- design_primers(templates, "fw", settings, required.cvg = 1,
+    max.degen = 16)
 design_summary(design)
 ```
 
@@ -129,9 +129,9 @@ does a set need if full coverage is not required? `subset_primer_set()` finds th
 the plot shows what each added primer brings:
 
 ```{r subsets, fig.height = 4}
-checked <- quiet(check_constraints(design$opti, templates, settings))
-subsets <- quiet(subset_primer_set(checked, templates, k = 1))
-quiet(plot_primer_subsets(subsets, templates))
+checked <- check_constraints(design$opti, templates, settings)
+subsets <- subset_primer_set(checked, templates, k = 1)
+plot_primer_subsets(subsets, templates)
 ```
 
 ## The primers

@@ -36,7 +36,7 @@ core_threads <- function(shared_bytes = 0, bytes_per_thread = 0) {
     choice <- rcpp_choose_threads(requested, shared_bytes, bytes_per_thread)
     threads <- choice$threads
     if (choice$limited_by_memory) {
-        message(
+        say(
             "Using ", threads, " of ", choice$physical_cores, " threads: ",
             "more would not fit into the available memory."
         )

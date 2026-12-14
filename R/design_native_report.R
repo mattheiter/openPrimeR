@@ -819,7 +819,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             template.df, direction,
             candidates, settings, left("limits of the candidates"), options
         )
-        message(
+        say(
             "Candidates for ", direction_label(direction), " primers: ",
             nrow(candidates), " found, ",
             length(preps[[direction]]$allowed), " within the limits ",
@@ -896,7 +896,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             constraints(settings)$melting_temp_range)
         window <- windows[best, ]
         windows <- windows[best, , drop = FALSE]
-        message(
+        say(
             "Melting temperatures of the set: ", window$from, " to ",
             window$to, " C (best of ", n_windows, " windows)."
         )
@@ -908,7 +908,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         reach <- amplicon_reach(template.df, options$amplicon, lengths[1])
         if (!all(reach$reachable)) {
             universe <- reach$reachable
-            message(
+            say(
                 sum(!reach$reachable), " templates cannot give an ",
                 "amplicon of ", amplicon_text(options$amplicon),
                 " and are not designed for."
@@ -943,7 +943,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             steps$run("final selection", select(), explored[[direction]][[best]])
         }
         if (found$beta < options$beta) {
-            message(
+            say(
                 "The set is large, so coverage counts more than binding ",
                 "strength (beta lowered from ", signif(options$beta, 3),
                 " to ", signif(found$beta, 3), "): ", length(found$set),
@@ -965,7 +965,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         } else {
             ""
         }
-        message(
+        say(
             "The ", direction_label(direction), " set has ",
             length(found$set), if (length(found$set) == 1) " primer" else
                 " primers", "; they cover ",
@@ -989,7 +989,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             options, left
         ), state)
         if (isTRUE(state$off.target$flagged.before > 0)) {
-            message(
+            say(
                 "Off-target binding: ", state$off.target$flagged.before,
                 " primers have competing off-target sites (",
                 state$off.target$flagged.after, " left after repair)."
@@ -1006,7 +1006,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         } else {
             "not repaired"
         }
-        message(
+        say(
             "Cross dimers: ", state$dimers$before, " primer pairs bind ",
             "below ", options$cross.dimer, " kcal/mol (", repaired, ")."
         )
@@ -1063,7 +1063,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         }
         reports[[direction]]$merged <- merging$merges
         if (!is.null(merging$merges)) {
-            message(
+            say(
                 nrow(merging$merges), " ", direction,
                 " primers merged into degenerate primers."
             )
@@ -1091,7 +1091,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             reports$off_target$repair <- state$off.target
         }
         if (isTRUE(reports$off_target$sites > 0)) {
-            message(
+            say(
                 "Off-target sites in the final set (binding at ",
                 options$off.target, " kcal/mol or stronger): ",
                 reports$off_target$sites, "."
@@ -1135,7 +1135,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     if (!is.null(pairs)) {
         both <- pairs$forward & pairs$reverse
-        message(
+        say(
             sum(both), " templates are covered by both directions; ",
             sum(both & pairs$amplicon_ok), " of them give an amplicon of ",
             amplicon_text(options$amplicon), "."

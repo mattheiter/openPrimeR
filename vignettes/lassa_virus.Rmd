@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
     fig.width = 7, fig.height = 4)
 library(openPrimeR)
-quiet <- function(x) suppressWarnings(suppressMessages(x))
+options(openPrimeR.verbose = FALSE)
 ```
 
 This guide designs primers that detect the Lassa virus: one set that amplifies any of 1,436 sequences of the virus,
@@ -103,10 +103,10 @@ sample_templates <- Lassa_virus[match(sample_ids, sub("^>", "", Lassa_virus$ID))
 regions_of_genes <- data.frame(template = gpc$template, direction = "fw",
     start = gpc$start, end = gpc$end)
 regions_of_genes <- regions_of_genes[regions_of_genes$template %in% sample_ids, ]
-sample_templates <- quiet(assign_binding_regions(sample_templates,
-    regions = regions_of_genes, expressed.fw = FALSE))
-suggestion <- quiet(suggest_binding_regions(sample_templates, "fw",
-    win.len = 20, width = 200, mismatches = 2, extend = 0, step = 50))
+sample_templates <- assign_binding_regions(sample_templates,
+    regions = regions_of_genes, expressed.fw = FALSE)
+suggestion <- suggest_binding_regions(sample_templates, "fw",
+    win.len = 20, width = 200, mismatches = 2, extend = 0, step = 50)
 head(suggestion[, c("rank", "start", "end", "covered", "primers", "lower_bound",
     "coverage")])
 ```
@@ -213,8 +213,8 @@ The primer set that it made ships with the package. We read it as any set of pri
 of the data set; `check_constraints()` does so in a few seconds:
 
 ```{r primers}
-primers <- quiet(read_primers(example_file("Lassa_virus_primers.fasta")))
-checked <- quiet(check_constraints(primers, Lassa_virus, settings))
+primers <- read_primers(example_file("Lassa_virus_primers.fasta"))
+checked <- check_constraints(primers, Lassa_virus, settings)
 table(primers$Direction)
 ```
 
@@ -222,10 +222,10 @@ The design stopped at 16 forward and 20 reverse primers, which together cover th
 segment:
 
 ```{r coverage}
-checked_fw <- quiet(check_constraints(primers[primers$Direction == "fw", ],
-    Lassa_virus, settings))
-checked_rev <- quiet(check_constraints(primers[primers$Direction == "rev", ],
-    Lassa_virus, settings))
+checked_fw <- check_constraints(primers[primers$Direction == "fw", ],
+    Lassa_virus, settings)
+checked_rev <- check_constraints(primers[primers$Direction == "rev", ],
+    Lassa_virus, settings)
 by_direction <- rbind(forward = set_summary(checked_fw)$by_group$coverage,
     reverse = set_summary(checked_rev)$by_group$coverage)
 colnames(by_direction) <- set_summary(checked_fw)$by_group$group
@@ -240,7 +240,7 @@ reverse primer, counts the templates that both bind, and finds for each number o
 small enough for the search to be exact, and it takes a second:
 
 ```{r subsets}
-subsets <- quiet(subset_primer_set(checked, Lassa_virus, k = 1))
+subsets <- subset_primer_set(checked, Lassa_virus, k = 1)
 curve <- data.frame(pairs = seq_along(subsets),
     detected = round(100 * vapply(subsets, function(x) attr(x, "coverage"),
         numeric(1)), 1))
@@ -252,7 +252,7 @@ expert to judge. The plot shows what each added pair brings. The first pair cove
 the other, and a second pair brings the second segment; after that each added pair brings a few templates.
 
 ```{r curve_plot, fig.height = 4}
-quiet(plot_primer_subsets(subsets[1:15], Lassa_virus))
+plot_primer_subsets(subsets[1:15], Lassa_virus)
 ```
 
 **The size of the final set** is a decision, which the numbers inform, and no rule decides it. We take **11 pairs**: they
@@ -276,7 +276,7 @@ The pairs share primers, so the 11 pairs use only `r nrow(final_set)` primers.
 ## Checking the final set
 
 ```{r final_check}
-final_checked <- quiet(check_constraints(final_set, Lassa_virus, settings))
+final_checked <- check_constraints(final_set, Lassa_virus, settings)
 primer_coverage(final_checked)[, c("primer", "n_covered", "n_unique", "mean_mismatches")]
 ```
 

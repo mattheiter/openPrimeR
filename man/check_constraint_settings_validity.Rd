@@ -10,7 +10,8 @@ check_constraint_settings_validity(object)
 \item{object}{An \code{AbstractConstraintSettings} object.}
 }
 \value{
-\code{TRUE} if the constraint settings are valid, \code{FALSE} otherwise.
+\code{TRUE} if the constraint settings are valid, the errors
+(text) otherwise.
 }
 \description{
 Checks whether the status and the active constraints match.

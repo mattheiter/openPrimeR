@@ -394,7 +394,7 @@ note_no_coverage <- function(primers, templates) {
         any(covered != 0, na.rm = TRUE)) {
         return(invisible(NULL))
     }
-    message("No primer covers a template. Only binding sites inside the ",
+    say("No primer covers a template. Only binding sites inside the ",
         "binding region count as coverage (version 1 also counted sites ",
         "outside it, with 'allowed_other_binding_ratio', which is gone). ",
         "Check the region with validate_binding_regions() and widen it with ",

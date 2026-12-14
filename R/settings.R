@@ -411,10 +411,16 @@ check_interval <- function(constraints) {
     if (all(check)) {
         return(TRUE)
     } else {
-        details <- names(constraints)[!check]
+        bad <- which(!check)
+        given <- vapply(bad, function(i) {
+            con <- constraints[[i]]
+            paste0(names(constraints)[i], " (",
+                paste(names(con), con, collapse = ", "), ")")
+        }, character(1))
+        details <- given
         msg <- (paste("Constraint interval (min/max) was not specified properly ",
-                    "for the following constraints:", 
-                    paste(details, collapse = ","), 
+                    "for the following constraints: ",
+                    paste(details, collapse = "; "), 
                     ".\nDid you supply a named vector containing the components 'min' and/or 'max' such that 'min' <= 'max' if both entries were indeed supplied?", sep = ""))
         return(msg)
     }
@@ -552,7 +558,7 @@ read_settings <- function(filename = list.files(
                     call. = FALSE)
             })
     }
-    message("Reading settings file: ", basename(filename))
+    say("Reading settings file: ", basename(filename))
     # Validate XML prior to reading the settings
     schema.file <- system.file("extdata", "settings", 
                             "settings_schema.xsd", package = "openPrimeR")
@@ -1261,6 +1267,6 @@ parallel_setup <- function(cores = NULL) {
     }
     cores <- min(floor(cores), parallel::detectCores())
     options(mc.cores = cores)
-    message("The number of cores was set to '", cores,
+    say("The number of cores was set to '", cores,
         "' by 'parallel_setup()'.")
 }

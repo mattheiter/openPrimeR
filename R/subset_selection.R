@@ -290,7 +290,7 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     exact <- vapply(top.primers, function(x) isTRUE(attr(x, "exact")),
         logical(1))
     if (!all(exact)) {
-        message("Some subsets are the best found, not proven optimal ",
+        say("Some subsets are the best found, not proven optimal ",
             "(attribute 'exact').")
     }
     class(top.primers) <- c("PrimerSubsets", "list")

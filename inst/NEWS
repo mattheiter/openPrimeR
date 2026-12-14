@@ -1,4 +1,18 @@
 ## Version 1.99.2
+- Fewer messages, and only those that apply: evaluate_set() checks the templates only for the directions of the primers
+  (a set of forward primers no longer gets findings on the reverse ends), and a finding on the reading frame that the
+  template check has reported is not repeated by the evaluation. The option `openPrimeR.verbose = FALSE` silences the
+  messages about progress and status (settings read, regions assigned, design steps); warnings and errors are not
+  affected. The vignettes set it once and no longer wrap calls in `quiet()`.
+- `summary()` of primers is short: number of primers by direction, lengths, degenerate primers and, for evaluated primers,
+  the coverage, the templates not covered with the reason and the constraints that primers fail (before: a summary of the
+  31 columns; the ranges of the properties are in `summary(x)$parameters`). `summary()` of a design result gives the
+  design summary.
+- Messages that say what to change: a constraint with `min` greater than `max` names the constraint and its values
+  (before: "invalid class ConstraintSettings object: FALSE"); a template file that does not exist is named; read_templates()
+  reports template IDs that occur more than once and were renamed (`_1`, `_2`), because region tables that use the old ID
+  would not match; create_report() of primers that are not evaluated stops and says to run check_constraints() (before: a
+  warning and `NULL`).
 - `write_primers(x, "order.csv", compact = TRUE)` writes a table for ordering: one row per oligo with name, sequence
   from 5' to 3' in upper case, direction, length, melting temperature (for evaluated primers) and number of variants.
   Degenerate primers keep their IUPAC codes, or get one row per variant with `variants = TRUE`. The hint of the print of

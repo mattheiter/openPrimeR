@@ -534,7 +534,7 @@ annealing_windows <- function(windows, settings, offset = 5) {
     from <- max(wanted, min(windows$from))
     chosen <- which.min(abs(windows$from - from))
     if (windows$from[chosen] > wanted + 1) {
-        message("The candidates start at ", round(min(windows$from), 1),
+        say("The candidates start at ", round(min(windows$from), 1),
             " C, above the ", wanted, " C that the annealing temperature of ",
             given, " C suggests; the melting window starts there.")
     }
@@ -542,7 +542,7 @@ annealing_windows <- function(windows, settings, offset = 5) {
         error = function(e) NULL)
     lower <- suppressWarnings(as.numeric(range["min"]))
     if (length(lower) == 1L && is.finite(lower) && lower < wanted - 0.5) {
-        message("The melting temperature range of the settings starts at ",
+        say("The melting temperature range of the settings starts at ",
             lower, " C, below the ", wanted, " C of the annealing ",
             "temperature of ", given, " C; the set follows the annealing ",
             "temperature.")

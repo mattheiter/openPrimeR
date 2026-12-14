@@ -162,7 +162,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
         on.exit(options(old), add = TRUE)
     }
     if (!given) {
-        message("Using ", resolved$source, ".")
+        say("Using ", resolved$source, ".")
     }
     mode.directionality <- match.arg(mode.directionality)
     opti.algo <- match.arg(opti.algo)

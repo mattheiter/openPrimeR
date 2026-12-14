@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
     fig.width = 7, fig.height = 4)
 library(openPrimeR)
-quiet <- function(x) suppressWarnings(suppressMessages(x))
+options(openPrimeR.verbose = FALSE)
 ```
 
 This guide designs forward primers for the V genes of the mouse antibody heavy chain (IGHV). The primers bind in the
@@ -62,7 +62,7 @@ grep("Mus_musculus_IGHV", example_file(), value = TRUE)
 ```
 
 ```{r read}
-templates <- quiet(read_templates(example_file("Mus_musculus_IGHV_templates.fasta")))
+templates <- read_templates(example_file("Mus_musculus_IGHV_templates.fasta"))
 nrow(templates)
 head(templates$ID)
 ```
@@ -86,7 +86,7 @@ in the product, so primers may lie anywhere in the window and a mismatch up to t
 changes.
 
 ```{r assign}
-templates <- quiet(assign_binding_regions(templates, regions = regions))
+templates <- assign_binding_regions(templates, regions = regions)
 table(validate_binding_regions(templates, "fw", min.length = 20)$status)
 check_templates(templates, "fw")
 ```
@@ -126,8 +126,8 @@ the forward direction only: the reverse primers lie in the constant region, whic
 # 4. Design and outcome
 
 ```{r design}
-design <- quiet(design_primers(templates, "fw", settings, required.cvg = 1,
-    max.degen = 16))
+design <- design_primers(templates, "fw", settings, required.cvg = 1,
+    max.degen = 16)
 design_summary(design)
 ```
 
@@ -136,9 +136,9 @@ first covers about a quarter of them. The plot of the best subsets shows how eac
 point of this data set:
 
 ```{r subsets, fig.height = 4}
-checked <- quiet(check_constraints(design$opti, templates, settings))
-subsets <- quiet(subset_primer_set(checked, templates, k = 1))
-quiet(plot_primer_subsets(subsets, templates))
+checked <- check_constraints(design$opti, templates, settings)
+subsets <- subset_primer_set(checked, templates, k = 1)
+plot_primer_subsets(subsets, templates)
 ```
 
 Coverage by family, and the template that is left over:
@@ -179,14 +179,14 @@ templates with the leader as binding region, designed with the same settings):
 ```{r human}
 fields <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 read_imgt <- function(name) {
-    quiet(read_templates(example_file(name), fields, "|", "GROUP"))
+    read_templates(example_file(name), fields, "|", "GROUP")
 }
 exons <- read_imgt("Homo_sapiens_IGH_functional_exon.fasta")
 leaders <- read_imgt("Homo_sapiens_IGH_functional_leader.fasta")
 human_regions <- data.frame(template = exons$ID, direction = "fw", start = 1L,
     end = nchar(leaders$Sequence[match(exons$ID, leaders$ID)]))
-human <- quiet(assign_binding_regions(exons, regions = human_regions,
-    expressed.fw = FALSE))
+human <- assign_binding_regions(exons, regions = human_regions,
+    expressed.fw = FALSE)
 ```
 
 ```{r curves}
@@ -194,10 +194,10 @@ size_curve <- function(subsets) {
     coverage <- vapply(subsets, function(y) attr(y, "coverage"), numeric(1))
     data.frame(primers = seq_along(subsets), coverage = coverage)
 }
-human_primers <- quiet(design_primers(human, "fw", settings, required.cvg = 1,
-    max.degen = 16))$opti
-human_checked <- quiet(check_constraints(human_primers, human, settings))
-human_subsets <- quiet(subset_primer_set(human_checked, human, k = 1))
+human_primers <- design_primers(human, "fw", settings, required.cvg = 1,
+    max.degen = 16)$opti
+human_checked <- check_constraints(human_primers, human, settings)
+human_subsets <- subset_primer_set(human_checked, human, k = 1)
 curves <- list(mouse = size_curve(subsets),
     human = size_curve(human_subsets))
 ```
@@ -250,10 +250,10 @@ strong <- settings
 conOptions(strong)$min_bound <- 0.9
 designs <- list(
     default = design,
-    `strong binding` = quiet(design_primers(templates, "fw", strong,
-        required.cvg = 1, max.degen = 16)),
-    `at most 12 primers` = quiet(design_primers(templates, "fw", settings,
-        required.cvg = 1, max.degen = 16, max.primers = 12)))
+    `strong binding` = design_primers(templates, "fw", strong,
+        required.cvg = 1, max.degen = 16),
+    `at most 12 primers` = design_primers(templates, "fw", settings,
+        required.cvg = 1, max.degen = 16, max.primers = 12))
 comparison <- compare_designs(designs, templates,
     list(settings, strong, settings))
 comparison

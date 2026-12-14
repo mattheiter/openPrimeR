@@ -214,3 +214,19 @@ smallest <- function(x) {
 largest <- function(x) {
     if (all(is.na(x))) -Inf else max(x, na.rm = TRUE)
 }
+
+#' Status Message
+#'
+#' A message about progress or status. The option \code{openPrimeR.verbose}
+#' (default \code{TRUE}) set to \code{FALSE} silences these messages; warnings
+#' and errors are not affected.
+#'
+#' @param ... Passed to \code{\link[base]{message}}.
+#' @return \code{NULL}, invisibly.
+#' @keywords internal
+say <- function(...) {
+    if (isTRUE(getOption("openPrimeR.verbose", TRUE))) {
+        message(...)
+    }
+    invisible(NULL)
+}

@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
     fig.width = 7, fig.height = 4)
 library(openPrimeR)
-quiet <- function(x) suppressWarnings(suppressMessages(x))
+options(openPrimeR.verbose = FALSE)
 ```
 
 This guide designs forward primers for the human antibody V genes, step by step, from the sequences as they come out
@@ -85,7 +85,7 @@ that the templates are called by the gene and allele.
 ```{r read}
 fields <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 read_imgt <- function(name) {
-    quiet(read_templates(example_file(name), fields, "|", "GROUP"))
+    read_templates(example_file(name), fields, "|", "GROUP")
 }
 exons <- read_imgt("Homo_sapiens_IGH_functional_exon.fasta")
 leaders <- read_imgt("Homo_sapiens_IGH_functional_leader.fasta")
@@ -139,8 +139,8 @@ load_locus <- function(locus) {
     leaders <- read_imgt(name("leader"))
     regions <- data.frame(template = exons$ID, direction = "fw", start = 1L,
         end = nchar(leaders$Sequence[match(exons$ID, leaders$ID)]))
-    quiet(assign_binding_regions(exons, regions = regions,
-        expressed.fw = FALSE))
+    assign_binding_regions(exons, regions = regions,
+        expressed.fw = FALSE)
 }
 loci <- c(IGHV = "IGH", IGKV = "IGK", IGLV = "IGL")
 templates <- lapply(loci, load_locus)
@@ -201,8 +201,8 @@ are not part of the templates.
 
 ```{r design}
 designs <- lapply(templates, function(locus_templates) {
-    quiet(design_primers(locus_templates, "fw", settings,
-        required.cvg = required_cvg, max.degen = max_degen))
+    design_primers(locus_templates, "fw", settings,
+        required.cvg = required_cvg, max.degen = max_degen)
 })
 ```
 
@@ -210,8 +210,8 @@ designs <- lapply(templates, function(locus_templates) {
 
 ```{r summary_table}
 overview <- do.call(rbind, lapply(names(designs), function(locus) {
-    checked <- quiet(check_constraints(designs[[locus]]$opti,
-        templates[[locus]], settings))
+    checked <- check_constraints(designs[[locus]]$opti,
+        templates[[locus]], settings)
     data.frame(locus = locus, templates = nrow(templates[[locus]]),
         primers = nrow(designs[[locus]]$opti),
         coverage = round(set_summary(checked)$coverage, 3),
@@ -239,7 +239,7 @@ different between families. A set that covers all templates on average could sti
 families:
 
 ```{r by_group}
-checked <- quiet(check_constraints(designs$IGHV$opti, templates$IGHV, settings))
+checked <- check_constraints(designs$IGHV$opti, templates$IGHV, settings)
 set_summary(checked)$by_group
 ```
 
@@ -279,9 +279,9 @@ et al. 2008, the first set of Murugan et al. 2015 and the set of Scheid et al. 2
 templates evaluate them all, with the leader as the binding region, as in the design.
 
 ```{r strict, echo = FALSE}
-tiller <- quiet(read_primers(example_file("IMGT_data/primers/IGHV/Tiller2008_1st.fasta")))
+tiller <- read_primers(example_file("IMGT_data/primers/IGHV/Tiller2008_1st.fasta"))
 tiller <- tiller[tiller$Forward != "", ]
-strict_tiller <- set_summary(quiet(check_constraints(tiller, heavy, settings)))$coverage
+strict_tiller <- set_summary(check_constraints(tiller, heavy, settings))$coverage
 ```
 
 One rule differs from the design. The primers of Tiller et al. start in the leader and extend into the first framework
@@ -296,14 +296,14 @@ conOptions(compare_settings)$allowed_region_definition <- "any"
 literature <- c(openPrimeR2017 = "openPrimeR2017", Tiller2008 = "Tiller2008_1st",
     Murugan2015 = "Murugan2015_1st", Scheid2011 = "Scheid2011")
 read_set <- function(name) {
-    set <- quiet(read_primers(example_file(
-        sprintf("IMGT_data/primers/IGHV/%s.fasta", name))))
+    set <- read_primers(example_file(
+        sprintf("IMGT_data/primers/IGHV/%s.fasta", name)))
     set[set$Forward != "", ]
 }
 sets <- c(list(designs$IGHV$opti), lapply(literature, read_set))
 names(sets) <- c("openPrimeR_2026 (v2)", "openPrimeR_2017 (v1)", names(literature)[-1])
 checked_sets <- lapply(sets, function(set) {
-    quiet(check_constraints(set, heavy, compare_settings))
+    check_constraints(set, heavy, compare_settings)
 })
 data.frame(set = names(sets), primers = vapply(sets, nrow, integer(1)),
     coverage = vapply(checked_sets, function(x) round(set_summary(x)$coverage, 3),

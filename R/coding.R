@@ -79,6 +79,9 @@ template_coding <- function(template.df, direction = c("fw", "rev")) {
 #' @return Nothing; warns if mismatched events cannot count on some templates.
 #' @keywords internal
 warn_unknown_frames <- function(template.df, directions) {
+    if (isTRUE(getOption("openPrimeR.frames_reported"))) {
+        return(invisible(NULL))
+    }
     unknown <- lapply(directions, function(direction) {
         which(template_coding(template.df, direction)$source == "unknown")
     })

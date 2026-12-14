@@ -284,7 +284,15 @@ evaluate_set <- function(primer.df, template.df = NULL, settings = NULL, ...,
     template.df <- given$templates
     settings <- use_settings(given$settings)
     if (is(template.df, "Templates")) {
-        run_template_checks(template.df, "both", check)
+        # only the directions of the primers: no findings on the other ends
+        mode <- get_analysis_mode(primer.df)
+        found <- run_template_checks(template.df,
+            if (is.null(mode)) "both" else mode, check)
+        if (any(found$severity == "warning" & found$check == "frame")) {
+            # the check said it: the evaluation does not say it again
+            old <- options(openPrimeR.frames_reported = TRUE)
+            on.exit(options(old), add = TRUE)
+        }
     }
     evaluation(check_constraints(primer.df, template.df, settings, ...))
 }

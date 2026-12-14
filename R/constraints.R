@@ -189,7 +189,8 @@ check_abstract_constraint <- function(settings) {
 #' Determines whether the constraints are allowed/known.
 #'
 #' @param object An \code{AbstractConstraintSettings} object.
-#' @return \code{TRUE} if the constraint settings are valid, \code{FALSE} otherwise.
+#' @return \code{TRUE} if the constraint settings are valid, the errors
+#' (text) otherwise.
 #' @keywords internal
 check_constraint_settings_validity <- function(object) {
     # store errors here:
@@ -298,7 +299,8 @@ check_constraint_settings_validity <- function(object) {
             }
         }
     } 
-    return (length(errors) == 0)
+    # TRUE, or the errors: the validity method of the classes reports them
+    if (length(errors) == 0) TRUE else errors
 }
 
 #' @rdname Settings

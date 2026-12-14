@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(comment = "#>", message = FALSE, warning = FALSE,
     fig.width = 7, fig.height = 4)
 library(openPrimeR)
-quiet <- function(x) suppressWarnings(suppressMessages(x))
+options(openPrimeR.verbose = FALSE)
 ```
 
 This guide designs forward primers for the human antibody heavy chain V genes (IGHV) of the expressed repertoire. The
@@ -101,8 +101,8 @@ sample_templates <- templates[sample_rows, ]
 fr1_end <- as.integer(sub(".*fr1_end=([0-9]+).*", "\\1", sample_templates$Header))
 regions <- data.frame(template = sample_templates$ID, direction = "fw",
     start = 1L, end = fr1_end)
-rebuilt <- quiet(assign_binding_regions(sample_templates, regions = regions,
-    expressed.fw = FALSE))
+rebuilt <- assign_binding_regions(sample_templates, regions = regions,
+    expressed.fw = FALSE)
 all.equal(rebuilt$Allowed_End_fw, sample_templates$Allowed_End_fw)
 ```
 
@@ -165,14 +165,14 @@ cat(record[-(1:8)], sep = "\n")
 ```
 
 ```{r primers}
-primers <- quiet(read_primers(example_file("OAS_human_IGHV_primers.fasta")))
+primers <- read_primers(example_file("OAS_human_IGHV_primers.fasta"))
 nrow(primers)
 ```
 
 `check_constraints()` evaluates the 49 primers on all templates, which takes a few seconds:
 
 ```{r check}
-checked <- quiet(check_constraints(primers, templates, settings))
+checked <- check_constraints(primers, templates, settings)
 set_summary(checked)$coverage
 set_summary(checked)$by_group
 ```
@@ -214,8 +214,8 @@ The design asks for every template, and the last primers cover only a few. `subs
 of each size, and the plot shows what each added primer brings (the first ten sizes; the later primers add little):
 
 ```{r subsets, fig.height = 4}
-subsets <- quiet(subset_primer_set(checked, templates, k = 1))
-quiet(plot_primer_subsets(subsets[1:10], templates))
+subsets <- subset_primer_set(checked, templates, k = 1)
+plot_primer_subsets(subsets[1:10], templates)
 ```
 
 ```{r curve}
@@ -245,7 +245,7 @@ Where in FR1 do the primers bind? The plot is of the sample of 2,000 templates, 
 19,464 templates is slow:
 
 ```{r binding, fig.height = 4}
-sample_checked <- quiet(check_constraints(primers, check_sample, settings))
+sample_checked <- check_constraints(primers, check_sample, settings)
 plot_primer_binding_regions(sample_checked, check_sample)
 ```
 

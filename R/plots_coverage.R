@@ -259,7 +259,7 @@ covers_nothing <- function(primers) {
         nothing <- !any(!is.na(x) & nzchar(x))
     }
     if (nothing) {
-        message("No primer covers a template with these settings, ",
+        say("No primer covers a template with these settings, ",
             "so there is nothing to plot. Check the allowed binding region ",
             "and the number of allowed mismatches.")
     }

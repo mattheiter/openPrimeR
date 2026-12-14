@@ -486,6 +486,12 @@ read_templates_csv <- function(fname) {
 read_templates_single <- function(template.file, hdr.structure = NULL, delim = NULL, id.column = NULL, 
                            rm.keywords = NULL, remove.duplicates = FALSE, fw.region = NULL, 
                            rev.region = NULL, gap.character = "-", run = NULL) {
+    if (!file.exists(template.file)) {
+        stop("The template file '", template.file, "' does not exist",
+            if (!startsWith(template.file, "/")) paste0(" (working directory: ",
+                getwd(), ")"), ". Check the path; example files are found ",
+            "with example_file().", call. = FALSE)
+    }
     template.df <- try(read_templates_fasta(template.file, hdr.structure, 
                        delim, id.column, rm.keywords, remove.duplicates, 
                        fw.region, rev.region, gap.character, run), silent = TRUE)
@@ -526,6 +532,15 @@ read_templates_single <- function(template.file, hdr.structure = NULL, delim = N
             new.IDs <- paste0(ID,  "_", seq_along(idx))
             template.df$ID[idx] <- new.IDs
         }
+        listed <- paste(utils::head(non.unique.IDs, 5), collapse = ", ")
+        if (length(non.unique.IDs) > 5) {
+            listed <- paste0(listed, " and ", length(non.unique.IDs) - 5,
+                " more")
+        }
+        message(length(non.unique.IDs), " template IDs occur more than ",
+            "once (", listed, ") and were renamed with the suffixes _1, _2, ...: ",
+            "use the new IDs in region tables and other files that name ",
+            "templates.")
     }
     return(template.df)
 }
