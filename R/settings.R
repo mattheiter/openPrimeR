@@ -144,6 +144,28 @@ fix_constraint_boundaries <- function(constraints, constraint.limits, fix.limit 
 }
 
 setMethod("show", "DesignSettings", function(object) {
+    print_settings(object)
+})
+
+#' Prints Design Settings
+#'
+#' Shows the constraints, the PCR conditions and the options everybody sets
+#' (mismatches, region definition, amplicon, annealing temperature,
+#' \code{min_bound}). The tuning options of the design are one line, and all of
+#' them with \code{full = TRUE}.
+#'
+#' @param x A \code{DesignSettings} object.
+#' @param full Whether to show every option with its value.
+#' @param ... Not used.
+#' @return \code{x}, invisibly.
+#' @keywords internal
+#' @export
+print.DesignSettings <- function(x, full = FALSE, ...) {
+    print_settings(x, full)
+    invisible(x)
+}
+
+print_settings <- function(object, full = FALSE) {
     con.tab <- create_constraint_table(constraints(object), 
                                        constraintLimits(object))
     # raw constraint name output: users should know the identifiers that are correct from the output.
@@ -160,26 +182,49 @@ setMethod("show", "DesignSettings", function(object) {
     opt.result <- list("Active" = opt.tab, "Inactive" = inactive.options)
     out <- list("Constraints" = con.result, "Coverage Constraints" = cvg.con.result,
                 "PCR conditions" = PCR.result, "Options" = opt.result)
-    print_settings_sections(out)
+    print_settings_sections(out, full, object)
     invisible(object)
-})
+}
 
 # The sections of a settings print: a heading, the active entries as a table
 # and the names of the inactive ones.
-print_settings_sections <- function(sections) {
+print_settings_sections <- function(sections, full = FALSE, settings = NULL) {
     cat("Design settings\n")
+    basic <- c("allowed_mismatches", "allowed_region_definition",
+        "amplicon_min", "amplicon_max", "min_bound")
     for (name in names(sections)) {
         cat("\n", name, "\n", strrep("-", nchar(name)), "\n", sep = "")
         active <- sections[[name]]$Active
         # entries that no calculation uses are not worth showing
         unused <- c("use_taq_polymerase", "cycles", "stop_codon",
-            "substitution")
+            "substitution", "set_gamma")
         first <- if (is.null(active)) NULL else active[[1]]
         active <- active[!first %in% unused, , drop = FALSE]
+        advanced <- NULL
+        if (name == "Options" && !full && !is.null(active)) {
+            # the options that everybody sets; the tuning values in one line
+            shown <- active[[1]] %in% basic
+            advanced <- as.character(active[[1]][!shown])
+            active <- active[shown, , drop = FALSE]
+        }
         if (is.null(active) || nrow(active) == 0) {
             cat("none active\n")
         } else {
             print.data.frame(active, row.names = FALSE, right = FALSE)
+        }
+        if (length(advanced) > 0) {
+            cat(strwrap(paste0("Advanced (", length(advanced), "): ",
+                paste(advanced, collapse = ", "),
+                "; the values: print(x, full = TRUE)"), exdent = 2),
+                sep = "\n")
+        }
+        if (name == "Constraints") {
+            cat("Target range: what the design aims at; limit range: the ",
+                "widest range in which a primer is still accepted; NA: no ",
+                "bound.\n", sep = "")
+        }
+        if (name == "PCR conditions" && !is.null(settings)) {
+            cat(annealing_text(settings), "\n", sep = "")
         }
         inactive <- sections[[name]]$Inactive
         if (length(inactive) > 0) {
@@ -189,6 +234,24 @@ print_settings_sections <- function(sections) {
     cat("\nChange with constraints(x), constraintLimits(x), PCR(x), ",
         "conOptions(x), cvg_constraints(x).\n", sep = "")
     invisible(sections)
+}
+
+# The annealing temperature that applies: the one in the PCR conditions, else
+# 5 degrees Celsius below the lower end of the melting temperature range.
+annealing_text <- function(settings) {
+    given <- suppressWarnings(as.numeric(PCR(settings)$annealing_temp))
+    given <- given[!is.na(given)]
+    if (length(given) > 0) {
+        return(paste0("Annealing temperature: ", paste(given, collapse = ", "),
+            " C (set in the PCR conditions)"))
+    }
+    range <- constraints(settings)$melting_temp_range
+    if (is.null(range) || is.na(range["min"])) {
+        return("Annealing temperature: not set")
+    }
+    paste0("Annealing temperature: ", range[["min"]] - 5, " C (derived: 5 C ",
+        "below the lower end of melting_temp_range; set annealing_temp in ",
+        "the PCR conditions to change it)")
 }
 
 setMethod("initialize", "DesignSettings",

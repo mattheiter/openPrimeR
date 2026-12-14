@@ -144,3 +144,24 @@ test_that("PCR conditions are shown with units and entered in mol/l", {
     PCR(settings)$Mg_concentration <- 0.002
     expect_equal(PCR(settings)$Mg_concentration, 0.002)
 })
+
+test_that("the print of settings has a basic group and one line of advanced options", {
+    use_ippolito()
+    out <- capture.output(print(settings))
+    text <- paste(out, collapse = "\n")
+    expect_match(text, "allowed_mismatches")
+    expect_match(text, "Advanced \\(")
+    expect_no_match(text, "set_gamma")
+    expect_no_match(text, "lambda +0\\.3")
+    expect_lt(length(out), 60)
+    expect_match(text, "Annealing temperature: .* C \\(derived")
+    # all options with full = TRUE, still without the option that no
+    # calculation uses
+    full <- paste(capture.output(print(settings, full = TRUE)), collapse = "\n")
+    expect_match(full, "lambda +0\\.3")
+    expect_no_match(full, "set_gamma")
+    # a given annealing temperature is the one shown
+    PCR(settings)$annealing_temp <- 52
+    expect_match(paste(capture.output(print(settings)), collapse = "\n"),
+        "Annealing temperature: 52 C \\(set")
+})

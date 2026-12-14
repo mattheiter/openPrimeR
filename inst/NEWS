@@ -1,4 +1,9 @@
 ## Version 1.99.2
+- The print of design settings shows the options everybody sets (`allowed_mismatches`, `allowed_region_definition`,
+  `amplicon_min`, `amplicon_max`, `min_bound`) and lists the tuning options in one line; `print(settings, full = TRUE)`
+  shows all of them with their values. It says what the target and limit ranges mean and shows the annealing
+  temperature that applies, also when it is derived from the melting temperature range. `set_gamma`, which no
+  calculation uses, is no longer shown. Only the print changed.
 - Fewer messages, and only those that apply: evaluate_set() checks the templates only for the directions of the primers
   (a set of forward primers no longer gets findings on the reverse ends), and a finding on the reading frame that the
   template check has reported is not repeated by the evaluation. The option `openPrimeR.verbose = FALSE` silences the
