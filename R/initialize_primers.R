@@ -200,19 +200,20 @@ create_initial_primer_set <- function(template.df, primer.lengths, mode.directio
 #' @examples
 #' 
 #' data(Ippolito)
-#' # Naive primer initialization
+#' # Candidate primers of 18 bases in the binding regions
 #' init.primers <- get_initial_primers("InitialPrimers", template.df, 
-#'                          c(18,18), "fw", init.algo = "naive")
-#' # Tree-based primer initialization (requires MAFFT)
-#' if (nzchar(Sys.which("mafft"))) {
-#'     init.primers <- get_initial_primers("InitialPrimers", template.df, 
-#'                          c(18,18), "fw", init.algo = "tree")
-#' }
+#'                          c(18,18), "fw")
 get_initial_primers <- function(sample, template.df, primer.lengths, 
     mode.directionality = c("fw", "rev"), allowed.region.definition = c("within", "any"), 
     init.algo = c("naive", "tree"), max.degen = 16, conservation = 1.0, updateProgress = NULL,
     cluster.mismatches = 2) {
     deprecate_progress(updateProgress)
+    for (name in c("init.algo", "conservation")) {
+        if (!do.call(missing, list(as.name(name)))) {
+            deprecate_v2(paste0("The argument '", name, "'"),
+                "It has no effect.")
+        }
+    }
     if (length(init.algo) == 0) {
         stop("Please supply the 'init.algo' arg.")
     }

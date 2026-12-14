@@ -64,9 +64,11 @@ test_that("an impossible design ends with a report, not a loop", {
 test_that("diagnostic files are no longer written", {
     data(Ippolito)
     template.df <- leader_templates(template.df)
-    expect_message(
+    where <- tempfile()
+    expect_warning(suppressMessages(
         design_primers(template.df[1:5, ], "fw", settings,
-            cur.results.loc = tempfile()), "no longer used")
+            cur.results.loc = where)), "has no effect")
+    expect_false(file.exists(where))
 })
 
 test_that("melting windows have the width of the allowed spread", {

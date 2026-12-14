@@ -154,7 +154,7 @@ NULL
 #' against the number of primers contained in each set.
 #' The penalties are computed using \code{\link{score_primers}}
 #' where more information is provided on how to set \code{alpha}.}
-#' \item{\code{plot_primer_subsets}}{(Deprecated) Visualizes the coverage of
+#' \item{\code{plot_primer_subsets}}{Visualizes the coverage of
 #' optimized primer subsets.}
 #' \item{\code{plot_primer}}{Visualizes the binding positions of every primer
 #' relative to
@@ -166,7 +166,7 @@ NULL
 #' \item{\code{plot_constraint}}{Shows the distribution of the primer
 #' properties.
 #' The current constraint settings are indicated with dashed lines.}
-#' \item{\code{plot_constraint_fulfillment}}{(Deprecated) Visualizes which
+#' \item{\code{plot_constraint_fulfillment}}{Visualizes which
 #' primers pass the constraints and which break them, with the distance past
 #' the limit for failed ones. For a list of primer sets, it shows the share of
 #' primers that pass each constraint in every set. The column "Amplifies
@@ -304,10 +304,8 @@ NULL
 #' similar substrings where that covers more templates. \code{"naive"} and
 #' \code{"tree"} are accepted
 #' for compatibility; \code{"tree"} gives a message and does not use MAFFT.
-#' @param opti.algo The algorithm to be used for solving the primer set covering
-#' problem.
-#' A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
-#' and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".
+#' @param opti.algo Deprecated: only the greedy optimizer exists, which solves
+#' the set cover problem. \code{"ILP"} also uses it.
 #' @param required.cvg The desired ratio of of covered template sequences.
 #' If the target coverage ratio cannot be reached, the best set that was found
 #' is returned together with a report; no constraint is relaxed.
@@ -325,7 +323,7 @@ NULL
 #' variants of an ambiguous primer. The default setting is \code{16}, which
 #' means
 #' that at most 4 maximally degenerate positions are allowed per primer.
-#' @param conservation No longer used; kept for compatibility.
+#' @param conservation Deprecated: it has no effect.
 #' @param cluster.mismatches Windows of the binding regions within this many
 #' mismatches of each
 #' other are merged into degenerate candidates (0 to 4, default \code{2});
@@ -335,9 +333,7 @@ NULL
 #' setting is
 #' \code{NULL}, which means that the run identifier provided in
 #' \code{template.df} is used.
-#' @param cur.results.loc Directory for storing the results of the primer design
-#' procedure.
-#' The default setting is \code{NULL} such that no output is stored.
+#' @param cur.results.loc Deprecated: the design writes no files.
 #' @param primer.df An optional \code{Primers} object. If an evaluated
 #' \code{primer.df} is provided,
 #' the primer design procedure only optimizes \code{primer.df} and does not
@@ -462,9 +458,7 @@ NULL
 #' \code{NULL} such that all all covered templates are considered.
 #' @param identifier An identifier for storing the primer set. By default,
 #' \code{identifier} is set to  \code{NULL}.
-#' @param cur.results.loc Directory for storing the results. By default,
-#' \code{cur.results.loc} is set to \code{NULL}, which means that
-#' no results are stored.
+#' @param cur.results.loc Deprecated: no results are stored.
 #'
 #' @note Please note that some constraint computations
 #' may require the installation of additional programs; for more information

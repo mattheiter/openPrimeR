@@ -1,4 +1,12 @@
 ## Version 1.99.2
+- Deprecation notices say what the schedule is: deprecated in openPrimeR 2.0.0, defunct in the next Bioconductor
+  release (before: "removed in openPrimeR 2", which is this release). The arguments `init.algo`, `conservation`,
+  `cur.results.loc` and `opti.algo` of design_primers(), `init.algo` and `conservation` of get_initial_primers() and
+  `cur.results.loc` of subset_primer_set() give a notice if they are given; they have no effect.
+  `help("openPrimeR-deprecated")` lists the old object names of the data sets and the argument names of primers and
+  templates as announced changes.
+- plot_constraint_fulfillment() and plot_primer_subsets() are not deprecated any more: both were redesigned after they had
+  been deprecated, and compare_designs() and the vignettes use them.
 - The print of the settings shows the PCR concentrations in the units that setup_wizard() asks for (mM, nM), where they
   were mol/l without a unit. `PCR(x)$Mg_concentration <- 2`, which is 2 mol/l and not 2 mM, gives a warning that names the
   unit and the usual range; the same for the other concentrations and for an annealing temperature outside 30 to 80 C.

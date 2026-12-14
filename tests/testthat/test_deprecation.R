@@ -1,6 +1,6 @@
 context("Deprecation notices")
 
-notice <- "is deprecated and will be removed in openPrimeR 2"
+notice <- "is deprecated in openPrimeR 2.0.0"
 shipped <- function(name) {
     system.file("extdata", "settings", name, package = "openPrimeR")
 }
@@ -29,16 +29,52 @@ test_that("deprecated functions warn once", {
         function() primer_significance(primer.df),
         function() plot_penalty_vs_set_size(primer.data[1:2], settings),
         function() plot_primer_cvg(primer.df, template.df),
-        function() plot_primer_subsets(list(primer.df), template.df),
-        function() plot_constraint_fulfillment(primer.df, settings),
-        function() plot_constraint_fulfillment(primer.data[1:2], settings,
-            plot.p.vals = TRUE),
         function() plot_constraint_deviation(primer.df, settings),
         function() plot_cvg_constraints(primer.df, settings),
         function() plot_primer(primer.df[1, ], template.df))
     for (call in calls) {
         expect_length(notices(call()), 1)
     }
+})
+
+test_that("the plots that were redesigned are not deprecated", {
+    data(Ippolito)
+    primers <- evaluated(primer.df, template.df, settings)
+    expect_length(notices(plot_primer_subsets(
+        list(primers), template.df)), 0)
+    expect_length(notices(plot_constraint_fulfillment(primers, settings)), 0)
+})
+
+test_that("the notice names the release and the schedule", {
+    data(Ippolito)
+    done <- evaluated(primer.df, template.df, settings)
+    text <- notices(plot_primer(done[1, ], template.df))
+    expect_match(text, "deprecated in openPrimeR 2.0.0 and will be defunct",
+        fixed = TRUE)
+    expect_false(grepl("removed in openPrimeR 2", text, fixed = TRUE))
+})
+
+test_that("arguments without an effect give a notice if they are given", {
+    data(Ippolito)
+    templates <- assign_binding_regions(template.df[1:10, ],
+        regions = c(1, 60), expressed.fw = FALSE)
+    design <- function(...) {
+        suppressMessages(design_primers(
+            templates, "fw", settings, max.degen = 1, off.target = FALSE,
+            ...))
+    }
+    expect_length(notices(design()), 0)
+    for (argument in list(list(init.algo = "naive"), list(conservation = 1),
+        list(cur.results.loc = tempdir()), list(opti.algo = "Greedy"))) {
+        expect_length(notices(do.call(design, argument)), 1)
+    }
+    expect_length(notices(get_initial_primers("x", templates, c(18, 18),
+        "fw", conservation = 1)), 1)
+    expect_length(notices(get_initial_primers("x", templates, c(18, 18),
+        "fw")), 0)
+    done <- evaluated(primer.df, template.df, settings)
+    expect_length(notices(subset_primer_set(done, template.df,
+        cur.results.loc = tempfile())), 1)
 })
 
 test_that("deprecated arguments warn", {

@@ -227,6 +227,10 @@ primer_coverage_for_groups <- function(primer.df, template.df, groups) {
 #' primer.subsets <- subset_primer_set(primer.df, template.df, k = 3)
 subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     identifier = NULL, cur.results.loc = NULL) {
+    if (length(cur.results.loc) != 0) {
+        deprecate_v2("The argument 'cur.results.loc'",
+            "The subsets are not written to disk; use the result.")
+    }
     if (k <= 0) {
         stop("k has to be positive ...")
     }

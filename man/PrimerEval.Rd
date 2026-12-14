@@ -126,9 +126,7 @@ coverage should be determined. By default, \code{groups} is set to
 \item{identifier}{An identifier for storing the primer set. By default,
 \code{identifier} is set to  \code{NULL}.}
 
-\item{cur.results.loc}{Directory for storing the results. By default,
-\code{cur.results.loc} is set to \code{NULL}, which means that
-no results are stored.}
+\item{cur.results.loc}{Deprecated: no results are stored.}
 }
 \value{
 \code{check_restriction_sites} returns a data frame 
@@ -228,10 +226,6 @@ may require the installation of additional programs; for more information
 please view the documentation of \code{\link{DesignSettings}}.
 }
 \examples{
-
-data(Ippolito)
-# Check the first primer for restriction sites with respect to the first 10 templates
-site.df <- check_restriction_sites(primer.df[1,], template.df[1:10])
 
 data(Ippolito)
 settings.xml <- example_file("C_Taq_PCR_high_stringency.xml")

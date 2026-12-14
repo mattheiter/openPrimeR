@@ -101,7 +101,7 @@
 #' constraints(settings)$primer_length <- c("min" = 18, "max" = 18)
 #' constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
 #' # Design only forward primers using a greedy algorithm
-#' optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings, init.algo = "naive")
+#' optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings)
 #'
 #' # Forward primers for the mouse IGHV leaders.
 #' # The leader is replaced by the vector, so the primers may bind anywhere in it.
@@ -126,6 +126,17 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      check = getOption("openPrimeR.check", "warn"),
      repair.off.target = NULL) {
     deprecate_progress(updateProgress)
+    unused <- c(init.algo = !missing(init.algo),
+        conservation = !missing(conservation),
+        cur.results.loc = length(cur.results.loc) != 0)
+    for (name in names(unused)[unused]) {
+        deprecate_v2(paste0("The argument '", name, "'"),
+            "It has no effect.")
+    }
+    if (!missing(opti.algo) && !identical(opti.algo, "ILP")) {
+        deprecate_v2("The argument 'opti.algo'",
+            "Only the greedy optimizer exists.")
+    }
     # never allow any binding outside the target region for designing
     init.algo <- match.arg(init.algo)
 
@@ -216,10 +227,6 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     }
     if (length(primer.df) != 0 && !is(primer.df, "Primers")) {
         stop("primer.df is not a Primers object.")
-    }
-    if (length(cur.results.loc) != 0) {
-        message("'cur.results.loc' is no longer used: the design writes no ",
-            "diagnostic files; the report is part of the result.")
     }
     # design on the core: hard limits, penalties, greedy selection with local
     # search; no relaxation of constraints

@@ -225,7 +225,7 @@ the input primer sets
 against the number of primers contained in each set.
 The penalties are computed using \code{\link{score_primers}}
 where more information is provided on how to set \code{alpha}.}
-\item{\code{plot_primer_subsets}}{(Deprecated) Visualizes the coverage of
+\item{\code{plot_primer_subsets}}{Visualizes the coverage of
 optimized primer subsets.}
 \item{\code{plot_primer}}{Visualizes the binding positions of every primer
 relative to
@@ -237,7 +237,7 @@ are covered by individual primers.}
 \item{\code{plot_constraint}}{Shows the distribution of the primer
 properties.
 The current constraint settings are indicated with dashed lines.}
-\item{\code{plot_constraint_fulfillment}}{(Deprecated) Visualizes which
+\item{\code{plot_constraint_fulfillment}}{Visualizes which
 primers pass the constraints and which break them, with the distance past
 the limit for failed ones. For a list of primer sets, it shows the share of
 primers that pass each constraint in every set. The column "Amplifies
@@ -310,44 +310,15 @@ primer.data <- Map(check_constraints, primer.data[1:5], template.data,
                    MoreArgs = list(settings = settings))
 p <- plot_cvg_vs_set_size(primer.data, template.data)
 
-# Plot of individual primer binding positions
-data(Ippolito)
-primer.df <- check_constraints(primer.df, template.df, settings)
-p <- plot_primer(primer.df[1,], template.df[1:30,])
-
 # Visualize the template coverage of a single primer set
 data(Ippolito)
 primer.df <- check_constraints(primer.df, template.df, settings)
 p.cvg <- plot_template_cvg(primer.df, template.df)
-# Stratify by allowed mismatches:
-p.mm.cvg <- plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
 # Compare the coverage of multiple primer sets
 data(Comparison)
 template.data <- template.data[1:5]
 primer.data <- Map(check_constraints, primer.data[1:5], template.data,
                    MoreArgs = list(settings = settings))
 p.cmp.cvg <- plot_template_cvg(primer.data[1:2], template.data[1:2])
-# Stratify by allowed mismatches:
-p.cmp.cvg.mm <- plot_template_cvg(primer.data[1:2], template.data[1:2], 
-                                 per.mismatch = TRUE)
-
-data(Ippolito)
-# Select binding regions for every group of templates and plot:
-template.df <- select_regions_by_conservation(template.df, win.len = 30)
-if (length(template.df) != 0) {
-    p1 <- plot_conservation(
-        attr(template.df, "entropies"),
-        attr(template.df, "alignments"), template.df
-    )
-}
-# Select binding regions for all templates and plot:
-data(Ippolito)
-template.df <- select_regions_by_conservation(template.df, by.group = FALSE)
-if (length(template.df) != 0) {
-    p2 <- plot_conservation(
-        attr(template.df, "entropies"),
-        attr(template.df, "alignments"), template.df
-    )
-}
 }
 \concept{templates}

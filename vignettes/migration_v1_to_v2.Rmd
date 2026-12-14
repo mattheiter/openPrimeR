@@ -53,12 +53,19 @@ conOptions(settings)$amino_acid_rule <- 0
 
 * **Deprecated functions.** `runTutorial` (use the vignettes), `primer_significance`, `check_restriction_sites` (no
   replacement), `score_conservation`, `select_regions_by_conservation` and `plot_conservation` (use
-  `suggest_binding_regions`), and the plots `plot_penalty_vs_set_size`, `plot_primer_cvg`, `plot_primer_subsets`,
-  `plot_constraint_fulfillment`, `plot_constraint_deviation` and `plot_cvg_constraints`, which the other views replace.
+  `suggest_binding_regions`), and the plots `plot_penalty_vs_set_size`, `plot_primer_cvg`, `plot_constraint_deviation`
+  and `plot_cvg_constraints`, which the other views replace. `plot_primer_subsets()` and
+  `plot_constraint_fulfillment()` stay.
+* **The schedule.** What is deprecated in 2.0.0 (Bioconductor 3.25) becomes defunct, an error, in the next release of
+  Bioconductor, and is removed in the one after. Change scripts now: the notice names the replacement.
 * **Deprecated arguments.** `opti.algo = "ILP"` (the greedy optimizer runs), `primer.length` and
   `optimize.region = TRUE` of `assign_binding_regions`, `for.shiny`, `frontend`, `updateProgress` (the callback of the Shiny frontend, which is no longer maintained) and
-  `merge.ambig = "merge"`.
-  `init.algo = "tree"` is accepted and runs the single workflow; `conservation` has no effect.
+  `merge.ambig = "merge"`, and the arguments `init.algo`, `conservation`, `cur.results.loc` and
+  `opti.algo`, which have no effect (`init.algo = "tree"` runs the single workflow).
+* **Announced for later.** The data sets `Ippolito`, `Tiller`, `Comparison` and `RefCoverage` create the objects
+  `template.df`, `primer.df`, `settings` and `primer.data`, which overwrite each other and yours. Use the object named
+  like the data set; the old names go in a later release. The names and the order of the arguments for primers and
+  templates (`get_comparison_table()` takes the templates first) will be made the same in all functions.
 * **Removed.** The coverage model, the efficiency constraints and the computed specificity, with their settings
   entries. A settings file that names them loads, leaves them out and says so. The off-target check of a primer set
   takes the place of the specificity.

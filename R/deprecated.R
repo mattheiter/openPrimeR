@@ -1,6 +1,7 @@
 # Notices for what changes in openPrimeR 2.
 
-.v2.notice <- "is deprecated and will be removed in openPrimeR 2."
+.v2.notice <- paste("is deprecated in openPrimeR 2.0.0 and will be defunct in",
+    "the next Bioconductor release.")
 
 #' Warns About a Deprecated Function, Argument or Setting.
 #'
@@ -164,7 +165,9 @@ note_changed_settings <- function(filename, con.setting) {
 #' Deprecated Functions, Arguments and Settings.
 #'
 #' openPrimeR 2 is a rewrite of the computations of the package. The
-#' following still works in this version but will be removed.
+#' following still works in this version, with a notice. It is deprecated in
+#' openPrimeR 2.0.0 (Bioconductor 3.25), becomes defunct (an error) in the next
+#' release of Bioconductor and is removed in the one after.
 #'
 #' @section Functions:
 #' \itemize{
@@ -172,10 +175,10 @@ note_changed_settings <- function(filename, con.setting) {
 #' \item \code{primer_significance}: no replacement.
 #' \item \code{check_restriction_sites}: no replacement. Designed primers carry
 #' no adapters, and the check needs the package \code{pwalign}.
-#' \item \code{plot_penalty_vs_set_size}, \code{plot_primer_cvg},
-#' \code{plot_primer_subsets}, \code{plot_constraint_fulfillment} and
+#' \item \code{plot_penalty_vs_set_size}, \code{plot_primer_cvg} and
 #' \code{plot_cvg_constraints}: openPrimeR 2 merges these plots into fewer
-#' views.
+#' views. (\code{plot_primer_subsets} and \code{plot_constraint_fulfillment}
+#' stay.)
 #' \item \code{plot_constraint_deviation}: use
 #' \code{plot_constraint_fulfillment} (it shades the failed tiles by the
 #' distance past the limit) and \code{plot_constraint}.
@@ -196,9 +199,30 @@ note_changed_settings <- function(filename, con.setting) {
 #' \code{design_primers}, \code{get_initial_primers} and \code{read_primers}
 #' (a callback of the Shiny frontend, which is no longer maintained).
 #' \item \code{merge.ambig = "merge"} of \code{read_primers}.
+#' \item \code{init.algo}, \code{conservation} and \code{cur.results.loc} of
+#' \code{design_primers}, \code{init.algo} and \code{conservation} of
+#' \code{get_initial_primers} and \code{cur.results.loc} of
+#' \code{subset_primer_set}: they have no effect. \code{opti.algo} of
+#' \code{design_primers}: only the greedy optimizer exists.
 #' \item \code{per.mismatch = TRUE} of \code{plot_template_cvg}: use
 #' \code{identity = TRUE}.
 #' }
+#'
+#' @section Data sets:
+#' The data sets \code{Ippolito}, \code{Tiller}, \code{Comparison} and
+#' \code{RefCoverage} create objects named \code{template.df},
+#' \code{primer.df}, \code{settings} and \code{primer.data} (the same names
+#' in several of them, so that loading one replaces the objects of another and
+#' your own). A data set cannot warn when it is loaded: use the object named
+#' like the data set, \code{Ippolito$templates} for example. The old names stay
+#' for openPrimeR 2.0.0 and are removed after that.
+#'
+#' @section Argument names and the order of arguments:
+#' Primers are \code{primer.df}, \code{primers} or \code{primer.data} and
+#' templates \code{template.df}, \code{templates} or \code{template.data},
+#' depending on the function, and \code{get_comparison_table()} takes the
+#' templates first. A later release uses one name and one order and keeps the
+#' old names working for one release with a notice.
 #'
 #' @section Saved objects:
 #' Primers, templates and settings saved with version 1 load and work.

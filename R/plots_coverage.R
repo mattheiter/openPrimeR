@@ -523,7 +523,6 @@ subsets_are_pairs <- function(primer.subsets) {
 #' @export
 plot_primer_subsets <- function(primer.subsets, template.df, required.cvg = 1) {
     require_packages("ggplot2", "plotting")
-    deprecate_v2("'plot_primer_subsets'", "openPrimeR 2 merges this plot into other views.")
                             
     if (length(primer.subsets) == 0) {
         return(NULL)
@@ -655,12 +654,6 @@ primer_plot_table <- function(plot.data) {
 #' @aliases plot_primer
 #' @return \code{plot_primer} plots the primer binding sites in the templates.
 #' @export
-#' @examples
-#' 
-#' # Plot of individual primer binding positions
-#' data(Ippolito)
-#' primer.df <- check_constraints(primer.df, template.df, settings)
-#' p <- plot_primer(primer.df[1,], template.df[1:30,])
 plot_primer <- function(primer.df, template.df, identifier = NULL, 
                         relation = c("fw", "rev"), 
                         region.names = c("Binding region", "Amplification region")) {
@@ -793,17 +786,12 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
 #' data(Ippolito)
 #' primer.df <- check_constraints(primer.df, template.df, settings)
 #' p.cvg <- plot_template_cvg(primer.df, template.df)
-#' # Stratify by allowed mismatches:
-#' p.mm.cvg <- plot_template_cvg(primer.df, template.df, per.mismatch = TRUE)
 #' # Compare the coverage of multiple primer sets
 #' data(Comparison)
 #' template.data <- template.data[1:5]
 #' primer.data <- Map(check_constraints, primer.data[1:5], template.data,
 #'                    MoreArgs = list(settings = settings))
 #' p.cmp.cvg <- plot_template_cvg(primer.data[1:2], template.data[1:2])
-#' # Stratify by allowed mismatches:
-#' p.cmp.cvg.mm <- plot_template_cvg(primer.data[1:2], template.data[1:2], 
-#'                                  per.mismatch = TRUE)
 setGeneric("plot_template_cvg", 
     function(primers, templates, per.mismatch = FALSE, ...) {
         if (isTRUE(per.mismatch)) {

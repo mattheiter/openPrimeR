@@ -572,11 +572,6 @@ write_templates <- function(template.df, fname, ftype = NULL) {
 #' @export
 #' @note \code{score_conservation} requires the MAFFT software
 #' for multiple alignments (http://mafft.cbrc.jp/alignment/software/).
-#' @examples
-#' data(Ippolito)
-#' if (nzchar(Sys.which("mafft"))) {
-#'     entropy.data <- score_conservation(template.df, gap.char = "-", win.len = 18, by.group = TRUE)
-#' }
 score_conservation <- function(template.df, gap.char = "-",
                                win.len = 30, by.group = TRUE) {
     deprecate_v2(
@@ -655,26 +650,6 @@ detect_gap_columns <- function(bins, gap.cutoff = 0.95, gap.char = "-") {
 #' @export
 #' @note Computing the conservation scores for using \code{plot_conservation} requires
 #' the MAFFT software for multiple alignments (http://mafft.cbrc.jp/alignment/software/).
-#' @examples
-#'
-#' data(Ippolito)
-#' # Select binding regions for every group of templates and plot:
-#' template.df <- select_regions_by_conservation(template.df, win.len = 30)
-#' if (length(template.df) != 0) {
-#'     p1 <- plot_conservation(
-#'         attr(template.df, "entropies"),
-#'         attr(template.df, "alignments"), template.df
-#'     )
-#' }
-#' # Select binding regions for all templates and plot:
-#' data(Ippolito)
-#' template.df <- select_regions_by_conservation(template.df, by.group = FALSE)
-#' if (length(template.df) != 0) {
-#'     p2 <- plot_conservation(
-#'         attr(template.df, "entropies"),
-#'         attr(template.df, "alignments"), template.df
-#'     )
-#' }
 plot_conservation <- function(entropy.df, alignments, template.df, gap.char = "-") {
     require_packages("ggplot2", "plotting")
     deprecate_v2(
@@ -916,9 +891,6 @@ update.binding.ranges.by.conservation <- function(template.df,
 #' @note \code{select_regions_by_conservation} requires the MAFFT software
 #' for multiple alignments
 #' (http://mafft.cbrc.jp/alignment/software/).
-#' @examples
-#' data(Ippolito)
-#' new.template.df <- select_regions_by_conservation(template.df)
 select_regions_by_conservation <- function(template.df,
                                            gap.char = "-",
                                            win.len = 30, by.group = TRUE,

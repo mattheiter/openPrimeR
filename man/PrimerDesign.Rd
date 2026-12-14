@@ -80,7 +80,7 @@ variants of an ambiguous primer. The default setting is \code{16}, which
 means
 that at most 4 maximally degenerate positions are allowed per primer.}
 
-\item{conservation}{No longer used; kept for compatibility.}
+\item{conservation}{Deprecated: it has no effect.}
 
 \item{updateProgress}{Deprecated: a progress callback of the Shiny frontend,
 which is no longer maintained. \code{NULL} by default.}
@@ -94,10 +94,8 @@ windows only. The merged primer has no degenerate last base.}
 \item{settings}{A \code{DesignSettings} object specifying the constraint
 settings for designing primers.}
 
-\item{opti.algo}{The algorithm to be used for solving the primer set covering
-problem.
-A greedy algorithm solves the set cover problem. \code{"ILP"} is deprecated
-and also uses the greedy algorithm. The default \code{opti.algo} is "Greedy".}
+\item{opti.algo}{Deprecated: only the greedy optimizer exists, which solves
+the set cover problem. \code{"ILP"} also uses it.}
 
 \item{required.cvg}{The desired ratio of of covered template sequences.
 If the target coverage ratio cannot be reached, the best set that was found
@@ -118,9 +116,7 @@ setting is
 \code{NULL}, which means that the run identifier provided in
 \code{template.df} is used.}
 
-\item{cur.results.loc}{Directory for storing the results of the primer design
-procedure.
-The default setting is \code{NULL} such that no output is stored.}
+\item{cur.results.loc}{Deprecated: the design writes no files.}
 
 \item{primer.df}{An optional \code{Primers} object. If an evaluated
 \code{primer.df} is provided,
@@ -248,14 +244,9 @@ information.
 \examples{
 
 data(Ippolito)
-# Naive primer initialization
+# Candidate primers of 18 bases in the binding regions
 init.primers <- get_initial_primers("InitialPrimers", template.df, 
-                         c(18,18), "fw", init.algo = "naive")
-# Tree-based primer initialization (requires MAFFT)
-if (nzchar(Sys.which("mafft"))) {
-    init.primers <- get_initial_primers("InitialPrimers", template.df, 
-                         c(18,18), "fw", init.algo = "tree")
-}
+                         c(18,18), "fw")
 
 # Define PCR settings and primer criteria
 data(Ippolito)
@@ -263,7 +254,7 @@ data(Ippolito)
 constraints(settings)$primer_length <- c("min" = 18, "max" = 18)
 constraints(settings) <- constraints(settings)[c("primer_length", "primer_coverage")]
 # Design only forward primers using a greedy algorithm
-optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings, init.algo = "naive")
+optimal.primers.greedy <- design_primers(template.df[1:2,], "both", settings)
 
 # Forward primers for the mouse IGHV leaders.
 # The leader is replaced by the vector, so the primers may bind anywhere in it.

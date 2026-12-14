@@ -206,8 +206,6 @@ for multiple alignments
 (http://mafft.cbrc.jp/alignment/software/).
 }
 \examples{
-data(Ippolito)
-new.template.df <- select_regions_by_conservation(template.df)
 
 # Annotate the coverage of the templates
 data(Ippolito)

@@ -453,7 +453,6 @@ setMethod("plot_constraint",
 setGeneric("plot_constraint_fulfillment", 
     function(primers, settings, active.constraints = names(constraints(settings)), 
              plot.p.vals = FALSE, ...) {
-        deprecate_v2("'plot_constraint_fulfillment'", "openPrimeR 2 merges this plot into other views.")
         standardGeneric("plot_constraint_fulfillment")
 })
 #' Deviation of Every Primer and Constraint

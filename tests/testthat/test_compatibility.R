@@ -1,6 +1,6 @@
 context("Objects saved with version 1")
 
-notice <- "is deprecated and will be removed in openPrimeR 2"
+notice <- "is deprecated in openPrimeR 2.0.0"
 
 test_that("the conservation functions are deprecated", {
     data(Ippolito, envir = environment())
