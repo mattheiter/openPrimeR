@@ -1,4 +1,9 @@
 ## Version 1.99.2
+- The main vignette is one path of about 2,400 words (before 6,100): load the templates, set the binding region, choose
+  the settings, design, check a set and write the report and the table for ordering. It uses `check_constraints()` with the
+  accessors and no function of version 1 (`get_cvg_ratio()`, `update_template_cvg()`, `get_cvg_stats()`, writing the
+  `Allowed_*` columns). The detail on the settings, the coverage, the constraints, filtering, the best subsets and the
+  comparison of sets moved to the new vignette 'Evaluating and comparing primer sets'.
 - Corrections in the documentation: `?design_primers` described the coverage with a cutoff of -11 kcal/mol (it is the
   share of the site that is bound at the annealing temperature), said that the constraints may be relaxed and gave 20
   primers for the mouse example (28); `?ConstraintOptions` gave the times of `exact_binding_energy` the wrong way round;

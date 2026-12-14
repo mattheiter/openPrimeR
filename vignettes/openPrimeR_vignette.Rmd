@@ -10,14 +10,16 @@ vignette: >
 ---
 
 ```{r vignette_options, echo = FALSE, message = FALSE, warning = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE,
+    warning = FALSE)
 library(openPrimeR)
+options(openPrimeR.verbose = FALSE)
 ggplot2::theme_set(ggplot2::theme_grey(base_size = 12)) 
 ```
 
 openPrimeR designs and checks a single multiplex PCR primer set that amplifies many divergent templates in one reaction. A multiplex PCR amplifies many targets at once, for example every V gene of an antibody repertoire. It needs a small set of primers that together bind all templates and do not bind each other.
 
-openPrimeR takes your template sequences and either checks an existing primer set or designs a new one. It scores how well each primer binds each template, allows degenerate bases, keeps the amino acid sequence of the region you want to express, and repairs primer dimers and unwanted products. For every template that a set does not cover, it tells you why. Antibody primer sets designed with openPrimeR v1 were tested experimentally (Kreer et al. 2020); version 2 is a new implementation that handles thousands of templates on a laptop and needs no external programs to evaluate or design. In the following, we introduce typical workflows for three application scenarios, namely designing primers, analyzing primers, and comparing primer sets.
+openPrimeR takes your template sequences and either checks an existing primer set or designs a new one. It scores how well each primer binds each template, allows degenerate bases, keeps the amino acid sequence of the region you want to express, and repairs primer dimers and unwanted products. For every template that a set does not cover, it tells you why. Antibody primer sets designed with openPrimeR v1 were tested experimentally (Kreer et al. 2020); version 2 is a new implementation that handles thousands of templates on a laptop and needs no external programs to evaluate or design. The following sections go through one path: load templates, set where the primers bind, choose settings, design, check and report.
 
 # Quick start
 
@@ -52,7 +54,7 @@ write_primers(result, "order.csv", compact = TRUE) # name, sequence, length, Tm
 create_report(result, "report.html")
 ```
 
-The following sections explain the steps. If you know openPrimeR 1, read the vignette [Migrating from openPrimeR 1 to openPrimeR 2](migration_v1_to_v2.html) first. For binding regions, see [Where the primers bind](binding_regions.html); for complete designs from the sequences of a database to a primer set, see the guides listed under [Want to learn more?](#want-to-learn-more).
+The following sections explain the steps. If you know openPrimeR 1, read the vignette [Migrating from openPrimeR 1 to openPrimeR 2](migration_v1_to_v2.html) first.
 
 # What openPrimeR answers
 
@@ -61,505 +63,135 @@ The following sections explain the steps. If you know openPrimeR 1, read the vig
 * **Which of several primer sets is best for a task?** Compare coverage, constraint fulfillment and binding region.
 * **How small can a set be while covering the templates?** Design a small set, or find the best subsets of an existing one.
 
-# Preliminaries
+Optional tools extend the package: [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305) aligns templates, and [Pandoc](http://pandoc.org) with the R packages rmarkdown and knitr writes HTML reports. A function that needs one of them stops with a message if it is missing. Binding is only checked within the templates that you provide, not in the rest of a genome or transcriptome.
 
-The thermodynamic constraints (melting temperatures, hairpins, dimers, annealing) are computed by openPrimeR itself, and no external program is needed to evaluate or design primers. Optional tools extend the package. Please make sure they are in your system's path if you need them:
+# 1. Templates and binding regions
 
-- [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305): For computing multiple sequence alignments of templates, for example to rank binding regions.
-- [Pandoc](http://pandoc.org) with the R packages rmarkdown and knitr: For creating HTML reports.
+Templates are read from a [FASTA](https://en.wikipedia.org/wiki/FASTA_format) file (or a CSV file with the columns `ID` and `Sequence`) with `read_templates()`. The headers of this file hold several fields separated by pipe symbols: accession, gene group, species and function. We name them with `hdr.structure` and `delim`, and take the group as the identifier with `id.column`. Only the `GROUP` annotation has an impact on the results, which are shown by group; without annotations, all templates belong to one group.
 
-A function that needs one of these tools stops with a message if it is missing. The package is fully functional without them, except for the features named above.
-
-Binding is only checked within the templates that you provide. Binding to other sequences, such as the rest of a genome or transcriptome, is not checked.
-
-# Loading data
-In order to design primers, we only need to load a set of template sequences and define the target binding regions. To analyze and compare the properties of existing primer sets, we also need to load one or multiple sets of primers. The following table summarizes the possible input data formats for each task:
-
-```{r loading_data_table, echo=FALSE, message=FALSE, warnings=FALSE, results='asis'}
-tabl <- "
-| Task             | Templates | Primers      | Input file format  |
-|------------------|-----------|--------------|--------------------|
-| Design primers   | &#10003;  |              | FASTA, CSV         |
-| Analyze primers  | &#10003;  | &#10003;     | FASTA, CSV         |
-| Compare primers  | &#10003;  | &#10003;     | FASTA, CSV         |
-"
-cat(tabl) # output the table in a format good for HTML/PDF/docx conversion
-```
-
-## Loading templates
-To load a set of template sequences, we simply input the path to a valid [FASTA](https://en.wikipedia.org/wiki/FASTA_format) file and use `read_templates()`. In the following code snippet, we store the path to a FASTA file that is provided with the package in `fasta.file`. This file contains the template sequences. In our case, we will load sequences of the human heavy chain immunoglobulin genes:
-
-```{r simple_load_templates, message = FALSE, warning = FALSE}
-# Specify a FASTA file containing the templates:
+```{r load_templates}
 fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
-# Load the template sequences from 'fasta.file'
-seq.df.simple <- read_templates(fasta.file)
-```
-
-Having loaded the template sequences successfully, we can investigate the structure of `seq.df.simple`, which is a `Templates` object. Since the `Templates` class is derived from `data.frame`, you can use it in the same was as any data frame. For example, we can retrieve the header of the first template sequence via
-
-```{r header_structure, message = FALSE, warning = FALSE}
-seq.df.simple$Header[1]
-```
-
-As you can see, the headers of the templates contain several pieces of information that are separated by pipe symbols (`|`), among others:
-
-* **Accession:** M99641
-* **IGH gene group information:** IGHV1-18\*01
-* **Species:** Homo sapiens
-* **Function:** F (functional)
-
-To load these annotations into the `Templates` object, we will now provide additional arguments to `read_templates()`. We are particularly interested in loading the group information as this information is important for interpreting the results later. In the next code snippet, we use the `hdr.structure` variable to annotate the meta-information that is provided by the headers of the FASTA file. Moreover, we provide the `delim` argument to `read_templates()` to specify that the pipe symbol is used to separated individual fields and supply the `id.column` argument to identify which field should be used as the identifier in the `Templates` object:
-
-```{r load_templates, message = FALSE, warning = FALSE}
 hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
 seq.df <- read_templates(fasta.file, hdr.structure, delim = "|", id.column = "GROUP")
+print(seq.df, n = 5)
 ```
 
-Since we have specified to load the accession, group, species, and function from the FASTA headers, we can now retrieve these values from `seq.df`. For example, for the first template we can retrieve the following information:
+The result is a `Templates` object, a data frame with a row for each template. It has no binding regions yet: where the primers may bind follows from what you want to express, so openPrimeR does not choose a region for you, and `design_primers()` stops as long as a region is missing. There are three ways to give it. They are described in the vignette [Where the primers bind](binding_regions.html), which also shows how to take the region from an annotation file or a motif:
 
-```{r loaded_header_structure, message = FALSE, warning = FALSE}
-# Show the loaded metadata for the first template
-c(seq.df$Accession[1], seq.df$Group[1], seq.df$Species[1], seq.df$Function[1])
-# Show the ID (group) of the first template
-seq.df$ID[1]
-```
-
-Note that only the `GROUP` annotation has an impact on the analysis in terms of visualizing the results later. The other fields can be set arbitrarily and do not have any impact. If there is no metadata that you wish to load, you can simply use the `read_templates()` call used to declare `seq.df.simple`. In this case, all templates are considered to belong to a single default group.
-
-The templates do not have binding regions yet: where the primers may bind follows from what you want to express, so openPrimeR does not choose a region for you. `design_primers()` stops as long as a region is missing.
-
-### The whole template is expressed
-If the product has to contain the complete template, no interval is needed. The forward primers start at the first base and the reverse primers end at the last base of each template:
-
-```{r assign_whole_gene, message = FALSE, warning = FALSE}
-template.df.gene <- assign_binding_regions(seq.df)
-```
-
-If the primers may bind in a part that is not expressed, such as a leader that your vector replaces, give that part as the binding region, in one of the following two ways.
-
-### Uniform binding regions
-To assign a uniform target binding region to all templates, you can specify positional intervals indicating the binding regions for forward and reverse primers. For forward primers, the interval is specified relative to the template 5' end, while for reverse primers, the interval is specified relative to the 3' end. In the following example, we set the binding region of forward primers (`fw`) to the first 50 template bases and to the last 40 bases for reverse primers (`rev`):
-
-```{r assign_uniform_binding, message = FALSE, warning = FALSE}
-template.df.uni <- assign_binding_regions(seq.df, regions = list(fw = c(1,50), rev = c(1,40)))
-```
-
-Note that we have supplied the interval [1,40] to allow binding in the last 40 bases of the templates for reverse primers. This is because the binding region for reverse primers is provided relative to the 3' end, while the binding region of forward primers is provided relative to the 5' end. In this way, the reverse binding region can be annotated independent of the length of individual templates.
-
-Let's verify the different binding regions for forward and reverse primers using the first template sequence: 
-
-```{r uniform_binding_regions, message = FALSE, warning = FALSE}
-# Show the new forward binding region (first 50 bases)
-template.df.uni$Allowed_fw[1]
-# Show the new reverse binding region (last 40 bases)
-template.df.uni$Allowed_rev[1]
-```
-
-### Individual binding regions
-Individual binding regions are described by a table with one row for each template and direction (see the vignette "Where the primers bind"). In this example, the packaged leader sequences give the region for each template: the leader is the first part of the template, so the forward binding region runs from the first base to the end of the leader. The leader FASTA file has the same IDs as the templates.
-
-```{r assign_individual_binding, message = FALSE, warning = FALSE}
+```{r assign_regions}
+# The whole template is expressed: primers start at the first base (forward)
+# and end at the last base (reverse)
+whole <- assign_binding_regions(seq.df)
+# The same interval for all templates: here the first 50 bases for forward
+# primers; for reverse primers the interval counts from the 3' end
+uniform <- assign_binding_regions(seq.df, regions = list(fw = c(1, 50)))
+# A table with one row per template and direction: here the packaged leaders
 l.fasta.file <- example_file("Homo_sapiens_IGH_functional_leader.fasta")
 leaders <- read_templates(l.fasta.file, hdr.structure, delim = "|", id.column = "GROUP")
 regions <- data.frame(template = leaders$ID, direction = "fw", start = 1L,
                       end = leaders$Sequence_Length, stringsAsFactors = FALSE)
 template.df <- assign_binding_regions(seq.df, regions = regions)
+print(template.df, n = 5)
 ```
 
-The binding regions for forward primers may now be different for each template. For example, the binding regions for the following two templates occur at different positions in the templates:
+The binding region of each template is in the columns `Allowed_Start_fw` and `Allowed_End_fw` (and `_rev`). We did not give a region for reverse primers, so there is none, which is fine as long as only forward primers are designed or evaluated.
 
-```{r assign_individual_binding_out, message = FALSE, warning = FALSE}
-# An example of two templates with different binding regions
-c(template.df$Allowed_Start_fw[1], template.df$Allowed_End_fw[1])
-c(template.df$Allowed_Start_fw[150], template.df$Allowed_End_fw[150])
+# 2. Settings
+
+The settings decide what a good primer is and what counts as coverage. openPrimeR supplies settings files for different applications, listed by `grep("^settings/", example_file(), value = TRUE)`, and `read_settings()` loads one. Printing the settings shows what everybody sets and the tuning options in one line:
+
+```{r load_settings}
+settings <- read_settings(example_file("A_Taq_PCR_design"))
+settings
 ```
 
-We did not give a region for reverse primers, so there is none. That is fine as long as only forward primers are designed or evaluated. The templates say which regions are set:
+Constraints, PCR conditions and options are read and changed with `constraints()`, `PCR()`, `conOptions()` and `cvg_constraints()`. For example, to allow at most 3 mismatches between a primer and a template, and to store the changed settings:
 
-```{r assign_individual_binding_example_rev, message = FALSE, warning = FALSE}
-template.df
-```
-
-## Loading and writing settings
-Before we can start an analysis, we need to define the analysis settings. openPrimeR supplies predefined XML files specifying default settings for different applications:
-
-```{r available_settings, message = FALSE, warning = FALSE}
-grep("^settings/", example_file(), value = TRUE)
-```
-
-In our case, we select the high-stringency primer design conditions for Taq polymerase and load the `DesignSettings` object with `read_settings()`:
-
-```{r load_settings, message = FALSE, warning = FALSE}
-settings.xml <- example_file("C_Taq_PCR_high_stringency.xml")
-settings <- read_settings(settings.xml)
-```
-
-You can use `str(settings)` to explore the structure of `settings`:
-
-```{r settings_slots, echo=FALSE, message=FALSE, warnings=FALSE, results='asis'}
-tabl <- "
-| Slot             | Getter/Setter |  Purpose |
-|------------------|---------------|----------|
-| `Input_Constraints` | `constraints()` | Desired values for primer properties |
-| `Input_Constraint_Boundaries` | `constraintLimits()`  | Limits for relaxing constraints during primer design |
-| `Coverage_Constraints` | `cvg_constraints()` | Constraints for estimating the coverage |
-| `PCR_conditions` | `PCR()`  | Experimental PCR conditions |
-| `constraint_settings` | `conOptions()` | Settings for evaluating the constraints |
-
-"
-cat(tabl) # output the table in a format good for HTML/PDF/docx conversion
-```
-
-Since the `settings` object contains all the relevant information for the analysis of primers, you should review and possibly customize the settings before starting an analysis. Note that free energies (binding, dimers, hairpins) are stated at 37 degrees Celsius, whatever the annealing temperature, and that a value of about -9 kcal/mol or lower marks a structure as stable as a binding event that counts as coverage; see the section 'Thermodynamic values' of `?ConstraintSettings`. Particularly make sure that the PCR conditions specified in the settings agree with your experimental conditions. For example, the PCR sodium ion concentration can be accessed via `PCR(settings)$Na_concentration`. Moreover, the coverage constraints decide which binding events count as coverage; a binding event counts if the primer is bound to half of the site or more at the annealing temperature (`annealing_temp` of the PCR conditions, or else 5 degrees Celsius below the lower end of `melting_temp_range`; `min_bound` of the options sets the share). For the purpose of this vignette, however, we will not apply any coverage constraints and instead stringently limit the number of mismatches between primers and templates:
-
-```{r cvg_constraint_setup, message = FALSE, warning = FALSE}
-# No constraints on primer coverage (not recommended!)
-cvg_constraints(settings) <- list()
-# Instead consider all primers binding with up to 3 mismatches to cover the corresponding templates
+```{r change_settings, eval = FALSE}
 conOptions(settings)$allowed_mismatches <- 3
+write_settings(settings, "my_settings.xml")   # read them again with read_settings()
 ```
 
-You should also make sure that the requirements physicochemical constraints for high-quality primers fulfill your expectations. For example, if we do not want to filter designed primers using the GC clamp criterion, we can remove the requirement for a GC clamp in the following way:
+Make sure that the PCR conditions agree with your experiment. The vignette [Evaluating and comparing primer sets](evaluating_primers.html) explains the settings in more detail, and `?DesignSettings` lists them all. If you do not give settings, the functions use the ones stored by `setup_wizard()`, or else the shipped settings, and say which.
 
-```{r change_settings1, message = FALSE, warning = FALSE}
-design.settings <- settings
-constraints(design.settings) <- constraints(design.settings)[!grepl(
-                            "gc_clamp", names(constraints(design.settings)))]
+# 3. Designing primers
+
+Since the loaded templates contain only the variable region of the human immunoglobulins and not the constant region, we design forward primers (`mode.directionality = "fw"`; the other choices are `"rev"` and `"both"`). To limit the runtime of the example we use the first 20 templates:
+
+```{r design_primers}
+optimal.primers <- design_primers(template.df[1:20, ], mode.directionality = "fw",
+                                  settings = settings)
+print(optimal.primers, n = 8)
 ```
 
-We may also want to design only primers of a specific length. To generate only primers of length 25, we could specify this via
+`optimal.primers$opti` is a `Primers` object with the designed set. The design does not relax constraints to reach a target. If the required coverage cannot be reached, the best set is returned together with a report. For each direction, `optimal.primers$report` states the number of candidates and how many were rejected by which limit, the size of the set and a lower bound for the number of primers that any set needs, the coverage by number of primers, the best subset of each smaller size, and which templates stay uncovered; `design_summary()` shows the numbers in one overview:
 
-```{r change_settings2, message = FALSE, warning = FALSE}
-constraints(design.settings)[["primer_length"]] <- c("min" = 25, "max" = 25)
-```
-
-For designing primers we may also want to prevent any mismatch binding. To implement this, we simply set
-
-```{r change_settings3, message = FALSE, warning = FALSE}
-conOptions(design.settings)[["allowed_mismatches"]] <- 0
-```
-
-For more possible customizations, please refer to the documentation of the settings class, which can be accessed via `?DesignSettings`. 
-
-Having customized the settings, we can store the modified settings to disk in the following way:
-
-```{r write_settings, message = FALSE, warning = FALSE, eval = FALSE}
-out.file <- tempfile("settings", fileext = ".xml")
-write_settings(design.settings, out.file)
-```
-
-The next time we want to perform an analysis, we can simply load the stored settings using the `read_settings` function using `out.file` as an argument.
-
-# Designing primers
-
-Since the loaded template sequences contain only the variable region of the human immunoglobulins and not the constant region, we will restrict ourselves to designing only forward primers. To design primers, we need a single function, `design_primers()`, which requires the templates with their binding regions in `template.df` and the settings in `design.settings`. By setting `mode.directionality` to 'fw', we specify that we want to design forward primers only. The other possible choices are 'rev' for designing only reverse primers and 'both' for designing both forward and reverse primers.
-Moreover, we subset `template.df` to the first two template sequences to limit the runtime of the design procedure for this example:
-
-```{r design_primers, message = FALSE, warning = FALSE, eval = TRUE}
-# Design forward primers for the first two templates
-optimal.primers <- design_primers(template.df[1:2,], mode.directionality = "fw",
-                                  settings = design.settings)
-```
-
-`optimal.primers$opti` is a `Primers` object with the designed set. Because the design runs one workflow with the same rules that evaluate a set, we can evaluate the result with `evaluate_set()` and read the coverage as for any other primer set:
-
-```{r design_evaluation, message = FALSE, warning = FALSE}
-designed <- evaluate_set(optimal.primers$opti, template.df[1:2,], design.settings)
-set_summary(designed)$coverage
-```
-
-The design does not relax constraints to reach a target. If the required coverage cannot be reached, the best set is returned together with a report. For each direction, `optimal.primers$report` states the number of candidates and how many were rejected by which limit, the size of the set and a lower bound for the number of primers that any set needs, the coverage by number of primers, the best subset of each smaller size, and which templates stay uncovered:
-
-```{r design_report, message = FALSE, warning = FALSE}
+```{r design_report}
 report <- optimal.primers$report$fw
 c(candidates = report$candidates, primers = report$size,
   lower_bound = report$lower_bound, templates_coverable = report$coverable)
 ```
 
-Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept; `off.target = FALSE` leaves the binding outside the binding regions out of the design, the report and the score (use it if only the detection of the templates counts). Binding outside the provided templates is not checked.
+Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept; `off.target = FALSE` leaves the binding outside the binding regions out of the design, the report and the score. A `timeout` (in seconds) returns the set that exists when the time is up.
 
-### Guided setup
-
-If you design for a new set of templates, two functions ask the questions that matter and keep the answers. `setup_wizard()` stores your preferred settings and design values for later sessions. `design_wizard()` takes you through the choice of directions, binding regions, allowed mismatches, degeneracy and required coverage. It validates the binding regions, estimates the design, and writes the settings, the templates and an R script that repeats the run. Both need an interactive session:
+If you design for a new set of templates, two functions ask the questions that matter and keep the answers. `setup_wizard()` stores your preferred settings and design values for later sessions. `design_wizard()` takes you through the choice of directions, binding regions, allowed mismatches, degeneracy and required coverage, validates the binding regions, estimates the design, and writes the settings, the templates and an R script that repeats the run. Both need an interactive session:
 
 ```{r wizards, eval = FALSE}
 setup_wizard()
 design_wizard("my_templates.fasta")
 ```
 
-The binding region of a template follows from the protein you want to express. To find stretches of a region that are suitable for primers, `suggest_binding_regions()` ranks them by conservation and `validate_binding_regions()` checks the regions that you assigned.
+# 4. Checking a primer set
 
-With many templates and a wide region where primers may bind, ranking the region first with `suggest_binding_regions()` and designing in the best intervals can save time; see the vignette on binding regions.
+The same rules evaluate any set of primers, the designed one or one from a paper or your freezer. Primers are read from a FASTA file whose names end in `_fw` or `_rev` (also recognised: `_F`, `_R`, `_for`, `_fwd`, `_reverse`); a file of one direction without such tags is read with `direction = "fw"`. We load the forward primers that Ippolito et al. designed for the variable region of the human IGH genes, and evaluate them on the templates without a binding region. An evaluation without a region takes the whole template as the region, so that binding anywhere in the templates counts, and warns that it did so (to count only the binding inside a region, assign it as in section 1):
 
-To conclude the primer design task, let's store the designed primers as a FASTA file:
-
-```{r store_primers, message = FALSE, warning = FALSE, eval = FALSE}
-out.file <- tempfile("my_primers", fileext = ".fasta")
-write_primers(optimal.primers$opti, out.file)
+```{r read_primers}
+primer.df <- read_primers(example_file("IGHV/Ippolito2012.fasta"))
+constraint.df <- check_constraints(primer.df, seq.df, settings)
+print(constraint.df, n = 8)
 ```
 
-# Analyzing primers
+`check_constraints()` attaches the evaluation to the primers it returns. The evaluation consists of a few plain tables that you read with accessor functions instead of searching the columns of the primer data frame. `set_summary()` gives the share of covered templates, the coverage per group of templates, the reasons why templates are uncovered and the rules that were applied:
 
-In the following, we will analyze the physicochemical properties of an existing primer set. Since the set of primers we have designed earlier is quite small, we will load a new set of primers first.
-
-## Loading primers
-Similarly to templates, primers can also be loaded from a FASTA file. Similarly to ensuring that the information in the header is loaded correctly via `read_templates()`, you should make sure that the primer directionalities are correctly annotated in the FASTA file. This means that the header of every primer should contain a keyword that uniquely identifies the primer to either be a forward or reverse primer. The FASTA file we are going to load contains the forward primers that were designed for the variable region of human IGH genes by [Ippolito et al.](https://www.ncbi.nlm.nih.gov/pubmed/22558161). Since all primers are forward primers, the headers of all primers in the FASTA file are annotated with the '\_fw' keyword. Therefore, we set the `fw.id` argument for `read_primers()` accordingly:
-
-```{r read_primers, message = FALSE, warning = FALSE}
-# Define the FASTA primer file to load
-primer.location <- example_file("IGHV/Ippolito2012.fasta")
-# Load the primers
-primer.df <- read_primers(primer.location, fw.id = "_fw")
-```
-
-We can view the identifiers and sequences of the primers in the following way:
-
-```{r view_primers, message = FALSE, warning = FALSE}
-print(primer.df[, c("ID", "Forward")]) 
-```
-
-## Evaluation of biochemical constraints
-To determine which biochemical constraints are fulfilled by the loaded primers, we can use `check_constraints()`, which requires only the set of primers, a set of templates, and a settings object. Since we want to determine the coverage of the primers along the full template sequence, we will allow the whole template as the binding region. Only binding events inside the allowed region count as coverage. We then call `check_constraints()` in order to determine all constraints defined in `settings`:
-
-```{r check_constraints, message = FALSE, warning = FALSE}
-# Allow binding anywhere in the templates
-template.df$Allowed_Start_fw <- 1L
-template.df$Allowed_End_fw <- template.df$Sequence_Length
-template.df$Allowed_Start_rev <- 1L
-template.df$Allowed_End_rev <- template.df$Sequence_Length
-# Evaluate all constraints found in 'settings'
-constraint.df <- check_constraints(primer.df, template.df, 
-                 settings, active.constraints = names(constraints(settings)))
-```
-
-Note that we could have also computed only a subset of the constraints specified via `settings`, if we had passed the `active.constraints` argument to `check_constraints()`. The `constraint.df` variable provides a `Primers` data frame containing the results from  evaluating all constraints provided via `settings` (e.g. primer coverage, GC ratio, melting temperature). We can retrieve the values of individual constraints by accessing the corresponding columns in `constraint.df`. In the following, we will explore the coverage of templates in more detail.
-
-### Primer coverage
-
-The number of templates that are covered by each primer is annotated in the `primer_coverage` column:
-
-```{r view_primer_coverage, message = FALSE, warning = FALSE}
-constraint.df$primer_coverage
-```
-
-To identify the primers that cover individual templates, we can annotate the coverage information in the template data frame using `update_template_cvg()`:
-
-```{r update_template_cvg, message = FALSE, warning = FALSE}
-template.df <- update_template_cvg(template.df, constraint.df)
-```
-
-Now, the `primer_coverage` column is also available in `template.df` such that we can identify the number of primers that cover the first five templates in the set:
-
-```{r template_coverage, message = FALSE, warning = FALSE}
-template.df$primer_coverage[1:5]
-```
-
-The overall ratio of covered template sequences can be retrieved via `get_cvg_ratio()`:
-
-```{r cvg_ratio, message = FALSE, warning = FALSE}
-as.numeric(get_cvg_ratio(constraint.df, template.df))
-```
-
-The output indicates that the primer set is expected to amplify `r paste(round(get_cvg_ratio(constraint.df, template.df), 4) * 100, "%", sep = "")` of templates according to the currently specified conditions for primer coverage (at most 3 mismatches). We can learn more about the coverage by computing further statistics. For example, we may be interested in identifying which groups of templates are expected to be amplified and which are not. For this purpose, we can use `get_cvg_stats()`, which provides information on the number of covered template sequences according to their group annotation:
-
-```{r cvg_stats, message = FALSE, warning = FALSE}
-cvg.stats <- get_cvg_stats(constraint.df, template.df, for.viewing = TRUE)
-```
-
-```{r cvg_table, echo=FALSE, results='asis'}
-knitr::kable(cvg.stats[, !(grepl("_fw", colnames(cvg.stats)) | grepl("_rev", colnames(cvg.stats)))], row.names = FALSE)
-```
-
-In this case, we see which groups are well covered and which are not; for example, none of the IGHV5 templates is covered. A visualization of the coverage can be obtained via
-
-```{r template_cvg_plot, fig.show='hold', fig.width=5, fig.height=5}
-plot_template_cvg(constraint.df, template.df)
-```
-
-This plot shows one bar for each group of templates: the bar is as long as the group (the number of available templates is printed at its end), and the blue part is the share of the group that the set is expected to amplify under the current conditions for computing the coverage. The title gives the total. With `identity = TRUE` the plot also marks the share of templates that primers amplify without any mismatch (the identity coverage); the larger the gap between the two, the more the coverage of the set depends on binding with mismatches.
-
-#### Reading the evaluation
-
-`check_constraints()` attaches the full evaluation to the primers. It consists of a few plain tables, which you can read with accessor functions instead of searching the columns of the primer data frame. The one-line summary of the set gives the ratio of covered templates, the coverage per group of templates, the reasons why templates are uncovered and the rules that were applied:
-
-```{r evaluation_summary, message = FALSE, warning = FALSE}
+```{r evaluation_summary}
 set_summary(constraint.df)[c("coverage", "primers", "templates")]
-```
-
-The other tables have one row per primer (`primer_coverage()`), per template (`template_coverage()`), per binding site (`binding_events()`) and per constraint of a primer (`constraint_values()`). For example, `uncovered()` lists the templates that no primer covers, together with the reason:
-
-```{r evaluation_uncovered, message = FALSE, warning = FALSE}
 head(uncovered(constraint.df), 3)
 ```
 
-Every binding site has a status (`binds`, `rejected` or `off target`) and, if rejected, the rule that rejected it:
+The other tables have one row per primer (`primer_coverage()`), per template (`template_coverage()`), per binding site (`binding_events()`) and per constraint of a primer (`constraint_values()`). `plot_template_cvg()` shows the coverage by group of templates, and `plot_primer_binding_regions()` shows where the primers bind along the templates:
 
-```{r evaluation_events, message = FALSE, warning = FALSE}
-table(binding_events(constraint.df)$status)
+```{r template_cvg_plot, fig.width = 5, fig.height = 5}
+plot_template_cvg(constraint.df, seq.df)
 ```
 
-To evaluate primers without the columns of version 1, `evaluate_set(primers, templates, settings)` returns the same tables directly.
-
-#### Optimal primer subsets
-Typically one wants to avoid large primer sets for reasons of cost and priming efficiency. We provide a method for reducing the size of an existing primer set by 
-computing the subsets that cover the most templates (exactly where the search is cheap, otherwise the best subset found, marked by the attribute `exact`). Using this approach, it is possible to limit the size of a primer set, often without sacrificing coverage. Check the attribute `exact` of the result: where it is `FALSE`, the subset is the best one found, not a proven optimum.
-We can compute all optimal subsets of a primer set for which the coverage has already been annotated using `subset_primer_set()`:
-
-```{r primer_subsets, message = FALSE, warning = FALSE}
-primer.subsets <- subset_primer_set(constraint.df, template.df)
+```{r binding_regions, fig.width = 5, fig.height = 5}
+plot_primer_binding_regions(constraint.df, seq.df)
 ```
 
-`primer.subsets` is a list whose *i*-th entry contains the primer set of size *i*. For example, the optimal subset of size 3 could be accessed via `primer.subsets[[3]]`. We can determine the most suitable subset by comparing the coverage of all optimal subsets:
+Each group of templates has a bar as long as the group, and the blue part is the share that the set is expected to amplify. The histogram counts the binding sites of all primers along the templates, counted from the 5' end; the shaded area is the binding region, here the whole template, and the area next to it is where the amplicon extends. The primers bind in the first 80 bases, in the leader of the genes. To see which primers fail which constraint, read `constraint_values()`:
 
-```{r cvg_subsets, message = FALSE, warning = FALSE}
-sapply(primer.subsets, function(x) get_cvg_ratio(x, template.df, as.char = TRUE))
-```
-
-Since some of the primers in the set cover the same templates, the total coverage already seems to be saturated for the subset of size 3. It seems that subsets with more than 3 primers offer only additional redundant coverage of the templates. Hence, we might decide to select the primer subset of size 3 as it seems to achieve the same coverage as the full primer set:
-
-```{r optimal_subsets, message = FALSE, warning = FALSE}
-my.primer.subset <- primer.subsets[[3]]
-```
-
-We can verify that the coverages of the full primer set and the subset of size 3 seem to match using `get_cvg_ratio()`:
-
-```{r verify_optimal_subset, message = FALSE, warning = FALSE}
-original.cvg <- as.character(get_cvg_ratio(constraint.df, template.df, as.char = TRUE))
-subset.cvg <- as.character(get_cvg_ratio(my.primer.subset, template.df, as.char = TRUE))
-print(paste0("Coverage (n=", nrow(constraint.df), "): ", original.cvg, "; Subset Coverage (n=", nrow(my.primer.subset), "): ", subset.cvg))
-```
-
-#### Binding regions
-The binding regions of the primers in the templates can be visualized with `plot_primer_binding_regions()`:
-
-```{r binding_regions, message = FALSE, warning = FALSE, fig.show='hold', fig.width=5, fig.height=5}
-plot_primer_binding_regions(constraint.df, template.df)
-```
-
-The x-axis of the plot shows the positions in the templates, counted in bases from the 5' end, and the histogram counts the binding sites of all primers. The shaded area marks the binding region, which here is the whole template, because we allowed binding anywhere in the evaluation above; the area to its right is where the extension of the primers (the amplicon) lies. All binding sites are within the first 80 bases, in the leader of the genes, which is where the forward primers of this set were designed to bind.
-
-### Constraint evaluation
-
-We can determine which primers passed the physicochemical constraints that were supplied to the `check_constraints` function from `constraint_values()`, which lists for every primer and constraint the value, the limits and whether the constraint is fulfilled:
-
-```{r constraint_overview, message = FALSE, warning = FALSE}
+```{r constraint_overview}
 values <- constraint_values(constraint.df)
 failed <- unique(values[!values$passed, c("primer", "constraint")])
 table(failed$constraint)
 ```
 
-The output shows the number of primers failing each constraint. For example, looking at the GC clamp constraint, we see that only `r paste(unique(values$primer[values$constraint == "gc_clamp" & !values$passed]), collapse = " and ")` did not fulfill our requirements for the GC clamp. This is because both primers have no GC clamp, although we required a GC clamp with a length between `r constraints(settings)$gc_clamp[1]` and `r constraints(settings)$gc_clamp[2]` in the settings:
+# 5. The report and the table for ordering
 
-```{r constraint_eval_gc, message = FALSE, warning = FALSE}
-# View the number of terminal GCs for primers failing the GC constraint
-bad <- unique(values$primer[values$constraint == "gc_clamp" & !values$passed])
-constraint.df$gc_clamp_fw[constraint.df$ID %in% bad]
-# View the desired number of terminal GCs:
-constraints(settings)$gc_clamp
+To share the analysis, write an HTML report of a design result or of an evaluated set. To order the primers, write a compact table with one row per oligo: name, sequence from 5' to 3' in upper case, direction, length, melting temperature and number of variants:
+
+```{r report, eval = FALSE}
+create_report(optimal.primers, "report.html")
+create_report(constraint.df, seq.df, "report_ippolito.html", settings)
+write_primers(optimal.primers, "order.csv", compact = TRUE)
+write_primers(optimal.primers, "primers.fasta")   # or the primers as FASTA
 ```
 
-We can not only can visualize whether a primer passed a specific constraint, but also view the distribution of values corresponding to a specific property. For example, let us take a look at the number of terminal GCs in the primers by creating a histogram:
-
-```{r plot_constraint_qualitative, fig.show='hold', fig.width=5, fig.height=5, message = FALSE, warning = FALSE}
-plot_constraint(constraint.df, settings, "gc_clamp")
-```
-
-The y-axis shows the number of primers exhibiting a certain number of GCs at their 3' ends. The dashed lines indicate the desired extent of the GC clamp according to the settings object that we passed to `plot_constraint()`.
-
-### Filtering primers
-
-All our previous evaluations were performed without requiring the primers to actually fulfill any of the constraints we postulated. We can filter primers according to a set of biochemical constraints
-such that only primers fulfilling all requirements are retained. For example, if we want to select only primers fulfilling the requirements for GC clamp and melting temperature range, we could obtain the 
-filtered data set in the following way:
-
-```{r primer_filtering, message = FALSE, warning = FALSE}
-filtered.df <- filter_primers(constraint.df, template.df, settings,
-               active.constraints = c("gc_clamp", "gc_ratio"))
-```
-
-Now, we could perform further analyses on this data set. For example, using `get_cvg_ratio()`, we could determine that the percentage of templates that are covered by the filtered primer set is only `r paste(round(get_cvg_ratio(filtered.df, template.df), 4) * 100, "%", sep = "")` since only `r nrow(filtered.df)` primer remains after filtering.
-
-## Report generation
-
-We can create an HTML report that summarizes the analysis of a set of primers by passing an analyzed primer set with its corresponding templates and settings to `create_report()`:
-
-```{r eval_report, message = FALSE, warning = FALSE, eval = FALSE}
-# Define the path to the output file
-my.file <- tempfile(fileext = ".html")
-# Store an HTML report for 'constraint.df' in 'my.file'
-create_report(constraint.df, template.df, my.file, 
-              settings, sample.name = "My analysis")
-```
-
-The report is a single HTML file that opens in any browser and prints to PDF. It needs <code>pandoc</code> and the R packages <code>rmarkdown</code> and <code>knitr</code>.
-
-# Comparing primer sets
-
-To compare existing primer sets, it is necessary to precompute all constraints of interest for each of the primer sets, which can be done with `check_constraints()` as we have demonstrated earlier. Instead of evaluating multiple primer sets, we will simply load pre-evaluated sets of primers and template sets that were stored as [CSV](https://en.wikipedia.org/wiki/Comma-separated_values) files. For example, we could have stored our previous evaluation results in the following way in order to load these data later:
-
-```{r writing_comparison_data, message = FALSE, warning = FALSE}
-primer.xml <- tempfile("my_primers", fileext =".csv")
-write_primers(constraint.df, primer.xml)
-template.xml <- tempfile("my_templates", fileext = ".csv")
-write_templates(template.df, template.xml)
-```
-
-For the following example, we will simply load primers and templates that are shipped with the openPrimeR package:
-
-```{r loading_comparison_data, message = FALSE, warning = FALSE}
-# Define the primer sets we want to load
-sel.sets <- c("Glas1999", "Rubinstein1998", "Cardona1995", "Persson1991", "Ippolito2012", "Scheid2011")
-# List all available IGH primer sets
-primer.files <- grep("comparison/primer_sets/IGH/", example_file(),
-                    value = TRUE)
-primer.files <- vapply(primer.files, example_file, character(1), USE.NAMES = FALSE)
-# Load all available primer sets
-primer.data <- read_primers(primer.files)
-# Select only the sets defined via 'sel.sets'
-sel.idx <- which(names(primer.data) %in% sel.sets)
-primer.data <- primer.data[sel.idx]
-# Provide a set of templates for every primer set
-template.files <- rep(example_file("comparison/templates/IGH_templates.csv"),
-                     length(primer.data))
-template.data <- read_templates(template.files)
-# The files hold primers and templates only: evaluate every set
-primer.data <- Map(function(primers, templates) {
-    check_constraints(primers, templates, settings,
-        active.constraints = names(constraints(settings)))
-}, primer.data, template.data)
-```
-
-Both, `primer.data` and `template.data` are lists containing primer and template data frames, respectively. Note that these lists should always have the same lengths, that is, every primer set should have an associated template set and vice versa. Having loaded the primer and template data sets, we can create an overview of the primer sets and of the ratios at which their primers fulfill the constraints:
-
-```{r comparison_overview, message = FALSE, warning = FALSE}
-overview <- get_comparison_table(template.data, primer.data)
-knitr::kable(overview[, c("Primers", "Nbr Primers", "GC clamp", "GC ratio")],
-             row.names = FALSE)
-```
-
-For example, we can see how the primer sets differ in the fulfillment of our requirements for the ratio of GC, which should be between `r constraints(settings)$gc_ratio["min"]` and `r constraints(settings)$gc_ratio["max"]` according to the loaded settings in order to ensure similar binding behaviors of the primers.
-
-The distribution of each evaluated constraint can be investigated in more detail. For example, to investigate the influence of the GC ratios on the melting temperatures of the primers in each set, we can create the following boxplot:
-
-```{r comparison_plots_details, fig.show='hold', fig.width=7, fig.height=7, message = FALSE}
-plot_constraint(primer.data, settings, active.constraints = c("gc_ratio", "melting_temp_range"))
-```
-
-In the boxplot, each dot corresponds to a single primer and the boxes show the 1st, 2nd, and 3rd quartiles, from bottom to top. Since we have provided the current constraint settings to the plotting function, the desired ranges for GC ratios and melting temperatures are indicated as horizontal dashed lines in the plot. The plot shows that the GC ratios from the primers in the set from Cardona et al. (1995) are all in the desired range and have a small spread, while the GC ratios of other primer sets have much larger spreads, for example those from the set of Glas et al. (1999). The visualization reveals the association between GC ratios and melting temperatures. The primer sets from Cardona, Persson, and Rubinstein all have small deviations in their GC ratios effecting small deviations in their melting temperatures, while the other primer sets exhibit high variances for both properties.
-
-By plotting the binding regions for each of the primer sets through `plot_primer_binding_regions()` we can see where the primers bind relative to the target binding region: 
-
-```{r comparison_primer_binding, fig.show='hold', fig.width=7, fig.height=7, message = FALSE}
-plot_primer_binding_regions(primer.data, template.data)
-```
-
-The plot draws the binding sites inside the target binding region, the leader of the templates, so only the primers from Scheid et al. appear: the other sets do not bind in the leader. Their binding sites lie elsewhere in the templates and have the status `off target` in `binding_events()`, which you can tabulate per set (`table(binding_events(primer.data[["Glas1999"]])$status)`). This would be detrimental when trying to amplify complete antibody cDNA, because the primers do not start the amplification at the 5' end of the transcript.
+The report is a single HTML file that opens in any browser and prints to PDF. It needs Pandoc and the R packages rmarkdown and knitr. A degenerate primer keeps its IUPAC codes in the order table; `variants = TRUE` gives one row per variant.
 
 # Want to learn more?
 
-Each of the following guides takes one use case from the source of the sequences to a designed primer set. They are
-the other vignettes of the package; `vignette("name", package = "openPrimeR")` opens one from R.
+The vignette [Evaluating and comparing primer sets](evaluating_primers.html) goes into the evaluation: the settings, the coverage, the constraints, filtering, the best subsets of a set and the comparison of several sets. Each of the following guides takes one use case from the source of the sequences to a designed primer set. They are the other vignettes of the package; `vignette("name", package = "openPrimeR")` opens one from R.
 
 | Use case | Guide |
 |---|---|
@@ -570,6 +202,7 @@ the other vignettes of the package; `vignette("name", package = "openPrimeR")` o
 | One primer set that detects Lassa virus on two diverse segments | [Detecting Lassa virus: one primer set for two diverse segments](lassa_virus.html) |
 | A large template set: FR1 primers for 19,464 observed antibody sequences | [Forward primers for the expressed human antibody repertoire: FR1 primers for 19,464 observed IGHV sequences](oas_ighv.html) |
 | Setting the binding regions in different ways | [Where the primers bind](binding_regions.html) |
+| Evaluating, filtering and comparing primer sets | [Evaluating and comparing primer sets](evaluating_primers.html) |
 | Moving from openPrimeR 1 | [Migrating from openPrimeR 1 to openPrimeR 2](migration_v1_to_v2.html) |
 
 For brevity's sake, we did not provide explanations and examples for all possible uses of the package. If you would like to learn more about how you can use openPrimeR, please see the help pages of its functions.

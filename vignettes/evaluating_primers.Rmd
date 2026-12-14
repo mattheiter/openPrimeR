@@ -1,0 +1,274 @@
+---
+title: "Evaluating and comparing primer sets"
+author: "Matthias Heiter"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Evaluating and comparing primer sets}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r vignette_options, echo = FALSE, message = FALSE, warning = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE,
+    warning = FALSE)
+library(openPrimeR)
+options(openPrimeR.verbose = FALSE)
+ggplot2::theme_set(ggplot2::theme_grey(base_size = 12))
+```
+
+The same rules that design a primer set evaluate any set: one from a paper, from your freezer or from a design. This
+guide goes through the evaluation in detail: the settings, the coverage, the physicochemical constraints, the choice of
+a smaller subset and the comparison of several sets. The first steps (templates, binding regions, design) are in the
+vignette [Designing and analyzing multiplex PCR primers with openPrimeR](openPrimeR_vignette.html).
+
+# Primers, templates and settings
+
+We evaluate the forward primers that Ippolito et al. designed for the variable region of the human IGH genes, against the
+templates of these genes. The headers of the primer file end in `_fw`, so the directions are known (a file whose primers
+all have one direction and no tags is read with `direction = "fw"`):
+
+```{r load}
+primers <- read_primers(example_file("IGHV/Ippolito2012.fasta"))
+fasta.file <- example_file("Homo_sapiens_IGH_functional_exon.fasta")
+hdr.structure <- c("ACCESSION", "GROUP", "SPECIES", "FUNCTION")
+templates <- read_templates(fasta.file, hdr.structure, delim = "|",
+    id.column = "GROUP")
+```
+
+The templates have no binding region. An evaluation without a region takes the whole template as the binding region, so
+that binding anywhere in the templates counts, and warns that it did so. To count only the binding inside a region, assign
+it with `assign_binding_regions()`; binding events outside the region are listed as `off target`.
+
+## The settings
+
+openPrimeR supplies settings files for different applications; `read_settings()` loads one, and `read_settings()` also
+reads your own:
+
+```{r settings_files}
+grep("^settings/", example_file(), value = TRUE)
+settings <- read_settings(example_file("C_Taq_PCR_high_stringency.xml"))
+```
+
+The settings object has five parts that you read and change with functions of the same name:
+
+```{r settings_slots, echo = FALSE, results = 'asis'}
+tabl <- "
+| Slot             | Getter/Setter |  Purpose |
+|------------------|---------------|----------|
+| `Input_Constraints` | `constraints()` | Desired values for primer properties |
+| `Input_Constraint_Boundaries` | `constraintLimits()`  | Limits of the values that a primer may reach |
+| `Coverage_Constraints` | `cvg_constraints()` | Constraints for estimating the coverage |
+| `PCR_conditions` | `PCR()`  | Experimental PCR conditions |
+| `constraint_settings` | `conOptions()` | Settings for evaluating the constraints |
+
+"
+cat(tabl)
+```
+
+Review the settings before an analysis, and make sure that the PCR conditions agree with your experiment (for example
+`PCR(settings)$Na_concentration`). Free energies (binding, dimers, hairpins) are stated at 37 degrees Celsius, whatever
+the annealing temperature; a value of about -9 kcal/mol or lower marks a structure as stable as a binding event that
+counts as coverage (see the section 'Thermodynamic values' of `?ConstraintSettings`). A binding event counts as
+coverage if the primer is bound to half of the site or more at the annealing temperature (`annealing_temp` of the PCR
+conditions, or else 5 degrees Celsius below the lower end of `melting_temp_range`; `min_bound` of the options sets the
+share). Here we use no such rule and limit the number of mismatches between primers and templates instead:
+
+```{r cvg_constraint_setup}
+cvg_constraints(settings) <- list()
+conOptions(settings)$allowed_mismatches <- 3
+```
+
+Constraints are changed in the same way. If we do not want to require a GC clamp, we remove it; to allow only primers of
+25 bases, we set the length:
+
+```{r change_settings}
+design.settings <- settings
+constraints(design.settings) <- constraints(design.settings)[!grepl(
+    "gc_clamp", names(constraints(design.settings)))]
+constraints(design.settings)[["primer_length"]] <- c("min" = 25, "max" = 25)
+```
+
+`?DesignSettings` lists the possible customizations. Modified settings are stored and read again with
+`write_settings(design.settings, "my_settings.xml")` and `read_settings("my_settings.xml")`.
+
+# Checking the constraints
+
+`check_constraints()` needs the primers, the templates and the settings. It evaluates all constraints of the settings
+and attaches the evaluation to the primers it returns:
+
+```{r check_constraints}
+checked <- check_constraints(primers, templates, settings)
+checked
+```
+
+## The coverage
+
+`set_summary()` gives the coverage of the set and the coverage by group of templates, with the reasons for the templates
+that no primer covers:
+
+```{r coverage}
+set_summary(checked)$coverage
+set_summary(checked)$by_group
+head(uncovered(checked), 3)
+```
+
+The other tables have one row per primer (`primer_coverage()`), per template (`template_coverage()`), per binding site
+(`binding_events()`) and per constraint of a primer (`constraint_values()`). Every binding site has a status (`binds`,
+`rejected` or `off target`) and, if rejected, the rule that rejected it:
+
+```{r events}
+table(binding_events(checked)$status)
+head(primer_coverage(checked), 3)
+```
+
+`plot_template_cvg()` shows one bar for each group of templates. The bar is as long as the group (the number of available
+templates is printed at its end), and the blue part is the share of the group that the set is expected to amplify under
+the current conditions for computing the coverage. With `identity = TRUE` the plot also marks the share of templates that
+primers amplify without any mismatch; the larger the gap between the two, the more the coverage of the set depends on
+binding with mismatches.
+
+```{r template_cvg_plot, fig.width = 5, fig.height = 5}
+plot_template_cvg(checked, templates)
+```
+
+`plot_primer_binding_regions()` shows where the primers bind. The x-axis gives the positions in the templates, counted in
+bases from the 5' end, and the histogram counts the binding sites of all primers. The shaded area marks the binding
+region, which here is the whole template; the area to its right is where the extension of the primers (the amplicon)
+lies. All binding sites are within the first 80 bases, in the leader of the genes:
+
+```{r binding_regions, fig.width = 5, fig.height = 5}
+plot_primer_binding_regions(checked, templates)
+```
+
+## The constraints
+
+`constraint_values()` lists for every primer and constraint the value, the limits and whether the constraint is
+fulfilled:
+
+```{r constraint_overview}
+values <- constraint_values(checked)
+failed <- unique(values[!values$passed, c("primer", "constraint")])
+table(failed$constraint)
+```
+
+The output shows the number of primers that fail each constraint. For example, `r paste(unique(values$primer[values$constraint == "gc_clamp" & !values$passed]), collapse = " and ")` fail the GC clamp, because they have fewer terminal GCs than the
+`r constraints(settings)$gc_clamp[1]` to `r constraints(settings)$gc_clamp[2]` that the settings require. `plot_constraint()`
+shows the distribution of the values of a property, with the desired range of the settings as dashed lines:
+
+```{r plot_constraint_qualitative, fig.width = 5, fig.height = 5}
+plot_constraint(checked, settings, "gc_clamp")
+```
+
+## Filtering primers
+
+`filter_primers()` keeps the primers that fulfill a set of constraints. To keep only the primers that fulfill the
+requirements for the GC clamp and the GC ratio:
+
+```{r primer_filtering}
+filtered <- filter_primers(checked, templates, settings,
+    active.constraints = c("gc_clamp", "gc_ratio"))
+nrow(filtered)
+set_summary(check_constraints(filtered, templates, settings))$coverage
+```
+
+# A smaller subset of a set
+
+A large set costs money and lowers the efficiency of the priming. `subset_primer_set()` computes the subsets of a set
+that cover the most templates: exactly where the search is cheap, and otherwise the best subset found (the attribute
+`exact` of a subset is `FALSE` then, which means that the subset is the best one found and not a proven optimum). The
+result is a list whose *i*-th entry is the subset of size *i*:
+
+```{r primer_subsets}
+subsets <- subset_primer_set(checked, templates)
+subsets
+```
+
+Some primers cover the same templates, so the coverage saturates for a subset that is smaller than the set. Take the
+smallest subset that reaches the coverage of the full set, and compare the two by evaluating both:
+
+```{r verify_optimal_subset}
+reached <- vapply(subsets, attr, numeric(1), "coverage")
+size <- which(reached >= max(reached) - 1e-9)[1]
+subset <- subsets[[size]]
+coverage <- function(x) {
+    round(set_summary(check_constraints(x, templates, settings))$coverage, 3)
+}
+c(full = coverage(checked), subset = coverage(subset))
+```
+
+The subset has `r nrow(subset)` of the `r nrow(checked)` primers and the same coverage.
+
+# Comparing primer sets
+
+To compare sets, evaluate each of them on the same templates. The package ships several published sets for the human IGH
+genes as CSV files together with the templates:
+
+```{r loading_comparison_data}
+sel.sets <- c("Glas1999", "Rubinstein1998", "Cardona1995", "Persson1991",
+    "Ippolito2012", "Scheid2011")
+primer.files <- grep("comparison/primer_sets/IGH/", example_file(),
+    value = TRUE)
+primer.files <- vapply(primer.files, example_file, character(1),
+    USE.NAMES = FALSE)
+primer.data <- read_primers(primer.files)
+primer.data <- primer.data[names(primer.data) %in% sel.sets]
+template.df <- read_templates(example_file("comparison/templates/IGH_templates.csv"))
+primer.data <- lapply(primer.data, check_constraints, template.df, settings)
+```
+
+The functions that compare take one `Templates` object for the list of sets. The names of the list label the sets. An
+overview of the sets and of the ratios at which their primers fulfill the constraints:
+
+```{r comparison_overview}
+overview <- get_comparison_table(template.df, primer.data)
+knitr::kable(overview[, c("Primers", "Nbr Primers", "GC clamp", "GC ratio")],
+    row.names = FALSE)
+```
+
+The sets differ in the fulfillment of the requirement for the ratio of GC, which should be between
+`r constraints(settings)$gc_ratio["min"]` and `r constraints(settings)$gc_ratio["max"]` according to the settings, to
+ensure similar binding behaviors of the primers. To investigate the distribution of the evaluated constraints, for
+example the influence of the GC ratio on the melting temperatures, create a boxplot:
+
+```{r comparison_plots_details, fig.width = 7, fig.height = 7}
+plot_constraint(primer.data, settings,
+    active.constraints = c("gc_ratio", "melting_temp_range"))
+```
+
+Each dot is one primer, and the boxes show the quartiles. The dashed lines are the desired ranges of the settings. The
+GC ratios of the set of Cardona et al. (1995) are all in the desired range and have a small spread, while those of other
+sets, for example Glas et al. (1999), have much larger spreads. The sets of Cardona, Persson and Rubinstein have small
+deviations in the GC ratios and with them small deviations in the melting temperatures; the other sets have high
+variances for both properties.
+
+`plot_primer_binding_regions()` shows where the primers bind relative to the target binding region:
+
+```{r comparison_primer_binding, fig.width = 7, fig.height = 7}
+plot_primer_binding_regions(primer.data, template.df)
+```
+
+The plot draws the binding sites inside the target binding region, the leader of the templates, so only the primers of
+Scheid et al. appear: the other sets do not bind in the leader. Their binding sites lie elsewhere in the templates and
+have the status `off target` in `binding_events()`, which you can tabulate per set
+(`table(binding_events(primer.data[["Glas1999"]])$status)`). This would be detrimental when trying to amplify complete
+antibody cDNA, because the primers do not start the amplification at the 5' end of the transcript.
+
+# The report
+
+`create_report()` writes an HTML file that summarizes the analysis of a primer set, or of several sets given as a list:
+
+```{r report, eval = FALSE}
+create_report(checked, templates, "report.html", settings,
+    sample.name = "My analysis")
+create_report(primer.data, template.df, "comparison.html", settings)
+```
+
+The report is a single HTML file that opens in any browser and prints to PDF. It needs Pandoc and the R packages
+rmarkdown and knitr.
+
+# Session information
+
+```{r sessioninfo}
+sessionInfo()
+```

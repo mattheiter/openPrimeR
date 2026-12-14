@@ -80,6 +80,8 @@ or `_rev`, or give `direction = "fw"`) and call `check_constraints(primers, temp
 
 * [Where the primers bind](vignettes/binding_regions.Rmd): choose the binding region from annotation, a motif or a
   primer.
+* [Evaluating and comparing primer sets](vignettes/evaluating_primers.Rmd): settings, coverage, constraints, subsets and
+  the comparison of several sets
 * [Migrating from openPrimeR 1 to openPrimeR 2](vignettes/migration_v1_to_v2.Rmd)
 * Antibody genes: [IMGT to a designed set](vignettes/antibody_genes.Rmd), [the mouse IGHV genes](vignettes/mouse_ighv.Rmd),
   [the expressed human repertoire](vignettes/oas_ighv.Rmd) and [the T cell receptor beta V genes](vignettes/tcr_genes.Rmd)
