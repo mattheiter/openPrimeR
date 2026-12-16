@@ -288,3 +288,20 @@ test_that("a given set can be divided as a design divides it", {
                 template.df, settings, pools = "auto")), "not divided")
     expect_error(pool_summary(small), "No pools")
 })
+
+test_that("pools can be read from several files", {
+    use_ippolito()
+    files <- list.files(system.file("extdata", "IMGT_data", "primers", "IGHV",
+            package = "openPrimeR"), "vanDongen2003_[ABC]", full.names = TRUE)
+    pools <- lapply(files, function(file) {
+        suppressMessages(suppressWarnings(read_primers(file)))
+    })
+    names(pools) <- c("A", "B", "C")
+    checked <- quiet_pools(NULL, template.df, settings, pools)
+    found <- pool_summary(checked)
+    expect_identical(found$pools$primers,
+        unname(vapply(pools, nrow, integer(1))))
+    # the files name different primers alike
+    expect_identical(nrow(checked), sum(vapply(pools, nrow, integer(1))))
+    expect_false(anyDuplicated(as.character(checked$ID)) > 0)
+})

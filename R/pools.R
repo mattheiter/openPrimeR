@@ -49,6 +49,7 @@ combine_pools <- function(pools, primers = NULL) {
     table <- list()
     renamed <- character(0)
     combined <- NULL
+    run <- as.character(pools[[1]]$Run[1])
     for (pool in names(pools)) {
         set <- pools[[pool]]
         own <- as.character(set$ID)
@@ -72,6 +73,8 @@ combine_pools <- function(pools, primers = NULL) {
         table[[pool]] <- data.frame(pool = pool, primer = own,
             stringsAsFactors = FALSE)
         set$ID <- own
+        # one run: the pools are one design, whatever files they come from
+        set$Run <- rep(run, nrow(set))
         new <- !own %in% as.character(combined$ID) & !duplicated(own)
         if (any(new)) {
             combined <- if (is.null(combined)) {
@@ -85,8 +88,6 @@ combine_pools <- function(pools, primers = NULL) {
         say("Different primers have the same name in several pools. Renamed: ",
             paste(renamed, collapse = ", "), ".")
     }
-    # one run: the pools are one design
-    combined$Run <- rep(combined$Run[1], nrow(combined))
     list(primers = combined,
         pools = do.call(rbind, c(table, make.row.names = FALSE)))
 }
