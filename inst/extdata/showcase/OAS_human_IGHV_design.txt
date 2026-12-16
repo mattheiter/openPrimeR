@@ -1,13 +1,14 @@
 Design of primers for OAS_human_IGHV (design_oas_ighv.R of data-raw/oas_ighv)
-Date: 2026-12-14
+Date: 2026-12-16
 Templates: 19464 (binding window: position 1 to the end of FR1 of each template)
 Call: design_primers(templates, 'fw', settings, required.cvg = 1,
-    max.degen = 16, max.primers = 0, timeout = 10800)
+    max.degen = 16, max.primers = 0, timeout = 10800,
+    partners = <OAS_human_IGHV_partners.fasta, read with partner = TRUE>)
 Settings: A_Taq_PCR_design.xml; Expressed_fw = FALSE (detection assay)
-Design time: 1650.9 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-14, log design_20k_final.log)
+Design time: 5016.8 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-16, log design_p04.log)
 
 Design summary
-  Score                     81.4 of 100
+  Score                     80.2 of 100
 
 Coverage
   Templates covered         19464 of 19464
@@ -17,22 +18,24 @@ Coverage
 Primer set
   Forward primers           49   (no set can have fewer than 23)
   Reverse primers           -
+  Partner primers           3   (IGH-J-A-1_rev, IGH-J-B-1_rev, IGH-J-C-1_rev)
   Melting temperature       63 to 68 °C
 
 Quality
   Perfect matches           14%
   Free energy at 37 °C      median -19.7, range -26.8 to -14.2 kcal/mol
   Cross dimers              1 below -11 kcal/mol (3 before repair)
-  Off-target sites          994 binding at -9 kcal/mol, 5994 likely products
+  Off-target sites          1059 binding at -9 kcal/mol, 5994 likely products
 
 Details
+  Coverage assumes that 3 partner primers (IGH-J-A-1_rev, IGH-J-B-1_rev, IGH-J-C-1_rev) bind.
   Cross dimers that stay
-    82-1|02_83|55:74|_fw with 15-2|2_15-|37:58|_fw: -12.9 kcal/mol
+    OAS_Bernat2019_A002_83-family-IGHV1-gene-IGHV1-2-fr1_end-75_fw_01 with OAS_Bernat2019_A002_15-family-IGHV4-gene-IGHV4-34-fr1_end-75_fw_01: -12.9 kcal/mol
       templates lost if dropped: first primer 6, second 15
   Primers that unintended products compete for: 3 (5 before repair)
   Off-target primers that stay (the repair found no swap that
     keeps the coverage and lowers the penalty)
-    4361-1|31_60|7:25|_fw: 5 sites down to -13.4 kcal/mol on 5 templates; 5 could give a product, 5 where it competes with the intended binding; templates lost if dropped: 4
-    375-1|7_108|33:52|_fw: 6 sites down to -18.0 kcal/mol on 6 templates; 6 could give a product, 2 where it competes with the intended binding; templates lost if dropped: 8
-    14205-1|7_207|17:36|_fw: 1 sites down to -12.1 kcal/mol on 1 templates; 1 could give a product, 1 where it competes with the intended binding; templates lost if dropped: 2
+    OAS_Gidoni2019_S31_60-family-IGHV6-gene-IGHV6-1-fr1_end-75_fw_01: 5 sites down to -13.4 kcal/mol on 5 templates; 5 could give a product, 5 where it competes with the intended binding; templates lost if dropped: 4
+    OAS_Bernat2019_A007_108-family-IGHV3-gene-IGHV3-23-fr1_end-75_fw_01: 6 sites down to -18.0 kcal/mol on 6 templates; 6 could give a product, 2 where it competes with the intended binding; templates lost if dropped: 8
+    OAS_Turner2021_Patient07_207-family-IGHV3-gene-IGHV3-30-fr1_end-75_fw_01: 1 sites down to -12.1 kcal/mol on 1 templates; 1 could give a product, 1 where it competes with the intended binding; templates lost if dropped: 2
     A competing site lowers the yield of the intended amplicon; a product of another length can appear. Accept them, relax the off-target limit, or drop the primer.

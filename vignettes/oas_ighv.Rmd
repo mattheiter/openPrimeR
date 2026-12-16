@@ -26,8 +26,8 @@ of them cover 98.7 percent. The guide shows what changes when the set is large.
 **Who needs these primers.** A rearranged heavy chain gene is a marker of a B cell and of its clone. Rearrangements of
 the heavy chain locus are detected, for example to test whether a population of B cells is a single clone, by a PCR
 with forward primers in the framework regions of the V genes. We design the forward side: primers in FR1 that together
-detect the rearrangement whichever V gene is used. The reverse primer, in the joining (J) region, is not part of this
-design.
+detect the rearrangement whichever V gene is used. The reverse primers lie in the joining (J) region, which is not part of the
+templates; they enter the design as partner primers (section 3).
 
 **What makes it a large design.**
 
@@ -35,7 +35,7 @@ design.
   applies: mismatches count only against the limit of the settings.
 * **The templates are observed sequences.** They carry somatic mutations and differ from the germline genes, so a primer
   set has to cover the sequences that occur, not only the genes of the database.
-* **The set is large.** A design of 19,464 templates takes about 30 minutes on 4 cores with 16 GB RAM. The designed set
+* **The set is large.** A design of 19,464 templates takes about 85 minutes on 4 cores with 16 GB RAM. The designed set
   ships with the package, with a record of the design, and the guide evaluates it.
 
 **Lab validation.** The primers have **not** been validated experimentally. The design is computational, and the
@@ -142,18 +142,26 @@ coverage_rules <- cvg_constraints(settings)
 * **Degeneracy 16, coverage 1, no limit on the number of primers.** A primer may contain ambiguous bases and stand for
   up to 16 sequences; every template has to be covered (`required.cvg = 1`); the number of primers is not limited
   (`max.primers = 0`), and the size of the set is chosen afterwards from the best subsets.
-* **Forward direction, off-target binding evaluated.** The binding of the primers at sites outside their regions is
+* **Forward direction, with the JH primers as partners.** The reverse primers of the assay are the three JH primers
+  `IGH-J-A-1`, `IGH-J-B-1` and `IGH-J-C-1` of the EuroClonality-NGS assay for the heavy chain (Scheijen et al. 2019,
+  *Leukemia*, doi:10.1038/s41375-019-0508-7, supplementary table of the primers). They bind in the J region, outside the
+  templates, so they are **partner primers**: the design does not choose them or change them, and the coverage does not
+  count them, but a forward primer that forms a strong cross dimer or an unintended product with one of them is replaced
+  where the coverage can be kept. The coverage assumes that the JH primers bind; openPrimeR does not check that.
+* **Off-target binding evaluated.** The binding of the primers at sites outside their regions is
   evaluated and counted in the score (the default `off.target = TRUE`).
 
 # 4. Design and outcome
 
 ## The design
 
-The design of 19,464 templates takes about 30 minutes on 4 cores with 16 GB RAM. The call is:
+The design of 19,464 templates takes about 85 minutes on 4 cores with 16 GB RAM. The call is:
 
 ```{r design_call, eval = FALSE}
+partners <- read_primers(example_file("OAS_human_IGHV_partners.fasta"),
+    direction = "rev", partner = TRUE)
 design <- design_primers(templates, "fw", settings, required.cvg = 1,
-    max.degen = 16, max.primers = 0, timeout = 10800)
+    max.degen = 16, max.primers = 0, timeout = 10800, partners = partners)
 ```
 
 The set that this design makes, and the record of the design, ship with the package:
@@ -161,7 +169,7 @@ The set that this design makes, and the record of the design, ship with the pack
 ```{r record}
 record <- readLines(system.file("extdata", "showcase",
     "OAS_human_IGHV_design.txt", package = "openPrimeR"))
-cat(record[-(1:8)], sep = "\n")
+cat(record[-seq_len(match("", record))], sep = "\n")
 ```
 
 ```{r primers}
@@ -169,12 +177,30 @@ primers <- read_primers(example_file("OAS_human_IGHV_primers.fasta"))
 nrow(primers)
 ```
 
-`check_constraints()` evaluates the 49 primers on all templates, which takes a few seconds:
+The JH primers, the partners of the design, are in a file of their own:
+
+```{r partner_file}
+partners <- read_primers(example_file("OAS_human_IGHV_partners.fasta"),
+    direction = "rev", partner = TRUE)
+partners$ID
+```
+
+`check_constraints()` evaluates the 49 primers on all templates, which takes a few seconds.:
 
 ```{r check}
 checked <- check_constraints(primers, templates, settings)
 set_summary(checked)$coverage
 set_summary(checked)$by_group
+```
+
+With the partners added to the set, the evaluation holds the whole reaction: the coverage stays that of the forward
+primers, the partners count for the dimers and the off-target binding, and the output says what the coverage assumes:
+
+```{r with_partners}
+whole <- check_constraints(rbind(primers, partners), templates, settings)
+set_summary(whole)$coverage
+set_summary(whole)$primers
+print(whole)
 ```
 
 Every template is covered, in every family. The record says what the design left, and why the score is not higher: one

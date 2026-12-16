@@ -192,18 +192,44 @@ max_degen <- 16
 required_cvg <- 1
 ```
 
-We design the forward direction only (`"fw"`): the leader is the target, and the reverse primers in the constant region
-are not part of the templates.
+We design the forward direction only (`"fw"`): the leader is the target. The reverse primer lies in the constant region,
+which is not part of the templates, so we give it to the design as a **partner primer**: a primer that is in the
+reaction, but binds outside the templates. The design does not choose it and never changes it, and the coverage does not
+count it. The design only makes sure that the forward primers do not form strong dimers or unintended products with it.
+We take published primers of the constant region, which we checked against the constant genes of Ensembl (each binds the
+constant gene of its chain):
+
+```{r partners}
+partner <- function(id, sequence) {
+    Primers(data.frame(ID = id, Forward = "", Reverse = sequence,
+        stringsAsFactors = FALSE))
+}
+partners <- list(
+    # IgM, CH1 (Cm-RT; Ozawa et al. 2006, as used by Kreer et al. 2020)
+    IGHV = partner("Cm-RT", "ATGGAGTCGGGAAGGAAGTC"),
+    # kappa, constant region (3' Ck 494; Tiller et al. 2008)
+    IGKV = partner("Ck-494", "GTGCTGTCCTTGCTGTCCTGCT"),
+    # lambda, constant region (3' Cl; Tiller et al. 2008)
+    IGLV = partner("Cl", "CACCAGTGTGGCCTTGTTGGCTTG"))
+```
+
+The sequences are those of Ozawa T, Kishi H, Muraguchi A (2006), *BioTechniques* 40:469-478 (Cm-RT), as listed by Kreer C,
+Doering M, et al. (2020), *J Immunol Methods* 480:112752, doi:10.1016/j.jim.2020.112752, and of Tiller T, et al. (2008),
+*J Immunol Methods* 329:112-124 (Cκ 494 and Cλ), as listed there too. An evaluation reports the partner among the primers
+and says that the coverage assumes that it binds: openPrimeR does not check that. If a partner melts at a temperature
+that does not fit the set, there is a warning.
 
 # 4. Design and outcome
 
 `design_primers()` designs the set for one locus. The loci have few templates, and the design takes seconds.
 
 ```{r design}
-designs <- lapply(templates, function(locus_templates) {
-    design_primers(locus_templates, "fw", settings,
-        required.cvg = required_cvg, max.degen = max_degen)
+designs <- lapply(names(templates), function(locus) {
+    design_primers(templates[[locus]], "fw", settings,
+        required.cvg = required_cvg, max.degen = max_degen,
+        partners = partners[[locus]])
 })
+names(designs) <- names(templates)
 ```
 
 ## The result at a glance
@@ -213,7 +239,7 @@ overview <- do.call(rbind, lapply(names(designs), function(locus) {
     checked <- check_constraints(designs[[locus]]$opti,
         templates[[locus]], settings)
     data.frame(locus = locus, templates = nrow(templates[[locus]]),
-        primers = nrow(designs[[locus]]$opti),
+        primers = set_summary(checked)$primers,
         coverage = round(set_summary(checked)$coverage, 3),
         score = round(designs[[locus]]$score$score, 1))
 }))
@@ -300,7 +326,8 @@ read_set <- function(name) {
         sprintf("IMGT_data/primers/IGHV/%s.fasta", name)))
     set[set$Forward != "", ]
 }
-sets <- c(list(designs$IGHV$opti), lapply(literature, read_set))
+forward <- designs$IGHV$opti[!designs$IGHV$opti$Partner, ]
+sets <- c(list(forward), lapply(literature, read_set))
 names(sets) <- c("openPrimeR_2026 (v2)", "openPrimeR_2017 (v1)", names(literature)[-1])
 checked_sets <- lapply(sets, function(set) {
     check_constraints(set, heavy, compare_settings)

@@ -7,7 +7,9 @@
 # design has run (design_oas_ighv.R):
 #   Rscript data-raw/OAS_human_IGHV.R [work dir, default dev/oas_ighv]
 # It writes data/OAS_human_IGHV.rda, inst/extdata/showcase/
-# OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt.
+# OAS_human_IGHV_primers.fasta and OAS_human_IGHV_design.txt. The partner
+# primers of the design are the file OAS_human_IGHV_partners.fasta (the three
+# JH primers of Scheijen et al. 2019, doi 10.1038/s41375-019-0508-7).
 #
 # The binding region of every template is its FR1: position 1 to the last base
 # of FR1 (fr1_end in the FASTA header, the annotation of OAS), not expressed
@@ -37,8 +39,11 @@ save(OAS_human_IGHV, file = file.path("data", "OAS_human_IGHV.rda"),
     compress = "xz", compression_level = 9)
 
 # the primer set of the design on all templates and a record of that design
-result <- readRDS(file.path(work, "work", "design_19464.rds"))
-primers <- result$opti
+result <- readRDS(file.path(work, "work", "design_p04_19464.rds"))
+# the designed primers; the partners (the JH primers) are in
+# OAS_human_IGHV_partners.fasta
+stopifnot(sum(result$opti$Partner) == 3)
+primers <- result$opti[!result$opti$Partner, ]
 primer_file <- file.path("inst", "extdata", "showcase",
     "OAS_human_IGHV_primers.fasta")
 write_primers(primers, primer_file, "FASTA")
@@ -54,7 +59,7 @@ cat("coverage of the shipped primers:", coverage, "\n")
 stopifnot(coverage == 1)
 
 # the record of the design: how it was called, what it found
-log_lines <- readLines(file.path(work, "work", "design_20k_final.log"))
+log_lines <- readLines(file.path(work, "work", "design_p04.log"))
 seconds <- sub("design time ([0-9.]+) s", "\\1",
     grep("^design time", log_lines, value = TRUE))
 header <- paste("Design of primers for OAS_human_IGHV",
@@ -62,13 +67,14 @@ header <- paste("Design of primers for OAS_human_IGHV",
 window <- "(binding window: position 1 to the end of FR1 of each template)"
 machine <- paste0("Design time: ", seconds, " s (Intel Core i7-10510U, ",
     "4 cores, 16 GB; the design of ", format(Sys.Date()),
-    ", log design_20k_final.log)")
+    ", log design_p04.log)")
 record <- c(
     header,
     paste("Date:", format(Sys.Date())),
     paste("Templates:", nrow(OAS_human_IGHV), window),
     "Call: design_primers(templates, 'fw', settings, required.cvg = 1,",
-    "    max.degen = 16, max.primers = 0, timeout = 10800)",
+    "    max.degen = 16, max.primers = 0, timeout = 10800,",
+    "    partners = <OAS_human_IGHV_partners.fasta, read with partner = TRUE>)",
     "Settings: A_Taq_PCR_design.xml; Expressed_fw = FALSE (detection assay)",
     machine,
     "",

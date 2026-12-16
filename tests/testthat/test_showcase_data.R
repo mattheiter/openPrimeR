@@ -134,6 +134,13 @@ test_that("the OAS IGHV primers cover a sample of the templates", {
     primers <- suppressWarnings(suppressMessages(read_primers(file)))
     expect_equal(nrow(primers), 49)
     expect_true(all(primers$Direction == "fw"))
+    # the reverse primers of the design: the JH primers, as partners
+    partner_file <- system.file("extdata", "showcase",
+        "OAS_human_IGHV_partners.fasta", package = "openPrimeR")
+    partners <- suppressWarnings(suppressMessages(
+        read_primers(partner_file, direction = "rev", partner = TRUE)))
+    expect_equal(nrow(partners), 3)
+    expect_true(all(partners$Partner))
     record <- system.file("extdata", "showcase", "OAS_human_IGHV_design.txt",
         package = "openPrimeR")
     expect_true(file.exists(record))
@@ -149,4 +156,9 @@ test_that("the OAS IGHV primers cover a sample of the templates", {
     # the set was designed on all templates with the rule at the annealing
     # temperature, so a sample of them is covered
     expect_equal(set_summary(checked)$coverage, 1)
+    # with the partners the coverage is the same and says what it assumes
+    both <- suppressWarnings(suppressMessages(
+        check_constraints(rbind(primers, partners), sample, settings)))
+    expect_equal(set_summary(both)$coverage, 1)
+    expect_equal(set_summary(both)$primers, 49)
 })

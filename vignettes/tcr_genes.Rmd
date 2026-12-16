@@ -113,18 +113,30 @@ A primer covers a template if it binds with at most `r conOptions(settings)$allo
 energy that binds the primer to half of the site or more at the annealing temperature (`r constraints(settings)$melting_temp_range[["min"]] - 5` °C, 5 °C below the lowest melting temperature allowed); the last base of the primer must match. The
 primer lies `r conOptions(settings)$allowed_region_definition` the leader. A primer may contain ambiguous bases and
 stand for up to `max.degen` sequences, and `required.cvg` is the share of templates that the set has to cover; we ask
-for all, with 16 sequences per primer at most. We design the forward direction (`"fw"`), because the reverse primers
-lie in the constant region, which is not in the templates.
+for all, with 16 sequences per primer at most. We design the forward direction (`"fw"`). The reverse primer
+lies in the constant region, which is not in the templates, so we give it to the design as a **partner primer**: a primer
+that is in the reaction, but binds outside the templates. The design never changes it and the coverage does not count
+it; the design only makes sure that the forward primers do not form strong dimers or unintended products with it. We take
+the reverse primer `CTCCTTCCCATTCACCCACC` of the constant region of the beta chain, published as a qPCR primer by Gobbini A,
+Bandera A, Grifantini R, Abrignani S, Notarbartolo S (2024), *STAR Protocols* 5:102787, doi:10.1016/j.xpro.2023.102787.
+We checked it against the Ensembl genes: it binds both constant genes of the beta chain, TRBC1 and TRBC2, and not TRAC. The
+publication does not use it for a design like this one, and the design assumes that it binds: openPrimeR does not check that.
+
+```{r partner}
+partner <- Primers(data.frame(ID = "TRBC_rev", Forward = "",
+    Reverse = "CTCCTTCCCATTCACCCACC", stringsAsFactors = FALSE))
+```
 
 # 4. Design and outcome
 
 ```{r design}
 design <- design_primers(templates, "fw", settings, required.cvg = 1,
-    max.degen = 16)
+    max.degen = 16, partners = partner)
+n_primers <- sum(!design$opti$Partner)
 design_summary(design)
 ```
 
-The design takes a few seconds: `r nrow(design$opti)` primers cover all `r nrow(templates)` templates. How many primers
+The design takes a few seconds: `r n_primers` primers cover all `r nrow(templates)` templates. How many primers
 does a set need if full coverage is not required? `subset_primer_set()` finds the best subset of each size, and
 the plot shows what each added primer brings:
 

@@ -42,7 +42,7 @@ Lassa_virus_primers.fasta, Lassa_virus_settings.xml, Lassa_virus_design.txt
   -11) and a record of the call and the summary of the design. Used by the vignette on Lassa virus, which does not
   run the design (about 3 minutes). data-raw/lassa/write_showcase_files.R writes them.
 
-OAS_human_IGHV (data set OAS_human_IGHV), OAS_human_IGHV_primers.fasta, OAS_human_IGHV_design.txt
+OAS_human_IGHV (data set OAS_human_IGHV), OAS_human_IGHV_primers.fasta, OAS_human_IGHV_partners.fasta, OAS_human_IGHV_design.txt
   19,464 V segments of human immunoglobulin heavy chains (258-318 nt, framework regions 1 to 3, no leader) from the
   Observed Antibody Space (OAS, unpaired human heavy chain data, retrieved 2026-12-12), for forward primers in FR1 that
   detect rearrangements of the heavy chain locus. Only data units of studies whose libraries were made by 5' RACE or
@@ -51,8 +51,12 @@ OAS_human_IGHV (data set OAS_human_IGHV), OAS_human_IGHV_primers.fasta, OAS_huma
   header has the IGHV family, the gene and the end of FR1 (fr1_end, OAS annotation). The binding region of a template is
   FR1 (position 1 to fr1_end), not expressed; the Group is the IGHV family. The FASTA file is not shipped (the data set
   holds the sequences); data-raw/oas_ighv/ has the scripts that make it from OAS.
-  OAS_human_IGHV_primers.fasta is the set of 49 forward primers of the design of 2026-12-14 on all templates (all are
-  covered; 28 minutes on 4 cores, rule at the annealing temperature), OAS_human_IGHV_design.txt records the call and the summary of that design.
+  OAS_human_IGHV_primers.fasta is the set of 49 forward primers of the design of 2026-12-16 on all templates (all are
+  covered; 84 minutes on 4 cores, rule at the annealing temperature), OAS_human_IGHV_design.txt records the call and the summary of that design.
+  OAS_human_IGHV_partners.fasta holds the three JH primers IGH-J-A-1, IGH-J-B-1 and IGH-J-C-1 of the EuroClonality-NGS
+  assay for the heavy chain (Scheijen et al. 2019, Leukemia, doi 10.1038/s41375-019-0508-7, supplementary table of the
+  primers). They are the reverse primers of the design, in the joining region outside the templates, and were designed
+  as partner primers: read_primers(file, direction = "rev", partner = TRUE).
   The set has one cross dimer at -12.9 kcal/mol (cutoff -11) that the repair of the design did not remove, and
   three primers with off-target sites that the repair could not move (both are listed in the record).
   Source: OAS (Kovaltsuk et al. 2018, J Immunol 201:2502; Olsen et al. 2022, Protein Sci 31:141) and the studies of the

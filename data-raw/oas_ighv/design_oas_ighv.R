@@ -10,8 +10,8 @@
 # Use case: clinical detection of IGH rearrangements (clonality) by
 # amplification from FR1. Forward primers may sit
 # anywhere in FR1 (no anchoring at the first base) but must not extend beyond
-# FR1; the reverse primer is not part of
-# this design. The binding window is therefore a limit
+# FR1; the reverse primers are partners
+# of the design (see below). The binding window is therefore a limit
 # (allowed_region_definition = within), not an anchor.
 # The window is the whole of FR1 of each template: position 1 to fr1_end (from
 # the FASTA header, OAS annotation).
@@ -57,10 +57,13 @@ templates <- suppressWarnings(suppressMessages(read_templates(FASTA)))
 templates <- templates[seq_len(min(n, nrow(templates))), ]
 fr1_end <- as.integer(sub(".*fr1_end=([0-9]+).*", "\\1", templates$Header))
 stopifnot(!anyNA(fr1_end))
-templates$Expressed_fw <- EXPRESSED
-templates$Allowed_Start_fw <- WINDOW_START
 window_end <- if (is.na(WINDOW[2])) Inf else WINDOW[2]
-templates$Allowed_End_fw <- pmin(templates$Sequence_Length, fr1_end, window_end)
+regions <- data.frame(template = templates$ID, direction = DIRECTION,
+    start = WINDOW_START,
+    end = as.integer(pmin(templates$Sequence_Length, fr1_end, window_end)),
+    expressed = EXPRESSED)
+templates <- suppressWarnings(suppressMessages(
+    assign_binding_regions(templates, regions = regions)))
 cat("templates", nrow(templates), "| direction", DIRECTION,
     "| window 1 to FR1 end", paste(range(fr1_end), collapse = "-"),
     "| max.degen", MAX_DEGEN, "| expressed", EXPRESSED,
@@ -69,10 +72,18 @@ cat("templates", nrow(templates), "| direction", DIRECTION,
 fam <- sub(".*family=([^ ]+).*", "\\1", templates$Header)
 print(table(fam))
 ## ---- design
+# The reverse primers of the assay, in the joining (J) region, are not part of
+# the templates: the three JH primers of the EuroClonality-NGS assay (Scheijen
+# et al. 2019, Leukemia, doi 10.1038/s41375-019-0508-7, supplement) are partner
+# primers (ticket P04-02). The design replaces forward primers that form a
+# dimer or an unintended product with them.
+partners <- suppressMessages(read_primers(system.file("extdata", "showcase",
+    "OAS_human_IGHV_partners.fasta", package = "openPrimeR", lib.loc = lib),
+    direction = "rev", partner = TRUE))
 designed <- function() {
     design_primers(templates, DIRECTION, settings,
         required.cvg = REQUIRED_CVG, max.degen = MAX_DEGEN,
-        max.primers = MAX_PRIMERS, timeout = TIMEOUT)
+        max.primers = MAX_PRIMERS, timeout = TIMEOUT, partners = partners)
 }
 t <- system.time(result <- suppressWarnings(suppressMessages(
     designed())))[["elapsed"]]
