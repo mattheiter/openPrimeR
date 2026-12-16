@@ -1,4 +1,7 @@
 ## Version 1.99.4
+- The main vignette shows how to check primers for binding outside the templates, which openPrimeR does not search:
+  Primer-BLAST for a pair, `blastn` for a set, with the settings for short sequences. `design_summary()` and the HTML
+  report say that binding outside the templates was not checked.
 - Pools in the output: the HTML report of a set with pools gets a table of the choices (all primers in one tube, the
   pools, the best smaller set within the limit), the pools of each primer, the templates of each group by pool and one
   table per pool; without pools it is as before. The print and `design_summary()` of a design say how many pools there

@@ -58,6 +58,9 @@ cat(html_table(out.df, paste0("The primers, as a snapshot. ",
 
 # Amplification of the templates
 
+Binding is searched only in the templates. Whether the primers also bind
+elsewhere in a genome or transcriptome was not checked.
+
 ```{r pool_grid}
 cat(openPrimeR:::report_pool_grid_html(params$primers))
 ```

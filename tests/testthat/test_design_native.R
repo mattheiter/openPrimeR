@@ -388,6 +388,7 @@ test_that("the design summary has the same sections for every design", {
         classes$strong + classes$medium + classes$weak + classes$unknown,
         sum(result$report$pairs$forward & result$report$pairs$reverse &
             result$report$pairs$amplicon_ok))
+    expect_equal(sum(grepl("Outside the templates +not checked", lines)), 1)
     shown <- design_summary(result)
     expect_s3_class(shown, "design_summary")
     expect_identical(shown$lines, lines)
@@ -810,6 +811,8 @@ test_that("a report is made from the design result alone", {
         design_primers(templates, "fw", settings, max.degen = 1)))
     file <- tempfile(fileext = ".html")
     suppressWarnings(suppressMessages(create_report(result, file)))
+    text <- readLines(file, warn = FALSE)
+    expect_equal(sum(grepl("Binding is searched only in the templates", text)), 1)
     expect_true(file.exists(file))
 })
 

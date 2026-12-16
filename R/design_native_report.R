@@ -578,6 +578,11 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' matches and the median and range of the free energy of the binding sites;
 #' everything else, coverage included, is judged at 37 degrees Celsius.
 #'
+#' Binding is searched only in the templates, which the line on what is
+#' outside them says: whether a primer binds in the rest of a genome or
+#' transcriptome is not checked. The vignette of the package shows how to check
+#' that with BLAST.
+#'
 #' A cross dimer that the design could not repair is listed with its two
 #' primers, its free energy and the templates that the set would lose without
 #' each of them; whether to drop one is for the user to decide. A polymerase
@@ -797,6 +802,7 @@ summary_lines <- function(sections) {
             o$products
         )
     }))
+    add(row("Outside the templates", "not checked for binding"))
     # details, only where there is something to say
     details <- c(partner_assumption(ids),
         if (length(sections$partners$notes) > 0) {

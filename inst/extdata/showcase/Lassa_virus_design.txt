@@ -24,3 +24,4 @@ Quality
   Free energy at 37 °C      median -19.7, range -24.9 to -15.2 kcal/mol
   Cross dimers              0 below -11 kcal/mol (1 before repair)
   Off-target sites          not checked
+  Outside the templates     not checked for binding
