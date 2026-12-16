@@ -4,12 +4,14 @@
 \alias{order_table}
 \title{Table of Primers for Ordering}
 \usage{
-order_table(primer.df, variants = FALSE)
+order_table(primer.df, variants = FALSE, tails = no_tails)
 }
 \arguments{
 \item{primer.df}{A \code{Primers} object.}
 
 \item{variants}{Whether to give every variant of a degenerate primer a row.}
+
+\item{tails}{The 5' tails of the two directions, \code{""} for none.}
 }
 \value{
 A data frame with one row per oligo (ticket E11-12).

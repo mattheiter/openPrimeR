@@ -91,7 +91,9 @@ evaluation_header <- function(set, failed_primers = NULL,
     }
     lines <- c(title,
         paste0("Coverage: ", format_coverage(covered, set$templates)),
-        partner_assumption(partners), partner_lines(set))
+        partner_assumption(partners), partner_lines(set),
+        if (!is.null(set$tails)) paste0("5' tails: ", set$tails,
+            " (counted for dimers and hairpins only)"))
     if (length(set$uncovered) > 0) {
         total <- sum(as.integer(set$uncovered))
         why <- paste0("  ", as.integer(set$uncovered), ": ",

@@ -69,3 +69,31 @@ report_show_plot <- function(plot) {
     }
     invisible(NULL)
 }
+
+# What a report says on the 5' tails: which they are, what counts them and how
+# long the products are with and without them. "" without tails.
+report_tails_html <- function(primers, settings) {
+    tails <- primer_tails(settings)
+    if (!has_tails(tails)) {
+        return("")
+    }
+    mode <- sequence_mode(primers)
+    ends <- if (mode == "both") c("fw", "rev") else mode
+    added <- sum(nchar(tails[ends]))
+    lengths <- if (mode == "both" && !is.null(evaluation_state(primers))) {
+        template_coverage(primers)$amplicon_length
+    }
+    lengths <- lengths[!is.na(lengths)]
+    products <- if (length(lengths) > 0) {
+        paste0("Products of ", range_text(lengths), " bp without the tails ",
+            "are ", range_text(lengths + added), " bp with them.")
+    } else {
+        paste0("The tails add ", added, " bp to every product.")
+    }
+    names.of <- c(fw = "forward", rev = "reverse")[names(tails)[tails != ""]]
+    paste0("<p><b>5' tails</b> (not binding the templates): ",
+        paste0(names.of, " <code>", tails[tails != ""], "</code>",
+            collapse = ", "),
+        ". Self dimers, cross dimers and hairpins are those of the whole ",
+        "oligos; all else is that of the binding parts. ", products, "</p>\n")
+}

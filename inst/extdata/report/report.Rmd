@@ -40,6 +40,7 @@ show <- openPrimeR:::report_show_plot
 facts <- openPrimeR:::report_facts(primers, templates)
 cat(openPrimeR:::report_facts_html(facts))
 cat(openPrimeR:::report_partners_html(params$primers))
+cat(openPrimeR:::report_tails_html(params$primers, params$settings))
 ```
 
 # Primers

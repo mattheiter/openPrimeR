@@ -1309,6 +1309,14 @@ output_format <- function(fname, ftype) {
 #' direction, the length, the melting temperature in degrees Celsius (when the
 #' primers are evaluated) and the number of variants. Degenerate primers keep
 #' their IUPAC codes, or get one row per variant with \code{variants = TRUE}.
+#' With 5' tails in the settings, the sequence and the length are those of the
+#' whole oligo, the binding part has a column of its own and the melting
+#' temperature, that of the binding part, is named
+#' \code{Melting_Temperature_Binding}. FASTA and the other CSV files hold the
+#' binding parts, so that they read back as they are.
+#' @param settings For primers that have not been evaluated: the settings whose
+#' 5' tails the oligos of a compact table get. A design result and an evaluated
+#' set carry their settings.
 #' @return \code{write_primers} stores primers to disk. A forward and a reverse
 #' primer of the same row are labelled with the identifier and the suffix
 #' \code{_fw} or \code{_rev} if the identifier does not already end in it.
@@ -1330,22 +1338,48 @@ output_format <- function(fname, ftype) {
 #' # A compact table for ordering
 #' write_primers(primer.df, fname.csv, compact = TRUE)
 write_primers <- function(primer.df, fname, ftype = NULL,
-                          variants = FALSE, compact = FALSE) {
+                          variants = FALSE, compact = FALSE,
+                          settings = NULL) {
     if (inherits(primer.df, "DesignResult")) {
+        if (is.null(settings)) {
+            settings <- primer.df$settings
+        }
         primer.df <- unpack_design(primer.df)$primers
     }
     if (!is(primer.df, "Primers")) {
         stop("Please supply a 'Primers' object. ", class_hint(primer.df),
             call. = FALSE)
     }
+    # the tails are in the settings: those given, or those of the evaluation
+    if (is.null(settings)) {
+        settings <- evaluation_state(primer.df)$settings
+    } else {
+        settings <- use_settings(settings)
+    }
+    tails <- if (is.null(settings)) no_tails else primer_tails(settings)
+    # primers may have been entered with their tail: the columns hold the rest
+    if (has_tails(tails)) {
+        primer.df <- strip_tails(primer.df, tails)$primers
+    }
     if (isTRUE(compact)) {
+        if (is.null(settings)) {
+            say("The primers were not evaluated and no 'settings' were given: ",
+                "the table holds them without 5' tails.")
+        }
         if (!is.null(ftype) && toupper(ftype[1]) != "CSV") {
             stop("A compact table is written as CSV: leave out 'ftype' or set ",
                 "ftype = \"CSV\".", call. = FALSE)
         }
-        utils::write.csv(order_table(primer.df, variants), file = fname,
-            row.names = FALSE)
+        utils::write.csv(order_table(primer.df, variants, tails),
+            file = fname, row.names = FALSE)
+        if (has_tails(tails)) {
+            say("The oligos have their 5' tails: ", tail_text(tails), ".")
+        }
         return(invisible(fname))
+    }
+    if (has_tails(tails)) {
+        say("The file holds the binding parts, without the 5' tails: ",
+            "write_primers(compact = TRUE) gives the whole oligos.")
     }
     ftype <- output_format(fname, ftype)
     if (ftype == "FASTA") {
@@ -1390,9 +1424,10 @@ write_primers <- function(primer.df, fname, ftype = NULL,
 #'
 #' @param primer.df A \code{Primers} object.
 #' @param variants Whether to give every variant of a degenerate primer a row.
+#' @param tails The 5' tails of the two directions, \code{""} for none.
 #' @return A data frame with one row per oligo (ticket E11-12).
 #' @keywords internal
-order_table <- function(primer.df, variants = FALSE) {
+order_table <- function(primer.df, variants = FALSE, tails = no_tails) {
     has <- function(x) !is.na(x) & x != ""
     ids <- as.character(primer.df$ID)
     # the melting temperature: from the table, else from the evaluation
@@ -1413,7 +1448,7 @@ order_table <- function(primer.df, variants = FALSE) {
         name <- paste0(ids[idx], ifelse(both & !endsWith(ids[idx], tag), tag, ""))
         data.frame(Name = name, Sequence = toupper(primer.df[[column]][idx]),
             Direction = rep(direction, length(idx)),
-            Melting_Temperature = melting[idx],
+            Melting_Temperature = round(melting[idx], 1),
             Partner = ifelse(is_partner(primer.df)[idx], "yes", ""),
             stringsAsFactors = FALSE)
     }
@@ -1430,10 +1465,19 @@ order_table <- function(primer.df, variants = FALSE) {
         table$Sequence <- toupper(unlist(expanded))
         table$Variants <- 1
     }
+    # the ordered oligo: the tail of the direction and the binding part
+    if (has_tails(tails)) {
+        table$Binding_Sequence <- table$Sequence
+        table$Sequence <- paste0(unname(tails[table$Direction]),
+            table$Sequence)
+        names(table)[names(table) == "Melting_Temperature"] <-
+            "Melting_Temperature_Binding"
+    }
     table$Length <- nchar(table$Sequence)
-    table <- table[, c("Name", "Sequence", "Direction", "Length",
-        "Melting_Temperature", "Variants",
-        if (has_partners(primer.df)) "Partner")]
+    wanted <- c("Name", "Sequence", "Binding_Sequence", "Direction", "Length",
+        "Melting_Temperature", "Melting_Temperature_Binding", "Variants",
+        if (has_partners(primer.df)) "Partner")
+    table <- table[, intersect(wanted, names(table)), drop = FALSE]
     rownames(table) <- NULL
     table
 }

@@ -38,7 +38,7 @@ std::optional<PrimerHairpin> primer_hairpin(std::string_view primer,
     if (primer.empty()) {
         return std::nullopt;
     }
-    const auto listed = variants(base_masks(primer, "primer"));
+    const auto listed = oligo_variants(primer, "primer");
     if (!listed || primer.size() > max_structure_length) {
         return std::nullopt;
     }

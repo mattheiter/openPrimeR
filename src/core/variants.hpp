@@ -2,7 +2,7 @@
 #define OPENPRIMER_CORE_VARIANTS_HPP
 
 // The unambiguous sequences that stand for ambiguous ones where a free energy
-// or melting temperature is computed, thal knowing only A, C, G and T.
+// or melting temperature is computed, thal pairing only A, C, G and T.
 //
 // Which variant counts:
 // - primer on a binding site: the strongest (lowest free energy) over the
@@ -17,6 +17,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "core/sequence.hpp"
@@ -30,6 +31,19 @@ constexpr std::size_t max_variants = 1024;
 // if there are more than `limit`
 std::optional<std::vector<std::string>>
 variants(std::span<const BaseMask> codes, std::size_t limit = max_variants);
+
+// In an oligo given to oligo_variants, a base that pairs with nothing: an N of
+// a 5' tail (a random barcode or spacer), which would otherwise be expanded
+// into all four bases.
+constexpr char unpaired_symbol = '.';
+
+// The variants of an oligo (IUPAC codes and unpaired_symbol) as thal takes
+// them: at every unpaired position they have an N, which pairs with nothing.
+// Nothing if there are more than `limit`. Throws InvalidSequence, naming the
+// sequence, for any other symbol.
+std::optional<std::vector<std::string>>
+oligo_variants(std::string_view oligo, std::string_view name,
+               std::size_t limit = max_variants);
 
 struct SiteVariant {
     std::string primer; // 5' to 3'

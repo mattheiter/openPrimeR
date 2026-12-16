@@ -36,8 +36,8 @@ std::optional<Dimer> dimer(std::string_view first, std::string_view second,
     if (first.empty() || second.empty()) {
         return std::nullopt;
     }
-    const auto left = variants(base_masks(first, "primer"));
-    const auto right = variants(base_masks(second, "primer"));
+    const auto left = oligo_variants(first, "primer");
+    const auto right = oligo_variants(second, "primer");
     if (!left || !right || first.size() > max_structure_length ||
         second.size() > max_structure_length ||
         left->size() * right->size() > max_dimer_variant_pairs) {

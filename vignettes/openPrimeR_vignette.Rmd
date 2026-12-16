@@ -132,6 +132,16 @@ c(candidates = report$candidates, primers = report$size,
   lower_bound = report$lower_bound, templates_coverable = report$coverable)
 ```
 
+A design of one direction still runs in a reaction with a primer of the other direction, here a reverse primer in the constant region. **Give every such primer as a partner primer, also if it binds in none of the templates.** openPrimeR cannot account for a primer that it does not know: the designed primers could form dimers with it, it could bind within the templates and give unintended products, and its melting temperature could be far from that of the set.
+
+```{r partners, eval = FALSE}
+partners <- read_primers("constant_region_primers.fasta", partner = TRUE, direction = "rev")
+optimal.primers <- design_primers(template.df, mode.directionality = "fw",
+                                  settings = settings, partners = partners)
+```
+
+The design replaces primers that form strong dimers with a partner or an unintended product with it, where the coverage can be kept, and warns if the melting temperatures do not fit. A partner is never changed and does not count for the coverage, which assumes that it binds. It gets the [5' tail](#primers-with-a-5-tail) of its direction, and it is part of the returned set, flagged in the column `Partner`, so that it appears in the report and in the table for ordering. To check an existing set, add the partners to it: `check_constraints(rbind(primers, partners), templates, settings)`. `design_wizard()` asks for the file of the partner primers.
+
 Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept; `off.target = FALSE` leaves the binding outside the binding regions out of the design, the report and the score. A `timeout` (in seconds) returns the set that exists when the time is up.
 
 If you design for a new set of templates, two functions ask the questions that matter and keep the answers. `setup_wizard()` stores your preferred settings and design values for later sessions. `design_wizard()` takes you through the choice of directions, binding regions, allowed mismatches, degeneracy and required coverage, validates the binding regions, estimates the design, and writes the settings, the templates and an R script that repeats the run. Both need an interactive session:
@@ -176,9 +186,25 @@ failed <- unique(values[!values$passed, c("primer", "constraint")])
 table(failed$constraint)
 ```
 
-# 5. The report and the table for ordering
+# 5. Primers with a 5' tail
 
-To share the analysis, write an HTML report of a design result or of an evaluated set. To order the primers, write a compact table with one row per oligo: name, sequence from 5' to 3' in upper case, direction, length, melting temperature and number of variants:
+Primers for sequencing are often ordered with a tail at the 5' end that does not bind the templates, such as a sequencing adapter or a universal sequence. The tail does take part in dimers and hairpins. Set it for each direction, 5' to 3' as it is ordered (the reverse tail is not given as its reverse complement):
+
+```{r tails, eval = FALSE}
+conOptions(settings)$nonbinding_tail_fw <- "TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
+conOptions(settings)$nonbinding_tail_rev <- "GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
+design <- design_primers(seq.df, "fw", settings)   # dimers of the whole oligos
+checked <- check_constraints(primer.df, seq.df, settings)
+write_primers(design, "order.csv", compact = TRUE) # the oligos with their tails
+```
+
+The columns `Forward` and `Reverse` always hold the binding part: coverage, mismatches, melting temperature, GC content, length limits and off-target binding are those of that part, and self dimers, cross dimers and hairpins are those of the whole oligo. Primers that you enter with their tail have it removed, so the tail has to be set in the settings either way: without the setting, a tail counts as binding sequence and the primers cover nothing. An `N` in a tail (a barcode or spacer) pairs with nothing. Of an oligo of more than 60 bases, the 60 at its 3' end are used for dimers and hairpins.
+
+A tail that forms a hairpin or a dimer by itself is reported, as no choice of primers removes that. Long oligos form strong dimers more often than primers of 20 bases, and the same cutoffs apply to them, so a design with tails can choose other primers. openPrimeR does not check restriction sites within the templates or the reading frame across a tail.
+
+# 6. The report and the table for ordering
+
+To share the analysis, write an HTML report of a design result or of an evaluated set. To order the primers, write a compact table with one row per oligo: name, sequence from 5' to 3' in upper case, direction, length, melting temperature and number of variants (with tails, the whole oligo, with the binding part in a column of its own):
 
 ```{r report, eval = FALSE}
 create_report(optimal.primers, "report.html")

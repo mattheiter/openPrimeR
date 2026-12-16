@@ -184,6 +184,14 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             }
         }
     }
+    # hairpins and dimers are those of the whole oligos, tails included
+    whole <- primer.df
+    structural <- c("secondary_structure", "self_dimerization",
+        "cross_dimerization")
+    if (any(structural %in% active.constraints)) {
+        whole <- whole_oligos(primer.df, settings)
+        report_cut(attr(whole, "cut"))
+    }
     # get secondary structures
     if ("secondary_structure" %in% active.constraints) {
         # primer secondary structures
@@ -192,7 +200,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             updateProgress(1/length(active.constraints), detail, "inc")
         }
         # hairpins, like dimers, are stated at 37 degrees Celsius
-        structs <- compute_secondary_structures(primer.df, mode.directionality,
+        structs <- compute_secondary_structures(whole, mode.directionality,
             37, PCR(settings))
         if (length(constraint.values) == 0) {
             constraint.values <- structs
@@ -205,7 +213,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "self dimerization"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        self.dimer.df <- compute_all_self_dimers_frontend(primer.df, primer_conc, 
+        self.dimer.df <- compute_all_self_dimers_frontend(whole, primer_conc, 
             na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
             dntp_conc = dntp_conc)
         if (length(self.dimer.df) != 0) {
@@ -222,7 +230,7 @@ compute_constraints <- function(primer.df, mode.directionality = c("fw", "rev", 
             detail <- "cross dimerization"
             updateProgress(1/length(active.constraints), detail, "inc")
         }
-        cross.dimer.df <- compute_all_cross_dimers_frontend(primer.df, primer_conc, 
+        cross.dimer.df <- compute_all_cross_dimers_frontend(whole, primer_conc, 
             na_salt_conc, mg_salt_conc, k_salt_conc, tris_salt_conc, annealing.temp, no.structures = no.structures,
             dntp_conc = dntp_conc)
         if (length(cross.dimer.df) != 0) {
@@ -367,6 +375,18 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
         stop("Please input a valid 'Templates' object for 'template.df'.")
     }
     check_partner_ids(primer.df)
+    # primers that were entered with their tail keep their binding part
+    tails <- primer_tails(settings)
+    if (has_tails(tails)) {
+        say("5' tails (not binding the templates): ", tail_text(tails), ".")
+        untailed <- strip_tails(primer.df, tails)
+        report_stripped(untailed)
+        primer.df <- untailed$primers
+        for (finding in tail_findings(tails, settings)) {
+            warning(finding, call. = FALSE)
+        }
+    }
+    hint_unset_tail(primer.df, tails)
     template.df <- evaluation_regions(template.df, primer.df)
     # the properties are those of all primers, partners included
     mode.directionality <- sequence_mode(primer.df)

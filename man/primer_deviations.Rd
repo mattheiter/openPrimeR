@@ -8,7 +8,8 @@ primer_deviations(
   sequences,
   settings,
   active.constraints = names(penalty_properties),
-  degeneracy = TRUE
+  degeneracy = TRUE,
+  tails = ""
 )
 }
 \arguments{
@@ -20,6 +21,10 @@ primer_deviations(
 
 \item{degeneracy}{Whether to add the deviation for degeneracy in the last 3
 bases and for N.}
+
+\item{tails}{The 5' tail of each primer (recycled), \code{""} for none. Self
+dimers and hairpins are those of the tail with the primer, and nothing counts
+that the tail does on its own.}
 }
 \value{
 A numeric matrix, a row per primer and a column per scored

@@ -12,15 +12,19 @@ design_consolidate <- function(set, direction, template.df, settings,
     stopped <- FALSE
     column <- if (direction == "fw") "Forward" else "Reverse"
     sequences <- as.character(set[[column]])
+    # `others` are oligos, tails included; the merges are of binding parts
+    tail <- primer_tails(settings)[[direction]]
     merges <- list()
     penalty <- function(x) {
-        penalty_from_deviations(primer_deviations(x, settings), options$alpha)
+        penalty_from_deviations(
+            primer_deviations(x, settings, tails = tail), options$alpha)
     }
     pcr <- PCR(settings)
     bad_pairs <- function(x, rest) {
         if (length(rest) == 0) {
             return(0L)
         }
+        x <- as.vector(join_tail(x, tail))
         energy <- native_dimer_data(rep(x, each = length(rest)),
             rep(rest, times = length(x)), pcr,
             no.structures = TRUE
@@ -53,7 +57,8 @@ design_consolidate <- function(set, direction, template.df, settings,
             kept <- all(cover[3, ][cover[1, ] | cover[2, ]])
             costs <- penalty(both)
             allowed <- costs[3] <= max(costs[1:2]) + options$merge.delta
-            rest <- c(sequences[-c(i, j)], others)
+            rest <- c(as.vector(join_tail(sequences[-c(i, j)], tail)),
+                others)
             quiet <- !kept || !allowed ||
                 bad_pairs(both[3], rest) <= bad_pairs(both[1:2], rest)
             if (kept && allowed && quiet) {
@@ -353,7 +358,9 @@ design_score <- function(opti, template.df, settings, options, binding,
     designed <- !is_partner(opti)
     sequences <- c(as.character(opti$Forward[designed]),
         as.character(opti$Reverse[designed]))
-    deviations <- primer_deviations(sequences[sequences != ""], settings)
+    tails <- rep(primer_tails(settings), each = sum(designed))
+    deviations <- primer_deviations(sequences[sequences != ""], settings,
+        tails = tails[sequences != ""])
     penalties <- penalty_from_deviations(deviations, options$alpha)
     extra <- c(spread = 0, dimer = 0, off_target = 0)
     spread <- opti(settings)$melting_temp_diff
@@ -402,16 +409,18 @@ set_score <- function(primer.df, template.df, settings,
     off_target <- gate(report())
     ordered <- list()
     partner <- is_partner(primer.df)
-    if (any(primer.df$Forward[!partner] != "")) {
-        ordered$fw <- as.character(primer.df$Forward[!partner &
-                    primer.df$Forward != ""])
+    # the dimers are those of the whole oligos
+    whole <- whole_oligos(primer.df, settings)
+    if (any(whole$Forward[!partner] != "")) {
+        ordered$fw <- as.character(whole$Forward[!partner &
+                    whole$Forward != ""])
     }
-    if (any(primer.df$Reverse[!partner] != "")) {
-        ordered$rev <- as.character(primer.df$Reverse[!partner &
-                    primer.df$Reverse != ""])
+    if (any(whole$Reverse[!partner] != "")) {
+        ordered$rev <- as.character(whole$Reverse[!partner &
+                    whole$Reverse != ""])
     }
     if (any(partner)) {
-        ordered$partner <- partner_sequences(primer.df)[partner]
+        ordered$partner <- partner_sequences(whole)[partner]
     }
     dimers <- dimer_pairs(ordered, PCR(settings))
     dimers <- dimers[!(dimers$owner_a == "partner" &
@@ -613,7 +622,7 @@ summary_sections <- function(result) {
             not_covered = total - covered, binding = binding$annealing
         ),
         primers = primers, unique = unique, timeout = report$timeout,
-        partners = report$partners,
+        partners = report$partners, tails = report$tails,
         quality = list(
             perfect = binding$perfect, median_energy = binding$median_energy,
             energy_range = binding$energy_range,
@@ -695,6 +704,9 @@ summary_lines <- function(sections) {
     if (length(ids) > 0) {
         add(row("Partner primers", sprintf("%d   (%s)", length(ids),
             paste(ids, collapse = ", "))))
+    }
+    if (!is.null(sections$tails)) {
+        add(row("5' tails", sections$tails))
     }
     windows <- vapply(c("fw", "rev"), function(direction) {
         w <- sections$primers[[direction]]$window
@@ -954,6 +966,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     state <- list(preps = list(), founds = list(), universes = list())
     if (!is.null(partners)) {
         state$partners <- list(sequences = partner_sequences(partners),
+            oligos = partner_sequences(whole_oligos(partners, settings)),
             reverse = partners$Direction == "rev")
     }
     universe <- NULL
@@ -1099,10 +1112,12 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     reports$dimers <- state$dimers
     for (direction in names(chosen)) {
         other <- setdiff(names(chosen), direction)
-        beside <- state$partners$sequences
+        beside <- state$partners$oligos
         if (length(other) == 1) {
             column <- if (other == "fw") "Forward" else "Reverse"
-            beside <- c(as.character(chosen[[other]][[column]]), beside)
+            beside <- c(as.vector(join_tail(
+                as.character(chosen[[other]][[column]]),
+                primer_tails(settings)[[other]])), beside)
         }
         consolidate <- function() {
             design_consolidate(
@@ -1155,11 +1170,13 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         }
     }
     ordered <- lapply(names(chosen), function(d) {
-        as.character(chosen[[d]][[if (d == "fw") "Forward" else "Reverse"]])
+        column <- if (d == "fw") "Forward" else "Reverse"
+        as.vector(join_tail(as.character(chosen[[d]][[column]]),
+            primer_tails(settings)[[d]]))
     })
     names(ordered) <- names(chosen)
     if (!is.null(partners)) {
-        ordered$partner <- state$partners$sequences
+        ordered$partner <- state$partners$oligos
     }
     summary_of <- function() {
         binding_summary(opti, template.df, settings, options)
@@ -1242,6 +1259,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
                 partner_binding_note(partner_table(
                     opti[is_partner(opti), ], events, settings))))
         say(partner_assumption(reports$partners$ids))
+    }
+    if (has_tails(primer_tails(settings))) {
+        reports$tails <- tail_text(primer_tails(settings))
     }
     used <- stats::setNames(
         rep(list(settings), length(directions)),

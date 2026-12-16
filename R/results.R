@@ -473,6 +473,10 @@ result_tables <- function(primer.df, template.df, settings = NULL,
     set <- list(coverage = mean(covered), primers = sum(!partner),
         templates = n_templates, by_group = by_group,
         uncovered = uncovered, rules = attr(events, "rules"))
+    # named with the set, so that a tail never applies unnoticed
+    if (!is.null(settings) && has_tails(primer_tails(settings))) {
+        set$tails <- tail_text(primer_tails(settings))
+    }
     if (any(partner)) {
         # listed on their own, not as primers without coverage
         primers <- primers[!partner, ]

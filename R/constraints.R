@@ -318,7 +318,11 @@ check_constraint_settings_validity <- function(object) {
                 errors <- c(errors,
                     "'exact_binding_energy' should be TRUE or FALSE.")
             }
-            sel <- which(!names(constraints(object)) %in% c("allowed_region_definition", "hexamer_coverage", "exact_binding_energy"))
+            for (name in tail_options) {
+                errors <- c(errors,
+                    tail_problem(name, constraints(object)[[name]]))
+            }
+            sel <- which(!names(constraints(object)) %in% c("allowed_region_definition", "hexamer_coverage", "exact_binding_energy", tail_options))
             classes <- sapply(constraints(object)[sel], class)
             if (!all(classes %in% c("numeric", "integer"))) {
                 msg <- paste0("Incorrect option class: should have been numeric.")
@@ -515,6 +519,17 @@ setMethod("initialize", "CoverageConstraints",
 #' quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
 #' still read but no longer used: the number of primers is not part of the
 #' score.}
+#' \item{nonbinding_tail_fw, nonbinding_tail_rev:}{A sequence that is ordered at
+#' the 5' end of every forward or reverse primer and does not bind the
+#' templates, such as a sequencing adapter. IUPAC bases, 5' to 3' as ordered:
+#' the reverse tail is not given as its reverse complement. Empty by default.
+#' The columns \code{Forward} and \code{Reverse} of the primers hold the binding
+#' part only; a primer that is entered with its tail has it removed by
+#' \code{\link{check_constraints}}. Coverage, mismatches, melting temperature,
+#' GC, length limits and off-target binding are those of the binding part;
+#' dimers and hairpins are those of the whole oligo. An \code{N} of a tail (a
+#' random barcode or spacer) pairs with nothing. Of an oligo of more than 60
+#' bases, the 60 at its 3' end are taken for dimers and hairpins.}
 #' \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
 #' energy of a binding site as thal finds it, with loops and bulges of up to
 #' 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage
@@ -549,14 +564,15 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
                           "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
                           "amino_acid_rule" = FALSE,
                           # design values (ticket E9-19), optional
-                          structure(rep(FALSE, 18L), names = c("min_bound",
+                          structure(rep(FALSE, 20L), names = c("min_bound",
                               "amplicon_min",
                               "amplicon_max", "cross_dimer_cutoff",
                               "cross_dimer_outer_cutoff", "off_target_cutoff",
                               "weak_coverage", "lambda", "beta", "saturation",
                               "mismatch_factor", "merge_delta",
                               "local_iterations", "seed", "set_lambda",
-                              "set_kappa", "set_gamma", "exact_binding_energy")))
+                              "set_kappa", "set_gamma", "exact_binding_energy",
+                              "nonbinding_tail_fw", "nonbinding_tail_rev")))
         option.status
     }, 
     # ensure that 'settings' reflects the option status (mandatory should be present in default):

@@ -57,7 +57,8 @@ struct ThermoError : std::runtime_error {
 // one pairs with one of the other as required. A primer on its binding site is
 // the primer and the reverse complement of the site.
 //
-// Strands consist of A, C, G and T in either case; throws std::invalid_argument
+// Strands consist of A, C, G, T and N (which pairs with nothing) in either case;
+// throws std::invalid_argument
 // for other symbols, bad lengths and bad conditions, ThermoError if thal fails
 // and std::bad_alloc if it runs out of memory.
 std::optional<Structure> duplex(std::string_view first, std::string_view second,

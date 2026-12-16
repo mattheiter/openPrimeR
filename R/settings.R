@@ -191,7 +191,7 @@ print_settings <- function(object, full = FALSE) {
 print_settings_sections <- function(sections, full = FALSE, settings = NULL) {
     cat("Design settings\n")
     basic <- c("allowed_mismatches", "allowed_region_definition",
-        "amplicon_min", "amplicon_max", "min_bound")
+        "amplicon_min", "amplicon_max", "min_bound", tail_options)
     for (name in names(sections)) {
         cat("\n", name, "\n", strrep("-", nchar(name)), "\n", sep = "")
         active <- sections[[name]]$Active

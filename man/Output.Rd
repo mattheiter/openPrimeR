@@ -14,7 +14,8 @@ write_primers(
   fname,
   ftype = NULL,
   variants = FALSE,
-  compact = FALSE
+  compact = FALSE,
+  settings = NULL
 )
 
 create_coverage_xls(primer.df, template.df, fname, settings)
@@ -42,11 +43,16 @@ a running number. By default, primers are written with their IUPAC codes.}
 per oligo with its name, the sequence from 5' to 3' in upper case, the
 direction, the length, the melting temperature in degrees Celsius (when the
 primers are evaluated) and the number of variants. Degenerate primers keep
-their IUPAC codes, or get one row per variant with \code{variants = TRUE}.}
-
-\item{template.df}{An object of class \code{Templates}.}
+their IUPAC codes, or get one row per variant with \code{variants = TRUE}.
+With 5' tails in the settings, the sequence and the length are those of the
+whole oligo, the binding part has a column of its own and the melting
+temperature, that of the binding part, is named
+\code{Melting_Temperature_Binding}. FASTA and the other CSV files hold the
+binding parts, so that they read back as they are.}
 
 \item{settings}{A \code{DesignSettings} object to be stored to disk.}
+
+\item{template.df}{An object of class \code{Templates}.}
 }
 \value{
 \code{write_primers} stores primers to disk. A forward and a reverse

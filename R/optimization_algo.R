@@ -313,6 +313,25 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
             primer.df <- NULL
         }
     }
+    tails <- primer_tails(settings)
+    if (has_tails(tails)) {
+        say("5' tails (not binding the templates): ", tail_text(tails),
+            ". Dimers and hairpins are those of the whole oligos.")
+        for (finding in tail_findings(tails, settings)) {
+            warning(finding, call. = FALSE)
+        }
+        # candidates and partners that were entered with their tail
+        untail <- function(given) {
+            if (length(given) == 0) {
+                return(given)
+            }
+            found <- strip_tails(given, tails)
+            report_stripped(found)
+            found$primers
+        }
+        primer.df <- untail(primer.df)
+        partners <- untail(partners)
+    }
     # design on the core: hard limits, penalties, greedy selection with local
     # search; no relaxation of constraints
     options <- design_options(settings)
@@ -361,7 +380,8 @@ update.opti.results <- function(primer.df, settings, template.df) {
     cross.dimer.df <- NULL
     if ("cross_dimerization" %in% names(constraints(settings))) {
         # here we have no_structs not set, since we want to annotate the designed data correctly
-        cross.dimer.df <- compute_all_cross_dimers_frontend(primer.df, PCR(settings)$primer_concentration, 
+        cross.dimer.df <- compute_all_cross_dimers_frontend(
+                    whole_oligos(primer.df, settings), PCR(settings)$primer_concentration, 
                     PCR(settings)$Na_concentration, PCR(settings)$Mg_concentration, 
                     PCR(settings)$K_concentration, PCR(settings)$Tris_concentration, 
                     annealing.temp, dntp_conc = pcr_concentrations(PCR(settings))[5])
@@ -450,12 +470,15 @@ score_primers <- function(primer.df, settings = NULL, active.constraints = names
     }
     active <- intersect(active.constraints, names(penalty_properties))
     worst <- NULL
+    tails <- primer_tails(settings)
+    primer.df <- strip_tails(primer.df, tails)$primers
     for (column in c("Forward", "Reverse")) {
         sequences <- as.character(primer.df[[column]])
         if (length(sequences) == 0) {
             next
         }
-        d <- primer_deviations(sequences, settings, active)
+        d <- primer_deviations(sequences, settings, active,
+            tails = tails[[if (column == "Forward") "fw" else "rev"]])
         d[sequences == "" | is.na(sequences), ] <- 0
         worst <- if (is.null(worst)) d else pmax(worst, d)
     }

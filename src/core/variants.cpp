@@ -73,6 +73,28 @@ variants(std::span<const BaseMask> codes, std::size_t limit) {
     return result;
 }
 
+std::optional<std::vector<std::string>>
+oligo_variants(std::string_view oligo, std::string_view name,
+               std::size_t limit) {
+    std::string paired(oligo);
+    std::vector<std::size_t> unpaired;
+    for (std::size_t i = 0; i < paired.size(); ++i) {
+        if (paired[i] == unpaired_symbol) {
+            paired[i] = 'A';
+            unpaired.push_back(i);
+        }
+    }
+    auto result = variants(base_masks(paired, name), limit);
+    if (result) {
+        for (std::string &variant : *result) {
+            for (const std::size_t position : unpaired) {
+                variant[position] = 'N';
+            }
+        }
+    }
+    return result;
+}
+
 namespace {
 
 std::vector<std::vector<Choice>> site_choices(std::span<const BaseMask> primer,

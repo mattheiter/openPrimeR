@@ -447,6 +447,41 @@ design_regions <- function(template.df, direction) {
     list(sequences = sequences, begin = begin, end = end)
 }
 
+# The first hard limit that each candidate fails (NA if none). Self dimers and
+# hairpins are those of the oligos with their tail, and a candidate is not
+# rejected for what the tail does on its own; all else is of the binding part.
+design_gate <- function(sequences, oligos, limits, tail, pcr, timeout) {
+    if (length(sequences) == 0) {
+        # nothing to check: an empty selection of rows would mean all rows
+        return(list(failed = character(0)))
+    }
+    store <- session_store()
+    check <- function(values, wanted) {
+        rows <- rcpp_store_add(store$pointer, values)
+        store_tiered(store, wanted, pcr, 37, rows, timeout)$failed
+    }
+    if (tail == "") {
+        return(list(failed = check(sequences, limits)))
+    }
+    of.oligo <- intersect(names(limits), c("self_dimer", "hairpin"))
+    of.binding <- setdiff(names(limits), of.oligo)
+    failed <- rep(NA_character_, length(sequences))
+    if (length(of.binding) > 0) {
+        failed <- check(sequences, limits[of.binding])
+    }
+    rest <- which(is.na(failed) & sequences != "")
+    if (length(of.oligo) > 0 && length(rest) > 0) {
+        for (name in of.oligo) {
+            lowest <- limits[[name]][1]
+            if (!is.na(lowest)) {
+                limits[[name]][1] <- min(lowest, tail_floor(tail, name, pcr))
+            }
+        }
+        failed[rest] <- check(oligos[rest], limits[of.oligo])
+    }
+    list(failed = failed)
+}
+
 #' Preparation of One Direction
 #'
 #' Rejects candidates beyond the hard limits and scores the rest.
@@ -466,19 +501,15 @@ design_prepare <- function(template.df, direction, candidates, settings,
     sequences <- as.character(candidates[[column]])
     sequences[is.na(sequences)] <- ""
     pcr <- PCR(settings)
-    # hard limits, the cheap ones first; the rest of the rows is not computed
-    if (length(sequences) == 0) {
-        # nothing to check: an empty selection of rows would mean all rows
-        gated <- list(failed = character(0))
-    } else {
-        store <- session_store()
-        rows <- rcpp_store_add(store$pointer, sequences)
-        gated <- store_tiered(store, design_hard_limits(settings),
-            pcr, 37, rows, timeout)
-    }
+    # what dimers and hairpins see: the 5' tail and the binding part
+    tail <- primer_tails(settings)[[direction]]
+    oligos <- as.vector(join_tail(sequences, tail))
+    gated <- design_gate(sequences, oligos, design_hard_limits(settings), tail,
+        pcr, timeout)
     allowed <- sequences != "" & is.na(gated$failed)
     prep <- list(direction = direction, candidates = candidates,
-        sequences = sequences, allowed = which(allowed),
+        sequences = sequences, oligos = oligos, tail = tail,
+        allowed = which(allowed),
         n.candidates = nrow(candidates), settings = settings,
         failed = gated$failed,
         # the coverage of the allowed candidates, found by the first run
@@ -488,7 +519,7 @@ design_prepare <- function(template.df, direction, candidates, settings,
         return(prep)
     }
     kept <- sequences[allowed]
-    deviations <- primer_deviations(kept, settings)
+    deviations <- primer_deviations(kept, settings, tails = tail)
     prep$cost <- options$lambda * penalty_from_deviations(deviations,
         options$alpha)
     prep$melting <- data.frame(
@@ -814,13 +845,19 @@ design_sequences <- function(state, direction) {
     prep$sequences[prep$allowed[state$founds[[direction]]$set]]
 }
 
+# The same with their 5' tails, as dimers see them.
+design_oligos <- function(state, direction) {
+    prep <- state$preps[[direction]]
+    prep$oligos[prep$allowed[state$founds[[direction]]$set]]
+}
+
 # Free energies of all pairs of the sets.
 design_dimer_pairs <- function(state, pcr) {
     directions <- names(state$founds)
-    sequences <- lapply(directions, function(d) design_sequences(state, d))
+    sequences <- lapply(directions, function(d) design_oligos(state, d))
     names(sequences) <- directions
-    if (length(state$partners$sequences) > 0) {
-        sequences$partner <- state$partners$sequences
+    if (length(state$partners$oligos) > 0) {
+        sequences$partner <- state$partners$oligos
     }
     dimer_pairs(sequences, pcr)
 }
@@ -900,10 +937,10 @@ swap_dimers <- function(state, direction, position, pairs, batch, pcr,
     # on which side of each of these pairs it stands
     first <- on.a[mine]
     sequences <- c(unlist(lapply(names(state$founds), function(d) {
-        design_sequences(state, d)
-    })), state$partners$sequences)
+        design_oligos(state, d)
+    })), state$partners$oligos)
     rest <- sequences[ifelse(first, pairs$b[mine], pairs$a[mine])]
-    new <- rep(prep$sequences[prep$allowed[batch]], each = length(mine))
+    new <- rep(prep$oligos[prep$allowed[batch]], each = length(mine))
     other <- rep(rest, times = length(batch))
     left.side <- rep(first, times = length(batch))
     energy <- native_dimer_data(ifelse(left.side, new, other),
