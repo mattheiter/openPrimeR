@@ -1,4 +1,10 @@
 ## Version 1.99.4
+- Primer pools: `check_constraints(pools = )` evaluates the pools of a primer set, the primers that are mixed in one
+  reaction each, given as a table (`pool`, `primer`) or as a list of primer sets. The set is evaluated once. A template
+  is amplified only if the primers of one pool amplify it, so a forward and a reverse primer in different pools amplify
+  nothing together; dimers and unintended products count within a pool, and partner primers are in every pool.
+  `pool_summary()` gives one row per pool with its own score (on the template groups that the pool serves best), the
+  mean and range of the scores, the templates that several pools amplify, and why a template is not amplified.
 - 5' tails: a sequence that is ordered at the 5' end of the primers and does not bind the templates, such as a
   sequencing adapter, can be set for each direction (`conOptions(settings)$nonbinding_tail_fw` and `_rev`; empty by
   default). Self dimers, cross dimers and hairpins are those of the whole oligos; coverage, mismatches, melting

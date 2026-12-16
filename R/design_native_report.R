@@ -92,16 +92,21 @@ design_consolidate <- function(set, direction, template.df, settings,
         stopped = stopped)
 }
 
+# the sites of all primers of a set, for off_target_report()
+off_target_search <- function(opti, template.df, settings, cutoff,
+    max.length) {
+    rules <- coverage_rules(settings)
+    core_off_targets(opti, template.df, rules$allowed.mismatches, rules$region,
+        max.product.length = max.length, max.free.energy = cutoff,
+        pcr = PCR(settings))
+}
+
 # Off-target binding of the final set: sites outside the allowed region that
 # bind at the cutoff, per primer, and the number of likely products.
 off_target_report <- function(opti, template.df, settings, cutoff,
-    max.length = 3000, margin = 3) {
-    rules <- coverage_rules(settings)
-    found <- core_off_targets(opti, template.df, rules$allowed.mismatches,
-        rules$region,
-        max.product.length = max.length,
-        max.free.energy = cutoff, pcr = PCR(settings)
-    )
+    max.length = 3000, margin = 3,
+    found = off_target_search(opti, template.df, settings, cutoff,
+        max.length)) {
     sites <- found$sites
     partner <- is_partner(opti)
     sites$on_target <- sites$on_target & !partner[sites$primer]
@@ -151,8 +156,9 @@ off_target_report <- function(opti, template.df, settings, cutoff,
 # Binding of the covering events of a set: quality of the best event of every
 # covered template, the share of perfect matches, the median free energy, and
 # the templates that are covered only weakly.
-binding_summary <- function(opti, template.df, settings, options) {
-    events <- find_binding_events(opti, template.df, settings)
+binding_summary <- function(opti, template.df, settings, options,
+    events = find_binding_events(opti, template.df, settings),
+    mode = get_analysis_mode(opti)) {
     binds <- events[events$status == "binds", , drop = FALSE]
     # the quality counts the free energy at the annealing temperature, from
     # the cutoff of the primer (0) to `saturation` kcal/mol below it (1)
@@ -163,7 +169,8 @@ binding_summary <- function(opti, template.df, settings, options) {
     best <- tapply(quality, binds$template, max)
     # a template counts as covered if the set amplifies it: in both
     # directions, with an amplicon of an allowed length
-    cover <- covering_matrix(events, opti, template.df, options$amplicon)
+    cover <- covering_matrix(events, opti, template.df, options$amplicon,
+        mode)
     covered <- colSums(cover) > 0
     names(covered) <- template.df$ID
     per_template <- rep(NA_real_, length(covered))
@@ -175,7 +182,7 @@ binding_summary <- function(opti, template.df, settings, options) {
         ),
         covered = covered, quality = per_template,
         # the templates that the set would lose without each primer
-        unique = unique_coverage(cover, opti),
+        unique = unique_coverage(cover, opti, mode),
         mean_quality = if (any(covered)) {
             mean(per_template[covered],
                 na.rm = TRUE
@@ -392,46 +399,78 @@ design_score <- function(opti, template.df, settings, options, binding,
     scored
 }
 
-# The score of a given set of primers (E9-19): the components of the score of
-# a design, with what a set shows by itself.
-set_score <- function(primer.df, template.df, settings,
+# What the score of a set and of its parts (pools, P02) needs, computed once
+# for all primers: binding events, off-target sites and every pair of oligos.
+score_parts <- function(primer.df, template.df, settings,
     options = design_options(settings)) {
     gate <- function(code) {
         with_gate(options$gate, settings, code, options$gate.max.loop)
     }
-    binding <- gate(binding_summary(primer.df, template.df, settings, options))
-    cutoff <- options$off.target
-    longest <- options$off.target.length
-    report <- function() {
-        off_target_report(primer.df, template.df, settings, cutoff, longest,
-            options$off.target.margin)
-    }
-    off_target <- gate(report())
-    ordered <- list()
-    partner <- is_partner(primer.df)
-    # the dimers are those of the whole oligos
+    events <- gate(find_binding_events(primer.df, template.df, settings))
+    found <- gate(off_target_search(primer.df, template.df, settings,
+        options$off.target, options$off.target.length))
+    # the dimers are those of the whole oligos, with the rows of their primers
     whole <- whole_oligos(primer.df, settings)
-    if (any(whole$Forward[!partner] != "")) {
-        ordered$fw <- as.character(whole$Forward[!partner &
-                    whole$Forward != ""])
-    }
-    if (any(whole$Reverse[!partner] != "")) {
-        ordered$rev <- as.character(whole$Reverse[!partner &
-                    whole$Reverse != ""])
-    }
-    if (any(partner)) {
-        ordered$partner <- partner_sequences(whole)[partner]
-    }
-    dimers <- dimer_pairs(ordered, PCR(settings))
+    partner <- is_partner(primer.df)
+    fw <- which(!partner & whole$Forward != "")
+    rev <- which(!partner & whole$Reverse != "")
+    rows <- c(fw, rev, which(partner))
+    oligos <- list(fw = as.character(whole$Forward[fw]),
+        rev = as.character(whole$Reverse[rev]),
+        partner = if (any(partner)) partner_sequences(whole)[partner])
+    dimers <- dimer_pairs(oligos[lengths(oligos) > 0], PCR(settings))
+    dimers$row_a <- rows[dimers$a]
+    dimers$row_b <- rows[dimers$b]
     dimers <- dimers[!(dimers$owner_a == "partner" &
                 dimers$owner_b == "partner"), , drop = FALSE]
-    design_score(
-        primer.df, template.df, settings, options, binding,
-        list(), dimers, off_target
-    )
+    list(primers = primer.df, templates = template.df, settings = settings,
+        options = options, mode = get_analysis_mode(primer.df),
+        events = events, found = found, dimers = dimers)
 }
 
-# Reports a step to the progress function of the caller, if there is one.
+# The results of the primers in the rows `rows` of score_parts(), as those of a
+# set of its own. Binding, amplification and products count within them only,
+# and they need the directions of the whole set to amplify.
+part_results <- function(parts, rows = seq_len(nrow(parts$primers))) {
+    options <- parts$options
+    template.df <- parts$templates
+    settings <- parts$settings
+    primers <- parts$primers[rows, ]
+    gate <- function(code) {
+        with_gate(options$gate, settings, code, options$gate.max.loop)
+    }
+    events <- parts$events[parts$events$primer %in% primers$ID, , drop = FALSE]
+    binding <- gate(binding_summary(primers, template.df, settings, options,
+        events, parts$mode))
+    found <- parts$found
+    sites <- found$sites[found$sites$primer %in% rows, , drop = FALSE]
+    sites$primer <- match(sites$primer, rows)
+    found$sites <- sites
+    off_target <- gate(off_target_report(primers, template.df, settings,
+        options$off.target, options$off.target.length,
+        options$off.target.margin, found))
+    dimers <- parts$dimers[parts$dimers$row_a %in% rows &
+            parts$dimers$row_b %in% rows, , drop = FALSE]
+    list(primers = primers, binding = binding, off_target = off_target,
+        dimers = dimers)
+}
+
+# The score of a given set of primers (E9-19): the components of the score of
+# a design, with what a set shows by itself. `own` are the templates whose
+# coverage counts.
+part_score <- function(parts, results, own = seq_len(nrow(parts$templates))) {
+    binding <- results$binding
+    binding$covered <- binding$covered[own]
+    design_score(results$primers, parts$templates, parts$settings,
+        parts$options, binding, list(), results$dimers, results$off_target)
+}
+
+set_score <- function(primer.df, template.df, settings,
+    options = design_options(settings),
+    parts = score_parts(primer.df, template.df, settings, options)) {
+    part_score(parts, part_results(parts))
+}
+
 design_progress <- function(progress, amount, detail) {
     if (is.function(progress)) {
         progress(amount, detail, "inc")

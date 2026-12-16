@@ -1,0 +1,287 @@
+# Primer pools (ticket P02-01): parts of a primer set that are mixed in one
+# reaction each. Pools are complementary: together they amplify the templates.
+# The full set is evaluated once (score_parts) and each pool takes its part of
+# the binding events, dimer pairs and off-target sites.
+# A pool table has the columns `pool` and `primer` (ID); a primer may be in
+# several pools. Partner primers are in every pool.
+
+# whether pools are given as one set of primers per pool
+is_pool_list <- function(pools) {
+    is.list(pools) && !is.data.frame(pools)
+}
+
+# One set of primers and a pool table from a list of primer sets. A primer with
+# the same name and sequences in several pools is one primer. Different primers
+# under one name are renamed to name_pool, with a message. `primers` are
+# further primers: partners, or a set that the pools must be part of.
+combine_pools <- function(pools, primers = NULL) {
+    named <- length(pools) > 0 && !is.null(names(pools)) &&
+        all(nzchar(names(pools))) && !anyDuplicated(names(pools))
+    if (!named || !all(vapply(pools, is, logical(1), "Primers"))) {
+        stop("'pools' must be a data frame with the columns 'pool' and ",
+            "'primer', or a list of 'Primers' objects with a different name ",
+            "for each pool.", call. = FALSE)
+    }
+    if (!is.null(primers)) {
+        stop("With a list of primer sets as 'pools', leave 'primer.df' out ",
+            "(add partner primers to one of the pools).", call. = FALSE)
+    }
+    key <- function(x) {
+        paste(toupper(as.character(x$Forward)),
+            toupper(as.character(x$Reverse)))
+    }
+    ids <- keys <- character(0)
+    table <- list()
+    renamed <- character(0)
+    combined <- NULL
+    for (pool in names(pools)) {
+        set <- pools[[pool]]
+        own <- as.character(set$ID)
+        sequences <- key(set)
+        for (i in seq_along(own)) {
+            at <- match(own[i], ids)
+            if (!is.na(at) && keys[at] != sequences[i]) {
+                new <- paste(own[i], pool, sep = "_")
+                if (new %in% ids && keys[match(new, ids)] != sequences[i]) {
+                    stop("Pool '", pool, "' has two primers named '", own[i],
+                        "'.", call. = FALSE)
+                }
+                renamed <- c(renamed, new)
+                own[i] <- new
+            }
+            if (!own[i] %in% ids) {
+                ids <- c(ids, own[i])
+                keys <- c(keys, sequences[i])
+            }
+        }
+        table[[pool]] <- data.frame(pool = pool, primer = own,
+            stringsAsFactors = FALSE)
+        set$ID <- own
+        new <- !own %in% as.character(combined$ID) & !duplicated(own)
+        if (any(new)) {
+            combined <- if (is.null(combined)) {
+                set[new, ]
+            } else {
+                rbind(combined, set[new, ])
+            }
+        }
+    }
+    if (length(renamed) > 0) {
+        say("Different primers have the same name in several pools. Renamed: ",
+            paste(renamed, collapse = ", "), ".")
+    }
+    # one run: the pools are one design
+    combined$Run <- rep(combined$Run[1], nrow(combined))
+    list(primers = combined,
+        pools = do.call(rbind, c(table, make.row.names = FALSE)))
+}
+
+# The pool table checked against the primers, without repeated rows.
+check_pools <- function(pools, primers) {
+    if (!is.data.frame(pools) ||
+            !all(c("pool", "primer") %in% names(pools)) || nrow(pools) == 0) {
+        stop("'pools' must be a data frame with the columns 'pool' and ",
+            "'primer'.", call. = FALSE)
+    }
+    ids <- as.character(primers$ID)
+    if (anyDuplicated(ids)) {
+        stop("Pools name primers by their ID, but several primers are called ",
+            paste(unique(ids[duplicated(ids)]), collapse = ", "),
+            ". Give them different IDs.", call. = FALSE)
+    }
+    table <- data.frame(pool = as.character(pools$pool),
+        primer = as.character(pools$primer), stringsAsFactors = FALSE)
+    if (anyNA(table) || any(table$pool == "")) {
+        stop("'pools' has rows without a pool or a primer.", call. = FALSE)
+    }
+    unknown <- setdiff(table$primer, ids)
+    if (length(unknown) > 0) {
+        stop("'pools' names primers that are not in the set: ",
+            paste(unknown, collapse = ", "), ".", call. = FALSE)
+    }
+    partner <- ids[is_partner(primers)]
+    empty <- setdiff(table$pool, table$pool[!table$primer %in% partner])
+    if (length(empty) > 0) {
+        stop("Pools of partner primers only: ",
+            paste(empty, collapse = ", "), ".", call. = FALSE)
+    }
+    unique(table)
+}
+
+# The groups that each pool is judged on: those of which it amplifies the most
+# templates (ties: all of them). A group that no pool amplifies counts for
+# every pool. A logical matrix, rows templates and columns pools. Without
+# groups, all templates count for every pool.
+pool_templates <- function(covered, groups) {
+    own <- matrix(TRUE, nrow(covered), ncol(covered),
+        dimnames = dimnames(covered))
+    if (length(unique(groups)) < 2) {
+        return(own)
+    }
+    for (group in unique(groups)) {
+        at <- which(groups == group)
+        count <- colSums(covered[at, , drop = FALSE])
+        own[at, ] <- rep(count == max(count), each = length(at))
+    }
+    own
+}
+
+# Evaluates each pool of a set, from score_parts() of all its primers.
+evaluate_pools <- function(parts, pools) {
+    primers <- parts$primers
+    templates <- parts$templates
+    ids <- as.character(primers$ID)
+    partner <- is_partner(primers)
+    names.pools <- unique(pools$pool)
+    rows <- lapply(names.pools, function(pool) {
+        which(ids %in% pools$primer[pools$pool == pool] | partner)
+    })
+    names(rows) <- names.pools
+    results <- lapply(rows, function(x) part_results(parts, x))
+    pooled <- which(ids %in% pools$primer | partner)
+    together <- part_results(parts, pooled)$binding$covered
+    full <- part_results(parts)$binding$covered
+    n <- nrow(templates)
+    covered <- matrix(unlist(lapply(results, function(x) x$binding$covered)),
+        n, length(rows), dimnames = list(NULL, names.pools))
+    groups <- as.character(templates$Group)
+    groups[is.na(groups)] <- ""
+    grouped <- length(unique(groups)) > 1
+    own <- pool_templates(covered, groups)
+    any.pool <- rowSums(covered) > 0
+    cutoff <- parts$options$cross.dimer
+    table <- do.call(rbind, lapply(seq_along(rows), function(i) {
+        set <- results[[i]]$primers[!is_partner(results[[i]]$primers), ]
+        # without groups, coverage is that of all pools together
+        score <- if (grouped) {
+            part_score(parts, results[[i]], which(own[, i]))
+        } else {
+            all.pools <- results[[i]]
+            all.pools$binding$covered <- any.pool
+            part_score(parts, all.pools)
+        }
+        energy <- results[[i]]$dimers$energy
+        sequences <- c(set$Forward, set$Reverse)
+        found <- native_melting_temperatures(sequences[sequences != ""],
+            PCR(parts$settings))
+        melting <- c(found$lowest, found$highest)
+        melting <- melting[!is.na(melting)]
+        data.frame(pool = names.pools[i], primers = length(rows[[i]]),
+            forward = sum(set$Forward != ""),
+            reverse = sum(set$Reverse != ""),
+            templates = sum(covered[, i]),
+            groups = if (grouped) {
+                paste(unique(groups[own[, i] & covered[, i]]), collapse = ", ")
+            } else {
+                ""
+            },
+            coverage = if (grouped) mean(covered[own[, i], i]) else
+                mean(any.pool),
+            worst_dimer = smallest_or_na(energy),
+            dimers = sum(energy < cutoff, na.rm = TRUE),
+            melting_low = if (length(melting)) min(melting) else NA_real_,
+            melting_high = if (length(melting)) max(melting) else NA_real_,
+            off_target_sites = results[[i]]$off_target$sites,
+            score = score$score, stringsAsFactors = FALSE)
+    }))
+    if (identical(parts$mode, "both")) {
+        one <- table$pool[table$forward == 0 | table$reverse == 0]
+        for (pool in one) {
+            partners <- primers[rows[[pool]], ]
+            partners <- partners[is_partner(partners), ]
+            if (nrow(partners) == 0 || table$forward[table$pool == pool] +
+                    table$reverse[table$pool == pool] == 0) {
+                warning("Pool '", pool, "' has primers of one direction only: ",
+                    "it amplifies nothing.", call. = FALSE)
+            }
+        }
+    }
+    reason <- rep("", n)
+    reason[!any.pool] <- "no primer covers it"
+    reason[!any.pool & full] <- "its primers are in no pool"
+    reason[!any.pool & together] <- "its primers are in different pools"
+    where <- vapply(seq_len(n), function(i) {
+        paste(names.pools[covered[i, ]], collapse = ", ")
+    }, character(1))
+    left <- setdiff(ids[!partner], pools$primer)
+    if (length(left) > 0) {
+        say("In no pool: ", paste(left, collapse = ", "), ".")
+    }
+    structure(list(
+        pools = table,
+        primers = pools,
+        templates = data.frame(template = as.character(templates$ID),
+            group = groups, covered = any.pool, pools = where,
+            n_pools = rowSums(covered), reason = reason,
+            stringsAsFactors = FALSE),
+        coverage = mean(any.pool),
+        score = c(mean = mean(table$score), min = min(table$score),
+            max = max(table$score))
+    ), class = "PoolSummary")
+}
+
+smallest_or_na <- function(x) {
+    x <- x[!is.na(x)]
+    if (length(x) == 0) NA_real_ else min(x)
+}
+
+#' The Evaluation of Primer Pools
+#'
+#' A pool is the primers mixed in one reaction. Pools complement each other: a
+#' template is amplified if the primers of one pool amplify it, so a forward
+#' primer in one pool and a reverse primer in another amplify nothing together.
+#' Dimers and unintended products are those within a pool. Partner primers are
+#' in every pool.
+#'
+#' Each pool has a score as a whole set has one. Its coverage is that of its
+#' own template groups (the groups of which it amplifies the most templates, and
+#' the groups that no pool amplifies); without groups, it is the coverage of all
+#' pools together.
+#'
+#' @param x Primers from \code{\link{check_constraints}} with \code{pools}.
+#' @return A list of class \code{PoolSummary}: \code{pools}, one row per pool
+#' (primers, templates, groups, coverage, worst cross dimer and the number of
+#' pairs below the cutoff, melting temperatures, off-target sites, score);
+#' \code{primers}, the pool table; \code{templates}, one row per template with
+#' the \code{pools} that amplify it and why none does; the \code{coverage} of
+#' all pools together; and the mean, lowest and highest \code{score}.
+#' @export
+#' @examples
+#' data(Ippolito)
+#' primers <- Ippolito$primers[1:6, ]
+#' pools <- data.frame(pool = rep(c("A", "B"), each = 3), primer = primers$ID)
+#' checked <- check_constraints(primers, Ippolito$templates, Ippolito$settings,
+#'     pools = pools)
+#' pool_summary(checked)
+pool_summary <- function(x) {
+    found <- attr(x, "pools")
+    if (is.null(found)) {
+        stop("No pools were evaluated. Run check_constraints() with 'pools'; ",
+            "subsetting or combining primers removes them.", call. = FALSE)
+    }
+    found
+}
+
+#' @export
+print.PoolSummary <- function(x, ...) {
+    several <- sum(x$templates$n_pools > 1)
+    amplified <- format_coverage(sum(x$templates$covered), nrow(x$templates))
+    cat(nrow(x$pools), " pools, ", amplified, " templates amplified, ",
+        several, " in several pools\n", sep = "")
+    cat("Score: mean ", round(x$score[["mean"]], 1), " (",
+        round(x$score[["min"]], 1), " to ", round(x$score[["max"]], 1), ")\n",
+        sep = "")
+    table <- x$pools
+    for (column in c("coverage", "worst_dimer", "melting_low",
+            "melting_high", "score")) {
+        table[[column]] <- round(table[[column]], if (column == "coverage") 3
+            else 1)
+    }
+    print(table, row.names = FALSE)
+    reasons <- table(x$templates$reason[!x$templates$covered])
+    for (reason in names(reasons)) {
+        cat(reasons[[reason]], " templates not amplified: ", reason, "\n",
+            sep = "")
+    }
+    invisible(x)
+}

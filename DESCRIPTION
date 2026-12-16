@@ -119,6 +119,7 @@ Collate:
     'plots_constraints.R'
     'plots_coverage.R'
     'plots_coverage_deprecated.R'
+    'pools.R'
     'primer_significance.R'
     'primers_io.R'
     'print_methods.R'

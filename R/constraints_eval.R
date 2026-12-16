@@ -318,6 +318,12 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' primers, binding quality and the worst cross dimer and off-target site). It
 #' takes more time and is off by default. The size term of the score needs the
 #' lower bound of a design and is not part of it for a given set.
+#' @param pools Pools to evaluate, or \code{NULL} (default): the primers that
+#' are mixed in one reaction each. Either a data frame with the columns
+#' \code{pool} and \code{primer} (the ID; a primer can be in several pools),
+#' or a named list of \code{Primers} objects, one per pool, in which case
+#' \code{primer.df} can be left out. Read the result with
+#' \code{\link{pool_summary}}.
 #' @rdname check_constraints
 #' @name check_constraints
 #' @aliases check_constraints
@@ -356,11 +362,16 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     active.constraints = names(constraints(settings)),
     to.compute.constraints = active.constraints, for.shiny = FALSE, updateProgress = NULL,
-    score = FALSE, v1.columns = FALSE) {
+    score = FALSE, v1.columns = FALSE, pools = NULL) {
     if (isTRUE(for.shiny)) {
         deprecate_v2("The argument 'for.shiny'", "There is no replacement.")
     }
     deprecate_progress(updateProgress)
+    if (is_pool_list(pools)) {
+        combined <- combine_pools(pools, if (!missing(primer.df)) primer.df)
+        primer.df <- combined$primers
+        pools <- combined$pools
+    }
     given <- unpack_design(primer.df, template.df, settings)
     primer.df <- given$primers
     template.df <- given$templates
@@ -375,6 +386,9 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
         stop("Please input a valid 'Templates' object for 'template.df'.")
     }
     check_partner_ids(primer.df)
+    if (!is.null(pools)) {
+        pools <- check_pools(pools, primer.df)
+    }
     # primers that were entered with their tail keep their binding part
     tails <- primer_tails(settings)
     if (has_tails(tails)) {
@@ -451,9 +465,16 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     }
     attr(constraint.df, "evaluation") <- lazy_evaluation(constraint.df,
         template.df, settings)
+    # the score and the pools share what is computed for all primers
+    if (isTRUE(score) || !is.null(pools)) {
+        shared <- score_parts(constraint.df, template.df, settings)
+    }
     if (isTRUE(score)) {
         attr(constraint.df, "score") <- set_score(constraint.df, template.df,
-            settings)
+            settings, parts = shared)
+    }
+    if (!is.null(pools)) {
+        attr(constraint.df, "pools") <- evaluate_pools(shared, pools)
     }
     note_no_coverage(constraint.df, template.df)
     constraint.df <- strip_internal_columns(constraint.df, v1.columns)
