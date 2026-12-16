@@ -127,9 +127,11 @@ check_pools <- function(pools, primers) {
 # The groups that each pool is judged on: those of which it amplifies the most
 # templates (ties: all of them). A group that no pool amplifies counts for
 # every pool; a pool that leads in no group is judged on the groups that it
-# amplifies. A logical matrix, rows templates and columns pools. Without
-# groups, all templates count for every pool.
-pool_templates <- function(covered, groups) {
+# amplifies. A group that is divided between pools counts for each of them
+# (shared_pools), unless `share` is FALSE, which gives the groups that name a
+# pool. A logical matrix, rows templates and columns pools. Without groups, all
+# templates count for every pool.
+pool_templates <- function(covered, groups, share = TRUE) {
     own <- matrix(TRUE, nrow(covered), ncol(covered),
         dimnames = dimnames(covered))
     if (length(unique(groups)) < 2) {
@@ -138,7 +140,13 @@ pool_templates <- function(covered, groups) {
     for (group in unique(groups)) {
         at <- which(groups == group)
         count <- colSums(covered[at, , drop = FALSE])
-        own[at, ] <- rep(count == max(count), each = length(at))
+        shared <- if (share) shared_pools(covered[at, , drop = FALSE])
+        leads <- if (length(shared) > 0) {
+            seq_along(count) %in% shared
+        } else {
+            count == max(count)
+        }
+        own[at, ] <- rep(leads, each = length(at))
     }
     # a pool that leads in no group that is amplified is judged on those that
     # it amplifies too
@@ -150,6 +158,41 @@ pool_templates <- function(covered, groups) {
         }
     }
     own
+}
+
+# The pools between which a template group is divided: those that it takes to
+# amplify all of the group's templates that any pool amplifies, taken one by
+# one, the pool that adds most first. `covered`: rows the templates of the
+# group, columns the pools. Empty if one pool does it alone.
+shared_pools <- function(covered) {
+    left <- rowSums(covered) > 0
+    chosen <- integer(0)
+    while (any(left)) {
+        best <- unname(which.max(colSums(covered & left)))
+        chosen <- c(chosen, best)
+        left <- left & !covered[, best]
+    }
+    if (length(chosen) > 1) chosen else integer(0)
+}
+
+# What each pool is scored on: what it amplifies, and for a group that is
+# divided between pools what these amplify together (as for a set without
+# groups, where the coverage is that of all pools).
+judged_coverage <- function(covered, groups) {
+    judged <- covered
+    if (length(unique(groups)) < 2) {
+        judged[] <- rowSums(covered) > 0
+        return(judged)
+    }
+    for (group in unique(groups)) {
+        at <- which(groups == group)
+        shared <- shared_pools(covered[at, , drop = FALSE])
+        if (length(shared) > 0) {
+            together <- rowSums(covered[at, shared, drop = FALSE]) > 0
+            judged[at, shared] <- together
+        }
+    }
+    judged
 }
 
 # Evaluates each pool of a set, from score_parts() of all its primers.
@@ -174,18 +217,16 @@ evaluate_pools <- function(parts, pools) {
     groups[is.na(groups)] <- ""
     grouped <- length(unique(groups)) > 1
     own <- pool_templates(covered, groups)
+    judged <- judged_coverage(covered, groups)
+    # the column of the groups: not every group that a few templates divide
+    named <- pool_templates(covered, groups, share = FALSE)
     any.pool <- rowSums(covered) > 0
     cutoff <- parts$options$cross.dimer
     table <- do.call(rbind, lapply(seq_along(rows), function(i) {
         set <- results[[i]]$primers[!is_partner(results[[i]]$primers), ]
-        # without groups, coverage is that of all pools together
-        score <- if (grouped) {
-            part_score(parts, results[[i]], which(own[, i]))
-        } else {
-            all.pools <- results[[i]]
-            all.pools$binding$covered <- any.pool
-            part_score(parts, all.pools)
-        }
+        scored <- results[[i]]
+        scored$binding$covered <- judged[, i]
+        score <- part_score(parts, scored, which(own[, i]))
         energy <- results[[i]]$dimers$energy
         sequences <- c(set$Forward, set$Reverse)
         found <- native_melting_temperatures(sequences[sequences != ""],
@@ -197,12 +238,12 @@ evaluate_pools <- function(parts, pools) {
             reverse = sum(set$Reverse != ""),
             templates = sum(covered[, i]),
             groups = if (grouped) {
-                paste(unique(groups[own[, i] & covered[, i]]), collapse = ", ")
+                shown <- groups[named[, i] & covered[, i]]
+                paste(unique(shown), collapse = ", ")
             } else {
                 ""
             },
-            coverage = if (grouped) mean(covered[own[, i], i]) else
-                mean(any.pool),
+            coverage = mean(judged[own[, i], i]),
             worst_dimer = smallest_or_na(energy),
             dimers = sum(energy < cutoff, na.rm = TRUE),
             melting_low = if (length(melting)) min(melting) else NA_real_,
@@ -369,7 +410,9 @@ smallest_or_na <- function(x) {
 #' own template groups (the groups of which it amplifies the most templates, and
 #' the groups that no pool amplifies; a pool that has the most of no group is
 #' judged on those that it amplifies at all); without groups, it is the
-#' coverage of all pools together.
+#' coverage of all pools together. A group that is divided between pools counts
+#' for each pool that it takes to amplify it, with what these pools amplify
+#' together. The column \code{templates} has what each pool amplifies alone.
 #'
 #' @param x Primers from \code{\link{check_constraints}} with \code{pools}, or
 #' the result of \code{\link{design_primers}} for a set of more primers than

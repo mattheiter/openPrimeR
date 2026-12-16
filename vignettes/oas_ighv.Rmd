@@ -272,10 +272,8 @@ pools$options
 ```
 
 The pools lose no template, and the V families stay together as far as the limit allows; primers that several families
-need are copied. The options are a choice between `r nrow(pools$pools)` tubes and fewer templates in one. The scores
-compare the pools with each other better than with the full set: the off-target term of the score is that of the worst
-tenth of the primers, so a few primers with off-target sites, here partners that are in every pool, weigh more among
-20 primers than among 52.
+need are copied. The options are a choice between `r nrow(pools$pools)` tubes and fewer templates in one. Each pool has
+a score of its own; the off-target sites of the partners, which are in every pool, do not count in it.
 
 ## The primers
 

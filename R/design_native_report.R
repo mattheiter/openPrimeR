@@ -402,8 +402,14 @@ design_score <- function(opti, template.df, settings, options, binding,
     if (is.finite(worst)) {
         extra[["dimer"]] <- max(0, options$cross.dimer - worst) / 2
     }
-    # without an off-target evaluation (off.target = FALSE) there is no term
+    # without an off-target evaluation (off.target = FALSE) there is no term.
+    # Partners are given: as for the primer penalties, only the primers of the
+    # set count; the report still lists the sites of the partners
     off <- off_target$primers$penalty
+    partner <- off_target$primers[["partner"]]
+    if (!is.null(partner)) {
+        off <- off[!partner %in% TRUE]
+    }
     # the high end of the primers counts most, the mean of all a little
     extra[["off_target"]] <- if (length(off) > 0) {
         size_free_worst(off, 0.75)
