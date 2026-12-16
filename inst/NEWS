@@ -1,4 +1,6 @@
 ## Version 1.99.4
+- The help of `primer_concentration` and `min_bound` says which concentration to enter (the total of the primer mix)
+  and what the cutoff means; `setup_wizard()` asks for the total. No default or computed value changed.
 - Adding a primer to a set: `Primers()` and `read_primers()` accept a table with `ID`, `Sequence` and `Direction`
   (`fw` or `rev`), and `rbind()` adds such a primer to a set, also an evaluated one; before, it stopped because the
   columns or the run names differed. Run `check_constraints()` again to evaluate the combined set.

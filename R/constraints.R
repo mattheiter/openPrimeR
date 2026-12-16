@@ -504,7 +504,16 @@ setMethod("initialize", "CoverageConstraints",
 #' which is the melting temperature of the site; 0 lets every site count). The
 #' annealing temperature is \code{annealing_temp} of the PCR conditions, or
 #' else 5 degrees Celsius below the lower end of \code{melting_temp_range}.
-#' The free energies that are reported stay at 37 degrees Celsius.}
+#' The free energies that are reported stay at 37 degrees Celsius.
+#' \code{min_bound} and \code{primer_concentration} together set a cutoff;
+#' the value is not the share that is bound in the tube, where each primer has
+#' only a part of the total concentration. With 200 nM in total and the
+#' default of 0.5, a template at the cutoff gives, by a binding equilibrium,
+#' about 4 times less product than a matching one in a set of 11 primers, 5
+#' times less with 16 and 13 times less with 49. These estimates leave out the
+#' competition between primers and the plateau of the PCR and were not tested
+#' in the lab. So keep the total concentration: dividing it by the number of
+#' primers while keeping 0.5 rejects sites that the default accepts.}
 #' \item{weak_coverage:}{The binding quality below which a covered template
 #' counts as weakly covered (0.25).}
 #' \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
@@ -640,8 +649,14 @@ setMethod("initialize", "ConstraintOptions",
 #' dNTPs together, which bind magnesium
 #' and so lower its effect on the free energies. Without it, 0.0008 (0.2 mM of
 #' each) is assumed. It is 0.8 in the XML, which has mM.}
-#' \item{\code{primer_concentration}:}{The molar concentration of the PCR
-#' primers.}
+#' \item{\code{primer_concentration}:}{The molar concentration of the primer
+#' mix as the protocol states it, all primers together (200 nM by default).
+#' Enter that total; do not divide it by the number of primers. The
+#' calculations use the value for each primer, partner primers included. A
+#' single primer that all targets share, such as a reverse primer in the
+#' constant region, is used at this concentration in the protocol. See
+#' \code{min_bound} in \code{\link{ConstraintOptions}} for what this means for
+#' the coverage.}
 #' \item{\code{template_concentration}:}{The molar concentration of the PCR
 #' templates.}
 #' }
