@@ -234,3 +234,20 @@ TEST_CASE("a dimer with a paired 3' end is one that could be extended") {
     CHECK(theirs == doctest::Approx(any).epsilon(1e-6));
     CHECK(ours > any + 5);
 }
+
+TEST_CASE("an unpaired base of a tail pairs with nothing") {
+    const auto c = conditions();
+    openprimer::ThreadPool pool(1);
+    // the complement of the first primer behind eight unpaired bases
+    const std::string plain(complement);
+    const std::string tailed = "ACGTACGT........" + plain;
+    const std::string filled = "ACGTACGTAAAAAAAA" + plain;
+    const Dimer found = must(openprimer::dimer(forward, tailed, c, true));
+    // as variants, eight unpaired bases would be too many pairs
+    CHECK(found.free_energy < -20);
+    CHECK(found.text.find('.') == std::string::npos);
+    CHECK(found.free_energy >=
+          must(openprimer::dimer(forward, filled, c)).free_energy - 1e-9);
+    // nothing but unpaired bases
+    CHECK(must(openprimer::dimer(forward, "........", c)).free_energy == 0);
+}

@@ -132,6 +132,7 @@ Collate:
     'simple_tables.R'
     'startApp.R'
     'subset_selection.R'
+    'tails.R'
     'templates_leaders.R'
     'templates_regions.R'
     'unset_regions.R'

@@ -354,6 +354,31 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
                 direction = if (direction == "fw") "rev" else "fw"))
         }
     }
+    # 5' tails of the primers that the reaction has
+    for (d in c("fw", "rev")) {
+        if (!(d %in% wanted || !is.null(partners))) {
+            next
+        }
+        name <- tail_options[[d]]
+        have <- primer_tails(settings)[[d]]
+        word <- if (d == "fw") "forward" else "reverse"
+        tail <- ask(make_question(name,
+                paste0("5' tail of the ", word, " primers, a sequence that ",
+                    "does not bind the templates, such as a sequencing ",
+                    "adapter (none for no tail)"),
+                if (have == "") NA else have, "text", unset = "none"))
+        if (is.na(tail) || tolower(trimws(tail)) == "none") {
+            tail <- ""
+        }
+        if (!is.null(tail_problem(name, tail))) {
+            message(tail_problem(name, tail), " Keeping ",
+                if (have == "") "no tail" else have, ".")
+            tail <- have
+        }
+        if (tail != "" || have != "") {
+            conOptions(settings)[[name]] <- toupper(trimws(tail))
+        }
+    }
     most_primers <- if (is.na(max_primers)) 0 else max_primers
     call_args <- paste0("\"", direction, "\", settings, required.cvg = ",
         required, ", max.degen = ", max_degen, ", max.primers = ",

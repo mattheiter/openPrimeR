@@ -27,8 +27,8 @@ std::string checked_strand(std::string_view strand) {
                                     std::to_string(max_strand_length) +
                                     " bases");
     }
-    if (strand.find_first_not_of("ACGTacgt") != std::string_view::npos) {
-        throw std::invalid_argument("strands consist of A, C, G and T: " +
+    if (strand.find_first_not_of("ACGTNacgtn") != std::string_view::npos) {
+        throw std::invalid_argument("strands consist of A, C, G, T and N: " +
                                     std::string(strand));
     }
     return std::string(strand);

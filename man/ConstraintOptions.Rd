@@ -89,6 +89,17 @@ a degenerate primer may be than the worst primer that it merges (0.5).}
 quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
 still read but no longer used: the number of primers is not part of the
 score.}
+\item{nonbinding_tail_fw, nonbinding_tail_rev:}{A sequence that is ordered at
+the 5' end of every forward or reverse primer and does not bind the
+templates, such as a sequencing adapter. IUPAC bases, 5' to 3' as ordered:
+the reverse tail is not given as its reverse complement. Empty by default.
+The columns \code{Forward} and \code{Reverse} of the primers hold the binding
+part only; a primer that is entered with its tail has it removed by
+\code{\link{check_constraints}}. Coverage, mismatches, melting temperature,
+GC, length limits and off-target binding are those of the binding part;
+dimers and hairpins are those of the whole oligo. An \code{N} of a tail (a
+random barcode or spacer) pairs with nothing. Of an oligo of more than 60
+bases, the 60 at its 3' end are taken for dimers and hairpins.}
 \item{exact_binding_energy:}{\code{TRUE} (the default) takes the free
 energy of a binding site as thal finds it, with loops and bulges of up to
 30 bases. \code{FALSE} limits them to 10 bases, which makes the coverage

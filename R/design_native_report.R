@@ -402,16 +402,18 @@ set_score <- function(primer.df, template.df, settings,
     off_target <- gate(report())
     ordered <- list()
     partner <- is_partner(primer.df)
-    if (any(primer.df$Forward[!partner] != "")) {
-        ordered$fw <- as.character(primer.df$Forward[!partner &
-                    primer.df$Forward != ""])
+    # the dimers are those of the whole oligos
+    whole <- whole_oligos(primer.df, settings)
+    if (any(whole$Forward[!partner] != "")) {
+        ordered$fw <- as.character(whole$Forward[!partner &
+                    whole$Forward != ""])
     }
-    if (any(primer.df$Reverse[!partner] != "")) {
-        ordered$rev <- as.character(primer.df$Reverse[!partner &
-                    primer.df$Reverse != ""])
+    if (any(whole$Reverse[!partner] != "")) {
+        ordered$rev <- as.character(whole$Reverse[!partner &
+                    whole$Reverse != ""])
     }
     if (any(partner)) {
-        ordered$partner <- partner_sequences(primer.df)[partner]
+        ordered$partner <- partner_sequences(whole)[partner]
     }
     dimers <- dimer_pairs(ordered, PCR(settings))
     dimers <- dimers[!(dimers$owner_a == "partner" &
