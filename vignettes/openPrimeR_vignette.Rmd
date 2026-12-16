@@ -63,7 +63,7 @@ The following sections explain the steps. If you know openPrimeR 1, read the vig
 * **Which of several primer sets is best for a task?** Compare coverage, constraint fulfillment and binding region.
 * **How small can a set be while covering the templates?** Design a small set, or find the best subsets of an existing one.
 
-Optional tools extend the package: [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305) aligns templates, and [Pandoc](http://pandoc.org) with the R packages rmarkdown and knitr writes HTML reports. A function that needs one of them stops with a message if it is missing. Binding is only checked within the templates that you provide, not in the rest of a genome or transcriptome.
+Optional tools extend the package: [MAFFT](http://mafft.cbrc.jp/alignment/software/) (>= 7.305) aligns templates, and [Pandoc](http://pandoc.org) with the R packages rmarkdown and knitr writes HTML reports. A function that needs one of them stops with a message if it is missing. Binding is only checked within the templates that you provide, not in the rest of a genome or transcriptome. [Section 7](#checking-binding-outside-your-templates) shows how to check that with BLAST.
 
 # 1. Templates and binding regions
 
@@ -214,6 +214,44 @@ write_primers(optimal.primers, "primers.fasta")   # or the primers as FASTA
 ```
 
 The report is a single HTML file that opens in any browser and prints to PDF. It needs Pandoc and the R packages rmarkdown and knitr. A degenerate primer keeps its IUPAC codes in the order table; `variants = TRUE` gives one row per variant.
+
+# 7. Checking binding outside your templates
+
+openPrimeR searches for binding only in the templates that you give it. **It does not check whether a primer also binds elsewhere in the genome or transcriptome of your sample.** If that matters for your experiment, run this check with BLAST from NCBI, which is not part of openPrimeR.
+
+For a single pair of primers, use [Primer-BLAST](https://www.ncbi.nlm.nih.gov/tools/primer-blast/) and enter the forward and the reverse primer. It takes one pair at a time, so for a multiplex set search all primers together with `blastn` from [BLAST+](https://www.ncbi.nlm.nih.gov/books/NBK279690/) on your computer.
+
+First write the primers, partner primers included, as FASTA. BLAST counts an ambiguous base as a mismatch, so give every variant of a degenerate primer its own sequence with `variants = TRUE`. The file holds the binding parts, without 5' tails, which are not meant to bind the sample:
+
+```{r blast_fasta, eval = FALSE}
+write_primers(optimal.primers, "primers_blast.fasta", variants = TRUE)
+```
+
+Then search a database of the organism of your sample, here called `my_database`. With its default settings, BLAST misses many matches of sequences as short as primers. The word size of 7, the expect threshold of 1000 and the switched off low-complexity filter (`-dust no`) are those that NCBI gives for short sequences (BLAST Program Selection Guide, section 4.3):
+
+```sh
+blastn -task blastn-short -db my_database -query primers_blast.fasta \
+    -word_size 7 -evalue 1000 -dust no -ungapped -max_target_seqs 5000 \
+    -outfmt "6 qseqid sseqid mismatch qstart qend qlen sstart send sstrand" \
+    -out hits.tsv
+```
+
+Most lines of the result do not matter. A site can be primed if the 3' end of the primer is part of the match and the primer has few mismatches, and it gives an exponential product only with a second such site on the opposite strand, facing it and close enough. The following code lists these products:
+
+```{r blast_products, eval = FALSE}
+hits <- read.delim("hits.tsv", header = FALSE, col.names = c("primer",
+    "target", "mismatch", "qstart", "qend", "qlen", "sstart", "send", "strand"))
+# the 3' end matches, at most 3 bases of the primer do not
+sites <- subset(hits, qend == qlen & mismatch + qstart - 1 <= 3)
+pairs <- merge(subset(sites, strand == "plus"), subset(sites, strand == "minus"),
+    by = "target", suffixes = c("_plus", "_minus"))
+pairs$product <- pairs$sstart_minus - pairs$sstart_plus + 1
+max_product <- 2000 # the longest product that your PCR could make
+subset(pairs, product > 0 & product <= max_product,
+    c(target, primer_plus, primer_minus, product))
+```
+
+The limit of 3 mismatches is a starting point, not a prediction of what is amplified. Any two primers of the set can make a product, also two forward primers. Products from your intended targets will be in the list; look at the others, and at their length next to that of your amplicons. The check has limits: a site needs 7 matching bases in a row to be found, and a list without unintended products does not show that there are none in the sample.
 
 # Want to learn more?
 

@@ -388,6 +388,7 @@ test_that("the design summary has the same sections for every design", {
         classes$strong + classes$medium + classes$weak + classes$unknown,
         sum(result$report$pairs$forward & result$report$pairs$reverse &
             result$report$pairs$amplicon_ok))
+    expect_equal(sum(grepl("Outside the templates +not checked", lines)), 1)
     shown <- design_summary(result)
     expect_s3_class(shown, "design_summary")
     expect_identical(shown$lines, lines)
@@ -810,6 +811,8 @@ test_that("a report is made from the design result alone", {
         design_primers(templates, "fw", settings, max.degen = 1)))
     file <- tempfile(fileext = ".html")
     suppressWarnings(suppressMessages(create_report(result, file)))
+    text <- readLines(file, warn = FALSE)
+    expect_equal(sum(grepl("Binding is searched only in the templates", text)), 1)
     expect_true(file.exists(file))
 })
 
@@ -845,4 +848,26 @@ test_that("the design summary gives the size of the set and the selection", {
     sections <- openPrimeR:::summary_sections(result)
     expect_equal(sections$primers$fw$size, nrow(result$opti))
     expect_gte(sections$primers$fw$selected, sections$primers$fw$size)
+})
+
+test_that("template_coverage() names the templates that the summary counts", {
+    use_ippolito()
+    for (direction in c("fw", "both")) {
+        result <- small_design(40, direction)
+        classes <- result$report$binding$annealing
+        table <- template_coverage(result$opti)
+        counts <- table(factor(table$binding,
+            levels = c("strong", "medium", "weak")))
+        expect_equal(as.vector(counts),
+            c(classes$strong, classes$medium, classes$weak))
+        expect_true(all(is.na(table$bound[!table$covered])))
+        expect_false(anyNA(table$bound[table$covered]))
+        medium <- table$template[table$covered & table$bound < 0.9]
+        html <- openPrimeR:::report_medium_html(result$opti)
+        expect_equal(html == "", length(medium) == 0)
+        for (id in medium) {
+            expect_match(html, openPrimeR:::html_escape(as.character(id)),
+                fixed = TRUE)
+        }
+    }
 })

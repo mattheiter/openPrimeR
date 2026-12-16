@@ -267,6 +267,46 @@ test_that("a compact table for ordering has one row per oligo", {
         check_constraints(primers, template.df, settings)))
     write_primers(evaluated, file, compact = TRUE)
     expect_false(anyNA(read.csv(file)$Melting_Temperature))
+    # one decimal, as the table goes to a supplier
+    melting <- read.csv(file)$Melting_Temperature
+    expect_equal(melting, round(melting, 1))
     expect_error(write_primers(primers, file, ftype = "FASTA", compact = TRUE),
         "CSV")
+})
+
+test_that("a primer given by sequence and direction can be added to a set", {
+    use_ippolito()
+    sequence <- "ACGTGCAGGTGCAGCTGG"
+    for (word in c("fw", "Forward", "F")) {
+        new <- Primers(data.frame(ID = "x", Sequence = sequence,
+            Direction = word))
+        expect_equal(c(new$Forward, new$Reverse, new$Direction),
+            c(sequence, "", "fw"))
+    }
+    new <- Primers(data.frame(ID = "x", Sequence = sequence, Direction = "R"))
+    expect_equal(c(new$Forward, new$Reverse, new$Direction),
+        c("", sequence, "rev"))
+    expect_false("Sequence" %in% names(new))
+    expect_error(Primers(data.frame(ID = "x", Sequence = sequence)),
+        "needs the column 'Direction'")
+    expect_error(Primers(data.frame(ID = "x", Sequence = sequence,
+        Direction = "up")), "Unknown primer direction: 'up'")
+    expect_error(Primers(data.frame(ID = "x", Sequence = sequence,
+        Forward = sequence, Direction = "fw")), "not both")
+    # to a plain and to an evaluated set
+    new <- Primers(data.frame(ID = "x", Sequence = sequence, Direction = "fw"))
+    templates <- template.df[1:10, ]
+    evaluated <- suppressMessages(suppressWarnings(
+        check_constraints(primer.df[1:3, ], templates, settings)))
+    for (set in list(primer.df[1:3, ], evaluated)) {
+        both <- rbind(set, new)
+        expect_equal(nrow(both), 4)
+        expect_equal(unique(both$Run), set$Run[1])
+        expect_true(all(names(set) %in% names(both)))
+        checked <- suppressMessages(suppressWarnings(
+            check_constraints(both, templates, settings)))
+        expect_equal(primer_coverage(checked)$n_covered[1:3],
+            primer_coverage(evaluated)$n_covered)
+        expect_equal(nrow(primer_coverage(checked)), 4)
+    }
 })

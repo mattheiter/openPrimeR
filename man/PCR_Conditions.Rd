@@ -47,8 +47,14 @@ Tris(hydroxymethyl)-aminomethan buffer.}
 dNTPs together, which bind magnesium
 and so lower its effect on the free energies. Without it, 0.0008 (0.2 mM of
 each) is assumed. It is 0.8 in the XML, which has mM.}
-\item{\code{primer_concentration}:}{The molar concentration of the PCR
-primers.}
+\item{\code{primer_concentration}:}{The molar concentration of the primer
+mix as the protocol states it, all primers together (200 nM by default).
+Enter that total; do not divide it by the number of primers. The
+calculations use the value for each primer, partner primers included. A
+single primer that all targets share, such as a reverse primer in the
+constant region, is used at this concentration in the protocol. See
+\code{min_bound} in \code{\link{ConstraintOptions}} for what this means for
+the coverage.}
 \item{\code{template_concentration}:}{The molar concentration of the PCR
 templates.}
 }}

@@ -26,7 +26,8 @@ all, that detects 93.5 percent of the templates.
 **Who needs these primers.** A diagnostic laboratory wants an RT-PCR that detects the Lassa virus in a sample. The
 virus is genetically diverse, so no single primer pair detects every strain, and a set of primers that together
 cover the known sequences is needed. The primers are used in one reaction, or in a few; the design searches for one
-set.
+set. openPrimeR designs the primers only: an assay that reads out with a hydrolysis probe, as a quantitative RT-PCR
+often does, needs a probe that binds between them, which has to be designed elsewhere.
 
 **Two segments, four genes.** The genome of the Lassa virus has two segments of RNA, S (about 3.4 kb) and L (about
 7.3 kb). Each segment codes for two genes, on opposite strands (an *ambisense* genome): S for the glycoprotein

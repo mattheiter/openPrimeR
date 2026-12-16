@@ -27,7 +27,8 @@ of them cover 98.7 percent. The guide shows what changes when the set is large.
 the heavy chain locus are detected, for example to test whether a population of B cells is a single clone, by a PCR
 with forward primers in the framework regions of the V genes. We design the forward side: primers in FR1 that together
 detect the rearrangement whichever V gene is used. The reverse primers lie in the joining (J) region, which is not part of the
-templates; they enter the design as partner primers (section 3).
+templates; they enter the design as partner primers (section 3). openPrimeR designs primers only: if the assay also uses
+a probe, that has to be designed elsewhere.
 
 **What makes it a large design.**
 

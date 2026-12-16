@@ -65,7 +65,8 @@
 #' When loading primers from a CSV file, the format of the file should adhere
 #' to the structure defined by the \code{\link{Primers}} class. A simple table
 #' suffices: the column \code{ID} and the column \code{Forward} and/or
-#' \code{Reverse}. The other columns are derived (also by the \code{Primers}
+#' \code{Reverse}, or \code{Sequence} with \code{Direction} (\code{fw} or
+#' \code{rev}). The other columns are derived (also by the \code{Primers}
 #' constructor), and the templates of \code{read_templates} need the columns
 #' \code{ID} and \code{Sequence} and have no binding region.
 #'

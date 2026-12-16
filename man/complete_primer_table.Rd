@@ -8,7 +8,7 @@ complete_primer_table(primer.df, run = "Primers")
 }
 \arguments{
 \item{primer.df}{A data frame with the column \code{ID} and at least one of
-\code{Forward} and \code{Reverse}.}
+\code{Forward} and \code{Reverse}, or \code{Sequence} with \code{Direction}.}
 
 \item{run}{The name of the run when the table has none.}
 }

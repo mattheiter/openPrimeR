@@ -651,10 +651,7 @@ setMethod("rbind2", c(x = "Primers", y = "ANY"),
 #' primer.df <- rbind(primer.df, primer.df)
 rbind.Primers <- function(...) {
     parts <- list(...)
-    if (any(vapply(parts, function(x) "Partner" %in% names(x), logical(1)))) {
-        parts <- align_partner_parts(parts)
-    }
-    df <- do.call(rbind.data.frame, parts)
+    df <- do.call(rbind.data.frame, align_primer_parts(parts))
     attr(df, "evaluation") <- NULL  # it described the parts
     df <- carry_evaluation(Primers(df), list(...))
     return(df)

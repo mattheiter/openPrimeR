@@ -24,7 +24,8 @@ A list with the data frames \code{events} (see
 \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
 primers that cover it, \code{amplicon_length}, the shortest amplicon of the
 allowed length that the sites of the forward and the reverse primers give,
-and \code{reason}), \code{primers} (\code{primer}, \code{direction},
+\code{reason}, \code{bound} and \code{binding}, see
+\code{\link{template_coverage}}), \code{primers} (\code{primer}, \code{direction},
 \code{covered}, the number of templates that the primer covers (that it
 helps to amplify: with primers of both directions it needs a primer of the
 other direction on the

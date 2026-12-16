@@ -137,7 +137,7 @@ wizard_questions <- function(settings, preset_name) {
             default = value("Tris_concentration") * 1e3, type = "number"),
         list(key = "dNTP", text = "dNTP concentration, all four (mM)",
             default = value("dNTP_concentration") * 1e3, type = "number"),
-        list(key = "primer", text = "Primer concentration (nM)",
+        list(key = "primer", text = "Primer concentration, total of the mix (nM)",
             default = value("primer_concentration") * 1e9, type = "number"),
         list(key = "mismatches", text = "Allowed mismatches of a binding event",
             default = conOptions(settings)$allowed_mismatches,

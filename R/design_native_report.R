@@ -223,14 +223,40 @@ fraction_bound <- function(free_energy, temperature, concentration) {
 # 37 C. `events` are those that bind; `amplifying` the covering matrix.
 annealing_classes <- function(events, amplifying, primer.df, template.df,
     settings) {
-    temperature <- gate_temperature(settings)
     if (gate_min_bound(settings) == 0) {
         return(NULL)
     }
+    bound <- template_bound(events, amplifying, primer.df, template.df,
+        settings)
+    known <- bound[!is.na(bound)]
+    class <- binding_class(known)
+    list(
+        temperature = gate_temperature(settings),
+        strong = sum(class == "strong"),
+        medium = sum(class == "medium"),
+        weak = sum(class == "weak"),
+        unknown = sum(colSums(amplifying) > 0) - length(known)
+    )
+}
+
+# The share of each template's site that is bound at the annealing temperature:
+# of the best primer that amplifies it, and with forward and reverse primers
+# that of the weaker direction. NA where the set does not amplify the template,
+# where the share is not known, and for all with `min_bound` 0.
+template_bound <- function(events, amplifying, primer.df, template.df,
+    settings) {
+    result <- rep(NA_real_, nrow(template.df))
+    if (gate_min_bound(settings) == 0) {
+        return(result)
+    }
+    temperature <- gate_temperature(settings)
     row <- match(events$primer, primer.df$ID)
     column <- match(events$template, template.df$ID)
     keep <- amplifying[cbind(row, column)] & !is.na(events$annealing_margin)
     keep[is.na(keep)] <- FALSE
+    if (!any(keep)) {
+        return(result)
+    }
     # the margin below the cutoff of the primer is RT ln(K c / (4 v)), so the
     # fraction bound follows from it
     bound <- stats::plogis(events$annealing_margin[keep] /
@@ -241,19 +267,14 @@ annealing_classes <- function(events, amplifying, primer.df, template.df,
     best <- function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
     # templates in rows, directions in columns; NA for a missing direction
     per_direction <- tapply(bound, list(column, direction), best)
-    per_template <- if (length(bound) == 0) {
-        numeric(0)
-    } else {
-        apply(per_direction, 1, min)
-    }
-    known <- per_template[!is.na(per_template)]
-    list(
-        temperature = temperature,
-        strong = sum(known >= 0.9),
-        medium = sum(known >= 0.5 & known < 0.9),
-        weak = sum(known < 0.5),
-        unknown = sum(colSums(amplifying) > 0) - length(known)
-    )
+    result[as.integer(rownames(per_direction))] <- apply(per_direction, 1, min)
+    result
+}
+
+# the classes of the share bound, as design_summary() counts them
+binding_class <- function(bound) {
+    ifelse(bound >= 0.9, "strong", ifelse(bound >= 0.5, "medium", "weak"))
+
 }
 
 # Lines for the primers that still have an off-target penalty after the repair:
@@ -578,6 +599,11 @@ design_explain <- function(prep, uncovered, template.df, options) {
 #' matches and the median and range of the free energy of the binding sites;
 #' everything else, coverage included, is judged at 37 degrees Celsius.
 #'
+#' Binding is searched only in the templates, which the line on what is
+#' outside them says: whether a primer binds in the rest of a genome or
+#' transcriptome is not checked. The vignette of the package shows how to check
+#' that with BLAST.
+#'
 #' A cross dimer that the design could not repair is listed with its two
 #' primers, its free energy and the templates that the set would lose without
 #' each of them; whether to drop one is for the user to decide. A polymerase
@@ -797,6 +823,7 @@ summary_lines <- function(sections) {
             o$products
         )
     }))
+    add(row("Outside the templates", "not checked for binding"))
     # details, only where there is something to say
     details <- c(partner_assumption(ids),
         if (length(sections$partners$notes) > 0) {

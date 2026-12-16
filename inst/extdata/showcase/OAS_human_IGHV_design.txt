@@ -26,6 +26,7 @@ Quality
   Free energy at 37 °C      median -19.7, range -26.8 to -14.2 kcal/mol
   Cross dimers              1 below -11 kcal/mol (3 before repair)
   Off-target sites          1059 binding at -9 kcal/mol, 5994 likely products
+  Outside the templates     not checked for binding
 
 Details
   Coverage assumes that 3 partner primers (IGH-J-A-1_rev, IGH-J-B-1_rev, IGH-J-C-1_rev) bind.

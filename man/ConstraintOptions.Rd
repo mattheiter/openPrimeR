@@ -74,7 +74,16 @@ primer at the annealing temperature for the site to count as coverage (0.5,
 which is the melting temperature of the site; 0 lets every site count). The
 annealing temperature is \code{annealing_temp} of the PCR conditions, or
 else 5 degrees Celsius below the lower end of \code{melting_temp_range}.
-The free energies that are reported stay at 37 degrees Celsius.}
+The free energies that are reported stay at 37 degrees Celsius.
+\code{min_bound} and \code{primer_concentration} together set a cutoff;
+the value is not the share that is bound in the tube, where each primer has
+only a part of the total concentration. With 200 nM in total and the
+default of 0.5, a template at the cutoff gives, by a binding equilibrium,
+about 4 times less product than a matching one in a set of 11 primers, 5
+times less with 16 and 13 times less with 49. These estimates leave out the
+competition between primers and the plateau of the PCR and were not tested
+in the lab. So keep the total concentration: dividing it by the number of
+primers while keeping 0.5 rejects sites that the default accepts.}
 \item{weak_coverage:}{The binding quality below which a covered template
 counts as weakly covered (0.25).}
 \item{lambda, beta, saturation, mismatch_factor:}{The strictness of the
