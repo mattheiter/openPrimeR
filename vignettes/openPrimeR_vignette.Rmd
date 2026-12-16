@@ -176,9 +176,25 @@ failed <- unique(values[!values$passed, c("primer", "constraint")])
 table(failed$constraint)
 ```
 
-# 5. The report and the table for ordering
+# 5. Primers with a 5' tail
 
-To share the analysis, write an HTML report of a design result or of an evaluated set. To order the primers, write a compact table with one row per oligo: name, sequence from 5' to 3' in upper case, direction, length, melting temperature and number of variants:
+Primers for sequencing are often ordered with a tail at the 5' end that does not bind the templates, such as a sequencing adapter or a universal sequence. The tail does take part in dimers and hairpins. Set it for each direction, 5' to 3' as it is ordered (the reverse tail is not given as its reverse complement):
+
+```{r tails, eval = FALSE}
+conOptions(settings)$nonbinding_tail_fw <- "TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
+conOptions(settings)$nonbinding_tail_rev <- "GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
+design <- design_primers(seq.df, "fw", settings)   # dimers of the whole oligos
+checked <- check_constraints(primer.df, seq.df, settings)
+write_primers(design, "order.csv", compact = TRUE) # the oligos with their tails
+```
+
+The columns `Forward` and `Reverse` always hold the binding part: coverage, mismatches, melting temperature, GC content, length limits and off-target binding are those of that part, and self dimers, cross dimers and hairpins are those of the whole oligo. Primers that you enter with their tail have it removed, so the tail has to be set in the settings either way: without the setting, a tail counts as binding sequence and the primers cover nothing. An `N` in a tail (a barcode or spacer) pairs with nothing. Of an oligo of more than 60 bases, the 60 at its 3' end are used for dimers and hairpins.
+
+A tail that forms a hairpin or a dimer by itself is reported, as no choice of primers removes that. Long oligos form strong dimers more often than primers of 20 bases, and the same cutoffs apply to them, so a design with tails can choose other primers. openPrimeR does not check restriction sites within the templates or the reading frame across a tail.
+
+# 6. The report and the table for ordering
+
+To share the analysis, write an HTML report of a design result or of an evaluated set. To order the primers, write a compact table with one row per oligo: name, sequence from 5' to 3' in upper case, direction, length, melting temperature and number of variants (with tails, the whole oligo, with the binding part in a column of its own):
 
 ```{r report, eval = FALSE}
 create_report(optimal.primers, "report.html")

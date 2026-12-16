@@ -87,6 +87,9 @@ degeneracy_deviation <- function(sequences) {
 #' @param active.constraints Names of the constraints that are scored.
 #' @param degeneracy Whether to add the deviation for degeneracy in the last 3
 #' bases and for N.
+#' @param tails The 5' tail of each primer (recycled), \code{""} for none. Self
+#' dimers and hairpins are those of the tail with the primer, and nothing counts
+#' that the tail does on its own.
 #'
 #' @return A numeric matrix, a row per primer and a column per scored
 #' property, of the distance outside the range in units of the tolerance, 0
@@ -95,14 +98,18 @@ degeneracy_deviation <- function(sequences) {
 #' melting temperature of each variant at its diluted concentration.
 #' @keywords internal
 primer_deviations <- function(sequences, settings,
-    active.constraints = names(penalty_properties), degeneracy = TRUE) {
+    active.constraints = names(penalty_properties), degeneracy = TRUE,
+    tails = "") {
     sequences <- as.character(sequences)
     ranges <- penalty_ranges(settings, active.constraints)
     pcr <- PCR(settings)
     out <- matrix(0, length(sequences), 0)
     columns <- list()
+    tails <- rep_len(tails, length(sequences))
+    tailed <- any(tails != "")
+    oligos <- if (tailed) oligos_of(sequences, tails) else sequences
     outside <- function(low, high, lower, upper, tol.lower, tol.upper) {
-        below <- if (is.na(lower)) 0 else pmax(0, lower - low) / tol.lower
+        below <- if (anyNA(lower)) 0 else pmax(0, lower - low) / tol.lower
         above <- if (is.na(upper)) 0 else pmax(0, high - upper) / tol.upper
         d <- pmax(below, above)
         d[is.na(d)] <- 0
@@ -114,10 +121,19 @@ primer_deviations <- function(sequences, settings,
         if (property == "melting_temp_range") {
             low <- primer_property(sequences, "melting_lowest", pcr)
             high <- primer_property(sequences, "melting_highest", pcr)
+        } else if (property %in% c("self_dimer", "hairpin")) {
+            low <- high <- primer_property(oligos, property, pcr)
         } else {
             low <- high <- primer_property(sequences, property, pcr)
         }
-        columns[[r$constraint]] <- outside(low, high, r$lower, r$upper,
+        lower <- r$lower
+        if (tailed && property %in% c("self_dimer", "hairpin") &&
+                !is.na(lower)) {
+            # not what the tail does alone: no primer changes that
+            lower <- pmin(lower, tail_floor(tails, property, pcr),
+                na.rm = TRUE)
+        }
+        columns[[r$constraint]] <- outside(low, high, lower, r$upper,
             r$tolerance_lower, r$tolerance_upper)
     }
     if (degeneracy) {

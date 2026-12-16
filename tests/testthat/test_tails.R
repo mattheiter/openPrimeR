@@ -176,3 +176,133 @@ test_that("what a tail does by itself is reported", {
     alone <- openPrimeR:::tail_findings(c(fw = nextera, rev = ""), settings)
     expect_length(alone, 0)
 })
+
+design <- function(templates, settings, ...) {
+    quiet(design_primers(templates, "fw", settings, ...))
+}
+
+test_that("a design without a tail is as before, and one with a tail", {
+    tail_data()
+    templates <- template.df[1:40, ]
+    plain <- design(templates, settings)
+    empty <- settings
+    conOptions(empty)$nonbinding_tail_fw <- ""
+    expect_identical(design(templates, empty)$opti$Forward, plain$opti$Forward)
+    expect_null(plain$report$tails)
+    # a tail that holds the complement of a chosen primer: every other primer
+    # would pair with it, so it has to go
+    chosen <- as.character(plain$opti$Forward[1])
+    clash <- openPrimeR:::core_reverse_complement(tolower(
+        substring(chosen, nchar(chosen) - 14)))
+    conOptions(empty)$nonbinding_tail_fw <- paste0("ACACAC", toupper(clash))
+    found <- design(templates, empty)
+    expect_false(chosen %in% as.character(found$opti$Forward))
+    expect_identical(sum(found$report$binding$covered),
+        sum(plain$report$binding$covered))
+    expect_match(found$report$tails, "forward ACACAC")
+    # the same whatever the number of threads
+    withr::local_options(openPrimeR.cores = 1)
+    quiet(parallel_setup(1))
+    one <- design(templates, empty)
+    quiet(parallel_setup(2))
+    two <- design(templates, empty)
+    quiet(parallel_setup(NULL))
+    expect_identical(one$opti$Forward, two$opti$Forward)
+    expect_identical(one$opti$Forward, found$opti$Forward)
+})
+
+test_that("a tail that pairs with itself leaves candidates", {
+    tail_data()
+    conOptions(settings)$nonbinding_tail_fw <- "GGCCGGCCGGCCGGCC"
+    templates <- template.df[1:20, ]
+    run <- function() design_primers(templates, "fw", settings)
+    expect_warning(found <- suppressMessages(run()),
+        "forward tail alone forms a self dimer")
+    expect_gt(nrow(found$opti), 0)
+})
+
+test_that("the gate and the penalty ignore what the tail does alone", {
+    tail_data()
+    tail <- "GGCCGGCCGGCCGGCC"
+    sequences <- as.character(primers$Forward)
+    pcr <- PCR(settings)
+    alone <- openPrimeR:::tail_floor(tail, "self_dimer", pcr)
+    limits <- list(self_dimer = c(-5, NA))
+    oligos <- paste0(tail, sequences)
+    energy <- openPrimeR:::primer_property(oligos, "self_dimer", pcr)
+    found <- openPrimeR:::design_gate(sequences, oligos, limits, tail, pcr,
+        Inf)
+    expect_identical(is.na(found$failed), energy >= min(alone, -5))
+    deviations <- openPrimeR:::primer_deviations(sequences, settings,
+        "self_dimerization", tails = tail)
+    expect_true(all(deviations[energy >= alone, 1] == 0))
+})
+
+test_that("merged primers and partners count with their tails", {
+    tail_data()
+    conOptions(settings)$nonbinding_tail_fw <- nextera
+    conOptions(settings)$nonbinding_tail_rev <- nextera_rev
+    constant <- data.frame(ID = "Cg", Forward = "",
+        Reverse = paste0(nextera_rev, "ggaaggtgtgcacgccgctggtc"),
+        stringsAsFactors = FALSE)
+    partner <- Primers(constant)
+    found <- design(template.df[1:30, ], settings, partners = partner,
+        max.degen = 16)
+    whole <- openPrimeR:::whole_oligos(found$opti, settings)
+    row <- which(found$opti$ID == "Cg")
+    expect_identical(as.character(found$opti$Reverse[row]),
+        "ggaaggtgtgcacgccgctggtc")
+    expect_identical(whole$Reverse[row],
+        paste0(nextera_rev, "ggaaggtgtgcacgccgctggtc"))
+})
+
+test_that("the order table gives the whole oligos", {
+    tail_data()
+    checked <- quiet(check_constraints(primers, template.df, tailed))
+    file <- tempfile(fileext = ".csv")
+    expect_message(write_primers(checked, file, compact = TRUE), nextera)
+    table <- utils::read.csv(file)
+    expect_identical(table$Sequence,
+        paste0(nextera, toupper(primers$Forward)))
+    expect_identical(table$Binding_Sequence, toupper(primers$Forward))
+    expect_identical(table$Length, nchar(table$Sequence))
+    expect_equal(table$Melting_Temperature_Binding,
+        round(checked$melting_temp, 1))
+    expect_false("Melting_Temperature" %in% names(table))
+    # primers without an evaluation take the settings, or the table says so
+    given <- function() {
+        write_primers(primers, file, compact = TRUE, settings = tailed)
+    }
+    expect_message(given(), nextera)
+    expect_identical(utils::read.csv(file)$Sequence, table$Sequence)
+    expect_message(write_primers(primers, file, compact = TRUE),
+        "without 5' tails")
+    expect_identical(utils::read.csv(file)$Sequence,
+        toupper(primers$Forward))
+    # a design result carries its settings
+    found <- design(template.df[1:20, ], tailed)
+    quiet(write_primers(found, file, compact = TRUE))
+    expect_true(all(startsWith(utils::read.csv(file)$Sequence, nextera)))
+    # the other files hold the binding parts and read back as they are
+    fasta <- tempfile(fileext = ".fasta")
+    expect_message(write_primers(checked, fasta), "binding parts")
+    read <- quiet(read_primers(fasta))
+    again <- quiet(check_constraints(read, template.df, tailed))
+    for (column in c(binding, energies)) {
+        expect_equal(again[[column]], checked[[column]], info = column)
+    }
+})
+
+test_that("a report names the tails and the product lengths", {
+    tail_data()
+    expect_identical(openPrimeR:::report_tails_html(primers, settings), "")
+    text <- openPrimeR:::report_tails_html(primers, tailed)
+    expect_match(text, nextera, fixed = TRUE)
+    expect_match(text, "add 33 bp to every product")
+    skip_if_not_installed("rmarkdown")
+    skip_if_not(rmarkdown::pandoc_available())
+    checked <- quiet(check_constraints(primers, template.df, tailed))
+    file <- tempfile(fileext = ".html")
+    quiet(create_report(checked, template.df, file, tailed))
+    expect_true(any(grepl(nextera, readLines(file), fixed = TRUE)))
+})

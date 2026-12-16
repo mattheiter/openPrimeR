@@ -232,3 +232,40 @@ tail_findings <- function(tails, settings) {
     }
     found
 }
+
+# the oligos of binding parts with one tail each (recycled), as the core reads
+# them
+oligos_of <- function(sequences, tails) {
+    tails <- rep_len(tails, length(sequences))
+    result <- as.character(sequences)
+    for (tail in unique(tails)) {
+        same <- tails == tail
+        result[same] <- as.vector(join_tail(sequences[same], tail))
+    }
+    result
+}
+
+# A property of dimers or hairpins (`self_dimer` or `hairpin`) of the tail on
+# its own, as the core reads it; NA without a tail.
+tail_value <- function(tail, property, pcr) {
+    if (tail == "") {
+        return(NA_real_)
+    }
+    oligo <- chartr("N", ".", tail)
+    oligo <- substring(oligo, max(nchar(oligo) - max_oligo_length, 0L) + 1L)
+    primer_property(oligo, property, pcr)
+}
+
+# How much (kcal/mol) a binding part may add to a structure that the tail forms
+# by itself before it counts against the primer: any base next to a paired end
+# stacks on it, so every primer adds a little.
+tail_margin <- 2
+
+# What a structure of each tail may reach without counting against a primer,
+# NA without a tail: a limit that is weaker than this is lowered to it.
+tail_floor <- function(tails, property, pcr) {
+    distinct <- unique(tails)
+    values <- vapply(distinct, tail_value, numeric(1), property = property,
+        pcr = pcr)
+    unname(values)[match(tails, distinct)] - tail_margin
+}

@@ -6,6 +6,14 @@
   hold. Primers may be entered with or without the tail. An `N` of a tail pairs with nothing. Of an oligo of more than
   60 bases, the 60 at its 3' end are used. A tail that forms a hairpin or a dimer by itself is reported, `design_wizard()`
   asks for the tails, and long primers that share their start give a hint if no tail is set.
+- Design with 5' tails: candidates, the repair of cross dimers, the merging of degenerate primers and the score of a
+  set take the self dimers, cross dimers and hairpins of the whole oligos. A candidate is not rejected or penalized
+  for what the tail does on its own (with 2 kcal/mol of margin, as any primer adds a little to it).
+- Output with 5' tails: the compact table for ordering (`write_primers(compact = TRUE)`) gives the whole oligo and its
+  length, the binding part in `Binding_Sequence` and its melting temperature in `Melting_Temperature_Binding`; for
+  primers that are not evaluated it takes `settings`. FASTA and the other files hold the binding parts, which read back
+  as they are. The report names the tails and the product lengths with and without them. The melting temperature of the
+  compact table is rounded to one decimal.
 - Partner primers: a primer that is in the reaction but binds outside the templates, such as a reverse primer in the
   constant region, can be flagged (`read_primers(partner = TRUE)`, or a column `Partner` of a primer table or CSV file)
   and added to a set with `rbind()`. It is not evaluated for coverage and does not make the set one of both directions,
