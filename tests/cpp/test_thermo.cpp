@@ -285,7 +285,9 @@ TEST_CASE("strands that cannot pair have no structure") {
 TEST_CASE("bad strands and conditions are rejected") {
     const std::string long_strand(61, 'A');
     CHECK_THROWS_AS(openprimer::duplex("", "ACGT"), std::invalid_argument);
-    CHECK_THROWS_AS(openprimer::duplex("ACGN", "ACGT"), std::invalid_argument);
+    CHECK_THROWS_AS(openprimer::duplex("ACGR", "ACGT"), std::invalid_argument);
+    // N, a base that pairs with nothing, is taken (the N of a 5' tail)
+    CHECK_NOTHROW(openprimer::duplex("ACGN", "ACGT"));
     CHECK_THROWS_AS(openprimer::duplex(std::string("AC\0GT", 5), "ACGT"),
                     std::invalid_argument);
     CHECK_THROWS_AS(openprimer::duplex(long_strand, long_strand),

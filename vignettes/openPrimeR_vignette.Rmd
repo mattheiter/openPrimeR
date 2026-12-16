@@ -132,6 +132,16 @@ c(candidates = report$candidates, primers = report$size,
   lower_bound = report$lower_bound, templates_coverable = report$coverable)
 ```
 
+A design of one direction still runs in a reaction with a primer of the other direction, here a reverse primer in the constant region. **Give every such primer as a partner primer, also if it binds in none of the templates.** openPrimeR cannot account for a primer that it does not know: the designed primers could form dimers with it, it could bind within the templates and give unintended products, and its melting temperature could be far from that of the set.
+
+```{r partners, eval = FALSE}
+partners <- read_primers("constant_region_primers.fasta", partner = TRUE, direction = "rev")
+optimal.primers <- design_primers(template.df, mode.directionality = "fw",
+                                  settings = settings, partners = partners)
+```
+
+The design replaces primers that form strong dimers with a partner or an unintended product with it, where the coverage can be kept, and warns if the melting temperatures do not fit. A partner is never changed and does not count for the coverage, which assumes that it binds. It gets the [5' tail](#primers-with-a-5-tail) of its direction, and it is part of the returned set, flagged in the column `Partner`, so that it appears in the report and in the table for ordering. To check an existing set, add the partners to it: `check_constraints(rbind(primers, partners), templates, settings)`. `design_wizard()` asks for the file of the partner primers.
+
 Four arguments are of particular interest. `required.cvg` is the desired share of covered templates (default 1, all templates). `max.degen` limits the degeneracy of a primer, that is, the number of sequence variants that a degenerate primer stands for (default 16). `max.primers` limits the number of primers per direction (default 0, no limit); the design then stops at the limit and reports the coverage it reached. `repair.dimers` and `off.target` (both default `TRUE`) replace primers that form strong cross dimers or that bind elsewhere in the templates, where the coverage can be kept; `off.target = FALSE` leaves the binding outside the binding regions out of the design, the report and the score. A `timeout` (in seconds) returns the set that exists when the time is up.
 
 If you design for a new set of templates, two functions ask the questions that matter and keep the answers. `setup_wizard()` stores your preferred settings and design values for later sessions. `design_wizard()` takes you through the choice of directions, binding regions, allowed mismatches, degeneracy and required coverage, validates the binding regions, estimates the design, and writes the settings, the templates and an R script that repeats the run. Both need an interactive session:
