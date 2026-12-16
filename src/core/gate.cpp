@@ -175,7 +175,10 @@ BindingGate::BindingGate(std::span<const Primer> primers,
       cache_(cache ? std::move(cache) : std::make_shared<EnergyCache>()),
       workers_(std::max(workers, 1U)) {
     cutoffs_.reserve(primers.size());
+    required_.reserve(primers.size());
     for (const Primer &primer : primers) {
+        required_.push_back(
+            required_positions(rules.required_3prime, primer.length()));
         cutoffs_.push_back(rules.max_free_energy -
                            (rules.per_variant * std::log(variant_count(primer))));
     }
@@ -192,9 +195,7 @@ double variant_count(const Primer &primer) {
 bool BindingGate::passes(unsigned worker, const Match &match) {
     Worker &own = workers_.at(worker);
     const Primer &primer = primers_[match.primer];
-    const std::size_t length = primer.length();
-    if ((match.mismatches &
-         required_positions(rules_.required_3prime, length)) != 0) {
+    if ((match.mismatches & required_[match.primer]) != 0) {
         ++own.counts.three_prime;
         return false;
     }

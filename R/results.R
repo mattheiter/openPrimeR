@@ -150,10 +150,17 @@ annealing_margins <- function(sites, primer.df, template.df, rules, settings) {
 # The mismatched primer positions of each site as "(3,17)", from the flat vector
 # of the positions of all sites in the order of the sites.
 mismatch_strings <- function(counts, positions) {
-    site <- rep.int(seq_along(counts), counts)
-    parts <- split(positions, factor(site, levels = seq_along(counts)))
-    vapply(parts, function(x) paste0("(", paste(x, collapse = ","), ")"),
-        character(1), USE.NAMES = FALSE)
+    out <- rep("()", length(counts))
+    end <- cumsum(counts)
+    # the sites with the same number of mismatches are pasted together, which
+    # takes a tenth of the time of pasting site by site
+    for (k in setdiff(unique(counts), 0L)) {
+        sites <- which(counts == k)
+        before <- end[sites] - k
+        columns <- lapply(seq_len(k), function(j) positions[before + j])
+        out[sites] <- paste0("(", do.call(paste, c(columns, sep = ",")), ")")
+    }
+    out
 }
 
 # Sites in an anchored region that do not start at the anchor (a forward site

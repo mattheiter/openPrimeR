@@ -23,6 +23,8 @@
 #' \code{weight.from} and \code{weight.to} are the numbers of primers at which
 #' the selection starts to weigh coverage more than binding strength, and at
 #' which it weighs coverage only (see \code{design_run}).
+#' \code{coverage.first.templates} is the number of templates from which the
+#' selection starts on coverage alone (see \code{design_reweigh}).
 #' \code{merge.delta} how much worse (in tolerance units of the penalty) a
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
@@ -60,7 +62,7 @@ design_options <- function(settings = NULL) {
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
         exact.limit = 20L,
         max.per.reaction = default_max_per_reaction, amplicon = c(70L, 5000L),
-        weight.from = 30L, weight.to = 50L,
+        weight.from = 30L, weight.to = 50L, coverage.first.templates = 5000L,
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
         off.target = -9, off.target.margin = 3,
@@ -683,55 +685,95 @@ design_run <- function(prep, required.cvg, max.primers, timeout, options,
             targets, if (is.null(universe)) logical(0) else universe,
             !is.null(windows), core_threads(), left)
     }
-    first <- select(options$beta)
-    design_reweigh(first, select, options, required.cvg, prior)
+    design_reweigh(select, options, required.cvg, prior,
+        coverage.first = length(prep$templates$sequences) >=
+            options$coverage.first.templates)
 }
 
 # The weight of the binding quality (beta) when a set is large. A set that is
 # expected to have fewer primers than `weight.from` is designed as it is. From
 # there the weight falls linearly to zero at `weight.to` primers, where only
 # coverage counts: a large set is the risk, and a strong binding quality costs
-# coverage (ticket E9-31). The expected size is that of the first selection plus
-# the primers `prior` of the other direction. The selection is repeated with the
-# lower weight and the better result is kept: more templates up to the target,
-# then fewer primers, then the first.
+# coverage (ticket E9-31). The expected size includes the primers `prior` of the
+# other direction.
 design_beta <- function(size, options) {
     span <- max(1, options$weight.to - options$weight.from)
     share <- min(1, max(0, (size - options$weight.from) / span))
     options$beta * (1 - share)
 }
 
-design_reweigh <- function(first, select, options, required.cvg, prior) {
-    size <- prior + vapply(first, function(r) length(r$set), numeric(1))
-    beta <- vapply(size, design_beta, numeric(1), options = options)
-    for (i in seq_along(first)) {
-        first[[i]]$beta <- options$beta
-        first[[i]]$first_size <- length(first[[i]]$set)
-        first[[i]]$first_covered <- sum(first[[i]]$covered)
+# The selection of each window with the weight that fits its size. `select(beta)`
+# gives a result for every window. The selection runs with the full weight and,
+# if the set calls for it, again with the lower one; the better result is kept:
+# more templates up to the target, then fewer primers, then the first.
+#
+# With `coverage.first` (many templates, ticket P01-16), a selection on coverage
+# alone runs before: it needs no binding qualities and so costs little, and it
+# tells whether the set is large. If every window then has `weight.to` primers
+# or more and reaches the required coverage, the weight would be zero and these
+# results stand. Small inputs do not start like this, because the selections
+# share the pairs that the free energy gate has decided, so an earlier one can
+# change what a later one picks.
+design_reweigh <- function(select, options, required.cvg, prior,
+    coverage.first = FALSE) {
+    wanted <- function(r) ceiling(required.cvg * r$coverable - 1e-9)
+    sizes <- function(found) {
+        prior + vapply(found, function(r) length(r$set), numeric(1))
     }
+    weights <- function(found) {
+        vapply(sizes(found), design_beta, numeric(1), options = options)
+    }
+    # what the report says about a result: the weight it was selected with, and
+    # the set of the full weight if there was one
+    described <- function(r, beta, first = NULL) {
+        r$beta <- beta
+        r$first_size <- if (is.null(first)) NA_integer_ else length(first$set)
+        r$first_covered <- if (is.null(first)) {
+            NA_integer_
+        } else {
+            sum(first$covered)
+        }
+        r
+    }
+    plain <- NULL
+    if (coverage.first && options$beta > 0) {
+        plain <- select(0)
+        interrupted <- any(vapply(plain, function(r) {
+            identical(r$stop, "interrupted")
+        }, logical(1)))
+        complete <- all(vapply(plain, function(r) {
+            sum(r$covered) >= wanted(r)
+        }, logical(1)))
+        if (interrupted || (complete && all(weights(plain) <= 0))) {
+            return(lapply(plain, described, beta = 0))
+        }
+    }
+    first <- select(options$beta)
+    beta <- weights(first)
+    found <- lapply(first, function(r) described(r, options$beta, r))
     if (all(beta >= options$beta)) {
-        return(first)
+        return(found)
     }
-    # one repeat for all targets at the lowest weight needed
-    second <- select(min(beta))
+    # one repeat for all windows at the lowest weight needed
+    second <- if (min(beta) <= 0 && !is.null(plain)) {
+        plain
+    } else {
+        select(min(beta))
+    }
     for (i in seq_along(first)) {
         if (beta[i] >= options$beta) {
             next
         }
         a <- first[[i]]
         b <- second[[i]]
-        wanted <- ceiling(required.cvg * a$coverable - 1e-9)
-        got <- function(r) min(sum(r$covered), wanted)
+        got <- function(r) min(sum(r$covered), wanted(a))
         better <- got(b) > got(a) ||
             (got(b) == got(a) && length(b$set) < length(a$set))
         if (better) {
-            b$beta <- min(beta)
-            b$first_size <- a$first_size
-            b$first_covered <- a$first_covered
-            first[[i]] <- b
+            found[[i]] <- described(b, min(beta), a)
         }
     }
-    first
+    found
 }
 
 # The share of a window that lies inside the target range of the melting

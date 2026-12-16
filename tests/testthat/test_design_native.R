@@ -513,6 +513,72 @@ test_that("the weight of the binding quality falls as the set grows", {
     expect_equal(beta, options$beta * c(1, 1, 1, 0.5, 0, 0))
 })
 
+# selections that give sets of the sizes `size` with the weight given, one for
+# each window, and record the weights that were asked for
+fake_selection <- function(size, covered = 100) {
+    asked <- numeric(0)
+    select <- function(beta) {
+        asked <<- c(asked, beta)
+        lapply(size(beta), function(n) {
+            list(set = seq_len(n), covered = seq_len(100) <= covered,
+                coverable = 100, stop = "complete")
+        })
+    }
+    list(select = select, asked = function() asked)
+}
+
+test_that("many templates: a large set is selected on coverage only", {
+    options <- design_options()
+    large <- fake_selection(function(beta) c(60, 55))
+    found <- design_reweigh(large$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(large$asked(), 0)
+    expect_equal(vapply(found, function(r) r$beta, numeric(1)), c(0, 0))
+    expect_true(is.na(found[[1]]$first_size))
+    expect_no_match(large_set_note(found[[1]], options$beta), "instead of")
+    # the primers of the other direction count
+    large <- fake_selection(function(beta) 20)
+    design_reweigh(large$select, options, 1, 40L, coverage.first = TRUE)
+    expect_equal(large$asked(), 0)
+})
+
+test_that("many templates: a small set is selected with the full weight too", {
+    options <- design_options()
+    small <- fake_selection(function(beta) 10)
+    found <- design_reweigh(small$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(small$asked(), c(0, options$beta))
+    expect_equal(found[[1]]$beta, options$beta)
+    # one window of two is small, and the large one gets the coverage result
+    mixed <- fake_selection(function(beta) {
+        if (beta > 0) c(64, 12) else c(55, 10)
+    })
+    found <- design_reweigh(mixed$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(mixed$asked(), c(0, options$beta))
+    expect_equal(lengths(lapply(found, function(r) r$set)), c(55L, 12L))
+    expect_equal(found[[1]]$first_size, 64L)
+    expect_match(large_set_note(found[[1]], options$beta),
+        "instead of 64 primers")
+    # between the two thresholds there is a selection with the weight between
+    between <- fake_selection(function(beta) if (beta > 1.5) 40 else 36)
+    found <- design_reweigh(between$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(between$asked(), c(0, options$beta, 1))
+    # a large set that does not reach the required coverage
+    short <- fake_selection(function(beta) 60, covered = 90)
+    design_reweigh(short$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(short$asked(), c(0, options$beta))
+})
+
+test_that("few templates: the full weight comes first, as for any set", {
+    options <- design_options()
+    expect_equal(options$coverage.first.templates, 5000L)
+    small <- fake_selection(function(beta) 10)
+    design_reweigh(small$select, options, 1, 0L)
+    expect_equal(small$asked(), options$beta)
+    large <- fake_selection(function(beta) 60)
+    found <- design_reweigh(large$select, options, 1, 0L)
+    expect_equal(large$asked(), c(options$beta, 0))
+    expect_equal(found[[1]]$first_size, 60L)
+})
+
 test_that("a set below the first threshold is designed as before", {
     use_ippolito()
     template.df <- leader_templates(template.df)

@@ -125,9 +125,22 @@ toy_units <- function(units, templates) {
     for (i in seq_along(templates)) {
         cover[templates[[i]], i] <- TRUE
     }
-    list(units = units, cover = cover, weight = rep(1L, length(templates)),
+    list(units = units, first = vapply(units, min, numeric(1)),
+        second = vapply(units, max, numeric(1)), counts = cover + 0,
+        cover = cover, weight = rep(1L, length(templates)),
         pattern = seq_along(templates))
 }
+
+test_that("a pool amplifies what its whole units amplify", {
+    # one primer alone, and two pairs of a forward and a reverse primer
+    found <- toy_units(list(1, c(2, 3), c(2, 4)), list(1, 2, 3, c(1, 3), 2))
+    expect_identical(openPrimeR:::pool_cover(found, c(1L, 2L)),
+        c(TRUE, FALSE, FALSE, TRUE, FALSE))
+    expect_identical(openPrimeR:::pool_cover(found, c(2L, 3L, 4L)),
+        c(FALSE, TRUE, TRUE, TRUE, TRUE))
+    expect_identical(openPrimeR:::pool_cover(found, integer(0)),
+        rep(FALSE, 5))
+})
 
 divide <- function(found, capacity, energy, groups = rep("", ncol(found$cover)),
     balance = length(unique(groups)) < 2) {

@@ -42,8 +42,10 @@ pool_units <- function(parts) {
     patterns <- unique(signature[amplified])
     pattern <- match(signature, patterns, nomatch = 0L)
     pattern[!amplified] <- 0L
-    list(units = units,
-        cover = cover[, match(patterns, signature), drop = FALSE],
+    cover <- cover[, match(patterns, signature), drop = FALSE]
+    # for pool_cover(): the two primers of each unit, and the cover as numbers
+    list(units = units, first = a, second = b, counts = cover + 0,
+        cover = cover,
         weight = tabulate(pattern, length(patterns)), pattern = pattern)
 }
 
@@ -131,8 +133,9 @@ pool_blocks <- function(found, groups, capacity) {
 
 # the templates of each pattern that a pool of these primers amplifies
 pool_cover <- function(found, primers) {
-    inside <- vapply(found$units, function(u) all(u %in% primers), logical(1))
-    colSums(found$cover[inside, , drop = FALSE]) > 0
+    # a unit is one primer (first and second alike) or a pair
+    inside <- found$first %in% primers & found$second %in% primers
+    drop(crossprod(as.numeric(inside), found$counts)) > 0
 }
 
 # What is to be made small, in this order: pools, primers over all pools,

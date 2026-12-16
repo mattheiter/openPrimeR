@@ -163,3 +163,11 @@ test_that("the events of a set do not list sites that cannot bind", {
     expect_false(attr(events, "summarized"))
     expect_lt(nrow(events), 1000)
 })
+
+test_that("mismatched positions are written site by site", {
+    positions <- c(3L, 17L, 5L, 1L, 2L, 9L, 8L)
+    expect_identical(openPrimeR:::mismatch_strings(c(2L, 0L, 1L, 3L, 1L),
+        positions), c("(3,17)", "()", "(5)", "(1,2,9)", "(8)"))
+    expect_identical(openPrimeR:::mismatch_strings(integer(0), integer(0)),
+        character(0))
+})

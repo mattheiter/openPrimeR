@@ -19,10 +19,15 @@ CoverageMatrix ungated_rows(std::span<const Primer> primers,
                             const SiteFilter &filter, const SearchRules &rules,
                             const GateRules &gate, ThreadPool &pool,
                             std::size_t max_bytes, const Control &control) {
+    // once for each primer: the filter is asked for every match
+    std::vector<std::uint64_t> required;
+    required.reserve(primers.size());
+    for (const Primer &primer : primers) {
+        required.push_back(
+            required_positions(gate.required_3prime, primer.length()));
+    }
     const SiteFilter cheap = [&](unsigned worker, const Match &match) {
-        return (match.mismatches &
-                required_positions(gate.required_3prime,
-                                   primers[match.primer].length())) == 0 &&
+        return (match.mismatches & required[match.primer]) == 0 &&
                (!filter || filter(worker, match));
     };
     return find_coverage(primers, templates, rules, pool, max_bytes, cheap,

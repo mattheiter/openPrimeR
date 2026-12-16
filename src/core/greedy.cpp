@@ -10,6 +10,46 @@ namespace openprimer {
 
 namespace {
 
+// How many bits of `row` are not set in `covered`. The greedy search asks this
+// for one candidate after the other, on one thread. The default build has no
+// popcnt instruction (the package is portable), so there is a second version of
+// the loop for x86 processors that have it, chosen at run time.
+#if defined(__GNUC__) && defined(__x86_64__)
+#define OPENPRIMER_GREEDY_POPCNT
+#define OPENPRIMER_GREEDY_INLINE __attribute__((always_inline)) inline
+#else
+#define OPENPRIMER_GREEDY_INLINE inline
+#endif
+
+OPENPRIMER_GREEDY_INLINE std::size_t
+count_uncovered(std::span<const std::uint64_t> row,
+                std::span<const std::uint64_t> covered) {
+    std::size_t count = 0;
+    for (std::size_t w = 0; w < row.size(); ++w) {
+        count += static_cast<std::size_t>(std::popcount(row[w] & ~covered[w]));
+    }
+    return count;
+}
+
+#ifdef OPENPRIMER_GREEDY_POPCNT
+__attribute__((target("popcnt"), flatten)) std::size_t
+count_uncovered_popcnt(std::span<const std::uint64_t> row,
+                       std::span<const std::uint64_t> covered) {
+    return count_uncovered(row, covered);
+}
+#endif
+
+std::size_t uncovered_count(std::span<const std::uint64_t> row,
+                            std::span<const std::uint64_t> covered) {
+#ifdef OPENPRIMER_GREEDY_POPCNT
+    static const bool popcnt = __builtin_cpu_supports("popcnt") != 0;
+    if (popcnt) {
+        return count_uncovered_popcnt(row, covered);
+    }
+#endif
+    return count_uncovered(row, covered);
+}
+
 struct Entry {
     double bound;
     std::size_t index;
@@ -48,13 +88,7 @@ public:
 
     // the number of templates the candidate would newly cover
     [[nodiscard]] std::size_t new_count(std::size_t primer) const {
-        const auto row = coverage_.row(primer);
-        std::size_t count = 0;
-        for (std::size_t w = 0; w < row.size(); ++w) {
-            count +=
-                static_cast<std::size_t>(std::popcount(row[w] & ~covered_[w]));
-        }
-        return count;
+        return uncovered_count(coverage_.row(primer), covered_);
     }
 
     // what the count of new templates bounds the gain by

@@ -1,4 +1,10 @@
 ## Version 1.99.4
+- Large designs are faster (19,464 templates: about 19 instead of 26 minutes on 4 cores). From 5,000 templates on, the
+  selection starts on coverage alone; where that set has 50 primers or more, binding strength no longer counts and it is
+  not selected with binding strength as well. Such a set is the same as before unless the old first selection was as
+  small as it at the same coverage; the lower bound that the summary reports may be weaker, and a set that ends below 50
+  primers may differ. Coverage search, greedy selection, mismatch texts, the template checks and the division into
+  pools are faster too.
 - Scores: the off-target sites of partner primers no longer lower the score (they are still reported), as partners
   already did not count for the other primer penalties. A pool of a template group that is divided between pools is
   scored on what these pools amplify together, not on its part alone.
