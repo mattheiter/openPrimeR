@@ -110,7 +110,8 @@ check_pools <- function(pools, primers) {
 
 # The groups that each pool is judged on: those of which it amplifies the most
 # templates (ties: all of them). A group that no pool amplifies counts for
-# every pool. A logical matrix, rows templates and columns pools. Without
+# every pool; a pool that leads in no group is judged on the groups that it
+# amplifies. A logical matrix, rows templates and columns pools. Without
 # groups, all templates count for every pool.
 pool_templates <- function(covered, groups) {
     own <- matrix(TRUE, nrow(covered), ncol(covered),
@@ -122,6 +123,15 @@ pool_templates <- function(covered, groups) {
         at <- which(groups == group)
         count <- colSums(covered[at, , drop = FALSE])
         own[at, ] <- rep(count == max(count), each = length(at))
+    }
+    # a pool that leads in no group that is amplified is judged on those that
+    # it amplifies too
+    amplified <- rowSums(covered) > 0
+    for (pool in which(colSums(own & amplified) == 0)) {
+        own[, pool] <- own[, pool] | groups %in% groups[covered[, pool]]
+        if (!any(own[, pool])) {
+            own[, pool] <- TRUE
+        }
     }
     own
 }
@@ -235,10 +245,14 @@ smallest_or_na <- function(x) {
 #'
 #' Each pool has a score as a whole set has one. Its coverage is that of its
 #' own template groups (the groups of which it amplifies the most templates, and
-#' the groups that no pool amplifies); without groups, it is the coverage of all
-#' pools together.
+#' the groups that no pool amplifies; a pool that has the most of no group is
+#' judged on those that it amplifies at all); without groups, it is the
+#' coverage of all pools together.
 #'
-#' @param x Primers from \code{\link{check_constraints}} with \code{pools}.
+#' @param x Primers from \code{\link{check_constraints}} with \code{pools}, or
+#' the result of \code{\link{design_primers}} for a set of more primers than
+#' \code{max_primers_per_reaction} (see \code{\link{ConstraintOptions}}), which
+#' divides it into pools.
 #' @return A list of class \code{PoolSummary}: \code{pools}, one row per pool
 #' (primers, templates, groups, coverage, worst cross dimer and the number of
 #' pairs below the cutoff, melting temperatures, off-target sites, score);
@@ -254,7 +268,7 @@ smallest_or_na <- function(x) {
 #'     pools = pools)
 #' pool_summary(checked)
 pool_summary <- function(x) {
-    found <- attr(x, "pools")
+    found <- if (inherits(x, "DesignResult")) x$pools else attr(x, "pools")
     if (is.null(found)) {
         stop("No pools were evaluated. Run check_constraints() with 'pools'; ",
             "subsetting or combining primers removes them.", call. = FALSE)

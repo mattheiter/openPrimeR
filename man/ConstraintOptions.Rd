@@ -89,6 +89,12 @@ a degenerate primer may be than the worst primer that it merges (0.5).}
 quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
 still read but no longer used: the number of primers is not part of the
 score.}
+\item{max_primers_per_reaction:}{The largest number of primers that are
+mixed in one reaction (20), partner primers included. A design that needs
+more also divides its set into pools, one per reaction, in \code{x$pools}
+(see \code{\link{pool_summary}}); the set itself is unchanged. It differs
+from \code{max.primers} of \code{\link{design_primers}}, which limits the
+design (per direction) and costs coverage.}
 \item{nonbinding_tail_fw, nonbinding_tail_rev:}{A sequence that is ordered at
 the 5' end of every forward or reverse primer and does not bind the
 templates, such as a sequencing adapter. IUPAC bases, 5' to 3' as ordered:

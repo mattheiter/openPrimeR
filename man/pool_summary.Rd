@@ -7,7 +7,10 @@
 pool_summary(x)
 }
 \arguments{
-\item{x}{Primers from \code{\link{check_constraints}} with \code{pools}.}
+\item{x}{Primers from \code{\link{check_constraints}} with \code{pools}, or
+the result of \code{\link{design_primers}} for a set of more primers than
+\code{max_primers_per_reaction} (see \code{\link{ConstraintOptions}}), which
+divides it into pools.}
 }
 \value{
 A list of class \code{PoolSummary}: \code{pools}, one row per pool

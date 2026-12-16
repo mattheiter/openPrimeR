@@ -55,10 +55,11 @@ primer.df <- Ippolito$primers
 template.df <- Ippolito$templates
 settings <- Ippolito$settings
 # scripted answers (direction, binding regions, expressed, mismatches,
-# degeneracy, primers, coverage, partner primers, folder, confirmation);
+# degeneracy, primers, primers per reaction, coverage, partner primers,
+# tail, folder, confirmation);
 # "no" writes nothing
-answers <- c("fw", "keep", "yes", "", "", "", "", "", tempfile("wizard"),
-    "no")
+answers <- c("fw", "keep", "yes", "", "", "", "", "", "",
+    tempfile("wizard"), "no")
 design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
 \donttest{
 if (interactive()) design_wizard(template.df)

@@ -21,7 +21,9 @@ nothing was stored.
 \description{
 Walks through the main settings: the starting preset, the PCR conditions,
 the allowed mismatches, whether binding regions are expressed, the maximal
-degeneracy, an optional maximal number of primers, the threads and the
+degeneracy, an optional maximal number of primers (which limits the design), the number
+of primers mixed in one reaction (which only divides a larger set into
+pools), the threads and the
 length of the amplicon and, optionally, the annealing temperature (empty:
 derived from the melting temperature range; given: binding is judged at it
 and the design explores one melting window). Each
@@ -41,7 +43,7 @@ unless \code{answers} is given.
 }
 \examples{
 # scripted answers: the last one declines, so nothing is stored
-setup_wizard(answers = c(rep("", 14), "no"))
+setup_wizard(answers = c(rep("", 15), "no"))
 \donttest{
 # asks the questions
 if (interactive()) setup_wizard()

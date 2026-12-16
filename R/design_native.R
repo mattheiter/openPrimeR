@@ -58,7 +58,8 @@ design_options <- function(settings = NULL) {
         exact = TRUE, gate.max.loop = 30L,
         loop.approximate = 10L, saturation = 4,
         mismatch.factor = 0.5, local.iterations = 100L, seed = 1L,
-        exact.limit = 20L, warn.size = 20L, amplicon = c(70L, 5000L),
+        exact.limit = 20L,
+        max.per.reaction = default_max_per_reaction, amplicon = c(70L, 5000L),
         weight.from = 30L, weight.to = 50L,
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
@@ -156,7 +157,8 @@ design_setting_names <- c(lambda = "lambda", beta = "beta",
     seed = "seed", cross.dimer = "cross_dimer_cutoff",
     cross.dimer.outer = "cross_dimer_outer_cutoff",
     off.target = "off_target_cutoff", weak = "weak_coverage",
-    lambda.set = "set_lambda", kappa = "set_kappa")
+    lambda.set = "set_lambda", kappa = "set_kappa",
+    max.per.reaction = "max_primers_per_reaction")
 
 # the options of the settings that are no design values of their own
 design_setting_extra <- c("amplicon_min", "amplicon_max",
@@ -268,6 +270,11 @@ check_design_options <- function(options) {
         stop("The amplicon length needs 'amplicon_min' of at least 1 and ",
             "not above 'amplicon_max' (now ", options$amplicon[1], " and ",
             options$amplicon[2], ").", call. = FALSE)
+    }
+    given <- options$max.per.reaction
+    if (length(given) != 1L || is.na(given) || given < 1L) {
+        stop("'max_primers_per_reaction' must be a whole number of at least ",
+            "1.", call. = FALSE)
     }
     if (options$cross.dimer.outer > options$cross.dimer) {
         stop("'cross_dimer_outer_cutoff' (", options$cross.dimer.outer,

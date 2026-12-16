@@ -519,6 +519,12 @@ setMethod("initialize", "CoverageConstraints",
 #' quality in the score of a primer set (0.1 and 0.25). \code{set_gamma} is
 #' still read but no longer used: the number of primers is not part of the
 #' score.}
+#' \item{max_primers_per_reaction:}{The largest number of primers that are
+#' mixed in one reaction (20), partner primers included. A design that needs
+#' more also divides its set into pools, one per reaction, in \code{x$pools}
+#' (see \code{\link{pool_summary}}); the set itself is unchanged. It differs
+#' from \code{max.primers} of \code{\link{design_primers}}, which limits the
+#' design (per direction) and costs coverage.}
 #' \item{nonbinding_tail_fw, nonbinding_tail_rev:}{A sequence that is ordered at
 #' the 5' end of every forward or reverse primer and does not bind the
 #' templates, such as a sequencing adapter. IUPAC bases, 5' to 3' as ordered:
@@ -564,7 +570,7 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
                           "allowed_region_definition" = TRUE, "hexamer_coverage" = FALSE,
                           "amino_acid_rule" = FALSE,
                           # design values (ticket E9-19), optional
-                          structure(rep(FALSE, 20L), names = c("min_bound",
+                          structure(rep(FALSE, 21L), names = c("min_bound",
                               "amplicon_min",
                               "amplicon_max", "cross_dimer_cutoff",
                               "cross_dimer_outer_cutoff", "off_target_cutoff",
@@ -572,7 +578,8 @@ ConstraintOptions <- setClass("ConstraintOptions", contains="AbstractConstraintS
                               "mismatch_factor", "merge_delta",
                               "local_iterations", "seed", "set_lambda",
                               "set_kappa", "set_gamma", "exact_binding_energy",
-                              "nonbinding_tail_fw", "nonbinding_tail_rev")))
+                              "nonbinding_tail_fw", "nonbinding_tail_rev",
+                              "max_primers_per_reaction")))
         option.status
     }, 
     # ensure that 'settings' reflects the option status (mandatory should be present in default):

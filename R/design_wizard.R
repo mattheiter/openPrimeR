@@ -4,6 +4,11 @@
 # templates and the R code that repeats the run. Base R only.
 
 # a question of the wizard
+# how the two limits on the number of primers differ, asked by both wizards
+per_reaction_question <- paste("Primers mixed in one reaction at most (a",
+    "larger set is also divided into pools; the maximal number above limits",
+    "the design and costs coverage)")
+
 make_question <- function(key, text, default = NA, type = "text",
     choices = NULL, required = FALSE, intro = NULL, unset = NULL,
     min = NULL) {
@@ -216,10 +221,11 @@ wizard_script <- function(files, call_args, when) {
 #' template.df <- Ippolito$templates
 #' settings <- Ippolito$settings
 #' # scripted answers (direction, binding regions, expressed, mismatches,
-#' # degeneracy, primers, coverage, partner primers, folder, confirmation);
+#' # degeneracy, primers, primers per reaction, coverage, partner primers,
+#' # tail, folder, confirmation);
 #' # "no" writes nothing
-#' answers <- c("fw", "keep", "yes", "", "", "", "", "", tempfile("wizard"),
-#'     "no")
+#' answers <- c("fw", "keep", "yes", "", "", "", "", "", "",
+#'     tempfile("wizard"), "no")
 #' design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
 #' \donttest{
 #' if (interactive()) design_wizard(template.df)
@@ -316,6 +322,12 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
     max_primers <- ask(make_question("max_primers",
             "Maximal number of primers per direction (empty for unlimited)",
             most, "integer", unset = "unlimited"))
+    most_mixed <- design_options(settings)$max.per.reaction
+    per_reaction <- ask(make_question("per_reaction", per_reaction_question,
+            most_mixed, "integer"))
+    if (per_reaction != most_mixed) {
+        conOptions(settings)$max_primers_per_reaction <- per_reaction
+    }
     required_text <- paste("Share of the templates the primers must cover",
         "(percent, 100 = all)")
     percent <- ask(make_question("required", required_text, 100, "number"))

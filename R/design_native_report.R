@@ -1137,16 +1137,6 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         chosen[[direction]] <- drop_candidate_levels(
             prep$candidates[prep$allowed[found$set], ]
         )
-        if (length(found$set) > options$warn.size) {
-            warning("The ", direction, " set has ", length(found$set),
-                " primers; sets of more than ", options$warn.size,
-                " are hard to use in one multiplex reaction. Consider ",
-                "splitting the templates into groups (for example by subtype ",
-                "or gene family) and designing one primer set for each ",
-                "reaction.",
-                call. = FALSE
-            )
-        }
     }
     reports$dimers <- state$dimers
     for (direction in names(chosen)) {
@@ -1278,15 +1268,27 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         opti <- steps$run("annotation of the set",
             update.opti.results(opti, settings, template.df), opti)
     }
-    if (length(steps$skipped()) > 0) {
-        reports$timeout <- list(seconds = timeout, skipped = steps$skipped())
-        warning(timeout_text(reports$timeout), call. = FALSE)
-    }
     if (evaluated && nrow(opti) > 0 && is.null(evaluation_state(opti))) {
         attr(opti, "evaluation") <- lazy_evaluation(
             opti, template.df,
             settings
         )
+    }
+    pools <- NULL
+    if (evaluated && nrow(opti) > options$max.per.reaction) {
+        divide <- function() {
+            pools_of_set(opti, template.df, settings, options$max.per.reaction)
+        }
+        pools <- steps$run("division into pools", divide())
+        warning(large_set_text(nrow(opti), options$max.per.reaction, pools),
+            call. = FALSE)
+        if (!is.null(pools)) {
+            report_pools(pools, length(unique(template.df$Group)) > 1)
+        }
+    }
+    if (length(steps$skipped()) > 0) {
+        reports$timeout <- list(seconds = timeout, skipped = steps$skipped())
+        warning(timeout_text(reports$timeout), call. = FALSE)
     }
     opti <- strip_internal_columns(opti)
     if (!is.null(partners)) {
@@ -1306,11 +1308,24 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         rep(list(settings), length(directions)),
         directions
     )
-    list(
+    result <- list(
         opti = opti, used_constraints = used, all_results = list(opti),
         all_used_constraints = list(settings), filtered = reports,
         report = reports, score = reports$score
     )
+    result$pools <- pools
+    result
+}
+
+# the warning about a set that is too large for one reaction
+large_set_text <- function(n, limit, pools) {
+    paste0("The set has ", n, " primers, more than the ", limit,
+        " of one reaction (max_primers_per_reaction)", if (is.null(pools)) {
+            ", and was not divided into pools."
+        } else {
+            paste0(": it is also divided into ", nrow(pools$pools),
+                " pools, see pool_summary() or x$pools.")
+        })
 }
 
 # Readable names for designed primers (ticket E11-11): group or template,

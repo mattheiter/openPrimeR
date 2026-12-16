@@ -91,4 +91,118 @@ test_that("a pool is judged on the groups that it amplifies most", {
     expect_identical(unname(own[, "a"]), c(TRUE, TRUE, FALSE, FALSE, TRUE))
     expect_identical(unname(own[, "b"]), c(FALSE, FALSE, TRUE, TRUE, TRUE))
     expect_true(all(openPrimeR:::pool_templates(covered, rep("", 5))))
+    behind <- cbind(a = c(TRUE, TRUE, FALSE), b = c(TRUE, FALSE, FALSE),
+        c = c(FALSE, FALSE, FALSE))
+    own <- openPrimeR:::pool_templates(behind, c("x", "x", "y"))
+    expect_identical(unname(own[, "b"]), c(TRUE, TRUE, TRUE))
+    # nothing of its own: only the group that no pool amplifies
+    expect_identical(unname(own[, "c"]), c(FALSE, FALSE, TRUE))
+})
+
+# a set whose units amplify given templates, for the assignment alone
+toy_units <- function(units, templates) {
+    cover <- matrix(FALSE, length(units), length(templates))
+    for (i in seq_along(templates)) {
+        cover[templates[[i]], i] <- TRUE
+    }
+    list(units = units, cover = cover, weight = rep(1L, length(templates)),
+        pattern = seq_along(templates))
+}
+
+divide <- function(found, capacity, energy, groups = rep("", ncol(found$cover)),
+    balance = length(unique(groups)) < 2) {
+    blocks <- openPrimeR:::pool_blocks(found, groups, capacity)$blocks
+    openPrimeR:::divide_blocks(blocks, capacity, found, energy, -11, balance,
+        1L)
+}
+
+test_that("pools are balanced and separate strong dimers", {
+    found <- toy_units(as.list(1:5), as.list(1:5))
+    energy <- matrix(0, 5, 5)
+    energy[1, 2] <- energy[2, 1] <- -15
+    pools <- divide(found, 3, energy)
+    expect_identical(sort(lengths(pools)), c(2L, 3L))
+    expect_identical(sort(unlist(pools)), 1:5)
+    together <- vapply(pools, function(p) all(1:2 %in% p), logical(1))
+    expect_false(any(together))
+})
+
+test_that("primers that share templates go into one pool", {
+    # primers 1 and 3 amplify the same templates, and so do 2 and 4
+    found <- toy_units(as.list(1:4),
+        list(c(1, 3), c(1, 3), c(2, 4), c(2, 4), 1, 2, 3, 4))
+    pools <- divide(found, 2, matrix(0, 4, 4))
+    expect_identical(pools[order(vapply(pools, min, numeric(1)))],
+        list(c(1L, 3L), c(2L, 4L)))
+})
+
+test_that("pairs stay together, and a primer is copied where needed", {
+    # forward primers 1 and 2 both need the reverse primer 3
+    found <- toy_units(list(c(1L, 3L), c(2L, 3L)), list(1, 2))
+    pools <- divide(found, 2, matrix(0, 3, 3))
+    expect_identical(lapply(pools, sort), list(c(1L, 3L), c(2L, 3L)))
+})
+
+test_that("groups stay whole and only their primers are placed", {
+    # group a needs primers 1 and 2, group b primer 3; 4 adds nothing
+    found <- toy_units(as.list(1:4),
+        list(c(1, 4), 2, 3))
+    blocks <- openPrimeR:::pool_blocks(found, c("a", "a", "b"), 2)
+    expect_identical(sort(unlist(blocks$blocks)), 1:3)
+    pools <- divide(found, 2, matrix(0, 4, 4), c("a", "a", "b"))
+    expect_identical(pools[order(vapply(pools, min, numeric(1)))],
+        list(1:2, 3L))
+    # a group that needs more than fits is divided
+    split <- openPrimeR:::pool_blocks(found, c("a", "a", "b"), 1)
+    expect_identical(split$split, "a")
+})
+
+test_that("a set is divided within the limit and loses no template", {
+    use_ippolito()
+    primers <- primer.df
+    checked <- quiet_pools(primers, template.df, settings,
+        pool_table(as.character(primers$ID), "all"))
+    full <- template_coverage(checked)$covered
+    run <- function() {
+        openPrimeR:::pools_of_set(checked, template.df, settings, 3L)
+    }
+    set.seed(7)
+    before <- stats::runif(1)
+    set.seed(7)
+    found <- suppressMessages(suppressWarnings(run()))
+    expect_identical(stats::runif(1), before)
+    expect_true(all(found$pools$primers <= 3))
+    expect_identical(found$templates$covered, full)
+    expect_identical(suppressMessages(suppressWarnings(run())), found)
+    expect_null(openPrimeR:::pools_of_set(checked, template.df, settings, 20L))
+})
+
+test_that("a pair of one direction each is divided as a whole", {
+    use_ippolito()
+    fw <- primer.df[1:6, ]
+    ends <- as.character(template.df$Sequence)
+    ends <- unique(substr(ends, nchar(ends) - 19, nchar(ends)))[1:3]
+    rv <- Primers(data.frame(ID = paste0("r", 1:3), Forward = "",
+            Reverse = openPrimeR:::core_reverse_complement(tolower(ends)),
+            stringsAsFactors = FALSE))
+    rv$Run <- fw$Run[1]
+    both <- rbind(fw, rv)
+    checked <- quiet_pools(both, template.df, settings,
+        pool_table(as.character(both$ID), "all"))
+    full <- template_coverage(checked)$covered
+    found <- suppressMessages(suppressWarnings(
+        openPrimeR:::pools_of_set(checked, template.df, settings, 5L)))
+    expect_true(all(found$pools$primers <= 5))
+    expect_true(all(found$pools$forward > 0 & found$pools$reverse > 0))
+    expect_identical(found$templates$covered, full)
+})
+
+test_that("the limit of a reaction is checked and in the shipped settings", {
+    use_ippolito()
+    xml <- read_settings(example_file("A_Taq_PCR_design.xml"))
+    expect_identical(as.numeric(conOptions(xml)$max_primers_per_reaction), 20)
+    expect_identical(openPrimeR:::design_options(settings)$max.per.reaction,
+        20L)
+    conOptions(settings)$max_primers_per_reaction <- 0
+    expect_error(openPrimeR:::design_options(settings), "at least 1")
 })

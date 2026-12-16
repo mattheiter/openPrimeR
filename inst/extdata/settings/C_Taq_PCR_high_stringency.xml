@@ -158,6 +158,10 @@
 <values>within</values>
 </constraint>
 <constraint>
+<name>max_primers_per_reaction</name>
+<values>20</values>
+</constraint>
+<constraint>
 <name>amplicon_min</name>
 <values>70</values>
 </constraint>

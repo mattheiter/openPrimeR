@@ -1,4 +1,10 @@
 ## Version 1.99.4
+- Pools of designs: the largest number of primers mixed in one reaction is a setting, `max_primers_per_reaction`
+  (20; `setup_wizard()` and `design_wizard()` ask for it, which adds a question to their scripted answers). A design with
+  more primers keeps its set and also divides it into as few pools as possible, returned in `x$pools`: annotated template
+  groups stay whole, forward and reverse primers that amplify together stay together, primers are copied between pools
+  where needed, dimers below the cutoff are separated, and no template is lost. The warning about a large set now counts
+  all primers of both directions and uses this limit (12 forward and 12 reverse primers warn now). More than 4 pools warn.
 - Primer pools: `check_constraints(pools = )` evaluates the pools of a primer set, the primers that are mixed in one
   reaction each, given as a table (`pool`, `primer`) or as a list of primer sets. The set is evaluated once. A template
   is amplified only if the primers of one pool amplify it, so a forward and a reverse primer in different pools amplify
