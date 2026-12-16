@@ -99,6 +99,26 @@ test_that("a pool is judged on the groups that it amplifies most", {
     expect_identical(unname(own[, "c"]), c(FALSE, FALSE, TRUE))
 })
 
+test_that("a group divided between pools is judged on them together", {
+    groups <- rep(c("x", "y"), c(4, 2))
+    covered <- cbind(a = c(TRUE, TRUE, FALSE, FALSE, FALSE, FALSE),
+        b = c(FALSE, FALSE, TRUE, TRUE, FALSE, FALSE),
+        c = c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE))
+    own <- openPrimeR:::pool_templates(covered, groups)
+    expect_identical(unname(own[, "a"]), groups == "x")
+    expect_identical(unname(own[, "b"]), groups == "x")
+    expect_identical(unname(own[, "c"]), groups == "y")
+    judged <- openPrimeR:::judged_coverage(covered, groups)
+    expect_identical(unname(judged[1:4, "a"]), rep(TRUE, 4))
+    expect_identical(judged[, "c"], covered[, "c"])
+    # a pool that the group needs for a single template shares it
+    stray <- cbind(a = c(rep(TRUE, 99), FALSE), b = c(rep(FALSE, 99), TRUE))
+    expect_identical(openPrimeR:::shared_pools(stray), 1:2)
+    # nor do two pools that amplify the same
+    expect_identical(openPrimeR:::shared_pools(cbind(stray[, 1], stray[, 1])),
+        integer(0))
+})
+
 # a set whose units amplify given templates, for the assignment alone
 toy_units <- function(units, templates) {
     cover <- matrix(FALSE, length(units), length(templates))

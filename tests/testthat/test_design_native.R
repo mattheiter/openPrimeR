@@ -871,3 +871,20 @@ test_that("template_coverage() names the templates that the summary counts", {
         }
     }
 })
+
+test_that("off-target sites of partners do not lower the score", {
+    use_ippolito()
+    settings <- use_settings(settings)
+    options <- openPrimeR:::design_options(settings)
+    primers <- primer.df[1:2, ]
+    binding <- list(covered = c(TRUE, TRUE), mean_quality = NA_real_)
+    term <- function(off) {
+        openPrimeR:::design_score(primers, template.df, settings, options,
+            binding, list(), list(energy = numeric(0)),
+            list(primers = off))$extra[["off_target"]]
+    }
+    own <- data.frame(penalty = c(2, 2))
+    expect_gt(term(own), 0)
+    with <- data.frame(penalty = c(2, 2, 9), partner = c(FALSE, FALSE, TRUE))
+    expect_equal(term(with), term(own))
+})

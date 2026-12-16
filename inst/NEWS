@@ -1,4 +1,7 @@
 ## Version 1.99.4
+- Scores: the off-target sites of partner primers no longer lower the score (they are still reported), as partners
+  already did not count for the other primer penalties. A pool of a template group that is divided between pools is
+  scored on what these pools amplify together, not on its part alone.
 - `template_coverage()` has the columns `bound`, the share of the template's binding site that is bound at the
   annealing temperature, and `binding` (`strong` at 90% or more, else `medium`), with the counts of
   `design_summary()`. The HTML report lists the covered templates that are bound less than 90%.
