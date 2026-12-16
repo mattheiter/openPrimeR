@@ -11,8 +11,8 @@ test_that("no example uses something that is deprecated", {
             next
         }
         notice <- function(w) {
-            if (grepl("is deprecated in openPrimeR", conditionMessage(w),
-                fixed = TRUE)) {
+            text <- conditionMessage(w)
+            if (grepl("is deprecated in openPrimeR", text, fixed = TRUE)) {
                 found <<- c(found, paste0(name, ": ", conditionMessage(w)))
             }
             invokeRestart("muffleWarning")

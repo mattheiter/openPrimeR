@@ -116,9 +116,9 @@ test_that("simple tables load from CSV files and through the constructors", {
     dir <- tempfile()
     dir.create(dir)
     primer.file <- file.path(dir, "simple_primers.csv")
-    write.csv(data.frame(ID = c("a_fw", "b_fw"),
-        Forward = c("ACGTACGTACGTACGTACGT", "GGGTTTACGATCGATCGATC")),
-        primer.file, row.names = FALSE)
+    simple <- data.frame(ID = c("a_fw", "b_fw"),
+        Forward = c("ACGTACGTACGTACGTACGT", "GGGTTTACGATCGATCGATC"))
+    write.csv(simple, primer.file, row.names = FALSE)
     template.file <- file.path(dir, "simple_templates.csv")
     seqs <- c("TTGACGTACGTACGTACGTACGTAAAGGGTTTACGATCGATCGATCCCCAAATTT",
         "GGGACGTACGTACGTACGTACGTCCCGGGTTTACGATCGATCGATCTTTAAATT")
@@ -134,9 +134,10 @@ test_that("simple tables load from CSV files and through the constructors", {
     expect_equal(templates$Sequence_Length, nchar(seqs))
     expect_true(all(is.na(templates$Allowed_Start_fw)))
     # the constructors take the same tables
-    expect_equal(Primers(data.frame(ID = "x", Reverse = "ACGTACGTAC"))$Direction,
-        "rev")
-    expect_equal(nrow(Templates(data.frame(ID = "x", Sequence = "acgtacgtac"))), 1)
+    single <- Primers(data.frame(ID = "x", Reverse = "ACGTACGTAC"))
+    expect_equal(single$Direction, "rev")
+    single <- Templates(data.frame(ID = "x", Sequence = "acgtacgtac"))
+    expect_equal(nrow(single), 1)
     # they can be evaluated (the whole template is the region, with a warning)
     use_ippolito()
     result <- suppressWarnings(suppressMessages(
@@ -177,10 +178,11 @@ test_that("common direction tags are recognised and a direction can be given", {
         writeLines(as.vector(rbind(paste0(">", names), seq)), file)
         file
     }
-    for (tags in list(c("_F", "_R"), c("_for", "_reverse"), c("_fwd", "_rev"),
-        c("_f", "_r"), c("-FW", "-REV"))) {
-        file <- write_fasta(c(paste0("a", tags[1]), paste0("b", tags[1]),
-            paste0("a", tags[2]), paste0("b", tags[2])))
+    pairs <- list(c("_F", "_R"), c("_for", "_reverse"), c("_fwd", "_rev"),
+        c("_f", "_r"), c("-FW", "-REV"))
+    for (tags in pairs) {
+        names <- paste0(c("a", "b", "a", "b"), rep(tags, each = 2))
+        file <- write_fasta(names)
         primers <- suppressWarnings(read_primers(file))
         expect_equal(sort(primers$Direction), c("both", "both"), info = tags)
         expect_equal(as.character(primers$ID), c("a", "b"), info = tags)
@@ -208,8 +210,8 @@ test_that("one Templates object serves a list of primer sets", {
     names(checked) <- c("one", "two", "three")
     shared <- share_templates(checked, templates)
     expect_equal(names(shared$templates), names(checked))
-    expect_equal(unname(vapply(shared$templates, function(x) x$Run[1],
-        character(1))), names(checked))
+    runs <- vapply(shared$templates, function(x) x$Run[1], character(1))
+    expect_equal(unname(runs), names(checked))
     expect_false(is.null(attr(shared$primers[[1]], "evaluation")))
     # one template set gives the same table as the repeated templates
     repeated <- lapply(checked, function(set) templates)
@@ -235,8 +237,9 @@ test_that("one Templates object serves a list of primer sets", {
 
 test_that("a tag inside a name is part of the identifier", {
     file <- tempfile(fileext = ".fasta")
-    writeLines(c(">IGHV7-1_fw_01", "ACGTACGTACGTACGTACGT",
-        ">IGHV7-1_rev_01", "GGGTTTACGATCGATCGATC"), file)
+    lines <- c(">IGHV7-1_fw_01", "ACGTACGTACGTACGTACGT",
+        ">IGHV7-1_rev_01", "GGGTTTACGATCGATCGATC")
+    writeLines(lines, file)
     primers <- read_primers(file)
     # no pairing by the number, and the names stay as they are
     expect_equal(as.character(primers$ID), c("IGHV7-1_fw_01", "IGHV7-1_rev_01"))
@@ -313,7 +316,8 @@ test_that("errors say what to change", {
     expect_message(templates <- read_templates(file), "1 template IDs occur")
     expect_equal(templates$ID, c("a_1", "a_2", "b"))
     # a report of primers that are not evaluated
-    expect_error(create_report(primer.df[1:3, ], template.df[1:5, ],
-        tempfile(fileext = ".html"), settings),
+    report <- tempfile(fileext = ".html")
+    expect_error(
+        create_report(primer.df[1:3, ], template.df[1:5, ], report, settings),
         "not evaluated.*check_constraints")
 })

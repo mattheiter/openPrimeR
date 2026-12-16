@@ -13,9 +13,11 @@
 #' @keywords internal
 stop_missing_columns <- function(table, what, needed, alternatives = FALSE) {
     found <- paste0("'", names(table), "'", collapse = ", ")
-    columns <- paste0("'", needed, "'", collapse = if (alternatives) " or " else " and ")
-    stop("A ", what, " table needs the column(s) ", columns, ". The table has the ",
-        "columns ", if (length(table) == 0) "(none)" else found, ".", call. = FALSE)
+    joined <- if (alternatives) " or " else " and "
+    columns <- paste0("'", needed, "'", collapse = joined)
+    stop("A ", what, " table needs the column(s) ", columns,
+        ". The table has the columns ",
+        if (length(table) == 0) "(none)" else found, ".", call. = FALSE)
 }
 
 #' Sequences by Direction
@@ -63,8 +65,8 @@ sequences_by_direction <- function(p) {
 complete_primer_table <- function(primer.df, run = "Primers") {
     p <- as.data.frame(primer.df, stringsAsFactors = FALSE)
     if (!"ID" %in% names(p)) {
-        stop("A primer table needs the column 'ID' and the column 'Forward' or ",
-            "'Reverse'. The table has the columns ",
+        stop("A primer table needs the column 'ID' and the column ",
+            "'Forward' or 'Reverse'. The table has the columns ",
             paste0("'", names(p), "'", collapse = ", "), ".", call. = FALSE)
     }
     if ("Sequence" %in% names(p)) {
@@ -100,8 +102,10 @@ complete_primer_table <- function(primer.df, run = "Primers") {
     first <- c("Identifier", "ID", "Forward", "Reverse")
     p <- p[, c(first, setdiff(names(p), first)), drop = FALSE]
     for (column in c("Identifier", "ID")) {
-        p[[column]] <- if (is.factor(p[[column]])) p[[column]] else
-            factor(as.character(p[[column]]), levels = unique(as.character(p[[column]])))
+        if (!is.factor(p[[column]])) {
+            values <- as.character(p[[column]])
+            p[[column]] <- factor(values, levels = unique(values))
+        }
     }
     p
 }
@@ -137,8 +141,8 @@ complete_template_table <- function(template.df, run = "Templates") {
     d$Group <- as.character(d$Group)
     d$Run <- as.character(d$Run)
     if (nrow(d) != 0) {
-        regions <- clear_regions(create_uniform_leaders(c(1, 1), c(1, 1), d, "-"),
-            c("fw", "rev"))
+        leaders <- create_uniform_leaders(c(1, 1), c(1, 1), d, "-")
+        regions <- clear_regions(leaders, c("fw", "rev"))
         for (column in setdiff(names(regions), names(d))) {
             d[[column]] <- regions[[column]]
         }

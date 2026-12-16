@@ -68,7 +68,8 @@ share_templates <- function(primers, templates, label.templates = TRUE) {
     }, character(1))
     if (!is.null(names(primers))) {
         given <- names(primers)
-        labels[!is.na(given) & given != ""] <- given[!is.na(given) & given != ""]
+        named <- !is.na(given) & given != ""
+        labels[named] <- given[named]
     }
     labels <- make.unique(labels, sep = "-")
     names(primers) <- labels
