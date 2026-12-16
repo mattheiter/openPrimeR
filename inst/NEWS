@@ -1,4 +1,21 @@
 ## Version 1.99.4
+- Pools in the output: the HTML report of a set with pools gets a table of the choices (all primers in one tube, the
+  pools, the best smaller set within the limit), the pools of each primer, the templates of each group by pool and one
+  table per pool; without pools it is as before. The print and `design_summary()` of a design say how many pools there
+  are and their scores. The compact order table lists each oligo once with its pools and writes what goes into each
+  tube to a second file (`*_tubes.csv`). `check_constraints(pools = "auto")` divides a given set as a design does.
+- Pools of designs: the largest number of primers mixed in one reaction is a setting, `max_primers_per_reaction`
+  (20; `setup_wizard()` and `design_wizard()` ask for it, which adds a question to their scripted answers). A design with
+  more primers keeps its set and also divides it into as few pools as possible, returned in `x$pools`: annotated template
+  groups stay whole, forward and reverse primers that amplify together stay together, primers are copied between pools
+  where needed, dimers below the cutoff are separated, and no template is lost. The warning about a large set now counts
+  all primers of both directions and uses this limit (12 forward and 12 reverse primers warn now). More than 4 pools warn.
+- Primer pools: `check_constraints(pools = )` evaluates the pools of a primer set, the primers that are mixed in one
+  reaction each, given as a table (`pool`, `primer`) or as a list of primer sets. The set is evaluated once. A template
+  is amplified only if the primers of one pool amplify it, so a forward and a reverse primer in different pools amplify
+  nothing together; dimers and unintended products count within a pool, and partner primers are in every pool.
+  `pool_summary()` gives one row per pool with its own score (on the template groups that the pool serves best), the
+  mean and range of the scores, the templates that several pools amplify, and why a template is not amplified.
 - 5' tails: a sequence that is ordered at the 5' end of the primers and does not bind the templates, such as a
   sequencing adapter, can be set for each direction (`conOptions(settings)$nonbinding_tail_fw` and `_rev`; empty by
   default). Self dimers, cross dimers and hairpins are those of the whole oligos; coverage, mismatches, melting

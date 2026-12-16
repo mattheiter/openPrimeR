@@ -569,21 +569,22 @@ test_that("a large set is designed with more weight on coverage", {
     expect_gte(covered(now), covered(before))
 })
 
-test_that("a large set warns and suggests splitting the templates", {
+test_that("a set too large for one reaction warns and is divided", {
     use_ippolito()
     template.df <- leader_templates(template.df)
     options <- design_options(settings)
-    options$warn.size <- 1L
+    options$max.per.reaction <- 2L
     warned <- character()
     suppressMessages(withCallingHandlers(
-        design_primers_native(template.df[1:30, ], "fw", settings, 1, Inf, 16,
+        result <- design_primers_native(template.df[1:30, ], "fw", settings, 1, Inf, 16,
             options = options),
         warning = function(w) {
             warned <<- c(warned, conditionMessage(w))
             invokeRestart("muffleWarning")
         }))
-    expect_true(any(grepl("hard to use in one multiplex reaction", warned)))
-    expect_true(any(grepl("splitting the templates into groups", warned)))
+    expect_true(any(grepl("of one reaction (max_primers_per_reaction)", warned,
+        fixed = TRUE)))
+    expect_true(all(table(result$pools$primers$pool) <= 2))
 })
 
 test_that("the correspondence of primers and templates needs no column", {

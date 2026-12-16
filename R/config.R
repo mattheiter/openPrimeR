@@ -151,6 +151,10 @@ wizard_questions <- function(settings, preset_name) {
             text = paste("Maximal number of primers per direction",
                 "(empty for unlimited)"),
             default = NA, type = "integer", unset = "unlimited"),
+        list(key = "per_reaction",
+            text = per_reaction_question,
+            default = design_options(settings)$max.per.reaction,
+            type = "integer"),
         list(key = "threads", text = "Threads (empty to choose automatically)",
             default = NA, type = "integer", unset = "automatic"),
         # the one design value that the wizards ask for (ticket E9-19)
@@ -266,7 +270,9 @@ valid_hint <- function(question) {
 #'
 #' Walks through the main settings: the starting preset, the PCR conditions,
 #' the allowed mismatches, whether binding regions are expressed, the maximal
-#' degeneracy, an optional maximal number of primers, the threads and the
+#' degeneracy, an optional maximal number of primers (which limits the design), the number
+#' of primers mixed in one reaction (which only divides a larger set into
+#' pools), the threads and the
 #' length of the amplicon and, optionally, the annealing temperature (empty:
 #' derived from the melting temperature range; given: binding is judged at it
 #' and the design explores one melting window). Each
@@ -295,7 +301,7 @@ valid_hint <- function(question) {
 #' @export
 #' @examples
 #' # scripted answers: the last one declines, so nothing is stored
-#' setup_wizard(answers = c(rep("", 14), "no"))
+#' setup_wizard(answers = c(rep("", 15), "no"))
 #' \donttest{
 #' # asks the questions
 #' if (interactive()) setup_wizard()
@@ -335,6 +341,7 @@ setup_wizard <- function(answers = NULL, preset = c("A", "B", "C")) {
     conOptions(settings)$allowed_mismatches <- given$mismatches
     conOptions(settings)$amplicon_min <- given$amplicon_min
     conOptions(settings)$amplicon_max <- given$amplicon_max
+    conOptions(settings)$max_primers_per_reaction <- given$per_reaction
     if (!is.na(given$annealing)) {
         PCR(settings)$annealing_temp <- given$annealing
     }

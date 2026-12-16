@@ -240,8 +240,10 @@ amplicon_lengths <- function(events, primer.df, template.df, fw_rows, rev_rows,
 # sequences bind, within an allowed amplicon length. In a set with both
 # directions, a forward and a reverse primer in separate rows work together: a
 # primer covers a template that it binds if the set has an amplicon of an
-# allowed length on it.
-covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
+# allowed length on it. `mode` is that of the set: a part of it, such as a
+# pool (P02), may hold one direction only and still needs both to amplify.
+covering_matrix <- function(events, primer.df, template.df, amplicon = NULL,
+    mode = get_analysis_mode(primer.df)) {
     partner <- is_partner(primer.df)
     # partners never bind for coverage (also not in events made without flags)
     binds <- events[events$status == "binds" &
@@ -266,7 +268,7 @@ covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
     }
     pairs <- which(has("Forward") & has("Reverse"))
     result[pairs, ] <- fw[pairs, , drop = FALSE] & rev[pairs, , drop = FALSE]
-    if (identical(get_analysis_mode(primer.df), "both")) {
+    if (identical(mode, "both")) {
         fw_rows <- which(has("Forward") & !has("Reverse"))
         rev_rows <- which(has("Reverse") & !has("Forward"))
         amp <- amplicon_lengths(events, primer.df, template.df, fw_rows,
@@ -297,8 +299,9 @@ covering_events <- function(events, primers, template.df, amplicon = NULL) {
 
 # The templates that the set no longer covers without a primer, counted for
 # each primer of a covering matrix.
-unique_coverage <- function(cover, primer.df) {
-    if (!identical(get_analysis_mode(primer.df), "both")) {
+unique_coverage <- function(cover, primer.df,
+    mode = get_analysis_mode(primer.df)) {
+    if (!identical(mode, "both")) {
         alone <- colSums(cover) == 1
         return(vapply(seq_len(nrow(cover)), function(i) {
             sum(cover[i, ] & alone)

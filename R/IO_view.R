@@ -39,9 +39,12 @@ html_escape <- function(text) {
 #'
 #' @param primer.df A \code{Primers} object.
 #' @param template.df A \code{Templates} object.
+#' @param set The primers whose pools are listed, if they differ from
+#' \code{primer.df} (which lacks the partners in the report).
 #' @return A data frame whose cells are HTML.
 #' @keywords internal
-view_primers_report <- function(primer.df, template.df) {
+view_primers_report <- function(primer.df, template.df,
+    set = primer.df) {
     mode.directionality <- get_analysis_mode(primer.df)
     out.df <- pair_primers(primer.df, template.df)
     if (is.null(out.df) || nrow(out.df) == 0) {
@@ -55,6 +58,7 @@ view_primers_report <- function(primer.df, template.df) {
             Reverse = format_seqs_html(out.df$Reverse),
             Amplification = share, stringsAsFactors = FALSE)
         rownames(tab) <- NULL
+        tab$Pools <- pools_of_rows(out.df, set)
         return(tab)
     }
     sequence <- if (mode.directionality == "fw") {
@@ -67,5 +71,30 @@ view_primers_report <- function(primer.df, template.df) {
         stringsAsFactors = FALSE)
     tab[["T<sub>m</sub> [&deg;C]"]] <- round(out.df$melting_temp, 1)
     rownames(tab) <- NULL
+    tab$Pools <- pools_of_rows(out.df, set)
     tab
+}
+
+# The pools of each row of a table of primers (or pairs): those that hold a
+# primer with its forward sequence and one with its reverse sequence. NULL,
+# which adds no column, without pools. `set` is the set that was divided.
+pools_of_rows <- function(rows, set) {
+    pools <- current_pools(set)
+    if (is.null(pools)) {
+        return(NULL)
+    }
+    at <- match(pools$primers$primer, as.character(set$ID))
+    with_sequence <- function(column, value) {
+        pools$primers$pool[as.character(set[[column]])[at] == value]
+    }
+    vapply(seq_len(nrow(rows)), function(i) {
+        found <- unique(pools$primers$pool)
+        for (column in c("Forward", "Reverse")) {
+            value <- as.character(rows[[column]])[i]
+            if (value != "") {
+                found <- intersect(found, with_sequence(column, value))
+            }
+        }
+        paste(found, collapse = ", ")
+    }, character(1))
 }

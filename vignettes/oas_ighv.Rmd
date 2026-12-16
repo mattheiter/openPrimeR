@@ -197,7 +197,8 @@ With the partners added to the set, the evaluation holds the whole reaction: the
 primers, the partners count for the dimers and the off-target binding, and the output says what the coverage assumes:
 
 ```{r with_partners}
-whole <- check_constraints(rbind(primers, partners), templates, settings)
+whole <- check_constraints(rbind(primers, partners), templates, settings,
+    pools = "auto")
 set_summary(whole)$coverage
 set_summary(whole)$primers
 print(whole)
@@ -254,7 +255,26 @@ five `r round(100 * share[5], 1)` percent and ten `r round(100 * share[10], 1)` 
 **What size to take?** The score of the design does not weigh the number of primers; the size is for the expert to
 judge. A detection assay with a small multiplex takes the first few primers and accepts that it misses
 `r round(100 * (1 - share[5]), 1)` percent of the sequences with five; a laboratory that must detect every sequence of
-the data set takes all 26.
+the data set takes all `r length(subsets)`.
+
+## One tube or several?
+
+52 oligos are many for one reaction. A reaction holds at most `max_primers_per_reaction` primers of the settings (20
+here), and a set above that is also divided into **pools**, each mixed in a tube of its own: a design returns them in
+`x$pools`, and `check_constraints(pools = "auto")` does the same for a given set, as for `whole` above. A template
+counts as amplified if the primers of one pool amplify it. The partners are in every pool.
+
+```{r pools}
+pools <- pool_summary(whole)
+pools$pools[, c("pool", "primers", "groups", "templates", "worst_dimer")]
+pools$options
+```
+
+The pools lose no template, and the V families stay together as far as the limit allows; primers that several families
+need are copied. The options are a choice between `r nrow(pools$pools)` tubes and fewer templates in one. The scores
+compare the pools with each other better than with the full set: the off-target term of the score is that of the worst
+tenth of the primers, so a few primers with off-target sites, here partners that are in every pool, weigh more among
+20 primers than among 52.
 
 ## The primers
 

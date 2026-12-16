@@ -10,11 +10,11 @@ test_that("a non-interactive session never asks and never stores", {
 
 test_that("empty answers keep the defaults and need confirmation", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    expect_message(out <- setup_wizard(answers = c(rep("", 14), "no")),
+    expect_message(out <- setup_wizard(answers = c(rep("", 15), "no")),
         "Nothing was stored")
     expect_null(out)
     expect_false(dir.exists(config_dir()))
-    suppressMessages(path <- setup_wizard(answers = c(rep("", 14), "yes")))
+    suppressMessages(path <- setup_wizard(answers = c(rep("", 15), "yes")))
     expect_true(file.exists(path))
     # the same folder, spelled with / by dirname() and with \ by tempfile()
     # on Windows
@@ -30,7 +30,7 @@ test_that("answers are stored and used by resolve_settings", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
     # preset questions: Mg, K, Na, Tris, dNTP, primer, mismatches,
     # expressed, max_degen, max_primers, threads
-    answers <- c("2.5", rep("", 5), "3", "no", "8", "12", "2", "", "", "", "yes")
+    answers <- c("2.5", rep("", 5), "3", "no", "8", "12", "", "2", "", "", "", "yes")
     suppressMessages(setup_wizard(answers = answers))
     stored <- read_config()
     expect_equal(PCR(stored$settings)$Mg_concentration, 2.5e-3)
@@ -46,13 +46,13 @@ test_that("answers are stored and used by resolve_settings", {
 
 test_that("invalid answers keep the default with a message", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    answers <- c("abc", rep("", 13), "no")
+    answers <- c("abc", rep("", 14), "no")
     expect_message(setup_wizard(answers = answers), "not valid")
 })
 
 test_that("settings supplied by the user take precedence", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    suppressMessages(setup_wizard(answers = c("2.5", rep("", 13), "yes")))
+    suppressMessages(setup_wizard(answers = c("2.5", rep("", 14), "yes")))
     file <- system.file("extdata", "settings", "B_Taq_PCR_evaluate.xml",
         package = "openPrimeR")
     own <- suppressMessages(read_settings(file))
@@ -72,7 +72,7 @@ test_that("without stored configuration the shipped settings are used", {
 
 test_that("reset_config removes only after confirmation", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    suppressMessages(setup_wizard(answers = c(rep("", 14), "yes")))
+    suppressMessages(setup_wizard(answers = c(rep("", 15), "yes")))
     expect_message(expect_false(reset_config(answers = "no")), "Nothing")
     expect_false(is.null(read_config()))
     expect_message(expect_true(reset_config(answers = "yes")), "removed")
@@ -155,13 +155,13 @@ test_that("a long explanation goes before the prompt, which stays short", {
 
 test_that("the wizard points to design_wizard() after storing", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    expect_message(setup_wizard(answers = c(rep("", 14), "yes")),
+    expect_message(setup_wizard(answers = c(rep("", 15), "yes")),
         "run design_wizard\\(\\)")
 })
 
 test_that("area 8: zero mismatches and a short yes are accepted", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    answers <- c(rep("", 6), "0", rep("", 7), "y")
+    answers <- c(rep("", 6), "0", rep("", 8), "y")
     suppressMessages(path <- setup_wizard(answers = answers))
     expect_true(file.exists(path))
     expect_equal(conOptions(read_config()$settings)$allowed_mismatches, 0)
@@ -169,7 +169,7 @@ test_that("area 8: zero mismatches and a short yes are accepted", {
 
 test_that("area 8: the stored maximal number of primers is used", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
-    answers <- c(rep("", 8), "", "2", "", "", "", "", "yes")
+    answers <- c(rep("", 8), "", "2", "", "", "", "", "", "yes")
     suppressMessages(setup_wizard(answers = answers))
     expect_equal(read_config()$options$max_primers, 2)
     use_ippolito()
@@ -181,10 +181,10 @@ test_that("area 8: the stored maximal number of primers is used", {
 test_that("the wizard asks for an optional annealing temperature (P01-14)", {
     withr::local_options(openPrimeR.config_dir = tempfile("config"))
     # empty: derived from the melting range, nothing stored
-    suppressMessages(setup_wizard(answers = c(rep("", 14), "yes")))
+    suppressMessages(setup_wizard(answers = c(rep("", 15), "yes")))
     expect_true(is.na(given_annealing(read_config()$settings)))
     # given: stored in the PCR conditions and used by the gate
-    suppressMessages(setup_wizard(answers = c(rep("", 13), "58", "yes")))
+    suppressMessages(setup_wizard(answers = c(rep("", 14), "58", "yes")))
     stored <- read_config()$settings
     expect_equal(given_annealing(stored), 58)
     expect_equal(gate_temperature(stored), 58)

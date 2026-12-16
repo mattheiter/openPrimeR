@@ -1370,8 +1370,15 @@ write_primers <- function(primer.df, fname, ftype = NULL,
             stop("A compact table is written as CSV: leave out 'ftype' or set ",
                 "ftype = \"CSV\".", call. = FALSE)
         }
-        utils::write.csv(order_table(primer.df, variants, tails),
-            file = fname, row.names = FALSE)
+        table <- order_table(primer.df, variants, tails)
+        utils::write.csv(table, file = fname, row.names = FALSE)
+        if ("Pools" %in% names(table)) {
+            tubes <- sub("(\\.[^./\\\\]*)?$", "_tubes.csv", fname)
+            utils::write.csv(tube_table(table), file = tubes,
+                row.names = FALSE)
+            say("Each oligo is listed once, with its pools. What goes into ",
+                "the tube of each pool: ", tubes, ".")
+        }
         if (has_tails(tails)) {
             say("The oligos have their 5' tails: ", tail_text(tails), ".")
         }
@@ -1440,6 +1447,13 @@ order_table <- function(primer.df, variants = FALSE, tails = no_tails) {
     if (is.null(melting)) {
         melting <- rep(NA_real_, nrow(primer.df))
     }
+    pools <- current_pools(primer.df)
+    pools_of <- function(id) {
+        vapply(id, function(x) {
+            paste(pools$primers$pool[pools$primers$primer == x],
+                collapse = ", ")
+        }, character(1), USE.NAMES = FALSE)
+    }
     part <- function(direction) {
         column <- if (direction == "fw") "Forward" else "Reverse"
         idx <- which(has(primer.df[[column]]))
@@ -1450,6 +1464,7 @@ order_table <- function(primer.df, variants = FALSE, tails = no_tails) {
             Direction = rep(direction, length(idx)),
             Melting_Temperature = round(melting[idx], 1),
             Partner = ifelse(is_partner(primer.df)[idx], "yes", ""),
+            Pools = pools_of(ids[idx]),
             stringsAsFactors = FALSE)
     }
     table <- rbind(part("fw"), part("rev"))
@@ -1476,10 +1491,21 @@ order_table <- function(primer.df, variants = FALSE, tails = no_tails) {
     table$Length <- nchar(table$Sequence)
     wanted <- c("Name", "Sequence", "Binding_Sequence", "Direction", "Length",
         "Melting_Temperature", "Melting_Temperature_Binding", "Variants",
-        if (has_partners(primer.df)) "Partner")
+        if (has_partners(primer.df)) "Partner", if (!is.null(pools)) "Pools")
     table <- table[, intersect(wanted, names(table)), drop = FALSE]
     rownames(table) <- NULL
     table
+}
+
+# what goes into the tube of each pool, from an order table with `Pools`
+tube_table <- function(table) {
+    pools <- strsplit(table$Pools, ", ", fixed = TRUE)
+    row <- rep(seq_len(nrow(table)), lengths(pools))
+    out <- data.frame(Pool = unlist(pools), Name = table$Name[row],
+        Sequence = table$Sequence[row], stringsAsFactors = FALSE)
+    out <- out[order(as_number(out$Pool), out$Pool), , drop = FALSE]
+    rownames(out) <- NULL
+    out
 }
 
 #' Direction of Primers.

@@ -4,12 +4,15 @@
 \alias{view_primers_report}
 \title{View the Evaluated Primers in the Report.}
 \usage{
-view_primers_report(primer.df, template.df)
+view_primers_report(primer.df, template.df, set = primer.df)
 }
 \arguments{
 \item{primer.df}{A \code{Primers} object.}
 
 \item{template.df}{A \code{Templates} object.}
+
+\item{set}{The primers whose pools are listed, if they differ from
+\code{primer.df} (which lacks the partners in the report).}
 }
 \value{
 A data frame whose cells are HTML.

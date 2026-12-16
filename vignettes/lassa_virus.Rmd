@@ -214,7 +214,7 @@ of the data set; `check_constraints()` does so in a few seconds:
 
 ```{r primers}
 primers <- read_primers(example_file("Lassa_virus_primers.fasta"))
-checked <- check_constraints(primers, Lassa_virus, settings)
+checked <- check_constraints(primers, Lassa_virus, settings, pools = "auto")
 table(primers$Direction)
 ```
 
@@ -272,6 +272,23 @@ data.frame(direction = final_set$Direction, ID = final_set$ID,
 ```
 
 The pairs share primers, so the 11 pairs use only `r nrow(final_set)` primers.
+
+## Or two tubes with every primer
+
+A subset gives up templates to fit into one reaction. The other way is to keep every primer and to mix them in several
+**pools**. A set of more primers than `max_primers_per_reaction` of the settings (20) is divided by
+`design_primers()`, which returns the pools in `x$pools`, and by `check_constraints(pools = "auto")`, as for `checked`
+above. A forward and a reverse primer work together only in one pool, so they are placed as pairs, and a primer that
+pairs in both pools is in both.
+
+```{r pools}
+pools <- pool_summary(checked)
+pools$pools[, c("pool", "primers", "forward", "reverse", "groups", "templates")]
+pools$options
+```
+
+The `r nrow(pools$pools)` pools together detect `r sum(pools$templates$covered)` of the `r nrow(Lassa_virus)`
+templates, one segment each. A sample of unknown virus needs every pool.
 
 ## Checking the final set
 

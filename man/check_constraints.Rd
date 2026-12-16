@@ -13,7 +13,8 @@ check_constraints(
   for.shiny = FALSE,
   updateProgress = NULL,
   score = FALSE,
-  v1.columns = FALSE
+  v1.columns = FALSE,
+  pools = NULL
 )
 }
 \arguments{
@@ -62,6 +63,15 @@ on the binding sites (\code{Covered_Seqs}, \code{Nbr_of_mismatches_fw},
 \code{Basic_*}, \code{Off_*} and others). They are deprecated: the sites are
 in \code{\link{binding_events}}. Sets with more than a million binding sites
 keep the columns, because their evaluation is not built.}
+
+\item{pools}{Pools to evaluate, or \code{NULL} (default): the primers that
+are mixed in one reaction each. Either a data frame with the columns
+\code{pool} and \code{primer} (the ID; a primer can be in several pools),
+or a named list of \code{Primers} objects, one per pool, in which case
+\code{primer.df} can be left out; or \code{"auto"} to divide a set of more
+than \code{max_primers_per_reaction} primers into pools as
+\code{\link{design_primers}} does. Read the result with
+\code{\link{pool_summary}}.}
 }
 \description{
 Evaluates the physicochemical constraints of the settings and determines which
