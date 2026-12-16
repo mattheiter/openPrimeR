@@ -18,10 +18,44 @@ stop_missing_columns <- function(table, what, needed, alternatives = FALSE) {
         "columns ", if (length(table) == 0) "(none)" else found, ".", call. = FALSE)
 }
 
+#' Sequences by Direction
+#'
+#' Turns the columns \code{Sequence} and \code{Direction} of a primer table into
+#' the columns \code{Forward} and \code{Reverse}.
+#'
+#' @param p A primer table with a column \code{Sequence}.
+#' @return The table with \code{Forward} and \code{Reverse} instead.
+#' @keywords internal
+sequences_by_direction <- function(p) {
+    if (any(c("Forward", "Reverse") %in% names(p))) {
+        stop("A primer table has either the column 'Sequence' with 'Direction' ",
+            "or the columns 'Forward' and 'Reverse', not both.", call. = FALSE)
+    }
+    if (!"Direction" %in% names(p)) {
+        stop("A primer table with the column 'Sequence' needs the column ",
+            "'Direction' (fw or rev).", call. = FALSE)
+    }
+    # the words that read_primers() knows at the end of a name
+    given <- tolower(trimws(as.character(p$Direction)))
+    fw <- given %in% c("fw", "fwd", "for", "forward", "f", "sense")
+    rev <- given %in% c("rev", "reverse", "r", "antisense")
+    if (!all(fw | rev)) {
+        stop("Unknown primer direction: ",
+            paste0("'", unique(p$Direction[!fw & !rev]), "'", collapse = ", "),
+            ". Give 'fw' or 'rev'.", call. = FALSE)
+    }
+    sequences <- as.character(p$Sequence)
+    p$Forward <- ifelse(fw, sequences, "")
+    p$Reverse <- ifelse(rev, sequences, "")
+    p$Sequence <- NULL
+    p$Direction <- NULL  # derived again from the sequences
+    p
+}
+
 #' Complete a Primer Table
 #'
 #' @param primer.df A data frame with the column \code{ID} and at least one of
-#' \code{Forward} and \code{Reverse}.
+#' \code{Forward} and \code{Reverse}, or \code{Sequence} with \code{Direction}.
 #' @param run The name of the run when the table has none.
 #' @return The table with all columns of a \code{Primers} object.
 #' @keywords internal
@@ -31,6 +65,9 @@ complete_primer_table <- function(primer.df, run = "Primers") {
         stop("A primer table needs the column 'ID' and the column 'Forward' or ",
             "'Reverse'. The table has the columns ",
             paste0("'", names(p), "'", collapse = ", "), ".", call. = FALSE)
+    }
+    if ("Sequence" %in% names(p)) {
+        p <- sequences_by_direction(p)
     }
     if (!any(c("Forward", "Reverse") %in% names(p))) {
         stop_missing_columns(p, "primer", c("Forward", "Reverse"), TRUE)

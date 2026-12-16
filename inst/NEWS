@@ -1,4 +1,7 @@
 ## Version 1.99.4
+- Adding a primer to a set: `Primers()` and `read_primers()` accept a table with `ID`, `Sequence` and `Direction`
+  (`fw` or `rev`), and `rbind()` adds such a primer to a set, also an evaluated one; before, it stopped because the
+  columns or the run names differed. Run `check_constraints()` again to evaluate the combined set.
 - The main vignette shows how to check primers for binding outside the templates, which openPrimeR does not search:
   Primer-BLAST for a pair, `blastn` for a set, with the settings for short sequences. `design_summary()` and the HTML
   report say that binding outside the templates was not checked.

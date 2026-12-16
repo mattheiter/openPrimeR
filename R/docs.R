@@ -21,6 +21,12 @@
 #' for example the results from evaluating the properties
 #' of a primer set or from determining its coverage.}
 #' }
+#'
+#' A table with the column \code{ID} and the sequences suffices for
+#' \code{Primers}: either \code{Forward} and/or \code{Reverse}, or
+#' \code{Sequence} with \code{Direction} (\code{fw} or \code{rev}). A primer
+#' made this way can be added to a set with \code{rbind()}; run
+#' \code{check_constraints()} on the result to evaluate it.
 #' @param filename Path to a valid XML file containing the
 #' primer analysis settings. By default, \code{filename} is set
 #' to all settings that are shipped with openPrimeR and the lexicographically

@@ -202,10 +202,12 @@ binds_template <- function(events) {
         !is.na(margin) & margin >= 0
 }
 
-# Parts of an rbind() with partners: every part gets the flag and the columns of
-# the others (NA), and the run of the first part that is not of partners only,
-# since a partner file has a run of its own.
-align_partner_parts <- function(parts) {
+# Primer tables that are to be combined get the same columns, NA where a part
+# has none: a primer typed in as a table can be added to an evaluated set. A
+# table made without a run name takes that of the set, as partners do.
+align_primer_parts <- function(parts) {
+    partners <- any(vapply(parts, function(x) "Partner" %in% names(x),
+        logical(1)))
     parts <- lapply(parts, function(x) {
         if (!is.data.frame(x)) {
             return(x)
@@ -213,12 +215,16 @@ align_partner_parts <- function(parts) {
         flag <- is_partner(x)
         attr(x, "evaluation") <- NULL
         x <- asS3(x)
-        x$Partner <- flag
+        if (partners) {
+            x$Partner <- flag
+        }
         x
     })
     tables <- parts[vapply(parts, is.data.frame, logical(1))]
-    own <- Filter(function(x) !all(x$Partner), tables)
-    run <- if (length(own) > 0) own[[1]]$Run[1] else tables[[1]]$Run[1]
+    # the run of the set: of its own primers, and not the name of a plain table
+    own <- Filter(function(x) !all(is_partner(x)), tables)
+    named <- Filter(function(x) x$Run[1] != "Primers", own)
+    run <- c(named, own, tables)[[1]]$Run[1]
     columns <- unique(unlist(lapply(tables, names)))
     lapply(parts, function(x) {
         if (!is.data.frame(x)) {
@@ -226,7 +232,8 @@ align_partner_parts <- function(parts) {
         }
         x[setdiff(columns, names(x))] <- rep(list(rep(NA, nrow(x))),
             length(setdiff(columns, names(x))))
-        x$Run <- rep(run, nrow(x))
+        adopts <- partners | x$Run == "Primers"
+        x$Run[adopts] <- run
         x[, columns, drop = FALSE]
     })
 }
