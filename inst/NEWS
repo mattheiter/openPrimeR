@@ -56,7 +56,7 @@
   partners (`OAS_human_IGHV_partners.fasta`); it has the same 49 forward primers and the same coverage. The vignettes
   on antibody genes and on the T cell receptor beta chain use a partner from the constant region, with its source, in
   place of the remark that the reverse primer is not part of the templates. The design of all 19,464 OAS templates
-  takes about 85 minutes (before 28), because of the stricter ΔG gate; the partners add no time.
+  takes about 26 minutes on 4 cores.
 
 ## Version 1.99.3
 - Own help pages: `?design_primers`, `?check_constraints`, `?read_templates`, `?read_primers`, `?assign_binding_regions`,

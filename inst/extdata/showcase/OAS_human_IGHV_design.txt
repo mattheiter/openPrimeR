@@ -5,7 +5,7 @@ Call: design_primers(templates, 'fw', settings, required.cvg = 1,
     max.degen = 16, max.primers = 0, timeout = 10800,
     partners = <OAS_human_IGHV_partners.fasta, read with partner = TRUE>)
 Settings: A_Taq_PCR_design.xml; Expressed_fw = FALSE (detection assay)
-Design time: 5016.8 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-16, log design_p04.log)
+Design time: 1531.2 s (Intel Core i7-10510U, 4 cores, 16 GB; the design of 2026-12-16, log design_p04_rerun.log)
 
 Design summary
   Score                     80.2 of 100

@@ -36,7 +36,7 @@ a probe, that has to be designed elsewhere.
   applies: mismatches count only against the limit of the settings.
 * **The templates are observed sequences.** They carry somatic mutations and differ from the germline genes, so a primer
   set has to cover the sequences that occur, not only the genes of the database.
-* **The set is large.** A design of 19,464 templates takes about 85 minutes on 4 cores with 16 GB RAM. The designed set
+* **The set is large.** A design of 19,464 templates takes about 26 minutes on 4 cores with 16 GB RAM. The designed set
   ships with the package, with a record of the design, and the guide evaluates it.
 
 **Lab validation.** The primers have **not** been validated experimentally. The design is computational, and the
@@ -156,7 +156,7 @@ coverage_rules <- cvg_constraints(settings)
 
 ## The design
 
-The design of 19,464 templates takes about 85 minutes on 4 cores with 16 GB RAM. The call is:
+The design of 19,464 templates takes about 26 minutes on 4 cores with 16 GB RAM. The call is:
 
 ```{r design_call, eval = FALSE}
 partners <- read_primers(example_file("OAS_human_IGHV_partners.fasta"),

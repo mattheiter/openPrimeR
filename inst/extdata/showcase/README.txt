@@ -52,7 +52,7 @@ OAS_human_IGHV (data set OAS_human_IGHV), OAS_human_IGHV_primers.fasta, OAS_huma
   FR1 (position 1 to fr1_end), not expressed; the Group is the IGHV family. The FASTA file is not shipped (the data set
   holds the sequences); data-raw/oas_ighv/ has the scripts that make it from OAS.
   OAS_human_IGHV_primers.fasta is the set of 49 forward primers of the design of 2026-12-16 on all templates (all are
-  covered; 84 minutes on 4 cores, rule at the annealing temperature), OAS_human_IGHV_design.txt records the call and the summary of that design.
+  covered; 26 minutes on 4 cores, rule at the annealing temperature), OAS_human_IGHV_design.txt records the call and the summary of that design.
   OAS_human_IGHV_partners.fasta holds the three JH primers IGH-J-A-1, IGH-J-B-1 and IGH-J-C-1 of the EuroClonality-NGS
   assay for the heavy chain (Scheijen et al. 2019, Leukemia, doi 10.1038/s41375-019-0508-7, supplementary table of the
   primers). They are the reverse primers of the design, in the joining region outside the templates, and were designed
