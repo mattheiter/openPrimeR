@@ -48,7 +48,13 @@ template: \code{primer}, \code{template}, \code{direction}, \code{start},
 (\code{binds}, \code{rejected} or \code{off target}) and \code{reason}.}
 \item{\code{template_coverage}}{One row per template: \code{covered},
 \code{n_primers}, the \code{primers} that cover it, \code{amplicon_length}
-and the \code{reason} why it is not covered.}
+the \code{reason} why it is not covered, \code{bound}, the share of its
+binding site that is bound at the annealing temperature (that of
+\code{\link{design_summary}}; the best primer of the template, with forward
+and reverse primers the weaker direction; 0 to 1, \code{NA} if it is not
+covered or \code{min_bound} is 0), and its class \code{binding}:
+\code{strong} at 90\% or more, \code{medium} from 50\%, and \code{weak}
+below, which a covered template hardly ever is.}
 \item{\code{primer_coverage}}{One row per primer: \code{n_covered} (the
 templates it helps to amplify; with primers of both directions this needs a
 primer of the other direction giving an amplicon of an allowed length, and

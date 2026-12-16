@@ -102,7 +102,7 @@ test_that("the result tables print a header, a limit and a note", {
     coverage <- template_coverage(primers)
     expect_s3_class(coverage, "data.frame")
     out <- as_text(coverage, n = 5)
-    expect_match(out, "Template coverage: 147 rows, 7 columns")
+    expect_match(out, "Template coverage: 147 rows, 9 columns")
     expect_match(out, "... and 142 more rows", fixed = TRUE)
     expect_false(grepl("more rows", as_text(coverage, n = Inf)))
     # the rows keep the class that holds the print, and are still a data frame

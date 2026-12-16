@@ -206,8 +206,9 @@ binds_template <- function(events) {
 # has none: a primer typed in as a table can be added to an evaluated set. A
 # table made without a run name takes that of the set, as partners do.
 align_primer_parts <- function(parts) {
-    partners <- any(vapply(parts, function(x) "Partner" %in% names(x),
-        logical(1)))
+    partners <- any(vapply(parts, function(x) {
+        "Partner" %in% names(x)
+    }, logical(1)))
     parts <- lapply(parts, function(x) {
         if (!is.data.frame(x)) {
             return(x)

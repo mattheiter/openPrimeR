@@ -1,4 +1,7 @@
 ## Version 1.99.4
+- `template_coverage()` has the columns `bound`, the share of the template's binding site that is bound at the
+  annealing temperature, and `binding` (`strong` at 90% or more, else `medium`), with the counts of
+  `design_summary()`. The HTML report lists the covered templates that are bound less than 90%.
 - The help of `primer_concentration` and `min_bound` says which concentration to enter (the total of the primer mix)
   and what the cutoff means; `setup_wizard()` asks for the total. No default or computed value changed.
 - Adding a primer to a set: `Primers()` and `read_primers()` accept a table with `ID`, `Sequence` and `Direction`

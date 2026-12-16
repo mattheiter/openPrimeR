@@ -397,7 +397,8 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' \code{covered}, \code{n_primers}, \code{primers}, a list of the IDs of the
 #' primers that cover it, \code{amplicon_length}, the shortest amplicon of the
 #' allowed length that the sites of the forward and the reverse primers give,
-#' and \code{reason}), \code{primers} (\code{primer}, \code{direction},
+#' \code{reason}, \code{bound} and \code{binding}, see
+#' \code{\link{template_coverage}}), \code{primers} (\code{primer}, \code{direction},
 #' \code{covered}, the number of templates that the primer covers (that it
 #' helps to amplify: with primers of both directions it needs a primer of the
 #' other direction on the
@@ -444,11 +445,15 @@ result_tables <- function(primer.df, template.df, settings = NULL,
         covered = covered, n_primers = colSums(cover),
         amplicon_length = length_of, reason = reason,
         stringsAsFactors = FALSE)
+    templates$bound <- template_bound(
+        events[events$status == "binds", , drop = FALSE], cover, primer.df,
+        template.df, settings)
+    templates$binding <- binding_class(templates$bound)
     templates$primers <- lapply(seq_len(n_templates), function(j) {
         primer.df$ID[cover[, j]]
     })
     shown <- c("template", "group", "covered", "n_primers", "primers",
-        "amplicon_length", "reason")
+        "amplicon_length", "reason", "bound", "binding")
     templates <- templates[, shown]
     unique_count <- unique_coverage(cover, primer.df)
     direction <- as.character(primer.df$Direction)

@@ -22,6 +22,40 @@ report_table <- function(table, caption = NULL, escape = TRUE, class = NULL) {
     paste0("<div class=\"table-wrap\">", html, "</div>", note, "\n")
 }
 
+# The templates that the set covers but binds less than strongly, lowest first
+# (at most `shown` rows), with the share of the site that is bound.
+report_medium_html <- function(primers, shown = 50) {
+    ev <- evaluation_if_possible(primers)
+    if (is.null(ev)) {
+        return("")
+    }
+    table <- ev$templates
+    table <- table[table$binding %in% c("medium", "weak"), , drop = FALSE]
+    if (nrow(table) == 0) {
+        return("")
+    }
+    table <- table[order(table$bound), , drop = FALSE]
+    total <- nrow(table)
+    table <- utils::head(table, shown)
+    out <- data.frame(Template = table$template, Group = table$group,
+        Bound = paste0(floor(100 * table$bound), "%"),
+        stringsAsFactors = FALSE)
+    names(out)[3] <- "Share bound"
+    if (all(is.na(out$Group))) {
+        out$Group <- NULL
+    }
+    caption <- sprintf(paste0("%d covered templates are bound less than 90%% ",
+        "at the annealing temperature of %s &deg;C (medium binding).%s"),
+        total, format(round(gate_temperature(ev$settings))),
+        if (total > shown) {
+            paste0(" The ", shown, " lowest are listed; template_coverage() ",
+                "has all of them.")
+        } else {
+            ""
+        })
+    report_table(out, caption)
+}
+
 # The key numbers of an evaluated set: a list of label and number pairs.
 report_facts <- function(primers, templates) {
     ev <- evaluation_if_possible(primers)

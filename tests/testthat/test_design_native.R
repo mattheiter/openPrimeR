@@ -849,3 +849,25 @@ test_that("the design summary gives the size of the set and the selection", {
     expect_equal(sections$primers$fw$size, nrow(result$opti))
     expect_gte(sections$primers$fw$selected, sections$primers$fw$size)
 })
+
+test_that("template_coverage() names the templates that the summary counts", {
+    use_ippolito()
+    for (direction in c("fw", "both")) {
+        result <- small_design(40, direction)
+        classes <- result$report$binding$annealing
+        table <- template_coverage(result$opti)
+        counts <- table(factor(table$binding,
+            levels = c("strong", "medium", "weak")))
+        expect_equal(as.vector(counts),
+            c(classes$strong, classes$medium, classes$weak))
+        expect_true(all(is.na(table$bound[!table$covered])))
+        expect_false(anyNA(table$bound[table$covered]))
+        medium <- table$template[table$covered & table$bound < 0.9]
+        html <- openPrimeR:::report_medium_html(result$opti)
+        expect_equal(html == "", length(medium) == 0)
+        for (id in medium) {
+            expect_match(html, openPrimeR:::html_escape(as.character(id)),
+                fixed = TRUE)
+        }
+    }
+})

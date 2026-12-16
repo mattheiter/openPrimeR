@@ -28,8 +28,9 @@ stop_missing_columns <- function(table, what, needed, alternatives = FALSE) {
 #' @keywords internal
 sequences_by_direction <- function(p) {
     if (any(c("Forward", "Reverse") %in% names(p))) {
-        stop("A primer table has either the column 'Sequence' with 'Direction' ",
-            "or the columns 'Forward' and 'Reverse', not both.", call. = FALSE)
+        stop("A primer table has either the columns 'Sequence' and ",
+            "'Direction' or the columns 'Forward' and 'Reverse', not both.",
+            call. = FALSE)
     }
     if (!"Direction" %in% names(p)) {
         stop("A primer table with the column 'Sequence' needs the column ",

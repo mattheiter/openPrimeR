@@ -65,6 +65,10 @@ elsewhere in a genome or transcriptome was not checked.
 cat(openPrimeR:::report_pool_grid_html(params$primers))
 ```
 
+```{r medium_templates}
+cat(openPrimeR:::report_medium_html(params$primers))
+```
+
 ```{r template_coverage_plot, fig.height = 4.5}
 show(suppressWarnings(openPrimeR::plot_template_cvg(primers, templates)))
 ```
