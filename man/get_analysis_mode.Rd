@@ -12,7 +12,7 @@ get_analysis_mode(primers)
 \value{
 \code{both} if both, forward and reverse primers exist in \code{primers}.
 Otherwise, if either only forward primers or reverse primers exist, returns \code{fw}
-or \code{rev}, respectively.
+or \code{rev}, respectively. Partner primers do not count.
 }
 \description{
 Identifies the directionality of the input primers.

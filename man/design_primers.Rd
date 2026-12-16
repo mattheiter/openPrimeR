@@ -22,7 +22,8 @@ design_primers(
   repair.dimers = TRUE,
   off.target = TRUE,
   check = getOption("openPrimeR.check", "warn"),
-  repair.off.target = NULL
+  repair.off.target = NULL,
+  partners = NULL
 )
 }
 \arguments{
@@ -115,7 +116,20 @@ detection of the templates counts.}
 \item{check}{What to do about findings of \code{\link{check_templates}}:
 \code{"warn"} (the default, and the option \code{openPrimeR.check} sets it
 for a session) warns once, \code{"error"} stops, \code{"none"} does not
-check. Errors of the check (no templates, duplicate IDs) always stop.
+check. Errors of the check (no templates, duplicate IDs) always stop.}
+
+\item{repair.off.target}{Deprecated, use \code{off.target}; \code{FALSE} is
+taken as \code{off.target = FALSE}.}
+
+\item{partners}{A \code{Primers} object with the partner primers of the
+reaction, such as the reverse primer in the constant region for a design of
+forward primers (\code{NULL} by default), flagged or not; see the section
+on partner primers of \code{\link{read_primers}}. The set is designed
+for them: primers with a strong cross dimer or an unintended product with a
+partner are replaced where the coverage can be kept. The partners are never
+changed, and their melting temperature and properties do not limit the
+design. \code{opti} holds them with the set, flagged in the column
+\code{Partner}. \code{max.primers} counts the designed primers only.
 
 In version 2 the design runs on the native core. Candidates are all
 substrings of the allowed binding regions with degenerate merges
@@ -131,9 +145,6 @@ relaxed and no loop repeats until a target is met: if the target cannot be
 reached, the best set is returned with a report. \code{cur.results.loc},
 \code{init.algo}, \code{conservation} and \code{opti.algo} no longer change
 the result.}
-
-\item{repair.off.target}{Deprecated, use \code{off.target}; \code{FALSE} is
-taken as \code{off.target = FALSE}.}
 }
 \value{
 \code{design_primers} returns a list with the following fields:

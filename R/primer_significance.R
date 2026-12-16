@@ -73,6 +73,7 @@ primer_significance <- function(primer.df, set.name = NULL, active.constraints =
             "the function takes evaluated primers and no templates.",
             call. = FALSE)
     }
+    primer.df <- without_partners(primer.df)
     # evaluate counts of primer.df
     primer.df <- with_eval_flags(primer.df)
     eval.cols <- NULL

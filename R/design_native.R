@@ -819,6 +819,9 @@ design_dimer_pairs <- function(state, pcr) {
     directions <- names(state$founds)
     sequences <- lapply(directions, function(d) design_sequences(state, d))
     names(sequences) <- directions
+    if (length(state$partners$sequences) > 0) {
+        sequences$partner <- state$partners$sequences
+    }
     dimer_pairs(sequences, pcr)
 }
 
@@ -896,9 +899,9 @@ swap_dimers <- function(state, direction, position, pairs, batch, pcr,
     }
     # on which side of each of these pairs it stands
     first <- on.a[mine]
-    sequences <- unlist(lapply(names(state$founds), function(d) {
+    sequences <- c(unlist(lapply(names(state$founds), function(d) {
         design_sequences(state, d)
-    }))
+    })), state$partners$sequences)
     rest <- sequences[ifelse(first, pairs$b[mine], pairs$a[mine])]
     new <- rep(prep$sequences[prep$allowed[batch]], each = length(mine))
     other <- rep(rest, times = length(batch))
@@ -981,8 +984,7 @@ design_repair_dimers <- function(state, window, options, pcr, left) {
     started <- proc.time()[["elapsed"]]
     pairs <- design_dimer_pairs(state, pcr)
     bad_pairs <- function() {
-        bad <- pairs[!is.na(pairs$energy) & pairs$energy < cutoff, ,
-            drop = FALSE]
+        bad <- pairs[repairable_pairs(pairs, cutoff), , drop = FALSE]
         bad[order(bad$energy), , drop = FALSE]
     }
     bad <- bad_pairs()
@@ -997,6 +999,9 @@ design_repair_dimers <- function(state, window, options, pcr, left) {
         for (side in c("a", "b")) {
             direction <- bad[[paste0("owner_", side)]][i]
             position <- bad[[paste0("position_", side)]][i]
+            if (direction == "partner") {
+                next
+            }
             id <- paste(direction, state$founds[[direction]]$set[position])
             if (id %in% tried) {
                 next
@@ -1045,6 +1050,12 @@ design_repair_dimers <- function(state, window, options, pcr, left) {
             cbind(bad, reason = reason) else bad,
         seconds = proc.time()[["elapsed"]] - started)
     state
+}
+
+# which pairs of a set are below the cutoff and have a primer to replace
+repairable_pairs <- function(pairs, cutoff) {
+    which(!is.na(pairs$energy) & pairs$energy < cutoff &
+            !(pairs$owner_a == "partner" & pairs$owner_b == "partner"))
 }
 
 # IUPAC code of the union of the bases of two positions, and the number of

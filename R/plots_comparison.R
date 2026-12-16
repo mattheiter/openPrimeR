@@ -27,7 +27,7 @@ get_comparison_table <- function(templates, primers, sample.name = NULL) {
         primers <- swapped
     }
     shared <- share_templates(primers, templates, label.templates = FALSE)
-    primers <- shared$primers
+    primers <- without_partners(shared$primers)
     templates <- shared$templates
     if (is(templates, "Templates") && is(primers, "Primers")) {
         templates <- list(templates)

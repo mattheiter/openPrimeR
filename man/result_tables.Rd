@@ -26,7 +26,8 @@ primers that cover it, \code{amplicon_length}, the shortest amplicon of the
 allowed length that the sites of the forward and the reverse primers give,
 and \code{reason}), \code{primers} (\code{primer}, \code{direction},
 \code{covered}, the number of templates that the primer covers (that it
-helps to amplify: with primers of both directions it needs a partner on the
+helps to amplify: with primers of both directions it needs a primer of the
+other direction on the
 template that gives an amplicon of an allowed length), \code{coverage},
 \code{unique}, the number of templates that the set no longer covers without
 this primer, \code{off_target}, the number of sites outside the

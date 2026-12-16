@@ -82,8 +82,16 @@ evaluation_header <- function(set, failed_primers = NULL,
     covered <- round(set$coverage * set$templates)
     title <- paste0("Evaluation of ", set$primers, " primers on ",
         set$templates, " templates")
+    partners <- as.character(set$partners$primer)
+    if (length(partners) > 0) {
+        title <- paste0("Evaluation of ", set$primers, " primers and ",
+            length(partners), " partner ",
+            if (length(partners) == 1) "primer" else "primers", " on ",
+            set$templates, " templates")
+    }
     lines <- c(title,
-        paste0("Coverage: ", format_coverage(covered, set$templates)))
+        paste0("Coverage: ", format_coverage(covered, set$templates)),
+        partner_assumption(partners), partner_lines(set))
     if (length(set$uncovered) > 0) {
         total <- sum(as.integer(set$uncovered))
         why <- paste0("  ", as.integer(set$uncovered), ": ",
@@ -102,12 +110,23 @@ evaluation_header <- function(set, failed_primers = NULL,
     lines
 }
 
+# what is to be checked about the partners of a set
+partner_lines <- function(set) {
+    notes <- c(set$partner_notes, partner_binding_note(set$partners))
+    if (length(notes) > 0) {
+        paste0("WARNING: ", notes)
+    }
+}
+
 # the rows of the constraint table that a primer fails; the spread of the
 # melting temperatures belongs to the set and is not counted for a primer
 failed_rows <- function(constraints) {
     checked <- constraints$passed
     keep <- !is.na(checked) & !checked &
         constraints$constraint != "melting_temp_diff"
+    if (!is.null(constraints$partner)) {
+        keep <- keep & !constraints$partner
+    }
     constraints[keep, , drop = FALSE]
 }
 
@@ -210,6 +229,7 @@ primer_overview_all <- function(primers, ev = NULL) {
         Dir = primer_direction(primers),
         Sequence = primer_sequence(primers),
         stringsAsFactors = FALSE)
+    partner <- is_partner(primers)
     if (is.null(ev)) {
         length_fw <- suppressWarnings(as.numeric(primers$primer_length_fw))
         length_rev <- suppressWarnings(as.numeric(primers$primer_length_rev))
@@ -227,6 +247,7 @@ primer_overview_all <- function(primers, ev = NULL) {
     table$GC <- constraint_text(cons, "gc_ratio", ids, direction, 2)
     covered <- ev$primers$covered[match(ids, ev$primers$primer)]
     table$Covers <- ifelse(is.na(covered), "", as.character(covered))
+    table$Covers[partner] <- "partner"
     if ("Degeneracy_fw" %in% colnames(primers)) {
         # the number of sequences that the ambiguous bases stand for
         variants <- ifelse(direction == "rev", primers$Degeneracy_rev,
@@ -570,8 +591,9 @@ summary.Primers <- function(object, ...) {
         failed = if (!is.null(ev)) failed_primer_count(ev$constraints),
         constraints = if (!is.null(ev)) ev$constraints,
         # the ranges of the properties that version 1 gave as the summary
-        parameters = tryCatch(suppressWarnings(primer_set_parameter_stats(object,
-            get_analysis_mode(object), NULL)), error = function(e) NULL)
+        parameters = tryCatch(suppressWarnings(primer_set_parameter_stats(
+            without_partners(object), get_analysis_mode(object), NULL)),
+            error = function(e) NULL)
     ), class = "PrimerSummary")
 }
 

@@ -68,7 +68,7 @@ share_passing_all <- function(primers) {
 plot_cvg_vs_set_size <- function(primer.data, template.data, show.labels = TRUE, highlight.set = NULL) {
     require_packages("ggplot2", "plotting")
     shared <- share_templates(primer.data, template.data)
-    primer.data <- shared$primers
+    primer.data <- without_partners(shared$primers)
     template.data <- shared$templates
     if (length(primer.data) == 0 || length(template.data) == 0) {
         return(NULL)
@@ -170,6 +170,7 @@ plot_penalty_vs_set_size <- function(primer.data, settings,
     if (length(primer.data) == 0) {
         return(NULL)
     }
+    primer.data <- without_partners(primer.data)
     # check types
     primer.classes <- vapply(primer.data, function(x) class(x)[1], character(1))
     if (any(primer.classes != "Primers")) {
@@ -421,6 +422,7 @@ get_cvg_stats_primer <- function(primer.df, template.df,
     if (!is(template.df, "Templates")) {
         stop("'template.df' should be a 'Templates' object.")
     }
+    primer.df <- without_partners(primer.df)
     cvg.definition <- coverage_definition(cvg.definition)
     full.df <- prepare_mm_plot(primer.df, template.df)
     # select only constrained cvg events
@@ -702,6 +704,7 @@ plot_primer <- function(primer.df, template.df, identifier = NULL,
         stop("Need 2 region names.")
     }
     relation <- match.arg(relation)
+    primer.df <- without_partners(primer.df)
     if (covers_nothing(primer.df)) {
         return(NULL)
     }
@@ -873,6 +876,7 @@ setGeneric("plot_template_cvg",
                 paste("Use 'identity = TRUE' to mark the templates that are",
                     "amplified without mismatches."))
         }
+        primers <- without_partners(primers)
         standardGeneric("plot_template_cvg")
 })
 
@@ -1403,6 +1407,7 @@ format_cvg_stats <- function(df, for.viewing) {
 setGeneric("get_cvg_stats", 
     function(primers, templates, for.viewing = FALSE, total.percentages = FALSE, 
             allowed.mismatches = Inf, cvg.definition = c("constrained", "basic")) {
+        primers <- without_partners(primers)
         standardGeneric("get_cvg_stats")
 })
 #' Coverage Statistics of a Primer Set.

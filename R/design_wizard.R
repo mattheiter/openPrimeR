@@ -161,6 +161,9 @@ wizard_script <- function(files, call_args, when) {
         "library(openPrimeR)",
         sprintf("settings <- read_settings(%s)", deparse1(files[["settings"]])),
         sprintf("templates <- readRDS(%s)", deparse1(files[["templates"]])),
+        if ("partners" %in% names(files)) {
+            sprintf("partners <- readRDS(%s)", deparse1(files[["partners"]]))
+        },
         sprintf("result <- design_primers(templates, %s)", call_args),
         "design_summary(result)",
         "# Next: an HTML report of this design (needs Pandoc and rmarkdown)",
@@ -175,7 +178,10 @@ wizard_script <- function(files, call_args, when) {
 #' whether the regions are expressed, the
 #' allowed mismatches, the maximal degeneracy, an optional maximal number of
 #' primers, the required coverage in percent and, for both directions, the
-#' length of the amplicon. Each question shows its default, which an empty
+#' length of the amplicon. For one direction, it also asks for a FASTA file
+#' with partner primers, such as the reverse primer in a constant region (see
+#' the argument \code{partners} of \code{\link{design_primers}}); an empty
+#' answer means none. Each question shows its default, which an empty
 #' answer keeps; the defaults come from the stored configuration (see
 #' \code{\link{setup_wizard}}) or the shipped settings. Before anything is
 #' written, the regions are validated and a design with greedy selection only
@@ -210,8 +216,10 @@ wizard_script <- function(files, call_args, when) {
 #' template.df <- Ippolito$templates
 #' settings <- Ippolito$settings
 #' # scripted answers (direction, binding regions, expressed, mismatches,
-#' # degeneracy, primers, coverage, folder, confirmation); "no" writes nothing
-#' answers <- c("fw", "keep", "yes", "", "", "", "", tempfile("wizard"), "no")
+#' # degeneracy, primers, coverage, partner primers, folder, confirmation);
+#' # "no" writes nothing
+#' answers <- c("fw", "keep", "yes", "", "", "", "", "", tempfile("wizard"),
+#'     "no")
 #' design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
 #' \donttest{
 #' if (interactive()) design_wizard(template.df)
@@ -232,13 +240,20 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         reply$value
     }
     # a file that must exist: a typed name is asked again until it does; a
-    # scripted answer cannot be asked again and gives NA
-    ask_file <- function(question) {
+    # scripted answer cannot be asked again and gives NA. An optional file may
+    # be left empty (NA); a scripted name of a missing file then stops.
+    ask_file <- function(question, optional = FALSE) {
         repeat {
             scripted <- length(wiz$state$queue) > 0
             path <- ask(question)
             if (!is.na(path) && file.exists(path)) {
                 return(path)
+            }
+            if (optional && is.na(path)) {
+                return(path)
+            }
+            if (optional && (scripted || !interactive)) {
+                stop("There is no such file: '", path, "'.")
             }
             if (scripted || !interactive) {
                 return(NA_character_)
@@ -325,14 +340,28 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
     for (d in wanted) {
         message(wizard_validation(prepared, d))
     }
+    # the other primer of the reaction, if only one direction is designed
+    partners <- NULL
+    if (direction != "both") {
+        other <- if (direction == "fw") "reverse" else "forward"
+        path <- ask_file(list(key = "partners",
+                text = paste0("FASTA file with partner primers, such as the ",
+                    other, " primer in the constant region (empty for none)"),
+                default = NA, type = "text", unset = "none"),
+            optional = TRUE)
+        if (!is.na(path)) {
+            partners <- as_partners(read_primers(path, partner = TRUE,
+                direction = if (direction == "fw") "rev" else "fw"))
+        }
+    }
     most_primers <- if (is.na(max_primers)) 0 else max_primers
     call_args <- paste0("\"", direction, "\", settings, required.cvg = ",
         required, ", max.degen = ", max_degen, ", max.primers = ",
-        most_primers)
+        most_primers, if (!is.null(partners)) ", partners = partners")
     result <- NULL
     if (estimate && nrow(prepared) <= 2000) {
         result <- wizard_estimate(prepared, direction, settings, required,
-            max_degen, most_primers)
+            max_degen, most_primers, partners)
         message(wizard_estimate_text(result, wanted, nrow(prepared)))
     }
     where <- if (is.null(output)) file.path(getwd(), "openPrimeR_design") else
@@ -344,7 +373,7 @@ design_wizard <- function(templates = NULL, answers = NULL, output = NULL,
         message("Nothing was written.")
         return(invisible(NULL))
     }
-    files <- wizard_write(folder, settings, prepared, call_args)
+    files <- wizard_write(folder, settings, prepared, call_args, partners)
     message("Written to ", folder, "; run source(", deparse1(files[["script"]]),
         ") to run the design.")
     invisible(list(templates = prepared, settings = settings,
@@ -362,12 +391,13 @@ wizard_validation <- function(templates, direction) {
 
 # a design with greedy selection only; NULL if nothing could be designed
 wizard_estimate <- function(templates, direction, settings, required,
-    max_degen, max_primers) {
+    max_degen, max_primers, partners = NULL) {
     options <- design_options(settings)
     options$local.iterations <- 0L
     guess <- function() {
         design_primers_native(whole_regions(templates), direction, settings, required, 300,
-            max_degen, NULL, "wizard", max_primers, options = options)
+            max_degen, NULL, "wizard", max_primers, options = options,
+            partners = partners)
     }
     tryCatch(suppressWarnings(suppressMessages(guess())),
         error = function(e) NULL)
@@ -403,13 +433,18 @@ wizard_settings_text <- function(resolved) {
 }
 
 # the files of the run
-wizard_write <- function(folder, settings, templates, call_args) {
+wizard_write <- function(folder, settings, templates, call_args,
+    partners = NULL) {
     dir.create(folder, recursive = TRUE, showWarnings = FALSE)
     files <- c(settings = file.path(folder, "settings.xml"),
         templates = file.path(folder, "templates.rds"),
         script = file.path(folder, "design.R"))
     write_settings(settings, files[["settings"]])
     saveRDS(templates, files[["templates"]])
+    if (!is.null(partners)) {
+        files[["partners"]] <- file.path(folder, "partners.rds")
+        saveRDS(partners, files[["partners"]])
+    }
     code <- wizard_script(files, call_args, format(Sys.time(), "%Y-%m-%d"))
     writeLines(code, files[["script"]])
     files

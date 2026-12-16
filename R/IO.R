@@ -319,6 +319,7 @@ create_coverage_xls <- function(primer.df, template.df, fname, settings) {
     if (!is(template.df, "Templates")) {
         stop("Please input a 'Templates' object.")
     }
+    primer.df <- without_partners(primer.df)
     if (!"primer_coverage" %in% colnames(primer.df) &&
         is.null(evaluation_if_possible(primer.df))) {
         stop("The primers are not evaluated. Run check_constraints() first.",

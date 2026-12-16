@@ -379,6 +379,7 @@ setGeneric("plot_constraint",
         } else {
             # no settings available -> trust that the input is ok for now
         }
+        primers <- without_partners(primers)
         standardGeneric("plot_constraint")
 })
 # The Tm spread is a property of the set, covered by the Tm range of its
@@ -522,6 +523,7 @@ setGeneric("plot_constraint_fulfillment",
         given <- unpack_design(primers, NULL, settings)
         primers <- given$primers
         settings <- use_settings(given$settings)
+        primers <- without_partners(primers)
         standardGeneric("plot_constraint_fulfillment")
 })
 #' Deviation of Every Primer and Constraint
@@ -872,6 +874,7 @@ setGeneric("plot_cvg_constraints",
         if (!is(settings, "DesignSettings")) {
             stop("'settings' should be of class 'DesignSettings'.")
         }
+        primers <- without_partners(primers)
         standardGeneric("plot_cvg_constraints")
 })
 
@@ -1001,6 +1004,7 @@ setGeneric("plot_constraint_deviation",
         } else {
             # no settings available -> trust that the input is ok for now
         }
+        primers <- without_partners(primers)
         standardGeneric("plot_constraint_deviation")
 })
 

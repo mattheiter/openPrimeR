@@ -650,7 +650,11 @@ setMethod("rbind2", c(x = "Primers", y = "ANY"),
 #' settings <- Ippolito$settings
 #' primer.df <- rbind(primer.df, primer.df)
 rbind.Primers <- function(...) {
-    df <- rbind.data.frame(...)
+    parts <- list(...)
+    if (any(vapply(parts, function(x) "Partner" %in% names(x), logical(1)))) {
+        parts <- align_partner_parts(parts)
+    }
+    df <- do.call(rbind.data.frame, parts)
     attr(df, "evaluation") <- NULL  # it described the parts
     df <- carry_evaluation(Primers(df), list(...))
     return(df)
@@ -854,6 +858,7 @@ setGeneric("plot_primer_binding_regions",
         given <- unpack_design(primers, if (!missing(templates)) templates)
         primers <- given$primers
         templates <- given$templates
+        primers <- without_partners(primers)
         standardGeneric("plot_primer_binding_regions")
 })
 #' Plot of Primer Binding Regions for a Single Primer Set.
@@ -1369,6 +1374,11 @@ write_primers <- function(primer.df, fname, ftype = NULL,
             seqs <- unlist(expanded)
         }
         write_fasta(seqs, labels, fname)
+        if (has_partners(primer.df)) {
+            say("A FASTA file does not keep which primers are partners: ",
+                "write a CSV file, or read the partners with ",
+                "read_primers(partner = TRUE).")
+        }
     } else if (ftype == "CSV") {
         if (isTRUE(variants)) {
             warning("'variants' applies to FASTA files only.", call. = FALSE)
@@ -1404,6 +1414,7 @@ order_table <- function(primer.df, variants = FALSE) {
         data.frame(Name = name, Sequence = toupper(primer.df[[column]][idx]),
             Direction = rep(direction, length(idx)),
             Melting_Temperature = melting[idx],
+            Partner = ifelse(is_partner(primer.df)[idx], "yes", ""),
             stringsAsFactors = FALSE)
     }
     table <- rbind(part("fw"), part("rev"))
@@ -1421,7 +1432,8 @@ order_table <- function(primer.df, variants = FALSE) {
     }
     table$Length <- nchar(table$Sequence)
     table <- table[, c("Name", "Sequence", "Direction", "Length",
-        "Melting_Temperature", "Variants")]
+        "Melting_Temperature", "Variants",
+        if (has_partners(primer.df)) "Partner")]
     rownames(table) <- NULL
     table
 }
@@ -1433,22 +1445,20 @@ order_table <- function(primer.df, variants = FALSE) {
 #' @param primers A primer data frame.
 #' @return \code{both} if both, forward and reverse primers exist in \code{primers}.
 #' Otherwise, if either only forward primers or reverse primers exist, returns \code{fw}
-#' or \code{rev}, respectively.
+#' or \code{rev}, respectively. Partner primers do not count.
 #' @keywords internal
 get_analysis_mode <- function(primers) {
     if (length(primers) == 0) {
         return(NULL)
     }
-    if (isTRUE(nrow(primers) == 0)) {
-        return("both") # nothing to tell the direction from
+    partner <- is_partner(primers)
+    # of partners only (a filtered set), the direction is theirs
+    if (any(partner) && !all(partner)) {
+        primers <- list(Forward = primers$Forward[!partner],
+            Reverse = primers$Reverse[!partner])
+        return(sequence_mode(as.data.frame(primers)))
     }
-    mode <- "both"
-    if (all(primers$Forward == "" | is.na(primers$Forward))) {
-        mode <- "rev"
-    } else if (all(primers$Reverse == "" | is.na(primers$Reverse))) {
-        mode <- "fw"
-    }
-    return(mode)
+    return(sequence_mode(primers))
 }
 
 #' @rdname AnalysisStats
@@ -1495,6 +1505,10 @@ get_cvg_ratio <- function(primer.df, template.df, allowed.mismatches = NULL,
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
+    if (all(is_partner(primer.df))) {
+        return(0.0) # a partner covers nothing
+    }
+    primer.df <- without_partners(primer.df)
     if (!has_coverage(primer.df) || length(template.df) == 0) {
         return(NA)
     }

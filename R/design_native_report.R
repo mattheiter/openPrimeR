@@ -98,6 +98,8 @@ off_target_report <- function(opti, template.df, settings, cutoff,
         max.free.energy = cutoff, pcr = PCR(settings)
     )
     sites <- found$sites
+    partner <- is_partner(opti)
+    sites$on_target <- sites$on_target & !partner[sites$primer]
     off <- sites[!sites$on_target & sites$binds, , drop = FALSE]
     ids <- as.character(opti$ID)
     count <- tabulate(off$primer, nbins = length(ids))
@@ -111,11 +113,11 @@ off_target_report <- function(opti, template.df, settings, cutoff,
     strongest[is.infinite(strongest)] <- NA_real_
     # of these, what can give an unintended product
     # one direction if only forward or only reverse primers are in the set
-    both <- any(nzchar(as.character(opti$Forward))) &&
-        any(nzchar(as.character(opti$Reverse)))
+    both <- any(nzchar(as.character(opti$Forward[!partner]))) &&
+        any(nzchar(as.character(opti$Reverse[!partner])))
     single <- !both
     counted <- off_target_by_primer(off_target_rows(
-        off_target_table(sites),
+        off_target_table(sites, partner),
         single, max.length, cutoff
     ), nrow(template.df), margin)
     column <- function(name, empty) {
@@ -123,7 +125,7 @@ off_target_report <- function(opti, template.df, settings, cutoff,
         values[counted$slot] <- counted[[name]]
         values
     }
-    list(
+    report <- list(
         cutoff = cutoff, sites = nrow(off), products = found$product_count,
         primers = data.frame(
             primer = ids, sites = count,
@@ -135,6 +137,10 @@ off_target_report <- function(opti, template.df, settings, cutoff,
             penalty = column("penalty", 0), stringsAsFactors = FALSE
         )
     )
+    if (any(partner)) {
+        report$primers$partner <- partner
+    }
+    report
 }
 
 # Binding of the covering events of a set: quality of the best event of every
@@ -244,6 +250,12 @@ annealing_classes <- function(events, amplifying, primer.df, template.df,
 # would cost. Whether to accept them is for the user to decide (P01-10).
 off_target_lines <- function(off, unique, shown = 5) {
     primers <- off$primers
+    if (!is.null(primers$partner)) {
+        if (length(unique) == nrow(primers)) {
+            unique <- unique[!primers$partner]
+        }
+        primers <- primers[!primers$partner, , drop = FALSE]
+    }
     if (is.null(primers) || !any(primers$penalty > 0)) {
         return(character(0))
     }
@@ -318,9 +330,15 @@ dimer_lines <- function(left, cutoff, shown = 5) {
         c(sprintf("  %s with %s: %.1f kcal/mol", x$primer_a, x$primer_b,
                 x$energy),
             warned,
-            sprintf(
-                "    templates lost if dropped: first primer %d, second %d",
-                as.integer(x$lost_a), as.integer(x$lost_b)))
+            if (is.na(x$lost_a) || is.na(x$lost_b)) {
+                lost <- if (is.na(x$lost_a)) x$lost_b else x$lost_a
+                sprintf(paste("    with a partner: templates lost if the",
+                        "other primer is dropped: %d"), as.integer(lost))
+            } else {
+                sprintf(paste("    templates lost if dropped: first primer",
+                        "%d, second %d"), as.integer(x$lost_a),
+                    as.integer(x$lost_b))
+            })
     }))
     if (nrow(left) > shown) {
         lines <- c(lines, paste0("  and ", nrow(left) - shown,
@@ -332,7 +350,9 @@ dimer_lines <- function(left, cutoff, shown = 5) {
 # The score of the final set with its components (E7-09, roadmap section 4.2).
 design_score <- function(opti, template.df, settings, options, binding,
     reports, dimers, off_target) {
-    sequences <- c(as.character(opti$Forward), as.character(opti$Reverse))
+    designed <- !is_partner(opti)
+    sequences <- c(as.character(opti$Forward[designed]),
+        as.character(opti$Reverse[designed]))
     deviations <- primer_deviations(sequences[sequences != ""], settings)
     penalties <- penalty_from_deviations(deviations, options$alpha)
     extra <- c(spread = 0, dimer = 0, off_target = 0)
@@ -381,13 +401,21 @@ set_score <- function(primer.df, template.df, settings,
     }
     off_target <- gate(report())
     ordered <- list()
-    if (any(primer.df$Forward != "")) {
-        ordered$fw <- as.character(primer.df$Forward[primer.df$Forward != ""])
+    partner <- is_partner(primer.df)
+    if (any(primer.df$Forward[!partner] != "")) {
+        ordered$fw <- as.character(primer.df$Forward[!partner &
+                    primer.df$Forward != ""])
     }
-    if (any(primer.df$Reverse != "")) {
-        ordered$rev <- as.character(primer.df$Reverse[primer.df$Reverse != ""])
+    if (any(primer.df$Reverse[!partner] != "")) {
+        ordered$rev <- as.character(primer.df$Reverse[!partner &
+                    primer.df$Reverse != ""])
+    }
+    if (any(partner)) {
+        ordered$partner <- partner_sequences(primer.df)[partner]
     }
     dimers <- dimer_pairs(ordered, PCR(settings))
+    dimers <- dimers[!(dimers$owner_a == "partner" &
+                dimers$owner_b == "partner"), , drop = FALSE]
     design_score(
         primer.df, template.df, settings, options, binding,
         list(), dimers, off_target
@@ -585,6 +613,7 @@ summary_sections <- function(result) {
             not_covered = total - covered, binding = binding$annealing
         ),
         primers = primers, unique = unique, timeout = report$timeout,
+        partners = report$partners,
         quality = list(
             perfect = binding$perfect, median_energy = binding$median_energy,
             energy_range = binding$energy_range,
@@ -662,6 +691,11 @@ summary_lines <- function(sections) {
             }
         ))
     }
+    ids <- sections$partners$ids
+    if (length(ids) > 0) {
+        add(row("Partner primers", sprintf("%d   (%s)", length(ids),
+            paste(ids, collapse = ", "))))
+    }
     windows <- vapply(c("fw", "rev"), function(direction) {
         w <- sections$primers[[direction]]$window
         if (is.null(w)) "" else sprintf("%s to %s", w$from, w$to)
@@ -709,7 +743,15 @@ summary_lines <- function(sections) {
         )
     }))
     # details, only where there is something to say
-    details <- character(0)
+    details <- c(partner_assumption(ids),
+        if (length(sections$partners$notes) > 0) {
+            paste0("WARNING: ", sections$partners$notes)
+        })
+    if (!is.null(d$partners) && nrow(d$partners) > 0) {
+        details <- c(details, sprintf(
+            "Dimer of the partners %s and %s: %.1f kcal/mol, not repaired",
+            d$partners$primer_a, d$partners$primer_b, d$partners$energy))
+    }
     if (!is.null(d) && !is.null(d$left) && nrow(d$left) > 0) {
         details <- c(details, "Cross dimers that stay",
             dimer_lines(d$left, d$cutoff))
@@ -792,7 +834,7 @@ design_report <- function(prep, found, template.df, window = NULL) {
 design_primers_native <- function(template.df, mode.directionality, settings,
     required.cvg, timeout, max.degen, primer.df = NULL, sample.name = "",
     max.primers = 0, cluster.mismatches = 2, options = design_options(),
-    progress = NULL) {
+    progress = NULL, partners = NULL) {
     left <- design_deadline(timeout)
     steps <- design_steps(left)
     out_of_time <- function() {
@@ -910,6 +952,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         )
     }
     state <- list(preps = list(), founds = list(), universes = list())
+    if (!is.null(partners)) {
+        state$partners <- list(sequences = partner_sequences(partners),
+            reverse = partners$Direction == "rev")
+    }
     universe <- NULL
     reach <- NULL
     if (mode.directionality == "both") {
@@ -1053,10 +1099,10 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     reports$dimers <- state$dimers
     for (direction in names(chosen)) {
         other <- setdiff(names(chosen), direction)
-        beside <- character(0)
+        beside <- state$partners$sequences
         if (length(other) == 1) {
             column <- if (other == "fw") "Forward" else "Reverse"
-            beside <- as.character(chosen[[other]][[column]])
+            beside <- c(as.character(chosen[[other]][[column]]), beside)
         }
         consolidate <- function() {
             design_consolidate(
@@ -1085,7 +1131,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     }
     design_progress(progress, 0.1, "Final checks")
     chosen <- lapply(chosen, readable_names, template.df)
-    opti <- Reduce(my_rbind, chosen)
+    opti <- add_partners(Reduce(my_rbind, chosen), partners)
     opti <- steps$run("evaluation of the set",
         gate(check_constraints(opti, template.df, settings)), opti)
     off_target <- function() {
@@ -1112,6 +1158,9 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         as.character(chosen[[d]][[if (d == "fw") "Forward" else "Reverse"]])
     })
     names(ordered) <- names(chosen)
+    if (!is.null(partners)) {
+        ordered$partner <- state$partners$sequences
+    }
     summary_of <- function() {
         binding_summary(opti, template.df, settings, options)
     }
@@ -1122,9 +1171,18 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     final_score <- function() {
         final <- dimer_pairs(ordered, PCR(settings))
         dimers <- state$dimers
+        # pairs of two partners cannot be repaired: reported on their own
+        fixed <- final$owner_a == "partner" & final$owner_b == "partner"
+        if (any(fixed)) {
+            dimers$partners <- dimer_leftovers(final[fixed, ], ordered,
+                opti$ID, binding$unique, PCR(settings), options$cross.dimer)
+            final <- final[!fixed, , drop = FALSE]
+        }
         dimers$final <- sum(final$energy < options$cross.dimer, na.rm = TRUE)
+        unique <- binding$unique
+        unique[is_partner(opti)] <- NA
         dimers$left <- dimer_leftovers(final, ordered, opti$ID,
-            binding$unique, PCR(settings), options$cross.dimer)
+            unique, PCR(settings), options$cross.dimer)
         reports$dimers <- dimers
         list(dimers = dimers, score = design_score(
             opti, template.df, settings, options, binding,
@@ -1175,6 +1233,16 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         )
     }
     opti <- strip_internal_columns(opti)
+    if (!is.null(partners)) {
+        events <- find_binding_events(opti[is_partner(opti), ], template.df,
+            settings)
+        reports$partners <- list(
+            ids = as.character(partners$ID),
+            notes = c(partner_melting_note(opti, settings),
+                partner_binding_note(partner_table(
+                    opti[is_partner(opti), ], events, settings))))
+        say(partner_assumption(reports$partners$ids))
+    }
     used <- stats::setNames(
         rep(list(settings), length(directions)),
         directions

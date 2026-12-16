@@ -129,6 +129,8 @@ filter_by_constraints <- function(filtered.df, constraint.df, current.constraint
     if (length(eval.df) != 0) {
         passed <- apply(eval.df, 1, all)
     }
+    # a partner is never filtered out
+    passed[is_partner(filtered.df)] <- TRUE
     # filter primer.df
     excluded <- NULL
     passed.idx <- which(passed)
@@ -266,8 +268,8 @@ cascaded_filter_quick <- function(primer.df, template.df, settings,
     # update melting_temp_diff
     if (length(filtered.df) != 0 && "melting_temp_diff" %in% colnames(filtered.df) && nrow(filtered.df) != 0) {
         if (all(c("Tm_C_fw", "Tm_C_rev") %in% colnames(filtered.df))) {
-            temp.diff <- get_melting_temp_diff(filtered.df$Tm_C_fw,
-                filtered.df$Tm_C_rev)
+            temp.diff <- set_melting_temp_diff(filtered.df$Tm_C_fw,
+                filtered.df$Tm_C_rev, is_partner(filtered.df))
             filtered.df[, "melting_temp_diff"] <- temp.diff
         }
     }

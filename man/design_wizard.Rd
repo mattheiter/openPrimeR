@@ -31,7 +31,10 @@ a motif or primer to locate, a file of leader regions, or a suggestion),
 whether the regions are expressed, the
 allowed mismatches, the maximal degeneracy, an optional maximal number of
 primers, the required coverage in percent and, for both directions, the
-length of the amplicon. Each question shows its default, which an empty
+length of the amplicon. For one direction, it also asks for a FASTA file
+with partner primers, such as the reverse primer in a constant region (see
+the argument \code{partners} of \code{\link{design_primers}}); an empty
+answer means none. Each question shows its default, which an empty
 answer keeps; the defaults come from the stored configuration (see
 \code{\link{setup_wizard}}) or the shipped settings. Before anything is
 written, the regions are validated and a design with greedy selection only
@@ -52,8 +55,10 @@ primer.df <- Ippolito$primers
 template.df <- Ippolito$templates
 settings <- Ippolito$settings
 # scripted answers (direction, binding regions, expressed, mismatches,
-# degeneracy, primers, coverage, folder, confirmation); "no" writes nothing
-answers <- c("fw", "keep", "yes", "", "", "", "", tempfile("wizard"), "no")
+# degeneracy, primers, coverage, partner primers, folder, confirmation);
+# "no" writes nothing
+answers <- c("fw", "keep", "yes", "", "", "", "", "", tempfile("wizard"),
+    "no")
 design_wizard(template.df[1:20, ], answers = answers, estimate = FALSE)
 \donttest{
 if (interactive()) design_wizard(template.df)

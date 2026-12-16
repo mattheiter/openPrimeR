@@ -11,12 +11,14 @@
 
 # The binding sites of sequences on both strands. `reverse` says which are
 # meant for the reverse strand; `slot` is the number of the sequence.
-off_target_sites <- function(sequences, reverse, strands, settings, options) {
+off_target_sites <- function(sequences, reverse, strands, settings, options,
+    external = logical(length(sequences))) {
     if (length(sequences) == 0) {
         # nothing designed, so nothing binds off target
         empty <- data.frame(slot = integer(0), template = character(0),
             plus = logical(0), start = integer(0), end = integer(0),
-            on_target = logical(0), own = logical(0), energy = numeric(0))
+            on_target = logical(0), own = logical(0), energy = numeric(0),
+            external = logical(0))
         return(empty)
     }
     rules <- coverage_rules(settings)
@@ -26,16 +28,20 @@ off_target_sites <- function(sequences, reverse, strands, settings, options) {
     found <- core_off_targets(primers, strands, rules$allowed.mismatches,
         rules$region, max.product.length = options$off.target.length,
         max.free.energy = options$off.target, pcr = PCR(settings))
-    off_target_table(found$sites)
+    off_target_table(found$sites, external)
 }
 
 # the sites of a report of core_off_targets that bind, as used here
-off_target_table <- function(sites) {
+off_target_table <- function(sites, external = logical(0)) {
     sites <- sites[sites$binds, , drop = FALSE]
     plus <- sites$strand == "+"
+    # a partner binds outside the templates: every site in them is off target
+    partner <- external[sites$primer] %in% TRUE
     data.frame(slot = sites$primer, template = sites$template, plus = plus,
-        start = sites$start, end = sites$end, on_target = sites$on_target,
-        own = plus == (sites$direction == "fw"), energy = sites$free_energy)
+        start = sites$start, end = sites$end,
+        on_target = sites$on_target & !partner,
+        own = plus == (sites$direction == "fw"), energy = sites$free_energy,
+        external = partner)
 }
 
 # The on-target free energy of each primer, named by its `by`: the median over
@@ -90,7 +96,9 @@ off_target_columns <- function(rows) {
 
 # in a design of one direction: sites of the right strand at the wrong place
 off_target_misplaced <- function(sites) {
-    rows <- sites[sites$own & !sites$on_target, , drop = FALSE]
+    # a partner has no region of its own where it could be misplaced
+    rows <- sites[sites$own & !sites$on_target & !sites$external, ,
+        drop = FALSE]
     rows$partner <- rows$slot
     off_target_columns(rows)
 }
@@ -296,8 +304,12 @@ design_repair_off_target <- function(state, template.df, settings, window,
         sequences <- unlist(lapply(names(state$founds), function(d) {
             design_sequences(state, d)
         }))
-        off_target_sites(sequences, slots$direction == "rev",
-            context$strands, settings, options)
+        partners <- state$partners
+        external <- rep(c(FALSE, TRUE),
+            c(length(sequences), length(partners$sequences)))
+        off_target_sites(c(sequences, partners$sequences),
+            c(slots$direction == "rev", partners$reverse),
+            context$strands, settings, options, external)
     }
     rows_of <- function(sites) {
         off_target_rows(sites, context$single, options$off.target.length,
@@ -307,11 +319,15 @@ design_repair_off_target <- function(state, template.df, settings, window,
         off_target_by_primer(rows, context$templates,
             options$off.target.margin)
     }
+    # the primers that can be replaced; the slots after them are the partners
+    own <- function(flagged) {
+        flagged$penalty > 0 & flagged$slot <= nrow(slots)
+    }
     slots <- off_target_slots(state)
     sites <- search(slots)
     rows <- rows_of(sites)
     flagged <- measure(rows)
-    first <- flagged
+    first <- flagged[own(flagged), , drop = FALSE]
     pairs <- state$pairs
     state$pairs <- NULL
     tried <- character(0)
@@ -319,7 +335,7 @@ design_repair_off_target <- function(state, template.df, settings, window,
     swaps <- 0L
     limit <- 2 * nrow(slots)
     while (length(tried) < limit) {
-        worst <- flagged[flagged$penalty > 0, , drop = FALSE]
+        worst <- flagged[own(flagged), , drop = FALSE]
         worst <- worst$slot[order(-worst$penalty, worst$slot)]
         ids <- vapply(worst, function(k) {
             d <- slots$direction[k]
@@ -356,15 +372,16 @@ design_repair_off_target <- function(state, template.df, settings, window,
         swaps <- swaps + 1L
     }
     state <- design_reassess(state, changed, window, options, left)
+    last <- flagged[own(flagged), , drop = FALSE]
     state$off.target <- list(before = sum(first$penalty),
-        after = sum(flagged$penalty),
-        flagged.before = sum(first$penalty > 0),
-        flagged.after = sum(flagged$penalty > 0), swaps = swaps,
+        after = sum(last$penalty),
+        flagged.before = nrow(first),
+        flagged.after = nrow(last), swaps = swaps,
         tried = length(tried), seconds = proc.time()[["elapsed"]] - started)
     # the pairs of the dimer repair are those of the sets as they are now
     if (swaps > 0 && !is.null(state$dimers)) {
-        bad <- pairs[!is.na(pairs$energy) &
-                pairs$energy < options$cross.dimer, , drop = FALSE]
+        bad <- pairs[repairable_pairs(pairs, options$cross.dimer), ,
+            drop = FALSE]
         reason <- state$dimers$remaining$reason
         state$dimers$after <- nrow(bad)
         state$dimers$remaining <- if (nrow(bad) > 0) {

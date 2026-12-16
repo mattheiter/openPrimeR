@@ -91,7 +91,8 @@ compute_melting_temps <- function(primer.df, primer_conc, na_salt_conc, mg_salt_
     # the lower of both, NA if there is none
     used.Tm <- pmin(Tm.fw$Tm_C_fw, Tm.rev$Tm_C_rev, na.rm = TRUE)
     temp.diff <- if (n == 0) numeric(0) else
-        get_melting_temp_diff(Tm.fw$Tm_C_fw, Tm.rev$Tm_C_rev)
+        set_melting_temp_diff(Tm.fw$Tm_C_fw, Tm.rev$Tm_C_rev,
+            is_partner(primer.df))
     cbind(Tm.fw, Tm.rev, melting_temp = used.Tm, melting_temp_diff = temp.diff)
 }
 #' Computation of Maximal Melting Temperature Differences.
@@ -124,3 +125,16 @@ get_melting_temp_diff <- function(Tm.fw, Tm.rev) {
     return(temp.diff)
 }
 
+
+# as get_melting_temp_diff, among the primers of the set: partners neither
+# count nor have a difference of their own
+set_melting_temp_diff <- function(Tm.fw, Tm.rev, partner) {
+    if (!any(partner)) {
+        return(get_melting_temp_diff(Tm.fw, Tm.rev))
+    }
+    Tm.fw[partner] <- NA
+    Tm.rev[partner] <- NA
+    diff <- get_melting_temp_diff(Tm.fw, Tm.rev)
+    diff[partner] <- NA
+    diff
+}

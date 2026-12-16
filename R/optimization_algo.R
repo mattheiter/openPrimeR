@@ -123,6 +123,16 @@
 #' for a session) warns once, \code{"error"} stops, \code{"none"} does not
 #' check. Errors of the check (no templates, duplicate IDs) always stop.
 #'
+#' @param partners A \code{Primers} object with the partner primers of the
+#' reaction, such as the reverse primer in the constant region for a design of
+#' forward primers (\code{NULL} by default), flagged or not; see the section
+#' on partner primers of \code{\link{read_primers}}. The set is designed
+#' for them: primers with a strong cross dimer or an unintended product with a
+#' partner are replaced where the coverage can be kept. The partners are never
+#' changed, and their melting temperature and properties do not limit the
+#' design. \code{opti} holds them with the set, flagged in the column
+#' \code{Partner}. \code{max.primers} counts the designed primers only.
+#'
 #' In version 2 the design runs on the native core. Candidates are all
 #' substrings of the allowed binding regions with degenerate merges
 #' (\code{\link{get_initial_primers}}); primers that exceed a limit of the
@@ -191,7 +201,7 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
      primer.df = NULL, updateProgress = NULL, max.primers = 0,
      repair.dimers = TRUE, off.target = TRUE,
      check = getOption("openPrimeR.check", "warn"),
-     repair.off.target = NULL) {
+     repair.off.target = NULL, partners = NULL) {
     deprecate_progress(updateProgress)
     unused <- c(init.algo = !missing(init.algo),
         conservation = !missing(conservation),
@@ -295,6 +305,14 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     if (length(primer.df) != 0 && !is(primer.df, "Primers")) {
         stop("primer.df is not a Primers object.")
     }
+    partners <- as_partners(partners)
+    # a partner among the given candidates is not one to choose from
+    if (length(primer.df) != 0) {
+        primer.df <- primer.df[!is_partner(primer.df), ]
+        if (nrow(primer.df) == 0) {
+            primer.df <- NULL
+        }
+    }
     # design on the core: hard limits, penalties, greedy selection with local
     # search; no relaxation of constraints
     options <- design_options(settings)
@@ -302,7 +320,8 @@ design_primers <- function(template.df, mode.directionality = c("both", "fw", "r
     options$check.off.target <- off.target
     result <- design_primers_native(template.df, mode.directionality,
         settings, required.cvg, timeout, max.degen, primer.df, sample.name,
-        max.primers, options = options, progress = updateProgress)
+        max.primers, options = options, progress = updateProgress,
+        partners = partners)
     if (is.list(result)) {
         result$input_checks <- input_checks
         # the next steps need them: check_constraints(result)

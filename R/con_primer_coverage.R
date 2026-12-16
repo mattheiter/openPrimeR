@@ -150,7 +150,7 @@ evaluate_primer_cvg <- function(template.df, primers, mode.directionality = c("f
     }
     rules <- coverage_rules(settings)
     if (rules$amino.acid.rule && rules$allowed.mismatches > 0) {
-        directions <- mode.directionality
+        directions <- get_analysis_mode(primers)
         if (directions == "both") {
             directions <- c("fw", "rev")
         }

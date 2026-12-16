@@ -243,6 +243,8 @@ subset_primer_set <- function(primer.df, template.df, k = 1, groups = NULL,
     if (length(template.df) == 0 || nrow(template.df) == 0) {
         return(NULL)
     }
+    # a partner is never part of a subset to choose
+    primer.df <- without_partners(primer.df)
     if (k > nrow(primer.df)) {
         stop("k shouldn't exceed size of primer set")
     }

@@ -84,6 +84,9 @@ find_binding_events <- function(primer.df, template.df, settings,
     # one base further in loses a base of what is to be expressed.
     shifted <- shifted_sites(sites, template.df)
     sites$on_target[shifted] <- FALSE
+    # a partner binds outside the templates: any site in them is off target
+    partner <- is_partner(primer.df)[sites$primer]
+    sites$on_target[partner] <- FALSE
     clear <- is.na(sites$mismatch_3prime) |
         sites$mismatch_3prime >= rules$min.mismatch.3prime
     sites$margin <- annealing_margins(sites, primer.df, template.df, rules,
@@ -98,6 +101,7 @@ find_binding_events <- function(primer.df, template.df, settings,
     reason[sites$on_target & weak] <- "binding too weak"
     reason[sites$on_target & !clear] <- "mismatch at the 3' end"
     reason[sites$on_target & !keeps] <- "changes an amino acid"
+    reason[partner] <- "partner binds within the template"
     events <- data.frame(primer = primer.df$ID[sites$primer],
         template = template.df$ID[sites$template],
         direction = sites$direction, strand = sites$strand,
@@ -238,7 +242,10 @@ amplicon_lengths <- function(events, primer.df, template.df, fw_rows, rev_rows,
 # primer covers a template that it binds if the set has an amplicon of an
 # allowed length on it.
 covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
-    binds <- events[events$status == "binds", , drop = FALSE]
+    partner <- is_partner(primer.df)
+    # partners never bind for coverage (also not in events made without flags)
+    binds <- events[events$status == "binds" &
+            !events$primer %in% primer.df$ID[partner], , drop = FALSE]
     n <- nrow(primer.df)
     cover <- function(direction) {
         rows <- binds[binds$direction == direction, , drop = FALSE]
@@ -255,7 +262,7 @@ covering_matrix <- function(events, primer.df, template.df, amplicon = NULL) {
     rev <- cover("rev")
     result <- fw | rev
     has <- function(column) {
-        !is.na(primer.df[[column]]) & primer.df[[column]] != ""
+        !is.na(primer.df[[column]]) & primer.df[[column]] != "" & !partner
     }
     pairs <- which(has("Forward") & has("Reverse"))
     result[pairs, ] <- fw[pairs, , drop = FALSE] & rev[pairs, , drop = FALSE]
@@ -333,6 +340,8 @@ evaluation_cover <- function(ev, primer.df, template.df) {
 # Why a template is not covered, the first of these that applies.
 uncovered_reasons <- function(events, primer.df, template.df, cover) {
     templates <- template.df$ID
+    events <- events[!events$primer %in% primer.df$ID[is_partner(primer.df)], ,
+        drop = FALSE]
     reason <- rep.int("no site within the allowed mismatches",
         length(templates))
     # from the weakest to the strongest explanation
@@ -387,7 +396,8 @@ uncovered_reasons <- function(events, primer.df, template.df, cover) {
 #' allowed length that the sites of the forward and the reverse primers give,
 #' and \code{reason}), \code{primers} (\code{primer}, \code{direction},
 #' \code{covered}, the number of templates that the primer covers (that it
-#' helps to amplify: with primers of both directions it needs a partner on the
+#' helps to amplify: with primers of both directions it needs a primer of the
+#' other direction on the
 #' template that gives an amplicon of an allowed length), \code{coverage},
 #' \code{unique}, the number of templates that the set no longer covers without
 #' this primer, \code{off_target}, the number of sites outside the
@@ -459,9 +469,17 @@ result_tables <- function(primer.df, template.df, settings = NULL,
             stringsAsFactors = FALSE)
     }
     uncovered <- table(reason[!covered])
-    set <- list(coverage = mean(covered), primers = nrow(primer.df),
+    partner <- is_partner(primer.df)
+    set <- list(coverage = mean(covered), primers = sum(!partner),
         templates = n_templates, by_group = by_group,
         uncovered = uncovered, rules = attr(events, "rules"))
+    if (any(partner)) {
+        # listed on their own, not as primers without coverage
+        primers <- primers[!partner, ]
+        rownames(primers) <- NULL
+        set$partners <- partner_table(primer.df, events, settings)
+        set$partner_notes <- partner_melting_note(primer.df, settings)
+    }
     list(events = events, templates = templates, primers = primers, set = set)
 }
 

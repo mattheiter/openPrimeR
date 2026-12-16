@@ -35,6 +35,23 @@
 #' @param direction For a FASTA file whose primers all have the same direction:
 #' \code{"fw"} or \code{"rev"}. The names need no direction tags then.
 #' \code{NULL} (default) reads the directions from the names.
+#' @param partner Whether the primers of the file are partners: primers that are
+#' in the reaction but bind outside the templates, such as a reverse primer in
+#' the constant region (see the section on partner primers). \code{FALSE} by
+#' default; a CSV file can also name them in a column \code{Partner}.
+#' @section Partner primers:
+#' A partner is flagged by the column \code{Partner} (\code{TRUE}) of a
+#' \code{Primers} object. It is not evaluated for coverage, and a design never
+#' selects, replaces, merges or drops it. It counts for cross dimers,
+#' self dimers, hairpins and for binding in the templates, which is reported as
+#' off target. Every coverage assumes that the partners bind: openPrimeR does
+#' not check this, since their target is not in the templates. To check it,
+#' append the region to the templates and give the primer without the flag. The
+#' melting temperature of a partner does not influence a design; a warning says
+#' if it differs from that of the set by more than the settings allow within a
+#' set (\code{melting_temp_diff}). Add partners to a set with \code{rbind()},
+#' or give them to \code{\link{design_primers}} as \code{partners}. A CSV
+#' file keeps the flag; a FASTA file does not.
 #' @rdname read_primers
 #' @name read_primers
 #' @aliases read_primers
@@ -101,8 +118,12 @@ read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
                          merge.ambig = c("none", "merge", "unmerge"),
                          max.degen = 16, template.df = NULL,
                          adapter.action = c("warn", "rm"), sample.name = NULL,
-                         updateProgress = NULL, direction = NULL) {
+                         updateProgress = NULL, direction = NULL,
+                         partner = FALSE) {
     deprecate_progress(updateProgress)
+    if (!isTRUE(partner) && !isFALSE(partner)) {
+        stop("'partner' must be TRUE or FALSE.", call. = FALSE)
+    }
     # the default tags also accept the common ones; given tags are taken as given
     common.tags <- missing(fw.id) && missing(rev.id)
     if (!is.null(direction)) {
@@ -133,6 +154,9 @@ read_primers <- function(fname, fw.id = "_fw", rev.id = "_rev",
             updateProgress = updateProgress, direction = direction,
             common.tags = common.tags
         )
+    }
+    if (partner) {
+        primers <- flag_partners(primers)
     }
     return(primers)
 }

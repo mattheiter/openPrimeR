@@ -27,6 +27,7 @@ update_template_cvg <- function(template.df, primer.df,
     if (!is(template.df, "Templates")) {
         stop("Please provide a valid template data frame.")
     }
+    primer.df <- without_partners(primer.df)
     # check whether primers and templates correspond to one another
     if (!check_correspondence(primer.df, template.df)) {
         msg <- paste(

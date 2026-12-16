@@ -51,8 +51,9 @@ template: \code{primer}, \code{template}, \code{direction}, \code{start},
 and the \code{reason} why it is not covered.}
 \item{\code{primer_coverage}}{One row per primer: \code{n_covered} (the
 templates it helps to amplify; with primers of both directions this needs a
-partner giving an amplicon of an allowed length, and binding alone is in
-\code{binding_events}), \code{n_unique} (the templates that the set loses
+primer of the other direction giving an amplicon of an allowed length, and
+binding alone is in \code{binding_events}; partner primers, see
+\code{\link{read_primers}}, are not listed), \code{n_unique} (the templates that the set loses
 without the primer), \code{coverage} (ratio from 0 to 1),
 \code{n_off_target},
 \code{mean_mismatches} and whether the primer \code{passed} all constraints.}

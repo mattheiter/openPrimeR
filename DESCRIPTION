@@ -111,6 +111,7 @@ Collate:
     'initialize_primers.R'
     'off_target.R'
     'optimization_algo.R'
+    'partners.R'
     'penalty.R'
     'plots_common.R'
     'plots_comparison.R'

@@ -1,3 +1,20 @@
+## Version 1.99.4
+- Partner primers: a primer that is in the reaction but binds outside the templates, such as a reverse primer in the
+  constant region, can be flagged (`read_primers(partner = TRUE)`, or a column `Partner` of a primer table or CSV file)
+  and added to a set with `rbind()`. It is not evaluated for coverage and does not make the set one of both directions,
+  so a forward set with a reverse partner keeps its coverage (before, it was reported with 0%). Its cross dimers, self
+  dimers and hairpins are computed, a binding site in the templates is reported as off target, and a warning says if its
+  melting temperature does not fit the set. The coverage is reported with the assumption that the partners bind.
+- Design for partner primers: `design_primers(partners = )` replaces primers that form a strong cross dimer or an
+  unintended product with a partner, where the coverage can be kept. The partners are never changed, their properties
+  and melting temperature do not limit the design, and `max.primers` counts the designed primers only. The result holds
+  the whole reaction. `design_wizard()` asks for a file of partner primers if one direction is designed.
+- The shipped OAS human IGHV set was designed again with the three JH primers of the EuroClonality-NGS assay as
+  partners (`OAS_human_IGHV_partners.fasta`); it has the same 49 forward primers and the same coverage. The vignettes
+  on antibody genes and on the T cell receptor beta chain use a partner from the constant region, with its source, in
+  place of the remark that the reverse primer is not part of the templates. The design of all 19,464 OAS templates
+  takes about 85 minutes (before 28), because of the stricter ΔG gate; the partners add no time.
+
 ## Version 1.99.3
 - Own help pages: `?design_primers`, `?check_constraints`, `?read_templates`, `?read_primers`, `?assign_binding_regions`,
   `?create_report` and each plot function (`?plot_template_cvg`, `?plot_constraint`, `?plot_constraint_fulfillment`,

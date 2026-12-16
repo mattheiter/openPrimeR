@@ -9,7 +9,7 @@ test_that("the wizard writes files and a script that repeats the run", {
     use_ippolito()
     sub <- template.df[1:30, ]
     folder <- tempfile("wizard")
-    answers <- c("fw", "keep", "no", "3", "1", "", "100", folder, "yes")
+    answers <- c("fw", "keep", "no", "3", "1", "", "100", "", folder, "yes")
     run <- function() design_wizard(sub, answers = answers)
     made <- suppressMessages(suppressWarnings(run()))
     expect_true(all(file.exists(made$files)))
@@ -42,7 +42,7 @@ test_that("the script is valid R for paths with backslashes", {
 test_that("nothing is written without a confirmation", {
     use_ippolito()
     folder <- tempfile("wizard")
-    answers <- c("fw", "keep", "yes", "", "", "", "", folder, "no")
+    answers <- c("fw", "keep", "yes", "", "", "", "", "", folder, "no")
     sub <- template.df[1:20, ]
     run <- function() design_wizard(sub, answers = answers, estimate = FALSE)
     out <- suppressMessages(suppressWarnings(run()))
@@ -54,7 +54,8 @@ test_that("an interval, a motif and a suggestion define the regions", {
     use_ippolito()
     sub <- template.df[1:20, ]
     asked <- function(extra) {
-        answers <- c("fw", extra, "yes", "", "", "", "", tempfile("w"), "yes")
+        answers <- c("fw", extra, "yes", "", "", "", "", "", tempfile("w"),
+            "yes")
         run <- function() {
             design_wizard(sub, answers = answers, estimate = FALSE)
         }
@@ -132,7 +133,7 @@ test_that("templates without regions are designed as a whole gene", {
     use_ippolito()
     sub <- openPrimeR:::clear_regions(template.df[1:20, ], c("fw", "rev"))
     # the default region (gene) is expressed, so that is not asked
-    answers <- c("fw", "", "", "", "", "", tempfile("w"), "yes")
+    answers <- c("fw", "", "", "", "", "", "", tempfile("w"), "yes")
     made <- suppressMessages(suppressWarnings(
         design_wizard(sub, answers = answers, estimate = FALSE)))
     expect_true(all(made$templates$Anchored_fw))
@@ -144,13 +145,52 @@ test_that("the required coverage is asked in percent", {
     use_ippolito()
     sub <- template.df[1:20, ]
     folder <- tempfile("w")
-    answers <- c("fw", "keep", "yes", "", "", "", "90", folder, "yes")
+    answers <- c("fw", "keep", "yes", "", "", "", "90", "", folder, "yes")
     made <- suppressMessages(suppressWarnings(
         design_wizard(sub, answers = answers, estimate = FALSE)))
     expect_match(made$call, "required.cvg = 0.9,", fixed = TRUE)
     answers[7] <- "250"
-    answers[8] <- tempfile("w")
+    answers[9] <- tempfile("w")
     made <- suppressMessages(suppressWarnings(
         design_wizard(sub, answers = answers, estimate = FALSE)))
     expect_match(made$call, "required.cvg = 1,", fixed = TRUE)
+})
+
+test_that("the wizard takes the partner primers of a one-direction design", {
+    use_ippolito()
+    sub <- template.df[1:20, ]
+    fasta <- tempfile(fileext = ".fasta")
+    writeLines(c(">Cm", "ATGGAGTCGGGAAGGAAGTC"), fasta)
+    folder <- tempfile("w")
+    answers <- c("fw", "keep", "yes", "", "", "", "", fasta, folder, "yes")
+    run <- function(answers) {
+        design_wizard(sub, answers = answers, estimate = FALSE)
+    }
+    made <- suppressMessages(suppressWarnings(run(answers)))
+    expect_match(made$call, "partners = partners", fixed = TRUE)
+    partners <- readRDS(made$files[["partners"]])
+    expect_equal(as.character(partners$ID), "Cm_rev")
+    expect_true(all(partners$Partner))
+    script <- readLines(made$files[["script"]])
+    expect_true(any(grepl("partners <- readRDS(", script, fixed = TRUE)))
+    # a mistyped name must not give a design without the partner
+    answers[8] <- tempfile("missing")
+    expect_error(suppressMessages(suppressWarnings(run(answers))),
+        "There is no such file")
+    # an empty answer of a user ends the question
+    typed <- c("fw", "keep", "yes", "", "", "", "", "", tempfile("w"), "no")
+    asked <- 0
+    testthat::local_mocked_bindings(
+        interactive = function() TRUE,
+        readline = function(prompt) {
+            asked <<- asked + 1
+            if (asked > length(typed)) stop("stop here")
+            typed[asked]
+        },
+        .package = "base"
+    )
+    out <- suppressMessages(suppressWarnings(
+        design_wizard(sub, estimate = FALSE)))
+    expect_null(out)
+    expect_equal(asked, length(typed))
 })

@@ -27,7 +27,7 @@ knitr::opts_chunk$set(message = FALSE, warning = FALSE, echo = FALSE,
     results = "asis")
 old.theme <- ggplot2::theme_get()
 ggplot2::theme_set(ggplot2::theme_grey(base_size = 11))
-primers <- params$primers
+primers <- openPrimeR:::without_partners(params$primers)
 templates <- params$templates
 html_table <- openPrimeR:::report_table
 show <- openPrimeR:::report_show_plot
@@ -39,6 +39,7 @@ show <- openPrimeR:::report_show_plot
 ```{r summary}
 facts <- openPrimeR:::report_facts(primers, templates)
 cat(openPrimeR:::report_facts_html(facts))
+cat(openPrimeR:::report_partners_html(params$primers))
 ```
 
 # Primers

@@ -366,8 +366,10 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     if (!is(template.df, "Templates")) {
         stop("Please input a valid 'Templates' object for 'template.df'.")
     }
+    check_partner_ids(primer.df)
     template.df <- evaluation_regions(template.df, primer.df)
-    mode.directionality <- get_analysis_mode(primer.df)
+    # the properties are those of all primers, partners included
+    mode.directionality <- sequence_mode(primer.df)
     # only allow active.constraints for which a setting exists
     ok.constraints <- active.constraints %in% names(constraints(settings))
     bad.constraints <- which(!ok.constraints)
@@ -411,6 +413,18 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     constraint.pass <- rep(TRUE, nrow(constraint.df))
     constraint.pass[not.fulfilled.idx] <- FALSE
     constraint.df$constraints_passed <- constraint.pass
+    partner <- is_partner(constraint.df)
+    if (any(partner)) {
+        # a partner has no coverage, and nothing that follows from it
+        for (column in intersect(c("primer_coverage", "Coverage_Ratio",
+                "mean_annealing_DeltaG", "EVAL_primer_coverage"),
+                colnames(constraint.df))) {
+            constraint.df[partner, column] <- NA
+        }
+        for (note in partner_melting_note(constraint.df, settings)) {
+            warning(note, call. = FALSE)
+        }
+    }
     if (isTRUE(v1.columns)) {
         deprecate_v2("The argument 'v1.columns'",
             "Read the binding sites with binding_events() and v1_columns().")
@@ -424,6 +438,24 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     note_no_coverage(constraint.df, template.df)
     constraint.df <- strip_internal_columns(constraint.df, v1.columns)
     return(constraint.df)
+}
+
+# partners are told apart from the primers of the set by their names
+check_partner_ids <- function(primers) {
+    partner <- is_partner(primers)
+    if (!any(partner)) {
+        return(invisible(NULL))
+    }
+    if (all(partner)) {
+        stop_only_partners()
+    }
+    clash <- intersect(as.character(primers$ID)[partner],
+        as.character(primers$ID)[!partner])
+    if (length(clash) > 0) {
+        stop("A partner has the name of a primer of the set: ",
+            paste(clash, collapse = ", "), ".", call. = FALSE)
+    }
+    invisible(NULL)
 }
 
 # Tells why a set that covers nothing may do so: coverage counts the sites

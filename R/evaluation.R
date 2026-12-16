@@ -61,6 +61,10 @@ constraint_table <- function(primer.df, settings) {
     }
     table <- do.call(rbind, rows)
     rownames(table) <- NULL
+    if (has_partners(primer.df)) {
+        table$partner <- as.character(table$primer) %in%
+            as.character(primer.df$ID)[is_partner(primer.df)]
+    }
     table
 }
 
@@ -176,7 +180,8 @@ primers_match <- function(primers, state) {
     same <- function(column) {
         identical(as.character(primers[[column]]), as.character(kept[[column]]))
     }
-    all(vapply(c("ID", "Forward", "Reverse"), same, logical(1)))
+    all(vapply(c("ID", "Forward", "Reverse"), same, logical(1))) &&
+        identical(is_partner(primers), is_partner(kept))
 }
 
 # The evaluation of a part of an evaluated set, or of a combination of
@@ -239,7 +244,9 @@ build_evaluation <- function(primer.df, template.df, settings) {
     tables <- result_tables(primer.df, template.df, settings)
     tables$primers$passed <- NA
     if ("constraints_passed" %in% colnames(primer.df)) {
-        tables$primers$passed <- as.logical(primer.df$constraints_passed)
+        row <- match(as.character(tables$primers$primer),
+            as.character(primer.df$ID))
+        tables$primers$passed <- as.logical(primer.df$constraints_passed)[row]
     }
     parts <- list(events = tables$events, templates = tables$templates,
         primers = tables$primers,
@@ -310,8 +317,9 @@ evaluate_set <- function(primer.df, template.df = NULL, settings = NULL, ...,
 #' and the \code{reason} why it is not covered.}
 #' \item{\code{primer_coverage}}{One row per primer: \code{n_covered} (the
 #' templates it helps to amplify; with primers of both directions this needs a
-#' partner giving an amplicon of an allowed length, and binding alone is in
-#' \code{binding_events}), \code{n_unique} (the templates that the set loses
+#' primer of the other direction giving an amplicon of an allowed length, and
+#' binding alone is in \code{binding_events}; partner primers, see
+#' \code{\link{read_primers}}, are not listed), \code{n_unique} (the templates that the set loses
 #' without the primer), \code{coverage} (ratio from 0 to 1),
 #' \code{n_off_target},
 #' \code{mean_mismatches} and whether the primer \code{passed} all constraints.}

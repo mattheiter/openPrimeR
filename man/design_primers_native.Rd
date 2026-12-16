@@ -16,7 +16,8 @@ design_primers_native(
   max.primers = 0,
   cluster.mismatches = 2,
   options = design_options(),
-  progress = NULL
+  progress = NULL,
+  partners = NULL
 )
 }
 \arguments{
