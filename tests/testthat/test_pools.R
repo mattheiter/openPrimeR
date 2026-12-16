@@ -206,3 +206,85 @@ test_that("the limit of a reaction is checked and in the shipped settings", {
     conOptions(settings)$max_primers_per_reaction <- 0
     expect_error(openPrimeR:::design_options(settings), "at least 1")
 })
+
+# Ippolito primers divided into pools, as a design divides them
+divided <- function(env = parent.frame()) {
+    use_ippolito(env)
+    env$checked <- quiet_pools(env$primer.df, env$template.df, env$settings,
+        NULL)
+    env$found <- suppressMessages(suppressWarnings(openPrimeR:::pools_of_set(
+        env$checked, env$template.df, env$settings, 3L)))
+    env$with_pools <- env$checked
+    attr(env$with_pools, "pools") <- env$found
+}
+
+test_that("the choices are the full set, the pools and a smaller set", {
+    divided()
+    options <- found$options
+    expect_identical(options$option,
+        c("Full set", "Pools", "Best smaller set"))
+    expect_identical(options$tubes, c(1L, nrow(found$pools), 1L))
+    expect_identical(options$primers[3], "3")
+    expect_equal(options$coverage[2], options$coverage[1])
+    expect_lte(options$coverage[3], options$coverage[1])
+    # as the best subset of the package
+    best <- openPrimeR:::without_deprecation(
+        subset_primer_set(checked, template.df))[[3]]
+    expect_equal(options$coverage[3], attr(best, "coverage"))
+    expect_identical(pool_summary(with_pools), found)
+    expect_error(pool_summary(with_pools[1:2, ]), "No pools")
+})
+
+test_that("the order table lists each oligo once and each tube", {
+    divided()
+    file <- tempfile(fileext = ".csv")
+    expect_message(write_primers(with_pools, file, compact = TRUE), "tube")
+    table <- utils::read.csv(file)
+    expect_identical(nrow(table), nrow(with_pools))
+    tubes <- utils::read.csv(sub("\\.csv$", "_tubes.csv", file))
+    expect_identical(nrow(tubes), sum(found$pools$primers))
+    expect_identical(sort(unique(tubes$Pool)),
+        seq_len(nrow(found$pools)))
+    write_primers(checked, file, compact = TRUE)
+    expect_null(utils::read.csv(file)$Pools)
+})
+
+test_that("the report has the sections of the pools only with pools", {
+    divided()
+    expect_identical(openPrimeR:::report_options_html(checked), "")
+    expect_identical(openPrimeR:::report_pool_list_html(checked), "")
+    expect_match(openPrimeR:::report_options_html(with_pools),
+        "Best smaller set")
+    expect_match(openPrimeR:::report_pool_list_html(with_pools), "Pool 1")
+    expect_match(openPrimeR:::report_pool_grid_html(with_pools), "IGHV")
+    table <- openPrimeR:::view_primers_report(checked, template.df,
+        set = with_pools)
+    # a primer that no pool needs has none
+    expect_identical(sum(table$Pools != ""),
+        length(unique(found$primers$primer)))
+    expect_null(openPrimeR:::view_primers_report(checked, template.df)$Pools)
+})
+
+test_that("a design above the limit has pools and says so in its summary", {
+    use_ippolito()
+    conOptions(settings)$max_primers_per_reaction <- 3
+    result <- suppressMessages(suppressWarnings(
+        design_primers(template.df[1:40, ], "fw", settings)))
+    expect_gt(nrow(result$opti), 3)
+    expect_true(all(result$pools$pools$primers <= 3))
+    expect_identical(pool_summary(result), result$pools)
+    expect_identical(pool_summary(result$opti), result$pools)
+    expect_true(any(grepl("Pools .* of up to 3 primers",
+                design_summary(result, quiet = TRUE))))
+})
+
+test_that("a given set can be divided as a design divides it", {
+    divided()
+    conOptions(settings)$max_primers_per_reaction <- 3
+    checked <- quiet_pools(primer.df, template.df, settings, "auto")
+    expect_identical(pool_summary(checked)$primers, found$primers)
+    conOptions(settings)$max_primers_per_reaction <- 20
+    expect_message(small <- suppressWarnings(check_constraints(primer.df,
+                template.df, settings, pools = "auto")), "not divided")
+    expect_error(pool_summary(small), "No pools")
+})

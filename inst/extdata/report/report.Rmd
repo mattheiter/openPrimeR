@@ -41,12 +41,14 @@ facts <- openPrimeR:::report_facts(primers, templates)
 cat(openPrimeR:::report_facts_html(facts))
 cat(openPrimeR:::report_partners_html(params$primers))
 cat(openPrimeR:::report_tails_html(params$primers, params$settings))
+cat(openPrimeR:::report_options_html(params$primers))
 ```
 
 # Primers
 
 ```{r primer_table}
-out.df <- openPrimeR:::view_primers_report(primers, templates)
+out.df <- openPrimeR:::view_primers_report(primers, templates,
+    set = params$primers)
 cat(html_table(out.df, paste0("The primers, as a snapshot. ",
     "Ambiguous bases are in italics. <b>Amplification</b> is the share of ",
     "the templates that the primer amplifies",
@@ -55,6 +57,10 @@ cat(html_table(out.df, paste0("The primers, as a snapshot. ",
 ```
 
 # Amplification of the templates
+
+```{r pool_grid}
+cat(openPrimeR:::report_pool_grid_html(params$primers))
+```
 
 ```{r template_coverage_plot, fig.height = 4.5}
 show(suppressWarnings(openPrimeR::plot_template_cvg(primers, templates)))
@@ -80,6 +86,10 @@ show(openPrimeR::plot_constraint_fulfillment(primers, params$settings))
 
 ```{r plot_constraint_values, fig.height = 6}
 show(openPrimeR::plot_constraint(primers, params$settings))
+```
+
+```{r pool_list}
+cat(openPrimeR:::report_pool_list_html(params$primers))
 ```
 
 ```{r child = 'parameters.Rmd'}

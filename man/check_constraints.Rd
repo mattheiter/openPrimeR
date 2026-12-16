@@ -68,7 +68,9 @@ keep the columns, because their evaluation is not built.}
 are mixed in one reaction each. Either a data frame with the columns
 \code{pool} and \code{primer} (the ID; a primer can be in several pools),
 or a named list of \code{Primers} objects, one per pool, in which case
-\code{primer.df} can be left out. Read the result with
+\code{primer.df} can be left out; or \code{"auto"} to divide a set of more
+than \code{max_primers_per_reaction} primers into pools as
+\code{\link{design_primers}} does. Read the result with
 \code{\link{pool_summary}}.}
 }
 \description{

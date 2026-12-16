@@ -357,6 +357,7 @@ pools_of_set <- function(primers, templates, settings,
         return(NULL)
     }
     parts <- score_parts(primers, templates, settings)
+    parts$options$max.per.reaction <- max.per.reaction
     table <- assign_pools(parts, max.per.reaction)
     if (is.null(table)) {
         return(NULL)

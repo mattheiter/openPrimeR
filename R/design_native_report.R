@@ -662,6 +662,7 @@ summary_sections <- function(result) {
         ),
         primers = primers, unique = unique, timeout = report$timeout,
         partners = report$partners, tails = report$tails,
+        pools = result$pools,
         quality = list(
             perfect = binding$perfect, median_energy = binding$median_energy,
             energy_range = binding$energy_range,
@@ -746,6 +747,9 @@ summary_lines <- function(sections) {
     }
     if (!is.null(sections$tails)) {
         add(row("5' tails", sections$tails))
+    }
+    if (!is.null(sections$pools)) {
+        add(row("Pools", pools_line(sections$pools)))
     }
     windows <- vapply(c("fw", "rev"), function(direction) {
         w <- sections$primers[[direction]]$window
@@ -1284,6 +1288,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             call. = FALSE)
         if (!is.null(pools)) {
             report_pools(pools, length(unique(template.df$Group)) > 1)
+            # for the report and the order table
+            attr(opti, "pools") <- pools
         }
     }
     if (length(steps$skipped()) > 0) {
@@ -1315,6 +1321,13 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     )
     result$pools <- pools
     result
+}
+
+# the pools in one line of the summary
+pools_line <- function(pools) {
+    sprintf("%d of up to %d primers, mean score %.0f (%.0f to %.0f), see x$pools",
+        nrow(pools$pools), pools$limit, pools$score[["mean"]],
+        pools$score[["min"]], pools$score[["max"]])
 }
 
 # the warning about a set that is too large for one reaction

@@ -322,7 +322,9 @@ update.constraint.values <- function(constraint.df, constraint.values) {
 #' are mixed in one reaction each. Either a data frame with the columns
 #' \code{pool} and \code{primer} (the ID; a primer can be in several pools),
 #' or a named list of \code{Primers} objects, one per pool, in which case
-#' \code{primer.df} can be left out. Read the result with
+#' \code{primer.df} can be left out; or \code{"auto"} to divide a set of more
+#' than \code{max_primers_per_reaction} primers into pools as
+#' \code{\link{design_primers}} does. Read the result with
 #' \code{\link{pool_summary}}.
 #' @rdname check_constraints
 #' @name check_constraints
@@ -386,7 +388,9 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
         stop("Please input a valid 'Templates' object for 'template.df'.")
     }
     check_partner_ids(primer.df)
-    if (!is.null(pools)) {
+    # "auto" divides the set as design_primers() does
+    divide <- identical(pools, "auto")
+    if (!is.null(pools) && !divide) {
         pools <- check_pools(pools, primer.df)
     }
     # primers that were entered with their tail keep their binding part
@@ -472,6 +476,13 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
     if (isTRUE(score)) {
         attr(constraint.df, "score") <- set_score(constraint.df, template.df,
             settings, parts = shared)
+    }
+    if (divide) {
+        pools <- assign_pools(shared, shared$options$max.per.reaction)
+        if (is.null(pools)) {
+            say("The set was not divided: it fits into one reaction of at ",
+                "most ", shared$options$max.per.reaction, " primers.")
+        }
     }
     if (!is.null(pools)) {
         attr(constraint.df, "pools") <- evaluate_pools(shared, pools)

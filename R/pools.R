@@ -5,6 +5,21 @@
 # A pool table has the columns `pool` and `primer` (ID); a primer may be in
 # several pools. Partner primers are in every pool.
 
+# the primers that pools were made for, to tell whether they still are these
+set_key <- function(primers) {
+    sort(paste(as.character(primers$ID), primers$Forward, primers$Reverse))
+}
+
+# The pools of primers, or NULL: without any, or if primers were removed,
+# added or changed since they were evaluated (a subset keeps the attribute).
+current_pools <- function(primers) {
+    found <- attr(primers, "pools")
+    if (is.null(found) || !identical(found$set, set_key(primers))) {
+        return(NULL)
+    }
+    found
+}
+
 # whether pools are given as one set of primers per pool
 is_pool_list <- function(pools) {
     is.list(pools) && !is.data.frame(pools)
@@ -195,6 +210,12 @@ evaluate_pools <- function(parts, pools) {
             score = score$score, stringsAsFactors = FALSE)
     }))
     if (identical(parts$mode, "both")) {
+        widths <- vapply(results, function(x) pool_amplicons(parts, x),
+            numeric(2))
+        table$amplicon_low <- widths[1, ]
+        table$amplicon_high <- widths[2, ]
+    }
+    if (identical(parts$mode, "both")) {
         one <- table$pool[table$forward == 0 | table$reverse == 0]
         for (pool in one) {
             partners <- primers[rows[[pool]], ]
@@ -226,8 +247,108 @@ evaluate_pools <- function(parts, pools) {
             stringsAsFactors = FALSE),
         coverage = mean(any.pool),
         score = c(mean = mean(table$score), min = min(table$score),
-            max = max(table$score))
+            max = max(table$score)),
+        limit = parts$options$max.per.reaction,
+        set = set_key(primers),
+        options = pool_options(parts, table, any.pool)
     ), class = "PoolSummary")
+}
+
+# the shortest and longest of the amplicons of a pool (NA without any)
+pool_amplicons <- function(parts, results) {
+    events <- parts$events[parts$events$primer %in% results$primers$ID, ,
+        drop = FALSE]
+    width <- attr(covering_matrix(events, results$primers, parts$templates,
+            parts$options$amplicon, parts$mode), "width")
+    width <- width[!is.na(width)]
+    if (length(width) == 0) c(NA_real_, NA_real_) else range(width)
+}
+
+# The primers (rows) of the best set of at most `limit` primers, partners
+# included, or NULL if there is none: of one direction the best subset, of both
+# a greedy choice of pairs that is then improved by exchanges.
+best_within <- function(parts, limit) {
+    partner <- which(is_partner(parts$primers))
+    room <- limit - length(partner)
+    found <- pool_units(parts)
+    if (room < 1 || length(found$weight) == 0) {
+        return(NULL)
+    }
+    if (!identical(parts$mode, "both")) {
+        columns <- unlist(found$units)
+        covers <- t(found$cover[, rep(seq_along(found$weight), found$weight),
+                drop = FALSE])
+        if (length(columns) > room) {
+            subsets <- best_column_subsets(covers)
+            columns <- columns[subsets$index[[which(subsets$size == room)]]]
+        }
+        return(sort(c(columns, partner)))
+    }
+    chosen <- integer(0)
+    value <- function(primers) sum(found$weight[pool_cover(found, primers)])
+    repeat {
+        now <- value(chosen)
+        add <- lapply(found$units, setdiff, chosen)
+        fits <- which(lengths(add) > 0 & lengths(add) <= room - length(chosen))
+        gain <- vapply(fits, function(i) {
+            (value(c(chosen, add[[i]])) - now) / length(add[[i]])
+        }, numeric(1))
+        if (length(fits) == 0 || max(gain) <= 0) {
+            break
+        }
+        chosen <- c(chosen, add[[fits[which.max(gain)]]])
+    }
+    # exchanges of one primer for another, a few rounds
+    for (round in seq_len(10)) {
+        others <- setdiff(unique(unlist(found$units)), chosen)
+        best <- value(chosen)
+        swap <- NULL
+        for (i in chosen) {
+            for (j in others) {
+                trial <- c(setdiff(chosen, i), j)
+                if (value(trial) > best) {
+                    best <- value(trial)
+                    swap <- trial
+                }
+            }
+        }
+        if (is.null(swap)) {
+            break
+        }
+        chosen <- swap
+    }
+    if (length(chosen) == 0) NULL else sort(c(chosen, partner))
+}
+
+# The choices that a set above the limit leaves: all primers in one tube, the
+# pools, or the best smaller set in one tube.
+pool_options <- function(parts, table, any.pool) {
+    one <- function(name, rows) {
+        results <- part_results(parts, rows)
+        data.frame(option = name, tubes = 1L,
+            primers = as.character(length(rows)),
+            coverage = mean(results$binding$covered),
+            worst_dimer = smallest_or_na(results$dimers$energy),
+            score = format(round(part_score(parts, results)$score, 1)),
+            stringsAsFactors = FALSE)
+    }
+    all <- one("Full set", seq_len(nrow(parts$primers)))
+    pools <- data.frame(option = "Pools", tubes = nrow(table),
+        primers = paste(table$primers, collapse = ", "),
+        coverage = mean(any.pool),
+        worst_dimer = smallest_or_na(table$worst_dimer),
+        score = sprintf("%.1f (%.1f to %.1f)", mean(table$score),
+            min(table$score), max(table$score)),
+        stringsAsFactors = FALSE)
+    out <- rbind(all, pools)
+    limit <- parts$options$max.per.reaction
+    if (nrow(parts$primers) > limit) {
+        rows <- best_within(parts, limit)
+        if (!is.null(rows)) {
+            out <- rbind(out, one("Best smaller set", rows))
+        }
+    }
+    out
 }
 
 smallest_or_na <- function(x) {
@@ -258,7 +379,10 @@ smallest_or_na <- function(x) {
 #' pairs below the cutoff, melting temperatures, off-target sites, score);
 #' \code{primers}, the pool table; \code{templates}, one row per template with
 #' the \code{pools} that amplify it and why none does; the \code{coverage} of
-#' all pools together; and the mean, lowest and highest \code{score}.
+#' all pools together; the mean, lowest and highest \code{score}; the
+#' \code{limit} of primers in a reaction; and \code{options}, the choices: the
+#' full set in one tube, the pools and, for a set above the limit, the best
+#' smaller set within it.
 #' @export
 #' @examples
 #' data(Ippolito)
@@ -268,7 +392,7 @@ smallest_or_na <- function(x) {
 #'     pools = pools)
 #' pool_summary(checked)
 pool_summary <- function(x) {
-    found <- if (inherits(x, "DesignResult")) x$pools else attr(x, "pools")
+    found <- if (inherits(x, "DesignResult")) x$pools else current_pools(x)
     if (is.null(found)) {
         stop("No pools were evaluated. Run check_constraints() with 'pools'; ",
             "subsetting or combining primers removes them.", call. = FALSE)

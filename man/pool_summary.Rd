@@ -18,7 +18,10 @@ A list of class \code{PoolSummary}: \code{pools}, one row per pool
 pairs below the cutoff, melting temperatures, off-target sites, score);
 \code{primers}, the pool table; \code{templates}, one row per template with
 the \code{pools} that amplify it and why none does; the \code{coverage} of
-all pools together; and the mean, lowest and highest \code{score}.
+all pools together; the mean, lowest and highest \code{score}; the
+\code{limit} of primers in a reaction; and \code{options}, the choices: the
+full set in one tube, the pools and, for a set above the limit, the best
+smaller set within it.
 }
 \description{
 A pool is the primers mixed in one reaction. Pools complement each other: a
@@ -30,8 +33,9 @@ in every pool.
 \details{
 Each pool has a score as a whole set has one. Its coverage is that of its
 own template groups (the groups of which it amplifies the most templates, and
-the groups that no pool amplifies); without groups, it is the coverage of all
-pools together.
+the groups that no pool amplifies; a pool that has the most of no group is
+judged on those that it amplifies at all); without groups, it is the
+coverage of all pools together.
 }
 \examples{
 data(Ippolito)
