@@ -5,8 +5,10 @@
   small as it at the same coverage; the lower bound that the summary reports may be weaker, and a set that ends below 50
   primers may differ. Coverage search, greedy selection, mismatch texts, the template checks and the division into
   pools are faster too.
-- Designs with many primers no longer spend most of their time on the division into pools, which gives the same pools
-  2 to 5 times faster (1,000 germline templates, 211 rows of pools: 133 s on one core).
+- The division of a primer set into pools is done in the C++ core and is much faster (1,000 germline templates with 211
+  primers: 133 s before, 1 s now; 2,000 templates with 385 primers: 6 s). It stops at the timeout of a design and keeps
+  the best pools found so far, with a warning. The pools can differ from those of earlier versions; they meet the same
+  rules (fewest pools, fewest primers, dimers apart, few templates in several pools, weak dimers).
 - Scores: the off-target sites of partner primers no longer lower the score (they are still reported), as partners
   already did not count for the other primer penalties. A pool of a template group that is divided between pools is
   scored on what these pools amplify together, not on its part alone.

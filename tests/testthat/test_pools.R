@@ -339,22 +339,54 @@ test_that("pools can be read from several files", {
     expect_false(anyDuplicated(as.character(checked$ID)) > 0)
 })
 
-test_that("the costs that the improvement keeps are those of its pools", {
-    # twelve primers, each a block, in three pools; some pairs form dimers
-    set.seed(3)
+# twelve single primers, each a block, and some dimers
+toy_instance <- function(seed = 3) {
+    set.seed(seed)
     found <- toy_units(as.list(1:12), lapply(1:30, function(i) sample(12, 3)))
     energy <- matrix(0, 12, 12)
     energy[upper.tri(energy)] <- sample(c(0, -5, -12), 66, replace = TRUE,
         prob = c(0.6, 0.3, 0.1))
-    energy <- energy + t(energy)
-    blocks <- as.list(1:12)
-    at <- rep(1:3, 4)
-    better <- openPrimeR:::improve_pools(blocks, at, 3L, 5L, found, energy, -11)
-    pools <- openPrimeR:::pool_primers(blocks, better$at, 3L)
-    expect_equal(better$cost,
-        openPrimeR:::pool_cost(pools, found, energy, -11))
-    before <- openPrimeR:::pool_cost(
-        openPrimeR:::pool_primers(blocks, at, 3L), found, energy, -11)
-    expect_true(openPrimeR:::cost_less(better$cost, before))
+    list(found = found, energy = energy + t(energy), blocks = as.list(1:12))
+}
+
+test_that("the core counts the costs of pools as the reference does", {
+    toy <- toy_instance()
+    for (seed in 1:5) {
+        set.seed(seed)
+        at <- sample(3, 12, replace = TRUE)
+        pools <- openPrimeR:::pool_primers(toy$blocks, at, 3L)
+        expect_equal(
+            openPrimeR:::rcpp_pool_costs(toy$blocks,
+                as.integer(toy$found$first), as.integer(toy$found$second),
+                toy$found$cover, as.numeric(toy$found$weight), toy$energy, -11,
+                at, 3L),
+            ref_pool_cost(pools, toy$found, toy$energy, -11))
+    }
+})
+
+test_that("the core divides as well as the reference in pools and primers", {
+    for (seed in 1:3) {
+        toy <- toy_instance(seed)
+        mine <- openPrimeR:::divide_blocks(toy$blocks, 5L, toy$found,
+            toy$energy, -11, TRUE, 1L)
+        reference <- ref_divide_blocks(toy$blocks, 5L, toy$found, toy$energy,
+            -11, TRUE, 1L)
+        expect_true(all(lengths(mine) <= 5))
+        expect_identical(sort(unique(unlist(mine))), 1:12)
+        # the dimers and templates in several pools are searched, not exact
+        cost <- function(pools) {
+            ref_pool_cost(pools, toy$found, toy$energy, -11)
+        }
+        expect_equal(cost(mine)[1:2], cost(reference)[1:2])
+    }
+})
+
+test_that("a division that is out of time keeps its best pools and says so", {
+    toy <- toy_instance()
+    expect_warning(
+        pools <- openPrimeR:::divide_blocks(toy$blocks, 5L, toy$found,
+            toy$energy, -11, TRUE, 1L, timeout = 0),
+        "stopped at the timeout")
     expect_true(all(lengths(pools) <= 5))
+    expect_identical(sort(unique(unlist(pools))), 1:12)
 })

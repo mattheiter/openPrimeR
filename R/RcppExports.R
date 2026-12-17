@@ -77,6 +77,14 @@ rcpp_off_targets <- function(primers, reverse, strands, region_definition, max_m
     .Call(`_openPrimeR_rcpp_off_targets`, primers, reverse, strands, region_definition, max_mismatches, max_product_length, max_product_mismatches, max_sites, max_products, summarize, max_free_energy, stretch_3prime, concentrations, plus_state, plus_begin, plus_phase, minus_state, minus_begin, minus_phase, threads)
 }
 
+rcpp_divide_pools <- function(blocks, first, second, cover, weight, energy, cutoff, capacity, balance, seed, timeout) {
+    .Call(`_openPrimeR_rcpp_divide_pools`, blocks, first, second, cover, weight, energy, cutoff, capacity, balance, seed, timeout)
+}
+
+rcpp_pool_costs <- function(blocks, first, second, cover, weight, energy, cutoff, at, pools) {
+    .Call(`_openPrimeR_rcpp_pool_costs`, blocks, first, second, cover, weight, energy, cutoff, at, pools)
+}
+
 rcpp_store_new <- function(sequences) {
     .Call(`_openPrimeR_rcpp_store_new`, sequences)
 }

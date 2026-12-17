@@ -318,6 +318,44 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcpp_divide_pools
+Rcpp::List rcpp_divide_pools(const Rcpp::List& blocks, const Rcpp::IntegerVector& first, const Rcpp::IntegerVector& second, const Rcpp::LogicalMatrix& cover, const Rcpp::NumericVector& weight, const Rcpp::NumericMatrix& energy, double cutoff, int capacity, bool balance, int seed, double timeout);
+RcppExport SEXP _openPrimeR_rcpp_divide_pools(SEXP blocksSEXP, SEXP firstSEXP, SEXP secondSEXP, SEXP coverSEXP, SEXP weightSEXP, SEXP energySEXP, SEXP cutoffSEXP, SEXP capacitySEXP, SEXP balanceSEXP, SEXP seedSEXP, SEXP timeoutSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type blocks(blocksSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type first(firstSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type second(secondSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::LogicalMatrix& >::type cover(coverSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type weight(weightSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type energy(energySEXP);
+    Rcpp::traits::input_parameter< double >::type cutoff(cutoffSEXP);
+    Rcpp::traits::input_parameter< int >::type capacity(capacitySEXP);
+    Rcpp::traits::input_parameter< bool >::type balance(balanceSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< double >::type timeout(timeoutSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_divide_pools(blocks, first, second, cover, weight, energy, cutoff, capacity, balance, seed, timeout));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcpp_pool_costs
+Rcpp::NumericVector rcpp_pool_costs(const Rcpp::List& blocks, const Rcpp::IntegerVector& first, const Rcpp::IntegerVector& second, const Rcpp::LogicalMatrix& cover, const Rcpp::NumericVector& weight, const Rcpp::NumericMatrix& energy, double cutoff, const Rcpp::IntegerVector& at, int pools);
+RcppExport SEXP _openPrimeR_rcpp_pool_costs(SEXP blocksSEXP, SEXP firstSEXP, SEXP secondSEXP, SEXP coverSEXP, SEXP weightSEXP, SEXP energySEXP, SEXP cutoffSEXP, SEXP atSEXP, SEXP poolsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type blocks(blocksSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type first(firstSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type second(secondSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::LogicalMatrix& >::type cover(coverSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type weight(weightSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type energy(energySEXP);
+    Rcpp::traits::input_parameter< double >::type cutoff(cutoffSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type at(atSEXP);
+    Rcpp::traits::input_parameter< int >::type pools(poolsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcpp_pool_costs(blocks, first, second, cover, weight, energy, cutoff, at, pools));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rcpp_store_new
 SEXP rcpp_store_new(const Rcpp::CharacterVector& sequences);
 RcppExport SEXP _openPrimeR_rcpp_store_new(SEXP sequencesSEXP) {
@@ -498,6 +536,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_openPrimeR_rcpp_best_subsets", (DL_FUNC) &_openPrimeR_rcpp_best_subsets, 5},
     {"_openPrimeR_rcpp_prepare_strands", (DL_FUNC) &_openPrimeR_rcpp_prepare_strands, 6},
     {"_openPrimeR_rcpp_off_targets", (DL_FUNC) &_openPrimeR_rcpp_off_targets, 20},
+    {"_openPrimeR_rcpp_divide_pools", (DL_FUNC) &_openPrimeR_rcpp_divide_pools, 11},
+    {"_openPrimeR_rcpp_pool_costs", (DL_FUNC) &_openPrimeR_rcpp_pool_costs, 9},
     {"_openPrimeR_rcpp_store_new", (DL_FUNC) &_openPrimeR_rcpp_store_new, 1},
     {"_openPrimeR_rcpp_store_add", (DL_FUNC) &_openPrimeR_rcpp_store_add, 2},
     {"_openPrimeR_rcpp_store_values", (DL_FUNC) &_openPrimeR_rcpp_store_values, 7},
