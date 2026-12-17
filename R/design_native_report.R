@@ -909,6 +909,20 @@ design_report <- function(prep, found, template.df, window = NULL) {
     report
 }
 
+# what is said about a set that was selected with a lower weight of the binding
+# quality; `found$first_size` is NA if only the coverage was ever selected for
+large_set_note <- function(found, beta) {
+    note <- paste0("The set is large, so coverage counts more than binding ",
+        "strength (beta lowered from ", signif(beta, 3), " to ",
+        signif(found$beta, 3), "): ", length(found$set), " primers cover ",
+        sum(found$covered), " templates")
+    if (is.na(found$first_size)) {
+        return(paste0(note, "."))
+    }
+    paste0(note, ", instead of ", found$first_size, " primers covering ",
+        found$first_covered, ".")
+}
+
 #' Design of Primers on the Core
 #'
 #' @param template.df,mode.directionality,settings,required.cvg,timeout
@@ -1086,14 +1100,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
             steps$run("final selection", select(), explored[[direction]][[best]])
         }
         if (found$beta < options$beta) {
-            say(
-                "The set is large, so coverage counts more than binding ",
-                "strength (beta lowered from ", signif(options$beta, 3),
-                " to ", signif(found$beta, 3), "): ", length(found$set),
-                " primers cover ", sum(found$covered), " templates, instead ",
-                "of ", found$first_size, " primers covering ",
-                found$first_covered, "."
-            )
+            say(large_set_note(found, options$beta))
         }
         state$preps[[direction]] <- prep
         state$founds[[direction]] <- found

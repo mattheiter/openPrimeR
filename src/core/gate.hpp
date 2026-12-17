@@ -185,6 +185,8 @@ private:
     ThermoConditions conditions_;
     GateRules rules_;
     std::vector<double> cutoffs_; // of the primers
+    // of the primers: the positions that must match, as required_positions()
+    std::vector<std::uint64_t> required_;
     std::shared_ptr<EnergyCache> cache_;
     std::vector<Worker> workers_;
 };

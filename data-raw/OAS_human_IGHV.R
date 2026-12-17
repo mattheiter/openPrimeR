@@ -59,7 +59,7 @@ cat("coverage of the shipped primers:", coverage, "\n")
 stopifnot(coverage == 1)
 
 # the record of the design: how it was called, what it found
-log_lines <- readLines(file.path(work, "work", "design_p04.log"))
+log_lines <- readLines(file.path(work, "work", "design_p04_rerun.log"))
 seconds <- sub("design time ([0-9.]+) s", "\\1",
     grep("^design time", log_lines, value = TRUE))
 header <- paste("Design of primers for OAS_human_IGHV",
@@ -67,7 +67,7 @@ header <- paste("Design of primers for OAS_human_IGHV",
 window <- "(binding window: position 1 to the end of FR1 of each template)"
 machine <- paste0("Design time: ", seconds, " s (Intel Core i7-10510U, ",
     "4 cores, 16 GB; the design of ", format(Sys.Date()),
-    ", log design_p04.log)")
+    ", log design_p04_rerun.log)")
 record <- c(
     header,
     paste("Date:", format(Sys.Date())),

@@ -1,4 +1,12 @@
 ## Version 1.99.4
+- Large designs are faster (19,464 templates: about 6 instead of 26 minutes on 4 cores). From 5,000 templates on, the
+  selection starts on coverage alone; where that set has 40 primers or more, binding strength counts for little and it is
+  not selected with binding strength as well. Such a set is the same as before unless the old first selection was as
+  small as it at the same coverage; the lower bound that the summary reports may be weaker, and a set that ends below 50
+  primers may differ. Coverage search, greedy selection, mismatch texts, the template checks and the division into
+  pools are faster too.
+- Designs with many primers no longer spend most of their time on the division into pools, which gives the same pools
+  2 to 5 times faster (1,000 germline templates, 211 rows of pools: 133 s on one core).
 - Scores: the off-target sites of partner primers no longer lower the score (they are still reported), as partners
   already did not count for the other primer penalties. A pool of a template group that is divided between pools is
   scored on what these pools amplify together, not on its part alone.
@@ -59,7 +67,7 @@
   partners (`OAS_human_IGHV_partners.fasta`); it has the same 49 forward primers and the same coverage. The vignettes
   on antibody genes and on the T cell receptor beta chain use a partner from the constant region, with its source, in
   place of the remark that the reverse primer is not part of the templates. The design of all 19,464 OAS templates
-  takes about 85 minutes (before 28), because of the stricter ΔG gate; the partners add no time.
+  takes about 26 minutes on 4 cores.
 
 ## Version 1.99.3
 - Own help pages: `?design_primers`, `?check_constraints`, `?read_templates`, `?read_primers`, `?assign_binding_regions`,

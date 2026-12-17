@@ -48,7 +48,7 @@ primers that cover every template), \code{OAS_human_IGHV_partners.fasta}
 the design: read them with \code{partner = TRUE}) and
 \code{OAS_human_IGHV_design.txt}
 (how the design was called and what it found) are in the \code{showcase}
-folder; the design of all templates takes about 85 minutes on 4 cores, so
+folder; the design of all templates takes about 26 minutes on 4 cores, so
 design on a sample of the templates to try it.
 }
 \source{

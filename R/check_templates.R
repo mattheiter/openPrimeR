@@ -255,8 +255,10 @@ check_ends <- function(template.df, side, window, cutoff) {
     count <- min(500, nrow(letters))
     others <- unique(round(seq(1, nrow(letters), length.out = count)))
     best <- rep(0, nrow(letters))
+    # one column per template: comparing with a column needs no sweep()
+    columns <- t(letters)
     for (other in others) {
-        identity <- rowMeans(sweep(letters, 2, letters[other, ], "=="))
+        identity <- colMeans(columns == columns[, other])
         identity[other] <- 0
         best <- pmax(best, identity)
     }
