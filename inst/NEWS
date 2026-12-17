@@ -1,6 +1,6 @@
 ## Version 1.99.4
-- Large designs are faster (19,464 templates: about 19 instead of 26 minutes on 4 cores). From 5,000 templates on, the
-  selection starts on coverage alone; where that set has 50 primers or more, binding strength no longer counts and it is
+- Large designs are faster (19,464 templates: about 6 instead of 26 minutes on 4 cores). From 5,000 templates on, the
+  selection starts on coverage alone; where that set has 40 primers or more, binding strength counts for little and it is
   not selected with binding strength as well. Such a set is the same as before unless the old first selection was as
   small as it at the same coverage; the lower bound that the summary reports may be weaker, and a set that ends below 50
   primers may differ. Coverage search, greedy selection, mismatch texts, the template checks and the division into

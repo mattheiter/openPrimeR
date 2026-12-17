@@ -24,7 +24,8 @@
 #' the selection starts to weigh coverage more than binding strength, and at
 #' which it weighs coverage only (see \code{design_run}).
 #' \code{coverage.first.templates} is the number of templates from which the
-#' selection starts on coverage alone (see \code{design_reweigh}).
+#' selection starts on coverage alone, and \code{coverage.first.primers} the
+#' size of such a set from which it stands (see \code{design_reweigh}).
 #' \code{merge.delta} how much worse (in tolerance units of the penalty) a
 #' degenerate merge of primers may be than the worst of them. \code{off.target}
 #' is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
@@ -63,6 +64,7 @@ design_options <- function(settings = NULL) {
         exact.limit = 20L,
         max.per.reaction = default_max_per_reaction, amplicon = c(70L, 5000L),
         weight.from = 30L, weight.to = 50L, coverage.first.templates = 5000L,
+        coverage.first.primers = 40L,
         cross.dimer = -11, cross.dimer.outer = -13,
         repair.dimers = TRUE, repair.candidates = 500L, merge.delta = 0.5,
         off.target = -9, off.target.margin = 3,
@@ -702,18 +704,20 @@ design_beta <- function(size, options) {
     options$beta * (1 - share)
 }
 
-# The selection of each window with the weight that fits its size. `select(beta)`
-# gives a result for every window. The selection runs with the full weight and,
-# if the set calls for it, again with the lower one; the better result is kept:
-# more templates up to the target, then fewer primers, then the first.
+# The selection of each window with the weight that fits its size.
+# `select(beta)` gives a result for every window. The selection runs with the
+# full weight and, if the set calls for it, again with the lower one; the
+# better result is kept: more templates up to the target, then fewer primers,
+# then the first.
 #
-# With `coverage.first` (many templates, ticket P01-16), a selection on coverage
-# alone runs before: it needs no binding qualities and so costs little, and it
-# tells whether the set is large. If every window then has `weight.to` primers
-# or more and reaches the required coverage, the weight would be zero and these
-# results stand. Small inputs do not start like this, because the selections
-# share the pairs that the free energy gate has decided, so an earlier one can
-# change what a later one picks.
+# With `coverage.first` (many templates, ticket P01-16), a selection on
+# coverage alone runs before: it needs no binding qualities and so costs
+# little, and it tells whether the set is large. If every window then has
+# `coverage.first.primers` or more (halfway between `weight.from` and
+# `weight.to`; the full selection gives a larger set) and reaches the required
+# coverage, these results stand. Small inputs do not start like this, because
+# the selections share the pairs that the free energy gate has decided, so an
+# earlier one can change what a later one picks.
 design_reweigh <- function(select, options, required.cvg, prior,
     coverage.first = FALSE) {
     wanted <- function(r) ceiling(required.cvg * r$coverable - 1e-9)
@@ -744,7 +748,8 @@ design_reweigh <- function(select, options, required.cvg, prior,
         complete <- all(vapply(plain, function(r) {
             sum(r$covered) >= wanted(r)
         }, logical(1)))
-        if (interrupted || (complete && all(weights(plain) <= 0))) {
+        large <- all(sizes(plain) >= options$coverage.first.primers)
+        if (interrupted || (complete && large)) {
             return(lapply(plain, described, beta = 0))
         }
     }

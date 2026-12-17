@@ -541,6 +541,17 @@ test_that("many templates: a large set is selected on coverage only", {
     expect_equal(large$asked(), 0)
 })
 
+test_that("many templates: a set of 40 primers on coverage alone stands", {
+    options <- design_options()
+    expect_equal(options$coverage.first.primers, 40L)
+    at.limit <- fake_selection(function(beta) 40)
+    design_reweigh(at.limit$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(at.limit$asked(), 0)
+    below <- fake_selection(function(beta) 39)
+    design_reweigh(below$select, options, 1, 0L, coverage.first = TRUE)
+    expect_equal(below$asked()[1:2], c(0, options$beta))
+})
+
 test_that("many templates: a small set is selected with the full weight too", {
     options <- design_options()
     small <- fake_selection(function(beta) 10)
@@ -559,7 +570,8 @@ test_that("many templates: a small set is selected with the full weight too", {
         "instead of 64 primers")
     # between the two thresholds there is a selection with the weight between
     between <- fake_selection(function(beta) if (beta > 1.5) 40 else 36)
-    found <- design_reweigh(between$select, options, 1, 0L, coverage.first = TRUE)
+    found <- design_reweigh(between$select, options, 1, 0L,
+        coverage.first = TRUE)
     expect_equal(between$asked(), c(0, options$beta, 1))
     # a large set that does not reach the required coverage
     short <- fake_selection(function(beta) 60, covered = 90)

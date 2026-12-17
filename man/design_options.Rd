@@ -33,7 +33,8 @@ primer. \code{repair.dimers} is whether pairs are repaired at all.
 the selection starts to weigh coverage more than binding strength, and at
 which it weighs coverage only (see \code{design_run}).
 \code{coverage.first.templates} is the number of templates from which the
-selection starts on coverage alone (see \code{design_reweigh}).
+selection starts on coverage alone, and \code{coverage.first.primers} the
+size of such a set from which it stands (see \code{design_reweigh}).
 \code{merge.delta} how much worse (in tolerance units of the penalty) a
 degenerate merge of primers may be than the worst of them. \code{off.target}
 is the free energy (kcal/mol, 37 degrees Celsius) from which a site outside
