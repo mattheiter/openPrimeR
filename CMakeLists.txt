@@ -38,6 +38,7 @@ set(CORE_SOURCES
     src/core/matching.cpp
     src/core/melting.cpp
     src/core/off_target.cpp
+    src/core/pools.cpp
     src/core/property_store.cpp
     src/core/scan.cpp
     src/core/search.cpp
@@ -109,6 +110,7 @@ set(TEST_SOURCES
     tests/cpp/test_melting.cpp
     tests/cpp/test_coding.cpp
     tests/cpp/test_off_target.cpp
+    tests/cpp/test_pools.cpp
     tests/cpp/test_property_store.cpp
     tests/cpp/test_search.cpp
     tests/cpp/test_sequence.cpp

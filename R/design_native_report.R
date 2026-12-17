@@ -1321,7 +1321,8 @@ design_primers_native <- function(template.df, mode.directionality, settings,
     pools <- NULL
     if (evaluated && nrow(opti) > options$max.per.reaction) {
         divide <- function() {
-            pools_of_set(opti, template.df, settings, options$max.per.reaction)
+            pools_of_set(opti, template.df, settings, options$max.per.reaction,
+                left("division into pools"))
         }
         pools <- steps$run("division into pools", divide())
         warning(large_set_text(nrow(opti), options$max.per.reaction, pools),
