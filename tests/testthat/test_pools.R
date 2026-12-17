@@ -338,3 +338,23 @@ test_that("pools can be read from several files", {
     expect_identical(nrow(checked), sum(vapply(pools, nrow, integer(1))))
     expect_false(anyDuplicated(as.character(checked$ID)) > 0)
 })
+
+test_that("the costs that the improvement keeps are those of its pools", {
+    # twelve primers, each a block, in three pools; some pairs form dimers
+    set.seed(3)
+    found <- toy_units(as.list(1:12), lapply(1:30, function(i) sample(12, 3)))
+    energy <- matrix(0, 12, 12)
+    energy[upper.tri(energy)] <- sample(c(0, -5, -12), 66, replace = TRUE,
+        prob = c(0.6, 0.3, 0.1))
+    energy <- energy + t(energy)
+    blocks <- as.list(1:12)
+    at <- rep(1:3, 4)
+    better <- openPrimeR:::improve_pools(blocks, at, 3L, 5L, found, energy, -11)
+    pools <- openPrimeR:::pool_primers(blocks, better$at, 3L)
+    expect_equal(better$cost,
+        openPrimeR:::pool_cost(pools, found, energy, -11))
+    before <- openPrimeR:::pool_cost(
+        openPrimeR:::pool_primers(blocks, at, 3L), found, energy, -11)
+    expect_true(openPrimeR:::cost_less(better$cost, before))
+    expect_true(all(lengths(pools) <= 5))
+})

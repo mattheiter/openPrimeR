@@ -135,7 +135,14 @@ pool_blocks <- function(found, groups, capacity) {
 pool_cover <- function(found, primers) {
     # a unit is one primer (first and second alike) or a pair
     inside <- found$first %in% primers & found$second %in% primers
-    drop(crossprod(as.numeric(inside), found$counts)) > 0
+    colSums(found$counts[inside, , drop = FALSE]) > 0
+}
+
+# the dimers below the cutoff within a pool, and its worst dimer (as a positive
+# number); `energy` is symmetric and 0 on the diagonal
+pool_dimers <- function(primers, energy, cutoff) {
+    pairs <- energy[primers, primers, drop = FALSE]
+    c(sum(pairs < cutoff) / 2, -min(0, pairs))
 }
 
 # What is to be made small, in this order: pools, primers over all pools,
@@ -147,10 +154,9 @@ pool_cost <- function(pools, found, energy, cutoff) {
     strong <- worst <- 0
     count <- integer(length(found$weight))
     for (primers in pools) {
-        pairs <- energy[primers, primers, drop = FALSE]
-        pairs <- pairs[upper.tri(pairs)]
-        strong <- strong + sum(pairs < cutoff)
-        worst <- worst - min(0, pairs)
+        dimers <- pool_dimers(primers, energy, cutoff)
+        strong <- strong + dimers[1]
+        worst <- worst + dimers[2]
         count <- count + pool_cover(found, primers)
     }
     c(length(pools), sum(lengths(pools)), strong,
@@ -193,34 +199,71 @@ pack_blocks <- function(blocks, order.blocks, k, capacity, energy, cutoff) {
 }
 
 # Moves single blocks and swaps two of them while that lowers the costs, for at
-# most `passes` rounds.
+# most `passes` rounds. A candidate changes two pools: only these are scored
+# again, and only as far as it takes to tell that the candidate is not better
+# (ticket P01-16: a design of 195 primers has some 20,000 candidates a round).
 improve_pools <- function(blocks, at, k, capacity, found, energy, cutoff,
     passes = 20L) {
-    cost_of <- function(at) {
-        pools <- pool_primers(blocks, at, k)
-        if (any(lengths(pools) > capacity)) {
-            return(NULL)
-        }
-        pool_cost(pools, found, energy, cutoff)
+    members <- function(at, i) {
+        as.integer(unique(unlist(blocks[at == i], use.names = FALSE)))
     }
-    best <- cost_of(at)
+    # the pools of `at` and what they add to the costs
+    now <- new.env(parent = emptyenv())
+    now$pools <- lapply(seq_len(k), function(i) members(at, i))
+    now$size <- lengths(now$pools)
+    now$dimers <- vapply(now$pools, pool_dimers, numeric(2), energy, cutoff)
+    now$covers <- lapply(now$pools, function(p) pool_cover(found, p))
+    now$count <- Reduce(`+`, now$covers, integer(length(found$weight)))
+    now$best <- pool_cost(now$pools, found, energy, cutoff)
+    # takes the candidate if its costs are lower; `changed` are the two pools
+    # in which it differs
+    take <- function(candidate, changed) {
+        new <- lapply(changed, function(i) members(candidate, i))
+        new.size <- now$size
+        new.size[changed] <- lengths(new)
+        if (any(new.size > capacity)) {
+            return(FALSE)
+        }
+        cost <- c(sum(new.size > 0), sum(new.size))
+        if (cost_less(now$best[1:2], cost)) {
+            return(FALSE)
+        }
+        new.dimers <- now$dimers
+        for (i in 1:2) {
+            new.dimers[, changed[i]] <- pool_dimers(new[[i]], energy, cutoff)
+        }
+        cost <- c(cost, sum(new.dimers[1, ]))
+        if (cost_less(now$best[1:3], cost)) {
+            return(FALSE)
+        }
+        new.covers <- lapply(new, function(p) pool_cover(found, p))
+        new.count <- now$count - now$covers[[changed[1]]] -
+            now$covers[[changed[2]]] +
+            new.covers[[1]] + new.covers[[2]]
+        cost <- c(cost, sum(found$weight[new.count > 1]), sum(new.dimers[2, ]))
+        if (!cost_less(cost, now$best)) {
+            return(FALSE)
+        }
+        now$pools[changed] <- new
+        now$size <- new.size
+        now$dimers <- new.dimers
+        now$covers[changed] <- new.covers
+        now$count <- new.count
+        now$best <- cost
+        TRUE
+    }
     n <- length(blocks)
     for (pass in seq_len(passes)) {
         changed <- FALSE
-        try_at <- function(candidate) {
-            cost <- cost_of(candidate)
-            if (!is.null(cost) && cost_less(cost, best)) {
-                at <<- candidate
-                best <<- cost
-                changed <<- TRUE
-            }
-        }
         for (i in seq_len(n)) {
             for (j in seq_len(k)) {
                 if (at[i] != j) {
                     candidate <- at
                     candidate[i] <- j
-                    try_at(candidate)
+                    if (take(candidate, c(at[i], j))) {
+                        at <- candidate
+                        changed <- TRUE
+                    }
                 }
             }
         }
@@ -229,7 +272,10 @@ improve_pools <- function(blocks, at, k, capacity, found, energy, cutoff,
                 if (at[i] != at[j]) {
                     candidate <- at
                     candidate[c(i, j)] <- candidate[c(j, i)]
-                    try_at(candidate)
+                    if (take(candidate, at[c(i, j)])) {
+                        at <- candidate
+                        changed <- TRUE
+                    }
                 }
             }
         }
@@ -237,7 +283,7 @@ improve_pools <- function(blocks, at, k, capacity, found, energy, cutoff,
             break
         }
     }
-    list(at = at, cost = best)
+    list(at = at, cost = now$best)
 }
 
 # runs `code` with the random numbers of `seed`, and leaves those of the
