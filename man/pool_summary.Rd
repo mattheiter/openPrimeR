@@ -36,9 +36,8 @@ own template groups (the groups of which it amplifies the most templates, and
 the groups that no pool amplifies; a pool that has the most of no group is
 judged on those that it amplifies at all); without groups, it is the
 coverage of all pools together. A group that is divided between pools counts
-for each of them, with what they amplify together: it takes several pools if
-a second one adds at least 5\% of the templates of the group that the pools
-amplify. The column \code{templates} has what each pool amplifies alone.
+for each pool that it takes to amplify it, with what these pools amplify
+together. The column \code{templates} has what each pool amplifies alone.
 }
 \examples{
 data(Ippolito)

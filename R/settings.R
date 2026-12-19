@@ -632,9 +632,12 @@ read_settings <- function(filename = list.files(
         doc <- XML::xmlInternalTreeParse(filename)
         xml.check <- XML::xmlSchemaValidate(xsd, doc)
         if (xml.check$status != 0) {
-            msg <- xml.check$errors
+            msg <- vapply(xml.check$errors, function(e) {
+                as.character(if (is.list(e) && !is.null(e$msg)) e$msg else e)
+            }, character(1))
             stop("The settings XML file ", filename,
-                " did not adhere to the required schema. Reason: ", msg)
+                " did not adhere to the required schema. Reason: ",
+                paste(trimws(msg), collapse = "; "))
         }
         data <- XML::xmlParse(filename)
         xml_data <- XML::xmlToList(data)

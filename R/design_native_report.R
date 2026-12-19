@@ -973,7 +973,7 @@ design_primers_native <- function(template.df, mode.directionality, settings,
         )
         say(
             "Candidates for ", direction_label(direction), " primers: ",
-            nrow(candidates), " found, ",
+            NROW(candidates), " found, ",
             length(preps[[direction]]$allowed), " within the limits ",
             "of the settings."
         )

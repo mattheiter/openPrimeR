@@ -10,6 +10,10 @@ tail_options <- c(fw = "nonbinding_tail_fw", rev = "nonbinding_tail_rev")
 # the longest oligo that thal takes (max_structure_length of the core)
 max_oligo_length <- 60L
 
+# the most variants a tail may have: with a primer of 16 variants, the oligo
+# stays within the 1,024 variants that the core expands
+max_tail_degeneracy <- 64L
+
 # the columns of the sequences of the two directions
 direction_columns <- c(fw = "Forward", rev = "Reverse")
 
@@ -41,6 +45,13 @@ tail_problem <- function(name, value) {
         what <- paste("should be one sequence of IUPAC bases (A, C, G, T and",
             "ambiguity codes), 5' to 3' as it is ordered.")
         return(paste0("'", name, "' ", what))
+    }
+    # an N pairs with nothing and adds no variant; the other codes multiply
+    codes <- gsub("N", "", toupper(trimws(value)), fixed = TRUE)
+    if (nchar(codes) > 0 && sequence_degeneracy(codes) > max_tail_degeneracy) {
+        return(paste0("'", name, "' has more than ", max_tail_degeneracy,
+            " variants (ambiguity codes other than N multiply them): dimers ",
+            "and hairpins could not be computed. Use N for random bases."))
     }
     NULL
 }

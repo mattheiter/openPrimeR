@@ -1,6 +1,6 @@
 Package: openPrimeR
 Title: Multiplex PCR Primer Design and Analysis
-Version: 1.99.4
+Version: 1.99.5
 Authors@R: c(person("Matthias", "Heiter", 
                     email = "matthias-doering@gmx.de", 
                     role = c("aut", "cre"),
@@ -53,8 +53,6 @@ LinkingTo:
     Rcpp
 Suggests:
     ggplot2 (>= 3.4.0),
-    scales,
-    RColorBrewer,
     openxlsx,
     ape,
     seqinr,
@@ -63,8 +61,6 @@ Suggests:
     testthat (>= 1.0.2),
     knitr (>= 1.13),
     rmarkdown (>= 1.0),
-    devtools (>= 1.12.0),
-    doParallel (>= 1.0.10),
     learnr (>= 0.9)
 SystemRequirements: C++20, optional: MAFFT (>= 7.305) for alignments, Pandoc
     (>= 1.12.3) for HTML reports

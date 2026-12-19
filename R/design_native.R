@@ -77,6 +77,19 @@ design_options <- function(settings = NULL) {
     given <- conOptions(settings)
     for (name in names(design_setting_names)) {
         value <- given[[design_setting_names[[name]]]]
+        if (is.integer(options[[name]]) && length(value) == 1L &&
+                is.numeric(value) && is.finite(value) &&
+                abs(value) > .Machine$integer.max) {
+            stop("'", design_setting_names[[name]], "' must be a whole ",
+                "number of at most ", .Machine$integer.max, ", not ", value,
+                ".", call. = FALSE)
+        }
+        if (name == "max.per.reaction" && length(value) == 1L &&
+                is.numeric(value) && is.finite(value) &&
+                value != round(value)) {
+            stop("'max_primers_per_reaction' must be a whole number of at ",
+                "least 1, not ", value, ".", call. = FALSE)
+        }
         if (length(value) == 1L && is.numeric(value) && !is.na(value)) {
             options[[name]] <- if (is.integer(options[[name]])) {
                 as.integer(value)
@@ -276,7 +289,8 @@ check_design_options <- function(options) {
             options$amplicon[2], ").", call. = FALSE)
     }
     given <- options$max.per.reaction
-    if (length(given) != 1L || is.na(given) || given < 1L) {
+    if (length(given) != 1L || is.na(given) || given < 1L ||
+            given != round(given)) {
         stop("'max_primers_per_reaction' must be a whole number of at least ",
             "1.", call. = FALSE)
     }
@@ -716,8 +730,10 @@ design_beta <- function(size, options) {
 # `coverage.first.primers` or more (halfway between `weight.from` and
 # `weight.to`; the full selection gives a larger set) and reaches the required
 # coverage, these results stand. Small inputs do not start like this, because
-# the selections share the pairs that the free energy gate has decided, so an
-# earlier one can change what a later one picks.
+# the coverage-only set can differ from the full-weight one, and small inputs
+# keep the sets they always had. The picks of a selection do not depend on which
+# pairs an earlier one decided (core tests "a gate on demand selects what a
+# gate of every pair selects"); only the reported lower bound can.
 design_reweigh <- function(select, options, required.cvg, prior,
     coverage.first = FALSE) {
     wanted <- function(r) ceiling(required.cvg * r$coverable - 1e-9)

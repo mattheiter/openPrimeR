@@ -382,10 +382,20 @@ check_constraints <- function(primer.df, template.df = NULL, settings = NULL,
         stop("check_constraints: Please provide a 'DesignSettings' object for 'settings'.")
     }
     if (!is(primer.df, "Primers")) {
-        stop("Please input a 'Primers' object for 'primer.df'.")
+        hint <- if (is.null(primer.df)) {
+            paste0(" (it is NULL: design_primers() returns NULL when no ",
+                "primer passes the limits of the settings)")
+        } else {
+            ""
+        }
+        stop("Please input a 'Primers' object for 'primer.df'", hint, ".")
     }
     if (!is(template.df, "Templates")) {
         stop("Please input a valid 'Templates' object for 'template.df'.")
+    }
+    if (nrow(template.df) == 0) {
+        stop("The template set is empty: there is nothing to evaluate the ",
+            "primers on.", call. = FALSE)
     }
     check_partner_ids(primer.df)
     # "auto" divides the set as design_primers() does
