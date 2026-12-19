@@ -493,7 +493,9 @@ private:
         std::iota(ranked.begin(), ranked.end(), std::size_t{0});
         std::stable_sort(
             ranked.begin(), ranked.end(),
-            [&](std::size_t a, std::size_t b) { return costs[a] < costs[b]; });
+            [&](std::size_t a, std::size_t b) {
+                return pool_cost_less(costs[a], costs[b]);
+            });
         PoolResult result;
         result.at = packed[ranked[0]];
         result.cost = costs[ranked[0]];

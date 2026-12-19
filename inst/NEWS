@@ -1,3 +1,12 @@
+## Version 1.99.5
+- Release audit (E10-20): `check_constraints()` stops with a clear message for an empty template set and for a `NULL`
+  design result, which `design_primers()` returns (with a warning) when no primer passes the limits; the help says so.
+  A `seed` outside the integer range, a `max_primers_per_reaction` that is no whole number, and a 5' tail with more than
+  64 variants (ambiguity codes other than N) are refused by the design and the evaluation. The check that pools still belong to
+  a set no longer depends on the locale, a rounding difference of 1e-9 no longer decides between two packings, and a
+  settings file that fails the schema names the problem in one line. `scales`, `RColorBrewer`, `devtools` and
+  `doParallel` are no longer Suggests.
+
 ## Version 1.99.4
 - Large designs are faster (19,464 templates: about 6 instead of 26 minutes on 4 cores). From 5,000 templates on, the
   selection starts on coverage alone; where that set has 40 primers or more, binding strength counts for little and it is

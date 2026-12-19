@@ -66,7 +66,9 @@ problem(const Rcpp::List &blocks, const Rcpp::IntegerVector &first,
     result.cutoff = cutoff;
     result.capacity = static_cast<std::size_t>(capacity);
     result.balance = balance;
-    result.seed = static_cast<std::uint64_t>(seed < 0 ? -seed : seed);
+    result.seed = static_cast<std::uint64_t>(
+        seed < 0 ? -static_cast<std::int64_t>(seed)
+                 : static_cast<std::int64_t>(seed));
     return result;
 }
 

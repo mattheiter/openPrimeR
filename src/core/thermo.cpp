@@ -76,6 +76,8 @@ std::optional<Structure> run(const std::string &first,
     arguments.maxLoop = conditions.max_loop;
     arguments.dimer = type == thal_hairpin ? 0 : 1;
     thal_results result{};
+    // thal reports ENOMEM through errno: do not read an old value
+    errno = 0;
     // thal leaves the energy alone where it finds no structure
     result.dg = std::numeric_limits<double>::quiet_NaN();
     const auto bytes = [](const std::string &strand) {

@@ -147,7 +147,10 @@ reached, the best set is returned with a report. \code{cur.results.loc},
 the result.}
 }
 \value{
-\code{design_primers} returns a list with the following fields:
+\code{design_primers} returns \code{NULL}, with a warning that names
+the rejecting constraints, if no candidate passes the limits of the settings
+(for example when the binding regions are shorter than the primers).
+Otherwise it returns a list with the following fields:
 \describe{
 \item{\code{opti}:}{A \code{Primers} object providing the designed primer set.}
 \item{\code{used_constraints}:}{A list with \code{DesignSettings} objects

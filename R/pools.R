@@ -7,7 +7,8 @@
 
 # the primers that pools were made for, to tell whether they still are these
 set_key <- function(primers) {
-    sort(paste(as.character(primers$ID), primers$Forward, primers$Reverse))
+    sort(paste(as.character(primers$ID), primers$Forward, primers$Reverse),
+        method = "radix")
 }
 
 # The pools of primers, or NULL: without any, or if primers were removed,
